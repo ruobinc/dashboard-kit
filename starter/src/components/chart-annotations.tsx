@@ -1,7 +1,14 @@
 import * as React from "react"
 import { usePlotArea, useXAxisScale, useYAxisScale } from "recharts"
 
-import { firstClear, placeLabel, pointBoxes, type Box, type Point } from "@/lib/annotation-placement"
+import {
+  firstClear,
+  placeLabel,
+  pointBoxes,
+  pointsOfPath,
+  type Box,
+  type Point,
+} from "@/lib/annotation-placement"
 import { measureLabels, useFontsReady } from "@/lib/chart-axis"
 
 /** A marked point: a dot and a short label ("High $49.9K"). */
@@ -26,6 +33,14 @@ type Drawn = { data: Point[]; reference: Point[]; missing: boolean }
 function sample(shapes: SVGGeometryElement[]) {
   const points: Point[] = []
   for (const shape of shapes) {
+    // Recharts lines are plain M/L/C paths: evaluate them directly. getPointAtLength
+    // is the fallback for anything else (it walks the path on every call: slow).
+    const parsed =
+      shape instanceof SVGPathElement ? pointsOfPath(shape.getAttribute("d") ?? "", SAMPLE_STEP) : null
+    if (parsed) {
+      points.push(...parsed)
+      continue
+    }
     const length = shape.getTotalLength()
     for (let at = 0; at <= length; at += SAMPLE_STEP) {
       const { x, y } = shape.getPointAtLength(at)

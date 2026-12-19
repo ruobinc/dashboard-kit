@@ -56,6 +56,8 @@ Does the eye land on the answer to the screen's question first?
 
 ### 6. Showpiece (demo mode only)
 
+- In demo mode, score this only after the motion review (quality-checks.md, step 3); without it, the item is
+  not scored and the screen does not pass.
 - 4–5: exactly one showpiece on the screen, the one the spec names; it plays once, never loops; later changes
   (filters) show at once; with `prefers-reduced-motion: reduce` the final values show at once.
 - 3 or lower: two showpieces competing; motion in standard mode; motion that hides or delays the answer.

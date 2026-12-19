@@ -5,12 +5,14 @@ section does not apply, never leave a placeholder.
 
 ## Read first
 
-1. The `dashboard-design` skill: "Build or redesign" steps 1–3 (name the question, pick a form for each number,
-   pick a layout) and the closest playbook in its `references/playbooks.md`. Its colour values never apply;
+1. The `dashboard-design` skill, loaded whole with the Skill tool (`dashboard-kit:dashboard-design`): "Build or
+   redesign" steps 1–3 (name the question, pick a form for each number, pick a layout) and the closest playbook in
+   its `references/playbooks.md` (full path in step 2 of the build-dashboard SKILL.md). Its colour values never apply;
    DESIGN.md decides.
 2. DESIGN.md: Chart Selection, Headlines and Annotations, Linking, Motion & Micro-interaction, Data Presentation.
 3. The gallery ([gallery/gallery.md](gallery/gallery.md)): pick the one to three examples closest to the planned
-   screen by their "When to use" lines, and look at those images.
+   screen by their "When to use" lines, then open those PNG files (next to `gallery.md`) and look at them. Name
+   the files in the spec.
 
 ## Decide, in this order
 

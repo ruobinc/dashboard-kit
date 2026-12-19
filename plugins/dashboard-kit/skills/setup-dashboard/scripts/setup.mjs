@@ -10,7 +10,7 @@
 // Exit codes: 0 done (or plan printed), 1 error, 2 conflicts need a decision.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
-import { basename, dirname, join, relative, resolve } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const MIN_NODE = [22, 18]
@@ -77,7 +77,9 @@ if (!existsSync(join(TEMPLATE, "package.json"))) {
 
 const target = resolve(args.target)
 if (existsSync(target) && !statSync(target).isDirectory()) fail(`${target} is not a folder`)
-if (relative(TEMPLATE, target) === "" || !relative(TEMPLATE, target).startsWith("..")) {
+// On Windows, relative() returns an absolute path when the target is on another drive: that is outside too.
+const fromTemplate = relative(TEMPLATE, target)
+if (fromTemplate === "" || (!fromTemplate.startsWith("..") && !isAbsolute(fromTemplate))) {
   fail("the target must be outside the plugin's template folder")
 }
 

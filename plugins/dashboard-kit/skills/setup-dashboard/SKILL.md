@@ -20,7 +20,7 @@ Run `node --version`. Node.js 22.18 or later is required; if it is older or miss
 The target is the current working folder unless the user named another. Run the plan (it copies nothing):
 
 ```
-node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target <folder>
+node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target "<folder>"
 ```
 
 It prints the number of new files and lists the **conflicts**: files that already exist with different content.
@@ -41,7 +41,7 @@ For a new subfolder, run the plan again with the new target.
 ## 4. Copy
 
 ```
-node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target <folder> --apply [--on-conflict=overwrite|skip]
+node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target "<folder>" --apply [--on-conflict=overwrite|skip]
 ```
 
 Add `--on-conflict` only with the user's choice from step 3. The script refuses to overwrite without it.

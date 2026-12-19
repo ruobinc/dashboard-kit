@@ -21,8 +21,9 @@ ja). Then summarize the answers in a short table and **stop**: ask whether to wr
 ## 2. Information design → stop
 
 Write `docs/dashboard-spec.md` from its template, following
-[references/information-design.md](references/information-design.md). It uses the `dashboard-design` skill,
-DESIGN.md (Chart Selection, Headlines and Annotations, Linking, Motion) and the gallery
+[references/information-design.md](references/information-design.md). It uses the `dashboard-design` skill
+(load it with the Skill tool as `dashboard-kit:dashboard-design`; its playbooks are at
+`${CLAUDE_PLUGIN_ROOT}/skills/dashboard-design/references/playbooks.md`), DESIGN.md (Chart Selection, Headlines and Annotations, Linking, Motion) and the gallery
 ([references/gallery/gallery.md](references/gallery/gallery.md)). Show the user a short summary of the spec and
 **stop** for approval. Change the spec until they approve it.
 
@@ -52,12 +53,15 @@ Run them in the order given in [references/quality-checks.md](references/quality
 
 1. Machine checks: every command in the Checks table of `CLAUDE.md`. All must pass.
 2. The `web-design-guidelines` skill, then the `break-ui` skill. Fix what they find.
-3. Screenshots (built-in browser → agent-browser → ask the user to look).
-4. Score the screenshots with [references/rubric.md](references/rubric.md) against the closest gallery examples.
-   Pass: every item 4 or higher. Otherwise fix and score again, **at most two rounds**.
-5. Demo mode only: review the motion by reading these two files (that skill does not run on its own):
+3. **Demo mode only: motion review.** Read both files (that skill does not run on its own) and review the
+   showpiece with them before scoring; the completion report lists what they found:
    `${CLAUDE_PLUGIN_ROOT}/skills/review-animations/SKILL.md` and
    `${CLAUDE_PLUGIN_ROOT}/skills/review-animations/STANDARDS.md`.
+4. Screenshots (built-in browser → agent-browser → Playwright → ask the user to look).
+5. **Open the gallery images** the spec names, from `${CLAUDE_PLUGIN_ROOT}/skills/build-dashboard/references/gallery/`,
+   and look at each next to your screenshot. Then score with [references/rubric.md](references/rubric.md).
+   Pass: every item 4 or higher. Otherwise fix and score again, **at most two rounds**. A score whose "Compared
+   with" cell names no gallery image you opened does not count.
 
 ## 6. Completion report → stop
 

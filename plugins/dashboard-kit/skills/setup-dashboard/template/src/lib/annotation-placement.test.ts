@@ -1,7 +1,16 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { firstClear, labelBox, overlaps, placeLabel, pointBoxes, segmentBoxes, type Box } from "./annotation-placement.ts"
+import {
+  firstClear,
+  labelBox,
+  overlaps,
+  placeLabel,
+  pointBoxes,
+  pointsOfPath,
+  segmentBoxes,
+  type Box,
+} from "./annotation-placement.ts"
 
 const bounds: Box = { x0: 0, y0: 0, x1: 400, y1: 200 }
 const size = { width: 60, height: 12 }
@@ -90,4 +99,36 @@ test("placeLabel may cross a reference line, never a data line, when it must cho
   ]
   const r = placeLabel({ point: { x: 200, y: 100 }, size, prefer: "above", obstacles: data, soft: reference, bounds })
   assert.ok(!data.some((b) => overlaps(r.box, b)))
+})
+
+test("pointsOfPath samples a Recharts line path at the requested spacing, ending on its last point", () => {
+  const d = "M10,50C20,40,30,40,40,50C50,60,60,60,70,50"
+  const points = pointsOfPath(d, 2)!
+  assert.deepEqual(points[0], { x: 10, y: 50 })
+  assert.deepEqual(points[points.length - 1], { x: 70, y: 50 })
+  // The curve is about 62 px long: no two neighbours are further apart than the step.
+  for (let i = 1; i < points.length; i++) {
+    assert.ok(Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y) <= 2 + 1e-9)
+  }
+})
+
+test("pointsOfPath follows the curve: a symmetric bump peaks at its middle", () => {
+  const points = pointsOfPath("M0,100C0,0,100,0,100,100", 1)!
+  const top = points.reduce((a, b) => (b.y < a.y ? b : a))
+  assert.ok(Math.abs(top.x - 50) < 2)
+  assert.ok(Math.abs(top.y - 25) < 1) // the curve's apex is at y = 100 - 0.75 * 100
+})
+
+test("pointsOfPath reads straight segments, implicit lines after M and negative numbers", () => {
+  const points = pointsOfPath("M0,0 10,0L10,-10", 5)!
+  assert.deepEqual(points[0], { x: 0, y: 0 })
+  assert.deepEqual(points[points.length - 1], { x: 10, y: -10 })
+  assert.equal(points.length, 1 + 2 + 2)
+})
+
+test("pointsOfPath gives up on commands it does not know, so the caller can ask the browser", () => {
+  assert.equal(pointsOfPath("M0,0A5,5,0,0,1,10,10", 2), null)
+  assert.equal(pointsOfPath("M0,0Q5,5,10,10", 2), null)
+  assert.equal(pointsOfPath("", 2), null)
+  assert.equal(pointsOfPath("C1,2,3,4,5,6", 2), null) // a curve with no start point
 })
