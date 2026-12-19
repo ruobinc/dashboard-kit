@@ -56,6 +56,7 @@ The result:
 ```
 content/
   index.html
+  boot-error.js
   assets/app.js
   assets/app.css
   assets/geist-latin-wght-normal.woff2

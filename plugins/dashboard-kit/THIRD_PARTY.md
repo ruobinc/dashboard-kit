@@ -1,7 +1,9 @@
 # Third-party skills
 
 Skills in `skills/` that come from other projects. Each skill folder keeps the upstream license file. All are MIT.
-`skills/build-dashboard/` is this project's own work.
+`skills/build-dashboard/` and `skills/setup-dashboard/` are this project's own work. `skills/setup-dashboard/template/`
+is a copy of the dashboard-kit starter; its own third-party material is listed in
+[skills/setup-dashboard/template/THIRD_PARTY.md](skills/setup-dashboard/template/THIRD_PARTY.md).
 
 | Skill | Source (repository, path) | Commit | License | Changes |
 |---|---|---|---|---|

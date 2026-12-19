@@ -11,10 +11,12 @@ npm run dev   # http://localhost:3000 — the app on sample data
 
 ## Working with Claude Code
 
+The workflow skills come from the **dashboard-kit** Claude Code plugin (`/plugin install dashboard-kit --marketplace ruobinc/dashboard-kit`).
+
 | File | Purpose |
 |---|---|
 | `CLAUDE.md` | Rules that always apply: DESIGN.md first, no color values in code, English files, the checks to run |
-| `docs/dashboard-spec.md` | The spec template. The `build-dashboard` skill fills it in and you approve it before anything is built |
+| `docs/dashboard-spec.md` | The spec template. The `dashboard-kit:build-dashboard` skill fills it in and you approve it before anything is built |
 | `.claude/launch.json` | Starts `npm run dev` for Claude Code's built-in preview. It holds no secrets and must never hold any |
 
 Screenshots taken during the checks go in `qa-screenshots/`, which Git ignores.
@@ -28,7 +30,7 @@ A Data App is one page that Tableau serves from the package's `content/` folder,
 - no `fetch()` of its own files, no external URLs, no iframes;
 - one page with no URL routing: the sidebar switches screens in memory (`src/views/`).
 
-`npm run build` makes this build in `dist/`. `npm run check:package` verifies it. To publish, see [docs/publish-trial.md](../docs/publish-trial.md).
+`npm run build` makes this build in `dist/`. `npm run check:package` verifies it. To publish, ask Claude Code: the `dashboard-kit:build-dashboard` skill hands over to `tableau-data-app-authoring` (tableau-plugin). The manual steps are in `docs/publish-trial.md` of the dashboard-kit repository.
 
 ## Screens
 
@@ -75,3 +77,7 @@ Settings live in `src/dashboard.config.ts`: `locale` (`"en"` or `"ja"`), `curren
 | `npm run lint:design` | DESIGN.md against the design.md spec (`@google/design.md`, pinned) |
 | `npm run check:theme` | `globals.css` colors match DESIGN.md; no hard-coded colors in `src/` |
 | `npm test` | Data layer tests (CSV adapter, Tableau adapter against a fake data source, loader states) |
+
+## Third-party material
+
+See [THIRD_PARTY.md](THIRD_PARTY.md): the adapted DESIGN.md, the Geist font and the check-package patterns, with their licenses in `licenses/` and `public/licenses/`.

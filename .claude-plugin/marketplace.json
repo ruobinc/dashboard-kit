@@ -1,0 +1,14 @@
+{
+  "name": "dashboard-kit",
+  "description": "dashboard-kit: build dashboards and publish them as Tableau Data Apps.",
+  "owner": {
+    "name": "dashboard-kit maintainers"
+  },
+  "plugins": [
+    {
+      "name": "dashboard-kit",
+      "source": "./plugins/dashboard-kit",
+      "description": "Build high-quality dashboards and publish them as Tableau Data Apps."
+    }
+  ]
+}

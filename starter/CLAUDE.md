@@ -1,7 +1,7 @@
 # Project rules
 
 A dashboard that runs inside Tableau as a Data App (Vite, React, Tailwind v4, shadcn/ui on Base UI, Recharts).
-To build or change a dashboard, use the `build-dashboard` skill; it holds the procedure. These rules always apply.
+To build or change a dashboard, use the `dashboard-kit:build-dashboard` skill; it holds the procedure. These rules always apply.
 
 ## Design
 

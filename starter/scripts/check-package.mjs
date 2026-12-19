@@ -18,12 +18,13 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import { Script } from "node:vm"
 import { gzipSync } from "node:zlib"
 
 const DIST = process.argv[2]
   ? resolve(process.argv[2])
-  : new URL("../dist/", import.meta.url).pathname
+  : fileURLToPath(new URL("../dist/", import.meta.url))
 const ALLOWED_FONT = "geist-latin-wght-normal.woff2"
 const ALLOWED_EXTENSIONS = /\.(html|js|css|woff2)$|^licenses\/[\w.-]+\.txt$/
 const API_SCRIPT = "./src/tableau.extensions.1.latest.min.js"

@@ -1,8 +1,8 @@
 # Dashboard spec
 
 <!--
-Template. The build-dashboard skill fills it in after the interview, in English, and the user approves it before
-anything is built. Replace every {placeholder}; write "None" where a section does not apply.
+Template. The `dashboard-kit:build-dashboard` skill fills it in after the interview, in English, and the user
+approves it before anything is built. Replace every {placeholder}; write "None" where a section does not apply.
 Examples in comments come from the starter's sample screen (Overview).
 -->
 

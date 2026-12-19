@@ -12,9 +12,10 @@
 
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
+import { fileURLToPath } from "node:url"
 import { parse } from "yaml"
 
-const root = new URL("..", import.meta.url).pathname
+const root = fileURLToPath(new URL("..", import.meta.url))
 const read = (p) => readFileSync(join(root, p), "utf8")
 const problems = []
 

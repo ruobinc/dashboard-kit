@@ -6,7 +6,8 @@ description: The workflow for building a dashboard screen in a dashboard-kit pro
 # Build a dashboard
 
 Follow these steps in order. The project's rules (design, language, checks) are in `CLAUDE.md` and `DESIGN.md`;
-this skill is only the procedure.
+this skill is only the procedure. The skills named below are bundled in the dashboard-kit plugin; their full names
+start with `dashboard-kit:` (for example `dashboard-kit:shadcn`).
 
 **Stop and wait for the user three times**: after the interview, when the spec is written, and at the
 completion report. Do not go past a stop without their answer.
@@ -42,9 +43,8 @@ Build what the approved spec says, nothing more. Use the `shadcn` skill for comp
 ## 4. Showpiece (demo mode only)
 
 Only when `mode` is `"demo"`: add the one showpiece per screen that the spec names, through `useMotion()`. Start
-from `src/samples/motion.tsx`. For its easing, timing and polish, read `emil-design-eng/SKILL.md` in this
-plugin's skills folder (`<this skill's base directory>/../emil-design-eng/SKILL.md`; it does not load on its
-own). DESIGN.md wins where they differ. In standard mode skip this step entirely, and do not read that skill.
+from `src/samples/motion.tsx`. For its easing, timing and polish, read this file (it does not load on its own):
+`${CLAUDE_PLUGIN_ROOT}/skills/emil-design-eng/SKILL.md`. DESIGN.md wins where they differ. In standard mode skip this step entirely, and do not read that skill.
 
 ## 5. Quality checks and self-review
 
@@ -55,7 +55,9 @@ Run them in the order given in [references/quality-checks.md](references/quality
 3. Screenshots (built-in browser → agent-browser → ask the user to look).
 4. Score the screenshots with [references/rubric.md](references/rubric.md) against the closest gallery examples.
    Pass: every item 4 or higher. Otherwise fix and score again, **at most two rounds**.
-5. Demo mode only: review the motion with the `review-animations` skill files (path in quality-checks.md).
+5. Demo mode only: review the motion by reading these two files (that skill does not run on its own):
+   `${CLAUDE_PLUGIN_ROOT}/skills/review-animations/SKILL.md` and
+   `${CLAUDE_PLUGIN_ROOT}/skills/review-animations/STANDARDS.md`.
 
 ## 6. Completion report → stop
 

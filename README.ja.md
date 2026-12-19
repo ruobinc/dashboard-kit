@@ -4,8 +4,9 @@
 
 English: [README.md](README.md)
 
-- `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。
-- `plugins/dashboard-kit/` … Claude Code プラグイン。作業手順のスキル `build-dashboard` と、それが使う同梱スキル（ライセンスは [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
+- `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。第三者の素材は [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md)。
+- `plugins/dashboard-kit/` … Claude Code プラグイン。スターターを新しいプロジェクトにコピーするスキル `setup-dashboard`、作業手順のスキル `build-dashboard`、それが使う同梱スキル（ライセンスは [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
+- `.claude-plugin/marketplace.json` … このリポジトリをプラグインのマーケットプレイスにする設定。ここからプラグインをインストールします。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
 
 ## 推奨のモデル
@@ -21,15 +22,36 @@ Claude Code では **Sonnet 5.5、Effort は high** を使ってください（�
   - Tableau Cloud 2026.3.1 以上。サイトで Data App（拡張機能パッケージ）が許可されていること、公開する権限があること
   - Claude Code の **tableau-plugin**（`tableau-data-app-authoring` スキル）。別途インストールします。dashboard-kit には同梱していません。
   - **Tableau MCP** に接続済みで、`scaffold-data-app`・`publish-workbook`・`request-workbook-upload` が使えること
-  - `build-dashboard` スキルは、公開をこの2つに引き継ぎます。公開の手順は重ねて書いていません。
+  - `dashboard-kit:build-dashboard` スキルは、公開をこの2つに引き継ぎます。公開の手順は重ねて書いていません。
+
+## プラグインのインストール
+
+Claude Code v2.1.275 以上では:
+
+```
+/plugin install dashboard-kit --marketplace ruobinc/dashboard-kit
+```
+
+それより前のバージョンでは2段階で:
+
+```
+/plugin marketplace add ruobinc/dashboard-kit
+/plugin install dashboard-kit@dashboard-kit
+```
+
+Claude Code は、各自のこのリポジトリへの Git のアクセス権でプラグインを取得します。
+
+## プロジェクトの始め方
+
+空のフォルダで Claude Code を開き、ダッシュボードのプロジェクトを用意するよう頼みます（または `/dashboard-kit:setup-dashboard` を実行）。スターターをフォルダにコピーし、`npm ci` とプロジェクトの `CLAUDE.md` にあるチェックを実行して報告します。上書きされるファイルがすでにあるときは、先に確認を求め、新しいサブフォルダを勧めます。そのあと、プロジェクトのフォルダで Claude Code を開き直してください（プロジェクトの `CLAUDE.md` を読み込むため）。
 
 ## ダッシュボードの作り方
 
-作りたいダッシュボードを Claude Code に頼みます。`build-dashboard` スキルが作業を進め、次の3回、止まって確認を求めます。
+プロジェクトの中で、作りたいダッシュボードを Claude Code に頼みます。`/dashboard-kit:build-dashboard` スキルが作業を進め、次の3回、止まって確認を求めます。
 
 1. **ヒアリング**：目的、見る人、答えたい問い、データ、モード、表示言語を、選択肢付きで質問します。答えの内容を確認します。
-2. **仕様書**：`starter/docs/dashboard-spec.md`（画面、KPI、チャートの種類、注釈、連動、表示状態、見せ場、データの項目）を書きます。内容を承認します。
-3. **実装とチェック**：画面を作り、`starter/CLAUDE.md` のチェックを通し、コードをレビューし、スクリーンショットを採点表で採点します（すべての項目が5点中4点以上で合格。直すのは最大2回）。スクリーンショット、チェック結果、採点、残った課題を報告します。
+2. **仕様書**：`docs/dashboard-spec.md`（画面、KPI、チャートの種類、注釈、連動、表示状態、見せ場、データの項目）を書きます。内容を承認します。
+3. **実装とチェック**：画面を作り、`CLAUDE.md` のチェックを通し、コードをレビューし、スクリーンショットを採点表で採点します（すべての項目が5点中4点以上で合格。直すのは最大2回）。スクリーンショット、チェック結果、採点、残った課題を報告します。
 
 公開は、そのあと頼んだときに行います。
 
@@ -47,6 +69,17 @@ Claude Code では **Sonnet 5.5、Effort は high** を使ってください（�
 ## データソース
 
 `npm run dev` では同梱のサンプルデータ（`starter/data/sample.csv`）を使います。Tableau 用のビルド（`npm run build`）は、Data App のワークブックにつないだデータソースを、`tableauDataSourceName`（`starter/src/lib/data/fields.ts`）の名前で探して読みます。Tableau のフィールド名の対応も同じファイルで設定します。クエリは Tableau の中で閲覧者の権限で動くため、アプリには認証情報・秘密の値・環境変数を一切持たせません。
+
+## メンテナー向け
+
+`starter/` が正本です。setup-dashboard スキルは、その写しを `plugins/dashboard-kit/skills/setup-dashboard/template/` に持っています。写しは手で直さないでください。スターターを変えたら、変更をコミット（または `git add`）してから、リポジトリのルートで次を実行します。
+
+```bash
+node scripts/sync-template.mjs          # スターターの Git 管理下のファイルを template にコピー
+node scripts/sync-template.mjs --check  # template が古ければ終了コード 1
+```
+
+リリースのたびに `plugins/dashboard-kit/.claude-plugin/plugin.json` の `version` を上げてください。インストール済みのプラグインは、バージョンが変わったときだけ更新されます。プラグインは `claude plugin validate plugins/dashboard-kit`、マーケットプレイスは `claude plugin validate .` で確かめます。
 
 ## 試し公開（Tableau Data App）
 
@@ -74,7 +107,7 @@ Claude Code では **Sonnet 5.5、Effort は high** を使ってください（�
 3. **ビルドを `content/` に置く**: `Packages/com.tableau.mcp.<slug>/content/` の中で、
    1. ひな形のアプリ（`index.html`・`src/app.js`・`src/styles.css`）を消す
    2. `src/tableau.extensions.1.latest.min.js` は**残す**（ビルドした `index.html` が `./src/` から読み込みます）
-   3. `starter/dist/` の中身をすべて `content/` にコピーする
+   3. `starter/dist/` の中身（`index.html`・`boot-error.js`・`assets/`・`licenses/`）をすべて `content/` にコピーする
 4. **データソースをつなぎ、その名前を設定する**: Claude Code（tableau-plugin）に公開済みデータソースをワークブックにつないでもらいます（`wire_datasource.py`）。ワークブック上でのデータソースの**名前**を確かめ、`starter/src/lib/data/fields.ts` の `tableauDataSourceName` に同じ名前を書きます。変えた場合は手順1と3をやり直します。
 5. **.twbx にまとめる**: Claude Code（tableau-plugin）に頼みます（`package_twbx.py`）。手で zip しないでください。できた `.twbx` のサイズを控えます。
 6. **公開する**: Claude Code（tableau-plugin）に頼みます（`publish-workbook`）。あわせて `request-workbook-upload` を一度だけ呼んで **`maxSizeBytes`** を読み、`.twbx` のサイズと並べて記録します（使わなかったアップロードは自然に期限切れになります）。

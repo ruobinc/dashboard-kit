@@ -52,10 +52,9 @@ the screen.
 
 ## 5. Motion review (demo mode only)
 
-Read `SKILL.md` and `STANDARDS.md` in the `review-animations` folder of this plugin's skills folder, next to
-this skill: `<build-dashboard base directory>/../review-animations/SKILL.md` and `…/STANDARDS.md`, where the base
-directory is the one shown when build-dashboard loaded (not the project folder). Review the showpiece code with
-them. That skill does not run on its own; read its files. DESIGN.md
+Read the `review-animations` `SKILL.md` and `STANDARDS.md` at the full paths given in step 5 of the
+build-dashboard `SKILL.md` (they are in the plugin's folder, not the project folder). Review the showpiece code
+with them. That skill does not run on its own; read its files. DESIGN.md
 wins where they differ (for example, DESIGN.md allows a count-up in demo mode). Check that
 `prefers-reduced-motion: reduce` shows the final values at once.
 
