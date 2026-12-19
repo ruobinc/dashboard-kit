@@ -10,4 +10,4 @@
 
 npm dependencies (React, Recharts, Base UI, TanStack Table and others) are installed from npm under their own licenses and are not copied into this repository.
 
-Bundled Claude Code skills will be listed here with their source, commit and license.
+Bundled Claude Code skills are listed in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md), with their source, commit and license. That file ships with the plugin.
