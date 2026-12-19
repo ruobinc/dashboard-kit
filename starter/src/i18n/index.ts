@@ -6,6 +6,9 @@ export { locales, type LocaleCode } from "./locales"
 /** The active display language, from dashboard.config.ts. */
 export const locale: LocaleCode = dashboardConfig.locale
 
+/** The currency of money values, from dashboard.config.ts. */
+export const currency: string = dashboardConfig.currency
+
 /** UI strings for the active locale. */
 export const t = locales[locale].messages
 
@@ -17,10 +20,27 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions) 
 
 export function formatCurrency(
   value: number,
-  currency: string,
-  options?: Intl.NumberFormatOptions
+  options?: Intl.NumberFormatOptions,
+  currencyCode: string = currency
 ) {
-  return formatNumber(value, { style: "currency", currency, ...options })
+  return formatNumber(value, { style: "currency", currency: currencyCode, ...options })
+}
+
+/** Whether this locale's compact units (K/M, 万/億) suit the currency. */
+function canCompact(currencyCode: string) {
+  const allowed: "all" | readonly string[] = locales[locale].compactCurrencies
+  return allowed === "all" || allowed.includes(currencyCode)
+}
+
+/**
+ * Short money labels for chart axes: "$60K" in English, "¥6万" for yen in
+ * Japanese, and the full amount ("$60,000") when the locale's compact units
+ * don't suit the currency, so labels never mix like "$6万".
+ */
+export function formatCurrencyAxis(value: number, currencyCode: string = currency) {
+  return canCompact(currencyCode)
+    ? formatCurrency(value, { notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 }, currencyCode)
+    : formatCurrency(value, { maximumFractionDigits: 0 }, currencyCode)
 }
 
 /** `ratio` is a fraction: 0.125 → "12.5%". */
@@ -48,21 +68,33 @@ export function formatDate(
 export type DeltaDirection = "up" | "down" | "flat"
 
 /**
- * Formats a change with ▲/▼ and an explicit +/− sign, as DESIGN.md requires.
- * Pass `kind: "percent"` with a fraction (0.125 → "▲ +12.5%").
+ * - "relative": relative change of an amount or count, as a fraction
+ *   (0.126 → "▲ +12.6%").
+ * - "points": difference between two rates, as a fraction
+ *   (0.031 − 0.027 = 0.004 → "▲ +0.4pt").
+ * - "number": plain difference (12 → "▲ +12").
  */
+export type DeltaKind = "relative" | "points" | "number"
+
+/** Formats a change with ▲/▼ and an explicit +/− sign, as DESIGN.md requires. */
 export function formatDelta(
   value: number,
-  {
-    kind = "percent",
-    ...options
-  }: { kind?: "percent" | "number" } & Intl.NumberFormatOptions = {}
+  { kind = "relative", ...options }: { kind?: DeltaKind } & Intl.NumberFormatOptions = {}
 ): { text: string; direction: DeltaDirection } {
-  const direction: DeltaDirection = value > 0 ? "up" : value < 0 ? "down" : "flat"
+  const rounded =
+    kind === "points"
+      ? Math.round(value * 1000) / 10
+      : kind === "relative"
+        ? Math.round(value * 1000) / 1000
+        : value
+  const direction: DeltaDirection = rounded > 0 ? "up" : rounded < 0 ? "down" : "flat"
+  const abs = Math.abs(rounded)
   const magnitude =
-    kind === "percent"
-      ? formatPercent(Math.abs(value), options)
-      : formatNumber(Math.abs(value), options)
+    kind === "relative"
+      ? formatPercent(abs, options)
+      : kind === "points"
+        ? `${formatNumber(abs, { minimumFractionDigits: 1, maximumFractionDigits: 1, ...options })}${t.units.points}`
+        : formatNumber(abs, options)
   if (direction === "flat") return { text: `±${magnitude}`, direction }
   const arrow = direction === "up" ? "▲" : "▼"
   const sign = direction === "up" ? "+" : MINUS

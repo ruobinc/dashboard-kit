@@ -14,8 +14,6 @@ export type Kpi = {
   goodDirection: GoodDirection
 }
 
-export const currency = "USD"
-
 export const kpis: Kpi[] = [
   { id: "revenue", value: 1_284_530, previous: 1_141_200, format: "currency", goodDirection: "up" },
   { id: "orders", value: 18_432, previous: 18_910, format: "number", goodDirection: "up" },

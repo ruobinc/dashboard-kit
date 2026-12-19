@@ -11,6 +11,9 @@ export const en = {
     settings: "Settings",
     toggleSidebar: "Toggle sidebar",
   },
+  units: {
+    points: "pt",
+  },
   theme: {
     label: "Theme",
     light: "Light",

@@ -1,4 +1,4 @@
-import { formatDelta } from "@/i18n"
+import { formatDelta, type DeltaKind } from "@/i18n"
 import type { GoodDirection } from "@/lib/sample-data"
 import { cn } from "@/lib/utils"
 
@@ -9,12 +9,12 @@ import { cn } from "@/lib/utils"
 export function Delta({
   value,
   goodDirection = "up",
-  kind = "percent",
+  kind = "relative",
   className,
 }: {
   value: number
   goodDirection?: GoodDirection
-  kind?: "percent" | "number"
+  kind?: DeltaKind
   className?: string
 }) {
   const { text, direction } = formatDelta(value, { kind })

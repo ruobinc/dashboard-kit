@@ -23,7 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatCurrency, formatNumber, t } from "@/i18n"
-import { currency, type RegionRow } from "@/lib/sample-data"
+import type { RegionRow } from "@/lib/sample-data"
 import { cn } from "@/lib/utils"
 
 const features = tableFeatures({
@@ -40,7 +40,7 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor("revenue", {
     header: t.table.revenue,
-    cell: ({ getValue }) => formatCurrency(getValue(), currency, { maximumFractionDigits: 0 }),
+    cell: ({ getValue }) => formatCurrency(getValue(), { maximumFractionDigits: 0 }),
     meta: { numeric: true },
   }),
   columnHelper.accessor("orders", {

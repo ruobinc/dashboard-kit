@@ -12,6 +12,11 @@ export type LocaleDefinition = {
   messages: Messages
   /** Extra font to load for this locale, or null for Geist only. */
   font: LocaleFont | null
+  /**
+   * Currencies that may use this locale's compact units (K/M, 万/億).
+   * "all" for languages whose compact units suit any currency.
+   */
+  compactCurrencies: "all" | readonly string[]
 }
 
 /**
@@ -20,8 +25,8 @@ export type LocaleDefinition = {
  * The key is a BCP 47 tag; it is used for <html lang> and Intl formatting.
  */
 export const locales = {
-  en: { label: "English", messages: en, font: null },
-  ja: { label: "日本語", messages: ja, font: "noto-sans-jp" },
+  en: { label: "English", messages: en, font: null, compactCurrencies: "all" },
+  ja: { label: "日本語", messages: ja, font: "noto-sans-jp", compactCurrencies: ["JPY"] },
 } as const satisfies Record<string, LocaleDefinition>
 
 export type LocaleCode = keyof typeof locales

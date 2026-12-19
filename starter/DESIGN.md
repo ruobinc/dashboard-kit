@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Dashboard Kit
-description: A calm, near-monochrome design system for internal and customer-facing data dashboards. Ink on white, a 4px grid, Geist with Japanese fallbacks, tabular numerals, one blue accent, and color-blind-safe data colors from the Okabe-Ito palette.
+description: A calm, near-monochrome design system for internal and customer-facing data dashboards. Ink on white, a 4px grid, Geist with Japanese fallbacks, tabular numerals, one blue accent, and four color-blind-safe data colors from the Okabe-Ito palette plus gray for everything else.
 
 colors:
   light:
@@ -29,7 +29,7 @@ colors:
     chart-2: "#d55e00"
     chart-3: "#009e73"
     chart-4: "#cc79a7"
-    chart-5: "#000000"
+    chart-5: "#8f8f8f"
     chart-muted: "#8f8f8f"
     sidebar: "#fafafa"
     sidebar-foreground: "#171717"
@@ -64,7 +64,7 @@ colors:
     chart-2: "#d55e00"
     chart-3: "#009e73"
     chart-4: "#cc79a7"
-    chart-5: "#f0e442"
+    chart-5: "#737373"
     chart-muted: "#737373"
     sidebar: "#000000"
     sidebar-foreground: "#ededed"
@@ -363,7 +363,7 @@ Okabe-Ito orange `#e69f00` reaches only 2.25:1 on white, so light mode uses a da
 
 ### Data (charts)
 
-`chart-1` to `chart-5` come from the Okabe-Ito palette. In light mode, only colors with at least 3:1 against the card are used. Sky blue, orange and yellow fail on white, and black takes slot 5.
+Charts use **four colors at most**. `chart-1` to `chart-4` come from the Okabe-Ito palette, and in light mode only colors with at least 3:1 against the card are used (sky blue, orange and yellow fail on white). `chart-5` is the same gray as `chart-muted` and is reserved for **Other**.
 
 | Token | Light | Contrast on card | Dark | Contrast on card |
 |---|---|---|---|---|
@@ -371,7 +371,7 @@ Okabe-Ito orange `#e69f00` reaches only 2.25:1 on white, so light mode uses a da
 | chart-2 | `#d55e00` vermillion | 3.87:1 | `#d55e00` vermillion | 4.88:1 |
 | chart-3 | `#009e73` bluish green | 3.42:1 | `#009e73` bluish green | 5.52:1 |
 | chart-4 | `#cc79a7` reddish purple | 3.06:1 | `#cc79a7` reddish purple | 6.17:1 |
-| chart-5 | `#000000` black | 21.0:1 | `#f0e442` yellow | 14.28:1 |
+| chart-5 (Other) | `#8f8f8f` gray | 3.23:1 | `#737373` gray | 3.98:1 |
 | chart-muted | `#8f8f8f` gray | 3.23:1 | `#737373` gray | 3.98:1 |
 
 ## Typography
@@ -415,19 +415,25 @@ Corner radius comes from one base, `--radius: 0.5rem` (8px). `sm` is 0.3rem, `md
 
 Short, neutral and factual. Labels are nouns ("Revenue", "売上"). Every number names its unit and its period ("vs previous 30 days", "前の30日比"). Display text comes from the locale message files, never from inline strings. Numbers and dates are formatted with `Intl.NumberFormat` / `Intl.DateTimeFormat` for the active locale.
 
+The **currency is a data setting, not a language setting**: it comes from `dashboard.config.ts` (or the data), so a Japanese screen can show US dollars. Compact units follow the language only when they suit the currency. English may shorten any currency (`$60K`). Japanese shortens with 万/億 only for yen (`¥6万`). Other currencies are written in full (`$60,000`), never mixed like `$6万`.
+
 ## Components
 
 Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. The component tokens above record the color pairs each component uses, so contrast can be checked.
 
 - **KPI card**: label (`text-secondary`), value (`kpi-value`), delta (`kpi-delta-positive` / `kpi-delta-negative`), and comparison period.
-- **Line chart**: the series that matters is drawn in `chart-1` at 2px. Comparison series are drawn in `chart-muted` at 1.5px, dashed. Use horizontal gridlines only, in `border`.
+- **Line chart**: the series that matters is drawn in `chart-1`. Comparison series are drawn in `chart-muted`, dashed. Every line is at least 2px. Use horizontal gridlines only, in `border`. Date ticks are evenly spaced at a fixed interval (for example every 7 days) that is the same in every language.
 - **Data table**: numeric columns are right-aligned with tabular numerals. Header text is `muted-foreground`. Rows are separated by hairlines, without zebra stripes.
 
 ## Data Presentation
 
 - **Change always carries a symbol and a sign**: `▲ +12.5%` and `▼ −3.1%`, using the true minus sign `−`. Color is never the only cue.
+- **Change in a rate is shown in points, not percent**: when the metric is itself a percentage (churn rate, conversion rate, margin), show the difference in percentage points (`▲ +0.4pt`). Use a relative percentage (`▲ +12.6%`) for amounts and counts.
 - **Color follows meaning, not direction**: rising revenue is `positive`, and rising churn is `negative`. No change is neutral (`±0%`) in `muted-foreground`.
-- **One emphasized series per chart**: draw it in `chart-1`, and everything else in `chart-muted`. Use `chart-2` to `chart-5` only when categories must be told apart, and then at most 5 colors. Never let `chart-2` (vermillion) sit next to a negative value.
+- **One emphasized series per chart**: draw it in `chart-1`, and everything else in `chart-muted`.
+- **At most four colors**: when categories must be told apart, use `chart-1` to `chart-4`. Group the fifth and later series into **Other** and draw it in gray (`chart-5`). If five or more categories really must be told apart, use small multiples (a row of small charts) or a table instead.
+- **Charts that color change use only `positive` and `negative`**: a bar of differences is `positive` or `negative`, never `chart-1` to `chart-4`. Don't mix the two color sets in one chart.
+- **Lines are at least 2px** wide.
 - Label units and periods on every chart and KPI. Start bar axes at zero.
 - Prefer direct labels over legends when there are two series or fewer.
 - Show empty, loading and error states explicitly, with text rather than a blank area.

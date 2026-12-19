@@ -13,6 +13,9 @@ export const ja: Messages = {
     settings: "設定",
     toggleSidebar: "サイドバーの表示切り替え",
   },
+  units: {
+    points: "pt",
+  },
   theme: {
     label: "テーマ",
     light: "ライト",

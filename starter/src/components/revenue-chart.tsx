@@ -9,8 +9,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { formatCurrency, formatDate, formatNumber, t } from "@/i18n"
-import { currency, type DailyPoint } from "@/lib/sample-data"
+import { formatCurrency, formatCurrencyAxis, formatDate, t } from "@/i18n"
+import type { DailyPoint } from "@/lib/sample-data"
 
 // One emphasized series (chart-1); the comparison is gray (chart-muted).
 const chartConfig = {
@@ -20,7 +20,11 @@ const chartConfig = {
 
 const shortDate = (value: string) => formatDate(value, { month: "short", day: "numeric" })
 
+/** One tick every 7 days, the same in every language. */
+const TICK_EVERY_DAYS = 7
+
 export function RevenueChart({ data }: { data: DailyPoint[] }) {
+  const ticks = data.filter((_, i) => i % TICK_EVERY_DAYS === 0).map((d) => d.date)
   return (
     <Card className="shadow-xs">
       <CardHeader>
@@ -36,17 +40,16 @@ export function RevenueChart({ data }: { data: DailyPoint[] }) {
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              minTickGap={32}
+              ticks={ticks}
+              interval={0}
               tickFormatter={shortDate}
               className="tabular-nums"
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              width={56}
-              tickFormatter={(v: number) =>
-                formatNumber(v, { style: "currency", currency, notation: "compact" })
-              }
+              width={64}
+              tickFormatter={(v: number) => formatCurrencyAxis(v)}
               className="tabular-nums"
             />
             <ChartTooltip
@@ -55,7 +58,7 @@ export function RevenueChart({ data }: { data: DailyPoint[] }) {
                 <ChartTooltipContent
                   indicator="line"
                   labelFormatter={(value) => formatDate(String(value), { dateStyle: "medium" })}
-                  valueFormatter={(v) => formatCurrency(v, currency, { maximumFractionDigits: 0 })}
+                  valueFormatter={(v) => formatCurrency(v, { maximumFractionDigits: 0 })}
                 />
               }
             />
@@ -63,7 +66,7 @@ export function RevenueChart({ data }: { data: DailyPoint[] }) {
               dataKey="previous"
               type="monotone"
               stroke="var(--color-previous)"
-              strokeWidth={1.5}
+              strokeWidth={2}
               strokeDasharray="4 4"
               dot={false}
               isAnimationActive={false}
