@@ -1,0 +1,41 @@
+# Project rules
+
+A dashboard that runs inside Tableau as a Data App (Vite, React, Tailwind v4, shadcn/ui on Base UI, Recharts).
+To build or change a dashboard, use the `dashboard-kit:build-dashboard` skill; it holds the procedure. These rules always apply.
+
+## Design
+
+- **`DESIGN.md` comes first.** Follow it over any skill, sample or habit. Never edit it. If a request conflicts with
+  it, follow DESIGN.md and tell the user.
+- **No color values in code.** Colors exist only as CSS variables in `src/globals.css`; components use them through
+  Tailwind classes or `var(--…)`. No hex, rgb, oklch or Tailwind palette classes such as `text-blue-600`.
+- Display text comes from the locale files in `src/i18n/messages/` (every locale), never inline strings.
+
+## Tableau Data App
+
+- No credentials, secrets or environment variables anywhere, `.claude/launch.json` included. Queries run in
+  Tableau as the viewing user.
+- No external URLs, no `fetch()` of the app's own files, no URL routing. `npm run check:package` enforces this.
+- Screens get data through `src/lib/data/`; field names live only in `src/lib/data/fields.ts`.
+
+## Language
+
+- Write every file in English: code, comments, docs, `docs/dashboard-spec.md`, commit messages.
+- Talk with the user in the user's language.
+
+## Checks
+
+Run all of these before saying a change is done. Fix the cause; never loosen a check.
+
+| Command | Checks |
+|---|---|
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint |
+| `npm run lint:design` | DESIGN.md against the design.md spec |
+| `npm run check:theme` | `globals.css` matches DESIGN.md; no color values in `src/` |
+| `npm test` | Data layer and headline tests |
+| `npm run build` | The Tableau build in `dist/` |
+| `npm run check:package` | The build is a valid Data App package (run after `build`) |
+
+`npm run dev` serves the app on sample data at http://localhost:3000, the QA preview at `/qa.html` and the chart
+samples at `/samples.html`.

@@ -1,0 +1,20 @@
+# dependencies
+/node_modules
+
+# build output (copied into the Data App package; never committed)
+/dist
+
+# testing
+/coverage
+
+# screenshots taken during quality checks
+/qa-screenshots
+
+# env files: this app has no secrets, but keep any local env file out of Git
+.env*
+
+# misc
+.DS_Store
+*.pem
+*.tsbuildinfo
+npm-debug.log*
