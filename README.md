@@ -1,10 +1,18 @@
 # dashboard-kit
 
-社内の誰でも高品質な Web ダッシュボードを作れるようにするための、Claude Code プラグインとスターターです。
+A Claude Code plugin and a starter app that let anyone in the company build high-quality web dashboards.
 
-- `starter/` … Next.js（App Router）＋ Tailwind v4 ＋ shadcn/ui（Base UI）のスターター
+日本語: [README.ja.md](README.ja.md)
 
-## 前提条件
+- `starter/` — dashboard starter built with Next.js (App Router), Tailwind v4 and shadcn/ui (Base UI)
 
-- Node.js 22 以上
-- ui.shadcn.com への接続が必要（`shadcn init` / `shadcn add` が使います）
+## Prerequisites
+
+- Node.js 22 or later
+- Network access to ui.shadcn.com (required by `shadcn init` / `shadcn add`)
+- Claude Code v2.1.281 or later (`.claude/settings.json` uses `"attribution": false`)
+
+## Display language
+
+Set `locale` in `starter/src/dashboard.config.ts` to `"en"` (default) or `"ja"`.
+To add a language, add `starter/src/i18n/messages/<code>.ts` and one entry in `starter/src/i18n/locales.ts`.
