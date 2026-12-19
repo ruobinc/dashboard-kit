@@ -1,7 +1,5 @@
-"use client"
-
 import * as React from "react"
-import { ChartLineIcon, FileTextIcon, LayoutDashboardIcon, Settings2Icon, UsersIcon } from "lucide-react"
+import { ChartLineIcon } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import {
@@ -9,33 +7,36 @@ import {
   SidebarContent,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { t } from "@/i18n"
+import { views, type ViewId } from "@/views"
 
-const navItems = [
-  { title: t.nav.overview, url: "/dashboard", icon: <LayoutDashboardIcon />, isActive: true },
-  { title: t.nav.reports, url: "#", icon: <FileTextIcon /> },
-  { title: t.nav.customers, url: "#", icon: <UsersIcon /> },
-  { title: t.nav.settings, url: "#", icon: <Settings2Icon /> },
-]
-
-export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  activeView,
+  onSelectView,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & {
+  activeView: ViewId
+  onSelectView: (id: ViewId) => void
+}) {
+  const items = views.map(({ id, title, icon: Icon }) => ({ id, title, icon: <Icon /> }))
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton className="data-[slot=sidebar-menu-button]:p-1.5!" render={<a href="/dashboard" />}>
-              <ChartLineIcon className="size-5!" />
-              <span className="text-base font-semibold">{t.app.title}</span>
-            </SidebarMenuButton>
+          <SidebarMenuItem className="flex items-center gap-2 p-1.5">
+            <ChartLineIcon aria-hidden className="size-5" />
+            <span className="text-base font-semibold">{t.app.title}</span>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navItems} />
+        <NavMain
+          items={items}
+          activeId={activeView}
+          onSelect={(id) => onSelectView(id as ViewId)}
+        />
       </SidebarContent>
     </Sidebar>
   )

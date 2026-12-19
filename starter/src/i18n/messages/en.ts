@@ -46,6 +46,7 @@ export const en = {
     empty: "No data for this period.",
     error: "Couldn't load this data.",
     errorHint: "Reload the page. If it keeps failing, contact the dashboard owner.",
+    sourceError: "Couldn't connect to the data source.",
   },
   regions: {
     north: "North",
@@ -61,6 +62,9 @@ export const en = {
     phone: "Phone · 375px",
     laptop: "Laptop · 1440px",
     ultraWide: "Ultra-wide · 3440px (scaled)",
+    language: "Language",
+    state: "State",
+    stateNormal: "Normal",
   },
 }
 

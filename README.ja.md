@@ -1,16 +1,21 @@
 # dashboard-kit
 
-社内の誰でも高品質な Web ダッシュボードを作れるようにするための、Claude Code プラグインとスターターです。
+社内の誰でも高品質なダッシュボードを作り、Tableau の Data App として公開できるようにするための、Claude Code プラグインとスターターです。
 
 English: [README.md](README.md)
 
-- `starter/` … Next.js（App Router）・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター
+- `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。
+- `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
 
 ## 前提条件
 
 - Node.js 22.18 以上（テストで Node 標準の TypeScript 実行を使うため）
 - ui.shadcn.com への接続が必要（`shadcn init` / `shadcn add` が使います）
 - Claude Code v2.1.281 以上（`.claude/settings.json` で `"attribution": false` を使っているため）
+- Tableau に公開するには:
+  - Tableau Cloud 2026.3.1 以上。サイトで Data App（拡張機能パッケージ）が許可されていること、公開する権限があること
+  - Claude Code の **tableau-plugin**（`tableau-data-app-authoring` スキル）。別途インストールします。dashboard-kit には同梱していません。
+  - **Tableau MCP** に接続済みで、`scaffold-data-app`・`publish-workbook`・`request-workbook-upload` が使えること
 
 ## 表示言語
 
@@ -19,4 +24,67 @@ English: [README.md](README.md)
 
 ## データソース
 
-既定では `starter/data/sample.csv` を読みます。Tableau を使うときは、`starter/.env.example` を `starter/.env.local`（Git の管理対象外）にコピーし、`DATA_SOURCE=tableau` と `TABLEAU_*` の値を入れます。Tableau の認証情報はサーバー側の環境変数にだけ置きます。列名や Tableau のフィールド名の対応は `starter/src/lib/data/fields.ts` で設定します。
+`npm run dev` では同梱のサンプルデータ（`starter/data/sample.csv`）を使います。Tableau 用のビルド（`npm run build`）は、Data App のワークブックにつないだデータソースを、`tableauDataSourceName`（`starter/src/lib/data/fields.ts`）の名前で探して読みます。Tableau のフィールド名の対応も同じファイルで設定します。クエリは Tableau の中で閲覧者の権限で動くため、アプリには認証情報・秘密の値・環境変数を一切持たせません。
+
+## 試し公開（Tableau Data App）
+
+英語版の手順は [docs/publish-trial.md](docs/publish-trial.md) にあります。結果は同じファイルの最後の表に記入してください。
+
+### 前提
+
+- Tableau Cloud 2026.3.1 以上（`DataSource.queryAsync()` を使うため。Extensions API 1.18.1）
+- Creator または Explorer（公開可能）のサイトロールと、公開先プロジェクト（または個人用スペース）への公開権限
+- サイト管理者が、サイトで拡張機能パッケージ（Data App）を許可していること
+- Claude Code の tableau-plugin と、Tableau MCP（`scaffold-data-app`・`publish-workbook`・`request-workbook-upload`）
+- 読みに行く公開済みデータソース。フィールド名が `starter/src/lib/data/fields.ts` の `tableauFields` と合っていること（合わなければ右側の名前を自分のデータに合わせて変えます）
+
+### 手順
+
+1. **Tableau 用にビルドする**
+   ```bash
+   cd starter
+   npm install
+   npm run build          # Tableau 用ビルド → dist/
+   npm run check:package  # 最後に「✓ dist/ is ready for a Data App package」と出ること
+   ```
+   日本語版を確かめるときは、`src/dashboard.config.ts` を `locale: "ja"` にしてもう一度ビルドし、言語ごとに別のワークブックとして公開します（例:「Dashboard trial (en)」「Dashboard trial (ja)」）。
+2. **Data App のひな形を作る**: Claude Code（tableau-plugin）に Data App のひな形づくりを頼みます（`scaffold-data-app` を使います）。手で作らないでください。
+3. **ビルドを `content/` に置く**: `Packages/com.tableau.mcp.<slug>/content/` の中で、
+   1. ひな形のアプリ（`index.html`・`src/app.js`・`src/styles.css`）を消す
+   2. `src/tableau.extensions.1.latest.min.js` は**残す**（ビルドした `index.html` が `./src/` から読み込みます）
+   3. `starter/dist/` の中身をすべて `content/` にコピーする
+4. **データソースをつなぎ、その名前を設定する**: Claude Code（tableau-plugin）に公開済みデータソースをワークブックにつないでもらいます（`wire_datasource.py`）。ワークブック上でのデータソースの**名前**を確かめ、`starter/src/lib/data/fields.ts` の `tableauDataSourceName` に同じ名前を書きます。変えた場合は手順1と3をやり直します。
+5. **.twbx にまとめる**: Claude Code（tableau-plugin）に頼みます（`package_twbx.py`）。手で zip しないでください。できた `.twbx` のサイズを控えます。
+6. **公開する**: Claude Code（tableau-plugin）に頼みます（`publish-workbook`）。あわせて `request-workbook-upload` を一度だけ呼んで **`maxSizeBytes`** を読み、`.twbx` のサイズと並べて記録します（使わなかったアップロードは自然に期限切れになります）。
+
+### Tableau 上で確かめること
+
+公開したワークブックをブラウザで開きます。コンソールでの確認は、開発者ツールの Console で、拡張機能のフレーム（URL が `content/index.html` で終わるもの）を選んでから行います。
+
+| # | 確認すること | 方法 | 期待する結果 |
+|---|---|---|---|
+| 1 | **Geist が読み込まれている**（代わりの字体になっていない） | Console: `[...document.fonts].map(f => f.family + ": " + f.status)` | `Geist: loaded`。`error` のときは、Console に `.woff2` についての CORS のメッセージがないか見る |
+| 2 | **日本語がゴシック体で出る**（ja 版） | Elements で日本語の文字を選ぶ → Computed → Rendered Fonts | Mac はヒラギノ角ゴ、Windows は Yu Gothic UI / メイリオ。明朝や serif が出ないこと |
+| 3 | **ライト/ダークが Tableau の設定に従う** | Tableau のテーマ設定を切り替えてから、ビューを再読み込み（Tableau にはテーマ変更のイベントがないため、開いたときに読みます） | アプリのテーマが Tableau と同じ。Console: `tableau.extensions.environment.theme` |
+| 4 | **データソースが名前で見つかる** | 画面を見る | 上部に「データソースに接続できませんでした。」が出ない。Console に `[data]` のエラーがない |
+| 5 | **`queryAsync` が数値を返す** | KPI と表に値が出る。Console で下のコードを実行（名前は自分のものに置き換え） | `typeof row.revenue` が `"number"` |
+| 6 | **エラーが画面に出る** | `tableauDataSourceName` をわざと違う名前（例 `"Wrong name"`）にしたコピーをもう1つ公開する（またはデータソースをつながずに開く） | 画面上部にメッセージが1つ、KPI は `—`、グラフと表は空の枠のまま。Console に `No data source named "Wrong name" in this workbook (found: …)`。真っ白な画面にならない |
+| 7 | **パッケージのサイズ上限** | `maxSizeBytes` と `.twbx` のサイズを比べる | 両方を記録する |
+
+5 のコード:
+
+```js
+const all = await tableau.extensions.workbook.getAllDataSourcesAsync()
+const ds = all.find((d) => d.name === "Sales")
+const result = await ds.queryAsync({
+  fields: [{ fieldCaption: "Sales", function: "SUM", fieldAlias: "revenue" }],
+})
+console.log(result.data, typeof result.data[0].revenue)
+```
+
+### ローカルで確認済みのこと
+
+試し公開の前に、Tableau 用ビルドを、Data App と同じ `null` オリジンになる sandbox の iframe の中で、偽の Extensions API を使って動かしました。
+
+- スクリプトとスタイルシートは CORS なしの通常の読み込みで読まれ、画面が出ます。
+- **CORS モードで読まれるのはフォントだけです。** `.woff2` の応答に `Access-Control-Allow-Origin` ヘッダーがないと読み込めず、その場合は端末のフォントで表示されます（serif にはなりません）。Tableau がこのヘッダーを付けるかどうかを、確認 1 で確かめます。

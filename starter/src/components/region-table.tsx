@@ -1,5 +1,3 @@
-"use client"
-
 import * as React from "react"
 import {
   createColumnHelper,
@@ -71,6 +69,8 @@ function isNumeric(meta: unknown) {
 }
 
 const LOADING_ROWS = 5
+/** Height of the loading, empty and error states: the 5 loading rows. */
+const STATE_HEIGHT = "h-42"
 
 export function RegionTable({ state }: { state: DataState<RegionRow[]> }) {
   return (
@@ -82,15 +82,18 @@ export function RegionTable({ state }: { state: DataState<RegionRow[]> }) {
         <RegionTableContent data={state.data} />
       ) : state.status === "loading" ? (
         <CardContent>
-          <LoadingRegion className="flex flex-col gap-3">
+          <LoadingRegion className={cn("flex flex-col gap-3", STATE_HEIGHT)}>
             {Array.from({ length: LOADING_ROWS }, (_, i) => (
               <Skeleton key={i} className="h-6" />
             ))}
           </LoadingRegion>
         </CardContent>
+      ) : state.status === "unavailable" ? (
+        // The page shows the error at the top; keep the frame so nothing jumps.
+        <CardContent className={STATE_HEIGHT} />
       ) : (
         <CardContent>
-          <StateMessage status={state.status} className="min-h-40" />
+          <StateMessage status={state.status} className={STATE_HEIGHT} />
         </CardContent>
       )}
     </Card>

@@ -3,8 +3,18 @@ import { locales, type LocaleCode } from "./locales"
 
 export { locales, type LocaleCode } from "./locales"
 
+/**
+ * Dev only: ?locale=<code> in the URL overrides the configured language, so the
+ * QA page can show every language. Builds always use dashboard.config.ts.
+ */
+function localeFromUrl(): LocaleCode | null {
+  if (!import.meta.env?.DEV || typeof window === "undefined") return null
+  const value = new URLSearchParams(window.location.search).get("locale")
+  return value && value in locales ? (value as LocaleCode) : null
+}
+
 /** The active display language, from dashboard.config.ts. */
-export const locale: LocaleCode = dashboardConfig.locale
+export const locale: LocaleCode = localeFromUrl() ?? dashboardConfig.locale
 
 /** The currency of money values, from dashboard.config.ts. */
 export const currency: string = dashboardConfig.currency
@@ -57,8 +67,9 @@ export function formatPercent(ratio: number, options?: Intl.NumberFormatOptions)
 }
 
 /**
- * Dates are formatted in UTC by default so server and browser render the same
- * text. Pass `timeZone` to override.
+ * Dates are formatted in UTC by default: the data's "YYYY-MM-DD" days are UTC
+ * midnights, so this keeps them on the same day in every time zone. Pass
+ * `timeZone` to override.
  */
 export function formatDate(
   date: Date | string | number,

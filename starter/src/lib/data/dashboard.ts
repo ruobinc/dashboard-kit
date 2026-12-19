@@ -1,30 +1,46 @@
-import "server-only"
+// Relative imports use .ts extensions so `npm test` (Node, no bundler) can load this file.
+import type { Field } from "./fields.ts"
+import { metrics } from "./metrics.ts"
+import type { DataSource, DataState, MetricDefinition, MetricValue, Row } from "./types.ts"
 
-import { connection } from "next/server"
-
-import type { Field } from "./fields"
-import { metrics } from "./metrics"
-import { source } from "./source"
-import type { DataState, MetricDefinition, MetricValue, Row } from "./types"
-
-// Screen queries: one function per dashboard section. Each returns a
-// DataState ("ready" | "empty" | "error"); the Suspense fallback shows "loading".
+// Screen queries: one function per dashboard section. Each returns a DataState
+// ("ready" | "empty" | "error"). loadDashboard() runs them all after checking
+// that the data source answers at all; when it does not, every section is
+// "unavailable" and the page shows one message at the top instead of one per section.
 // Add a function here for each new section instead of querying in components.
 
 /** Length of the current period; the previous period is the same length just before it. */
 export const PERIOD_DAYS = 30
 
-async function load<T>(name: string, run: () => Promise<T | null>): Promise<DataState<T>> {
-  // Render at request time so data (and errors) are never baked into the build.
-  await connection()
-  try {
-    const data = await run()
-    return data === null ? { status: "empty" } : { status: "ready", data }
-  } catch (error) {
-    // Details go to the server log only; the screen shows a generic message.
-    console.error(`[data] ${name} failed:`, error)
-    return { status: "error" }
-  }
+type Period = { from: string; to: string }
+export type Periods = { current: Period; previous: Period }
+
+export type DailyPoint = { date: string; current: number | null; previous: number | null }
+
+export type RegionRow = {
+  region: string
+  revenue: number | null
+  orders: number | null
+  /** Revenue change vs the previous period, as a fraction. Null when there is no baseline. */
+  change: number | null
+}
+
+export type DashboardData = {
+  /**
+   * The data source could not be reached: the page shows one message at the top.
+   * The error itself goes to the browser console only (DESIGN.md: no raw error text on screen).
+   */
+  sourceError: boolean
+  kpis: DataState<MetricValue[]>
+  dailyRevenue: DataState<DailyPoint[]>
+  regionRevenue: DataState<RegionRow[]>
+}
+
+export const LOADING_DASHBOARD: DashboardData = {
+  sourceError: false,
+  kpis: { status: "loading" },
+  dailyRevenue: { status: "loading" },
+  regionRevenue: { status: "loading" },
 }
 
 function shiftDays(day: string, days: number) {
@@ -33,10 +49,11 @@ function shiftDays(day: string, days: number) {
   return date.toISOString().slice(0, 10)
 }
 
-type Period = { from: string; to: string }
+const num = (value: unknown) =>
+  typeof value === "number" ? value : value == null ? null : Number(value)
 
-/** Current and previous periods, ending on the latest date in the data. */
-async function getPeriods(): Promise<{ current: Period; previous: Period } | null> {
+/** Current and previous periods, ending on the latest date in the data. Null when there is no data. */
+export async function getPeriods(source: DataSource): Promise<Periods | null> {
   const [row] = await source.query({
     measures: [{ field: "date" satisfies Field, aggregation: "max" }],
   })
@@ -48,8 +65,16 @@ async function getPeriods(): Promise<{ current: Period; previous: Period } | nul
   }
 }
 
-const num = (value: unknown) =>
-  typeof value === "number" ? value : value == null ? null : Number(value)
+async function section<T>(name: string, run: () => Promise<T | null>): Promise<DataState<T>> {
+  try {
+    const data = await run()
+    return data === null ? { status: "empty" } : { status: "ready", data }
+  } catch (error) {
+    // Details go to the browser console; the screen shows a generic message.
+    console.error(`[data] ${name} failed:`, error)
+    return { status: "error" }
+  }
+}
 
 function computeMetric(metric: MetricDefinition, row: Row | undefined): number | null {
   if (!row) return null
@@ -58,18 +83,16 @@ function computeMetric(metric: MetricDefinition, row: Row | undefined): number |
   return numerator == null || !denominator ? null : numerator / denominator
 }
 
-export function getKpis(): Promise<DataState<MetricValue[]>> {
-  return load("kpis", async () => {
-    const periods = await getPeriods()
-    if (!periods) return null
+export function getKpis(source: DataSource, periods: Periods): Promise<DataState<MetricValue[]>> {
+  return section("kpis", async () => {
     const fieldsUsed = [
       ...new Set(metrics.flatMap((m) => ("sum" in m.formula ? [m.formula.sum] : m.formula.divide))),
     ]
     const measures = fieldsUsed.map((field) => ({ field, aggregation: "sum" as const }))
     const [[current], [previous]] = await Promise.all(
       [periods.current, periods.previous].map((p) =>
-        source.query({ measures, filters: [{ field: "date", ...p }] }),
-      ),
+        source.query({ measures, filters: [{ field: "date", ...p }] })
+      )
     )
     if (!current) return null
     return metrics.map((metric) => ({
@@ -82,13 +105,12 @@ export function getKpis(): Promise<DataState<MetricValue[]>> {
   })
 }
 
-export type DailyPoint = { date: string; current: number | null; previous: number | null }
-
 /** Daily revenue for the current period, with the previous period lined up day by day. */
-export function getDailyRevenue(): Promise<DataState<DailyPoint[]>> {
-  return load("dailyRevenue", async () => {
-    const periods = await getPeriods()
-    if (!periods) return null
+export function getDailyRevenue(
+  source: DataSource,
+  periods: Periods
+): Promise<DataState<DailyPoint[]>> {
+  return section("dailyRevenue", async () => {
     const rows = await source.query({
       dimensions: [{ field: "date", grain: "day" }],
       measures: [{ field: "revenue", aggregation: "sum" }],
@@ -104,18 +126,11 @@ export function getDailyRevenue(): Promise<DataState<DailyPoint[]>> {
   })
 }
 
-export type RegionRow = {
-  region: string
-  revenue: number | null
-  orders: number | null
-  /** Revenue change vs the previous period, as a fraction. Null when there is no baseline. */
-  change: number | null
-}
-
-export function getRegionRevenue(): Promise<DataState<RegionRow[]>> {
-  return load("regionRevenue", async () => {
-    const periods = await getPeriods()
-    if (!periods) return null
+export function getRegionRevenue(
+  source: DataSource,
+  periods: Periods
+): Promise<DataState<RegionRow[]>> {
+  return section("regionRevenue", async () => {
     const query = (p: Period) =>
       source.query({
         dimensions: [{ field: "region" }],
@@ -139,4 +154,31 @@ export function getRegionRevenue(): Promise<DataState<RegionRow[]>> {
       }
     })
   })
+}
+
+/** Loads every section of the overview screen. Never throws. */
+export async function loadDashboard(source: DataSource): Promise<DashboardData> {
+  let periods: Periods | null
+  try {
+    periods = await getPeriods(source)
+  } catch (error) {
+    console.error("[data] the data source could not be reached:", error)
+    const unavailable = { status: "unavailable" } as const
+    return {
+      sourceError: true,
+      kpis: unavailable,
+      dailyRevenue: unavailable,
+      regionRevenue: unavailable,
+    }
+  }
+  if (!periods) {
+    const empty = { status: "empty" } as const
+    return { sourceError: false, kpis: empty, dailyRevenue: empty, regionRevenue: empty }
+  }
+  const [kpis, dailyRevenue, regionRevenue] = await Promise.all([
+    getKpis(source, periods),
+    getDailyRevenue(source, periods),
+    getRegionRevenue(source, periods),
+  ])
+  return { sourceError: false, kpis, dailyRevenue, regionRevenue }
 }

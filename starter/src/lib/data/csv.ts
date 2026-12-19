@@ -1,5 +1,3 @@
-import "server-only"
-
 import type { Aggregation, DataSource, FieldMap, Query, Row, Value } from "./types"
 
 /** Parses RFC 4180 CSV (quoted fields, "" escapes, CRLF or LF). First row is the header. */

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard</title>
+    <!-- %TABLEAU_EXTENSIONS_API% -->
+  </head>
+  <body class="flex min-h-full flex-col">
+    <div id="root" class="flex flex-1 flex-col"></div>
+    <script>
+      // Shows a plain message if the app fails before it can render anything
+      // (a script error, or a script or stylesheet that did not load), so a broken
+      // load is never a blank page. Capture phase also catches load errors.
+      window.addEventListener(
+        "error",
+        function (event) {
+          var root = document.getElementById("root")
+          if (!root || root.childElementCount > 0) return
+          var target = event.target
+          var file = target && (target.src || target.href)
+          root.style.cssText = "padding:24px;font:14px system-ui,sans-serif"
+          root.textContent =
+            "This dashboard failed to load: " +
+            (file ? "could not load " + file : event.message || "unknown error")
+        },
+        true
+      )
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -48,6 +48,7 @@ export const ja: Messages = {
     empty: "この期間のデータはありません。",
     error: "データを読み込めませんでした。",
     errorHint: "ページを再読み込みしてください。繰り返す場合は、ダッシュボードの管理者に連絡してください。",
+    sourceError: "データソースに接続できませんでした。",
   },
   regions: {
     north: "北部",
@@ -63,5 +64,8 @@ export const ja: Messages = {
     phone: "スマートフォン · 375px",
     laptop: "ノートPC · 1440px",
     ultraWide: "ウルトラワイド · 3440px（縮小）",
+    language: "言語",
+    state: "状態",
+    stateNormal: "通常",
   },
 }

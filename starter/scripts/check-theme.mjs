@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks that the theme in src/app/globals.css matches DESIGN.md, and that no
+// Checks that the theme in src/globals.css matches DESIGN.md, and that no
 // component writes a color value directly. Read-only: it never edits a file.
 //
 //   npm run check:theme
@@ -26,7 +26,7 @@ if (!frontMatter) {
   process.exit(1)
 }
 const colors = parse(frontMatter[1]).colors ?? {}
-const css = read("src/app/globals.css")
+const css = read("src/globals.css")
 
 function cssBlock(selector) {
   const m = css.match(new RegExp(`(^|\\n)${selector.replace(".", "\\.")} \\{([\\s\\S]*?)\\n\\}`))
@@ -83,7 +83,7 @@ function walk(dir) {
 
 for (const file of walk(join(root, "src"))) {
   const rel = relative(root, file)
-  if (!/\.(tsx?|css)$/.test(rel) || rel === "src/app/globals.css") continue
+  if (!/\.(tsx?|css)$/.test(rel) || rel === "src/globals.css") continue
   const lines = readFileSync(file, "utf8").split("\n")
   lines.forEach((line, i) => {
     for (const [pattern, label] of PATTERNS) {

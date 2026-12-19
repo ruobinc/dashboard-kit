@@ -1,5 +1,4 @@
-"use client"
-
+import * as React from "react"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 
 import { LoadingRegion, StateMessage } from "@/components/data-state"
@@ -55,6 +54,43 @@ function fitAxis(data: DailyPoint[], tickCount: number) {
 /** Plot height, shared by the chart and its loading/empty/error states. */
 const PLOT_HEIGHT = "h-72"
 
+/** Gap between the y-axis label column and the plot (DESIGN.md: Line chart). */
+const LABEL_GAP = 8
+/** Axis tick text size: the chart container's text-xs. */
+const TICK_FONT_SIZE = "12px"
+
+/**
+ * Width of the widest label as the browser draws it: same font, size and
+ * tabular numerals as the ticks. A hidden element is cheaper to keep right than
+ * canvas, which cannot apply tabular numerals.
+ */
+function measureLabels(labels: string[]) {
+  const probe = document.createElement("span")
+  probe.style.cssText =
+    `position:absolute;visibility:hidden;white-space:nowrap;` +
+    `font-size:${TICK_FONT_SIZE};font-variant-numeric:tabular-nums`
+  document.body.append(probe)
+  const widths = labels.map((label) => {
+    probe.textContent = label
+    return probe.getBoundingClientRect().width
+  })
+  probe.remove()
+  return Math.max(0, ...widths)
+}
+
+/** Re-renders once web fonts have loaded, so measurements use Geist rather than a fallback. */
+function useFontsReady() {
+  const [ready, setReady] = React.useState(() => document.fonts?.status === "loaded")
+  React.useEffect(() => {
+    let active = true
+    document.fonts?.ready.then(() => active && setReady(true))
+    return () => {
+      active = false
+    }
+  }, [])
+  return ready
+}
+
 export function RevenueChart({ state }: { state: DataState<DailyPoint[]> }) {
   return (
     <Card className="shadow-xs">
@@ -69,6 +105,9 @@ export function RevenueChart({ state }: { state: DataState<DailyPoint[]> }) {
           <LoadingRegion>
             <Skeleton className={PLOT_HEIGHT} />
           </LoadingRegion>
+        ) : state.status === "unavailable" ? (
+          // The page shows the error at the top; keep the frame so nothing jumps.
+          <div className={PLOT_HEIGHT} />
         ) : (
           <StateMessage status={state.status} className={PLOT_HEIGHT} />
         )}
@@ -89,6 +128,13 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
     : fitted
   const ticks = data.filter((_, i) => i % TICK_EVERY_DAYS === TICK_OFFSET).map((d) => d.date)
 
+  // The y-axis labels get their own column: as wide as the longest label plus
+  // LABEL_GAP, starting at the card padding edge. Lines start right of it.
+  // Measured on every render (a handful of labels); useFontsReady re-renders
+  // once the web font has loaded so the width matches Geist, not a fallback.
+  useFontsReady()
+  const labelWidth = measureLabels(yAxis.ticks.map((v) => formatCurrencyAxis(v)))
+
   return (
     <>
       <ChartContainer config={chartConfig} className={`aspect-auto ${PLOT_HEIGHT} w-full`}>
@@ -104,30 +150,24 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
             tickFormatter={shortDate}
             className="tabular-nums"
           />
-          {/* Labels inside the plot, left-aligned at the card padding edge. */}
           <YAxis
-            mirror
+            width={labelWidth + LABEL_GAP}
             domain={yAxis.domain}
             ticks={yAxis.ticks}
             interval={0}
             tickLine={false}
             axisLine={false}
-            tickSize={0}
-            tickMargin={0}
-            // A card-colored halo keeps labels readable where lines pass under them.
-            tick={{
-              dy: -8,
-              textAnchor: "start",
-              stroke: "var(--card)",
-              strokeWidth: 8,
-              strokeLinejoin: "round",
-              paintOrder: "stroke",
-            }}
-            tickFormatter={(v: number) => formatCurrencyAxis(v)}
+            tick={({ y, payload }) => (
+              // x=0 is the left edge of the chart, which is the card padding edge.
+              <text x={0} y={y} dy="0.355em" textAnchor="start" className="fill-muted-foreground tabular-nums">
+                {formatCurrencyAxis(Number(payload.value))}
+              </text>
+            )}
             className="tabular-nums"
           />
           <ChartTooltip
             cursor={false}
+            isAnimationActive={false}
             content={
               <ChartTooltipContent
                 indicator="line"

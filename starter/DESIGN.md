@@ -77,52 +77,52 @@ colors:
 
 typography:
   headline-lg:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 24px
     fontWeight: 600
     lineHeight: 32px
     letterSpacing: -0.48px
   headline-md:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 18px
     fontWeight: 600
     lineHeight: 28px
     letterSpacing: -0.27px
   headline-sm:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 16px
     fontWeight: 500
     lineHeight: 24px
   kpi-value:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 30px
     fontWeight: 600
     lineHeight: 36px
     letterSpacing: -0.6px
     fontFeature: '"tnum" 1'
   body-md:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
   body-md-strong:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
   numeric-md:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
     fontFeature: '"tnum" 1'
   label-sm:
-    fontFamily: Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
   code:
-    fontFamily: Geist Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
+    fontFamily: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
     fontSize: 13px
     fontWeight: 400
     lineHeight: 20px
@@ -390,7 +390,14 @@ Charts use **four colors at most**. `chart-1` to `chart-4` come from the Okabe-I
 
 ## Typography
 
-One family for everything: **Geist**, followed by Japanese faces. The full stack is `Geist, Noto Sans JP, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, sans-serif`. It never falls back to serif or Mincho faces. Noto Sans JP is bundled through `next/font` and loaded only when the display language is Japanese. Geist Mono is used for code only.
+One family for everything: **Geist** for Latin text, and the viewer's own gothic (sans-serif) faces for Japanese. The full stack is `"Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, system-ui, sans-serif`.
+
+- **Bundled**: only Geist, Latin subset, variable weight (one ~29KB woff2 file, OFL-1.1). No Japanese web font is bundled: the app must stay small enough for a Tableau Data App package.
+- **Japanese**: drawn with the device's gothic faces, in this order: Hiragino Sans, Hiragino Kaku Gothic ProN (macOS, iOS), Yu Gothic UI, Meiryo (Windows), then `sans-serif`.
+- **If Geist does not load**, Latin text falls back to the system UI faces (-apple-system, Segoe UI, system-ui), never to a serif.
+- **Never serif or Mincho**: every stack ends in `sans-serif`, and no rule may name a serif or Mincho face.
+- Code, if any, uses the system monospace stack. No mono web font is bundled.
+- Screenshots for checks are taken where a Japanese gothic face (for example Noto Sans CJK) is installed on the machine. That font is for the check environment only and is never added to the app.
 
 - **Weights**: 400 for body text, 500 and 600 for emphasis and headings. Never use more than these three.
 - **Numerals**: every number that can be compared (KPIs, table cells, axis ticks, tooltips, deltas) uses tabular numerals (`tabular-nums`).
@@ -418,7 +425,7 @@ Corner radius comes from one base, `--radius: 0.5rem` (8px). `sm` is 0.3rem, `md
 
 ## Motion & Micro-interaction
 
-- **Standard mode: no motion.** No transitions, no animated charts, no skeleton shimmer.
+- **Standard mode: no motion.** No transitions, no animated charts, no skeleton shimmer. In Recharts, turn animation off on every animated part (`isAnimationActive={false}` on lines, bars, areas and the tooltip), including the initial draw.
 - **Demo mode: motion only in these three places.**
   1. **KPI reveal** (`kpi-reveal`): when a KPI appears, it fades in and rises 8px over 280ms. Each card starts 40ms after the previous one. Numbers do not count up.
   2. **View change** (`view-change`): when switching screens or tabs, content cross-fades over 200ms.
@@ -438,7 +445,7 @@ The **currency is a data setting, not a language setting**: it comes from `dashb
 Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. The component tokens above record the color pairs each component uses, so contrast can be checked.
 
 - **KPI card**: label (`text-secondary`), value (`kpi-value`), delta (`kpi-delta-positive` / `kpi-delta-negative`), and comparison period.
-- **Line chart**: the series that matters is drawn in `chart-1`. Comparison series are drawn in `chart-muted`, dashed. Every line is at least 2px. Use horizontal gridlines only, in `border`. Date ticks are evenly spaced at a fixed interval (for example every 7 days) that is the same in every language. Y-axis labels sit inside the plot, left-aligned at the card padding edge, just above their gridline, with a `card`-colored halo so lines passing underneath do not hide them. Use about 5 y-axis ticks on desktop and 3 on phones.
+- **Line chart**: the series that matters is drawn in `chart-1`. Comparison series are drawn in `chart-muted`, dashed. Every line is at least 2px. Use horizontal gridlines only, in `border`. Date ticks are evenly spaced at a fixed interval (for example every 7 days) that is the same in every language. Y-axis labels get **their own column, outside the plot**: the column is as wide as the longest label plus 8px. Labels are left-aligned at the card padding edge and vertically centered on their gridline, and the lines and gridlines start to the right of the column, so no line ever passes under a label. No halo or background behind labels: it would hide data. Use about 5 y-axis ticks on desktop and 3 on phones.
 - **Data table**: the first and last columns line up with the card padding edge. Numeric columns are right-aligned with tabular numerals. Header text is `muted-foreground`. Rows are separated by hairlines, without zebra stripes.
 
 ## Data Presentation
@@ -453,7 +460,9 @@ Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. Th
 - Label units and periods on every chart and KPI.
 - **Axis baselines**: bar charts always start at zero, because bar length encodes the value. Line charts don't have to: fit the axis to the data range plus a small margin (about 10% above and below), so changes stay visible.
 - Prefer direct labels over legends when there are two series or fewer.
-- **Every section has loading, empty and error states**, shown inside its own card at the content's height so the layout does not jump. Loading: static `muted` placeholders where the values will be (labels stay visible; no shimmer in standard mode). Empty: an icon and "No data for this period." Error: an icon in `destructive`, a plain message and what to do next. Never show raw error text, stack traces or server names on screen.
+- **Every section has loading, empty and error states**, shown inside its own card at the content's height so the layout does not jump. Loading: static `muted` placeholders where the values will be (labels stay visible; no shimmer in standard mode). Empty: an icon and "No data for this period." Error: an icon in `destructive`, a plain message and what to do next. Never show raw error text, stack traces or server names on screen; details go to the browser console.
+- **KPI row without data**: the cards and their labels always stay (all four, in place). When there is no data or the query failed, the value and the change read `—`. If only the KPI query failed, one error line goes under the card row, not one per card.
+- **When the whole data source fails** (it cannot be reached at all), show **one** error message at the top of the page instead of one per section. KPIs read `—`, and the chart and table keep empty frames at their usual loading height, without messages of their own.
 - **A missing value is an em dash (—)** in `muted-foreground`, never `0` or blank. A change with no baseline (previous value 0 or missing) is also a dash.
 
 ## Do's and Don'ts

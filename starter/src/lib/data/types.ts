@@ -38,7 +38,8 @@ export type Row = Record<FieldName, Value>
 /**
  * A data source runs a Query and returns one row per dimension combination.
  * With no dimensions it returns a single row, or no rows when nothing matched.
- * It throws on failure; the screen queries turn that into an "error" state.
+ * It throws on failure; the screen queries turn that into an "error" or
+ * "unavailable" state.
  */
 export type DataSource = {
   query(query: Query): Promise<Row[]>
@@ -48,16 +49,20 @@ export type DataSource = {
 export type FieldMap = Record<FieldName, string>
 
 /**
- * What a screen section receives. "loading" is rendered by the Suspense
- * fallback; the others come back from the screen queries in dashboard.ts.
+ * What a screen section receives (see dashboard.ts):
+ * - loading:     the query has not finished
+ * - empty:       the query worked but matched nothing
+ * - error:       this section's query failed
+ * - unavailable: the data source itself failed; the page shows one message at
+ *                the top and the section keeps its frame without a message
+ * - ready:       data to show
  */
 export type DataState<T> =
   | { status: "loading" }
   | { status: "empty" }
   | { status: "error" }
+  | { status: "unavailable" }
   | { status: "ready"; data: T }
-
-export const LOADING = { status: "loading" } as const satisfies DataState<never>
 
 // Metrics ------------------------------------------------------------------
 

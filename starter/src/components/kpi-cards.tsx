@@ -1,5 +1,5 @@
 import { Delta } from "@/components/delta"
-import { LoadingRegion, StateMessage } from "@/components/data-state"
+import { InlineError, LoadingRegion } from "@/components/data-state"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatCurrency, formatNumber, formatPercent, t } from "@/i18n"
@@ -39,8 +39,26 @@ const label = (id: string) => t.kpi[id as MetricId] ?? id
 
 const GRID = "grid grid-cols-1 gap-4 md:gap-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4"
 
+function KpiCard({ id, value, delta }: { id: string; value: string; delta: React.ReactNode }) {
+  return (
+    <Card data-kpi className="gap-2 shadow-xs">
+      <CardHeader>
+        <CardDescription>{label(id)}</CardDescription>
+        <CardTitle className="text-3xl font-semibold tracking-tight tabular-nums">{value}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+        {delta}
+        <span className="text-muted-foreground">{t.kpi.comparison}</span>
+      </CardContent>
+    </Card>
+  )
+}
+
+const noDelta = <span className="text-muted-foreground">{NO_VALUE}</span>
+
 // Compact cards (one column on phones) so the first chart starts within the
-// first screen at 375×812.
+// first screen at 375×812. The four cards and their labels stay in every state;
+// without data the value and change read "—".
 export function KpiCards({ state }: { state: DataState<MetricValue[]> }) {
   if (state.status === "loading") {
     // Labels are known up front, so only the numbers are placeholders.
@@ -63,9 +81,16 @@ export function KpiCards({ state }: { state: DataState<MetricValue[]> }) {
 
   if (state.status !== "ready") {
     return (
-      <Card className="shadow-xs">
-        <StateMessage status={state.status} className="min-h-24" />
-      </Card>
+      <div className="flex flex-col gap-3">
+        <div className={GRID}>
+          {metrics.map((metric) => (
+            <KpiCard key={metric.id} id={metric.id} value={NO_VALUE} delta={noDelta} />
+          ))}
+        </div>
+        {/* Only this section failed: one line under the cards. When the whole data
+            source failed ("unavailable"), the page shows one message at the top instead. */}
+        {state.status === "error" && <InlineError />}
+      </div>
     )
   }
 
@@ -74,22 +99,18 @@ export function KpiCards({ state }: { state: DataState<MetricValue[]> }) {
       {state.data.map((metric) => {
         const delta = metricDelta(metric)
         return (
-          <Card key={metric.id} data-kpi className="gap-2 shadow-xs">
-            <CardHeader>
-              <CardDescription>{label(metric.id)}</CardDescription>
-              <CardTitle className="text-3xl font-semibold tracking-tight tabular-nums">
-                {formatMetric(metric)}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
-              {delta ? (
+          <KpiCard
+            key={metric.id}
+            id={metric.id}
+            value={formatMetric(metric)}
+            delta={
+              delta ? (
                 <Delta value={delta.value} kind={delta.kind} goodDirection={metric.goodDirection} />
               ) : (
-                <span className="text-muted-foreground">{NO_VALUE}</span>
-              )}
-              <span className="text-muted-foreground">{t.kpi.comparison}</span>
-            </CardContent>
-          </Card>
+                noDelta
+              )
+            }
+          />
         )
       })}
     </div>
