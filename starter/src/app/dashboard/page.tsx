@@ -20,14 +20,11 @@ export default function DashboardPage() {
       <AppSidebar variant="inset" />
       <SidebarInset>
         <SiteHeader title={t.app.name} />
-        <main className="@container/main mx-auto flex w-full max-w-[1800px] flex-1 flex-col gap-4 py-4 md:gap-6 md:py-6">
+        {/* One spacing value for page padding and card gaps (DESIGN.md: page-gap). */}
+        <main className="@container/main mx-auto flex w-full max-w-[1800px] flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
           <KpiCards kpis={kpis} />
-          <div className="px-4 lg:px-6">
-            <RevenueChart data={dailyRevenue} />
-          </div>
-          <div className="px-4 lg:px-6">
-            <RegionTable data={regionRows} />
-          </div>
+          <RevenueChart data={dailyRevenue} />
+          <RegionTable data={regionRows} />
         </main>
       </SidebarInset>
     </SidebarProvider>

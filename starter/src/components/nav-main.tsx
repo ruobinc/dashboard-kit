@@ -16,12 +16,13 @@ export function NavMain({
   return (
     <SidebarGroup>
       <SidebarGroupContent>
-        <SidebarMenu>
+        <SidebarMenu className="gap-1">
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 tooltip={item.title}
                 isActive={item.isActive}
+                className="h-11 md:h-9"
                 render={<a href={item.url} />}
               >
                 {item.icon}

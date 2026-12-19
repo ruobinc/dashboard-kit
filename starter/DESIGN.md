@@ -143,6 +143,11 @@ spacing:
   lg: 24px
   xl: 32px
   2xl: 48px
+  page-gap: 24px
+  page-gap-mobile: 16px
+  card-padding: 24px
+  card-padding-mobile: 16px
+  nav-item-gap: 4px
 
 motion:
   hover:
@@ -170,7 +175,9 @@ components:
     backgroundColor: "{colors.light.card}"
     textColor: "{colors.light.card-foreground}"
     rounded: "{rounded.lg}"
-    padding: "{spacing.lg}"
+    padding: "{spacing.card-padding}"
+  card-mobile:
+    padding: "{spacing.card-padding-mobile}"
   card-dark:
     backgroundColor: "{colors.dark.card}"
     textColor: "{colors.dark.card-foreground}"
@@ -277,6 +284,13 @@ components:
   sidebar-item-active:
     backgroundColor: "{colors.light.sidebar-accent}"
     textColor: "{colors.light.sidebar-accent-foreground}"
+    rounded: "{rounded.md}"
+    height: 36px
+  sidebar-item-mobile:
+    height: 44px
+    padding: "{spacing.sm}"
+  sidebar-item-spacing:
+    padding: "{spacing.nav-item-gap}"
   sidebar-item-active-dark:
     backgroundColor: "{colors.dark.sidebar-accent}"
     textColor: "{colors.dark.sidebar-accent-foreground}"
@@ -386,7 +400,9 @@ One family for everything: **Geist**, followed by Japanese faces. The full stack
 ## Layout
 
 - 4px base grid. Spacing tokens run from `xxs` (4px) to `2xl` (48px).
-- **Page**: navigation rail plus content. Content padding is 16px on mobile and 24px from `lg` up.
+- **Page**: navigation rail plus content. One spacing value, `page-gap`, is used for the page padding and for the gaps between cards, **the same horizontally and vertically**: 24px from 768px up, 16px (`page-gap-mobile`) below.
+- **Cards**: inner padding is `card-padding` (24px; 16px below 768px). Everything inside a card starts at that edge: the title, the first table column, and the y-axis labels of a chart. Nothing sticks out to the left of the title.
+- **Navigation items**: 36px high on desktop and 44px high in the mobile menu, with 4px (`nav-item-gap`) between items.
 - **Reading order**: KPIs first (one row, 1 to 4 columns), then the main chart, then the detail table.
 - **Breakpoints**: check every screen at 375px (phone), 1440px (laptop) and 3440px (ultra-wide).
 - **Max width**: page content is at most 1800px wide and centered, so charts keep a readable aspect ratio and table columns stay close together on ultra-wide screens. KPI rows stay at most 4 across.
@@ -415,15 +431,15 @@ Corner radius comes from one base, `--radius: 0.5rem` (8px). `sm` is 0.3rem, `md
 
 Short, neutral and factual. Labels are nouns ("Revenue", "売上"). Every number names its unit and its period ("vs previous 30 days", "前の30日比"). Display text comes from the locale message files, never from inline strings. Numbers and dates are formatted with `Intl.NumberFormat` / `Intl.DateTimeFormat` for the active locale.
 
-The **currency is a data setting, not a language setting**: it comes from `dashboard.config.ts` (or the data), so a Japanese screen can show US dollars. Compact units follow the language only when they suit the currency. English may shorten any currency (`$60K`). Japanese shortens with 万/億 only for yen (`¥6万`). Other currencies are written in full (`$60,000`), never mixed like `$6万`.
+The **currency is a data setting, not a language setting**: it comes from `dashboard.config.ts` (or the data), so a Japanese screen can show US dollars. Compact units follow the language only when they suit the currency. English may shorten any currency (`$60K`). Japanese shortens with 万/億 only for yen (`¥6万`). Other currencies use K/M even in Japanese (`$60K`), never mixed like `$6万`.
 
 ## Components
 
 Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. The component tokens above record the color pairs each component uses, so contrast can be checked.
 
 - **KPI card**: label (`text-secondary`), value (`kpi-value`), delta (`kpi-delta-positive` / `kpi-delta-negative`), and comparison period.
-- **Line chart**: the series that matters is drawn in `chart-1`. Comparison series are drawn in `chart-muted`, dashed. Every line is at least 2px. Use horizontal gridlines only, in `border`. Date ticks are evenly spaced at a fixed interval (for example every 7 days) that is the same in every language.
-- **Data table**: numeric columns are right-aligned with tabular numerals. Header text is `muted-foreground`. Rows are separated by hairlines, without zebra stripes.
+- **Line chart**: the series that matters is drawn in `chart-1`. Comparison series are drawn in `chart-muted`, dashed. Every line is at least 2px. Use horizontal gridlines only, in `border`. Date ticks are evenly spaced at a fixed interval (for example every 7 days) that is the same in every language. Y-axis labels sit inside the plot, left-aligned at the card padding edge, just above their gridline, with a `card`-colored halo so lines passing underneath do not hide them. Use about 5 y-axis ticks on desktop and 3 on phones.
+- **Data table**: the first and last columns line up with the card padding edge. Numeric columns are right-aligned with tabular numerals. Header text is `muted-foreground`. Rows are separated by hairlines, without zebra stripes.
 
 ## Data Presentation
 
@@ -434,7 +450,8 @@ Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. Th
 - **At most four colors**: when categories must be told apart, use `chart-1` to `chart-4`. Group the fifth and later series into **Other** and draw it in gray (`chart-5`). If five or more categories really must be told apart, use small multiples (a row of small charts) or a table instead.
 - **Charts that color change use only `positive` and `negative`**: a bar of differences is `positive` or `negative`, never `chart-1` to `chart-4`. Don't mix the two color sets in one chart.
 - **Lines are at least 2px** wide.
-- Label units and periods on every chart and KPI. Start bar axes at zero.
+- Label units and periods on every chart and KPI.
+- **Axis baselines**: bar charts always start at zero, because bar length encodes the value. Line charts don't have to: fit the axis to the data range plus a small margin (about 10% above and below), so changes stay visible.
 - Prefer direct labels over legends when there are two series or fewer.
 - Show empty, loading and error states explicitly, with text rather than a blank area.
 

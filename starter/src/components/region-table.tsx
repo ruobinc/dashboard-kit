@@ -55,6 +55,9 @@ const columns = columnHelper.columns([
   }),
 ])
 
+// First and last columns line up with the card padding (DESIGN.md: Cards).
+const CELL_PADDING = "px-2 first:pl-(--card-spacing) last:pr-(--card-spacing) md:px-3"
+
 function isNumeric(meta: unknown) {
   return Boolean((meta as { numeric?: boolean } | undefined)?.numeric)
 }
@@ -88,7 +91,7 @@ export function RegionTable({ data }: { data: RegionRow[] }) {
                       aria-sort={
                         sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
                       }
-                      className={cn("px-4 lg:px-6", numeric && "text-right")}
+                      className={cn(CELL_PADDING, numeric && "text-right")}
                     >
                       <button
                         type="button"
@@ -104,7 +107,7 @@ export function RegionTable({ data }: { data: RegionRow[] }) {
                         ) : sorted === "desc" ? (
                           <ArrowDownIcon aria-label={t.table.sortDescending} className="size-3.5" />
                         ) : (
-                          <ChevronsUpDownIcon aria-hidden className="size-3.5 opacity-50" />
+                          <ChevronsUpDownIcon aria-hidden className="hidden size-3.5 opacity-50 md:block" />
                         )}
                       </button>
                     </TableHead>
@@ -121,7 +124,7 @@ export function RegionTable({ data }: { data: RegionRow[] }) {
                     <TableCell
                       key={cell.id}
                       className={cn(
-                        "px-4 lg:px-6",
+                        CELL_PADDING,
                         isNumeric(cell.column.columnDef.meta) && "text-right tabular-nums"
                       )}
                     >

@@ -34,13 +34,17 @@ function canCompact(currencyCode: string) {
 
 /**
  * Short money labels for chart axes: "$60K" in English, "¥6万" for yen in
- * Japanese, and the full amount ("$60,000") when the locale's compact units
- * don't suit the currency, so labels never mix like "$6万".
+ * Japanese. When the locale's compact units don't suit the currency, K/M are
+ * used instead ("$60K" in Japanese too), so labels never mix like "$6万".
  */
 export function formatCurrencyAxis(value: number, currencyCode: string = currency) {
-  return canCompact(currencyCode)
-    ? formatCurrency(value, { notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 }, currencyCode)
-    : formatCurrency(value, { maximumFractionDigits: 0 }, currencyCode)
+  return new Intl.NumberFormat(canCompact(currencyCode) ? locale : "en", {
+    style: "currency",
+    currency: currencyCode,
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(value)
 }
 
 /** `ratio` is a fraction: 0.125 → "12.5%". */

@@ -25,7 +25,7 @@ function kpiDelta(kpi: Kpi) {
 // first screen at 375×812.
 export function KpiCards({ kpis }: { kpis: Kpi[] }) {
   return (
-    <div className="grid grid-cols-1 gap-3 px-4 md:gap-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 md:gap-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
       {kpis.map((kpi) => {
         const delta = kpiDelta(kpi)
         return (
