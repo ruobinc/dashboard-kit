@@ -5,7 +5,12 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 日本語: [README.ja.md](README.ja.md)
 
 - `starter/` — dashboard starter built with Vite, React, Tailwind v4 and shadcn/ui (Base UI). It runs inside Tableau as a Data App and queries Tableau data with `queryAsync()`. See [starter/README.md](starter/README.md).
+- `plugins/dashboard-kit/` — the Claude Code plugin: the `build-dashboard` workflow skill and the bundled skills it uses (licenses in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
 - `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
+
+## Recommended model
+
+Use **Sonnet 5.5 with effort high** in Claude Code (choose both in `/model`). The workflow is written so this model follows it step by step. The project settings do not set the model or the effort, so choose them yourself.
 
 ## Prerequisites
 
@@ -16,6 +21,17 @@ A Claude Code plugin and a starter app that let anyone in the company build high
   - Tableau Cloud 2026.3.1 or later, with Data Apps (extension packages) allowed on the site, and publishing rights
   - **tableau-plugin** for Claude Code (the `tableau-data-app-authoring` skill). It is a separate install; dashboard-kit does not bundle it.
   - **Tableau MCP** connected, with the `scaffold-data-app`, `publish-workbook` and `request-workbook-upload` tools
+  - The `build-dashboard` skill hands publishing over to these two; it does not repeat their steps.
+
+## Building a dashboard
+
+Ask Claude Code for the dashboard you want. The `build-dashboard` skill runs the work and stops for you three times:
+
+1. **Interview**: multiple-choice questions on the purpose, audience, questions to answer, data, mode and display language. You confirm the answers.
+2. **Spec**: it writes `starter/docs/dashboard-spec.md` (screens, KPIs, chart types, annotations, linking, states, showpiece, data fields). You approve it.
+3. **Build and checks**: it builds the screens, runs the checks in `starter/CLAUDE.md`, reviews the code, takes screenshots and scores them with a rubric (every item 4 of 5 or higher to pass, at most two rounds of fixes). It reports the screenshots, results, scores and any remaining issues.
+
+Publishing comes after, when you ask for it.
 
 ## Display language
 

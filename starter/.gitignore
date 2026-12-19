@@ -7,6 +7,9 @@
 # testing
 /coverage
 
+# screenshots taken during quality checks
+/qa-screenshots
+
 # env files: this app has no secrets, but keep any local env file out of Git
 .env*
 

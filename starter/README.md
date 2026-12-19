@@ -9,6 +9,16 @@ npm run dev   # http://localhost:3000 — the app on sample data
               # http://localhost:3000/samples.html — chart samples
 ```
 
+## Working with Claude Code
+
+| File | Purpose |
+|---|---|
+| `CLAUDE.md` | Rules that always apply: DESIGN.md first, no color values in code, English files, the checks to run |
+| `docs/dashboard-spec.md` | The spec template. The `build-dashboard` skill fills it in and you approve it before anything is built |
+| `.claude/launch.json` | Starts `npm run dev` for Claude Code's built-in preview. It holds no secrets and must never hold any |
+
+Screenshots taken during the checks go in `qa-screenshots/`, which Git ignores.
+
 ## How it runs
 
 A Data App is one page that Tableau serves from the package's `content/` folder, on a `null` origin with a strict CSP. So the build is:

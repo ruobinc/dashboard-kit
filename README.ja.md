@@ -5,7 +5,12 @@
 English: [README.md](README.md)
 
 - `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。
+- `plugins/dashboard-kit/` … Claude Code プラグイン。作業手順のスキル `build-dashboard` と、それが使う同梱スキル（ライセンスは [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
+
+## 推奨のモデル
+
+Claude Code では **Sonnet 5.5、Effort は high** を使ってください（どちらも `/model` で選べます）。このモデルが手順どおりに進められるように書いてあります。プロジェクトの設定ではモデルも Effort も指定していないので、各自で選んでください。
 
 ## 前提条件
 
@@ -16,6 +21,17 @@ English: [README.md](README.md)
   - Tableau Cloud 2026.3.1 以上。サイトで Data App（拡張機能パッケージ）が許可されていること、公開する権限があること
   - Claude Code の **tableau-plugin**（`tableau-data-app-authoring` スキル）。別途インストールします。dashboard-kit には同梱していません。
   - **Tableau MCP** に接続済みで、`scaffold-data-app`・`publish-workbook`・`request-workbook-upload` が使えること
+  - `build-dashboard` スキルは、公開をこの2つに引き継ぎます。公開の手順は重ねて書いていません。
+
+## ダッシュボードの作り方
+
+作りたいダッシュボードを Claude Code に頼みます。`build-dashboard` スキルが作業を進め、次の3回、止まって確認を求めます。
+
+1. **ヒアリング**：目的、見る人、答えたい問い、データ、モード、表示言語を、選択肢付きで質問します。答えの内容を確認します。
+2. **仕様書**：`starter/docs/dashboard-spec.md`（画面、KPI、チャートの種類、注釈、連動、表示状態、見せ場、データの項目）を書きます。内容を承認します。
+3. **実装とチェック**：画面を作り、`starter/CLAUDE.md` のチェックを通し、コードをレビューし、スクリーンショットを採点表で採点します（すべての項目が5点中4点以上で合格。直すのは最大2回）。スクリーンショット、チェック結果、採点、残った課題を報告します。
+
+公開は、そのあと頼んだときに行います。
 
 ## 表示言語
 
