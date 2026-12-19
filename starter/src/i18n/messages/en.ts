@@ -38,9 +38,14 @@ export const en = {
     revenue: "Revenue",
     orders: "Orders",
     change: "Change",
-    empty: "No data for this period.",
     sortAscending: "Sorted ascending",
     sortDescending: "Sorted descending",
+  },
+  state: {
+    loading: "Loading…",
+    empty: "No data for this period.",
+    error: "Couldn't load this data.",
+    errorHint: "Reload the page. If it keeps failing, contact the dashboard owner.",
   },
   regions: {
     north: "North",

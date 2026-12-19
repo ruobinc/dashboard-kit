@@ -40,9 +40,14 @@ export const ja: Messages = {
     revenue: "売上",
     orders: "注文数",
     change: "増減",
-    empty: "この期間のデータはありません。",
     sortAscending: "昇順で並べ替え中",
     sortDescending: "降順で並べ替え中",
+  },
+  state: {
+    loading: "読み込み中…",
+    empty: "この期間のデータはありません。",
+    error: "データを読み込めませんでした。",
+    errorHint: "ページを再読み込みしてください。繰り返す場合は、ダッシュボードの管理者に連絡してください。",
   },
   regions: {
     north: "北部",

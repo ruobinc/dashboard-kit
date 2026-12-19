@@ -12,8 +12,10 @@ import {
 } from "@tanstack/react-table"
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react"
 
+import { LoadingRegion, StateMessage } from "@/components/data-state"
 import { Delta } from "@/components/delta"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -23,7 +25,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { formatCurrency, formatNumber, t } from "@/i18n"
-import type { RegionRow } from "@/lib/sample-data"
+import type { RegionRow } from "@/lib/data/dashboard"
+import type { DataState } from "@/lib/data/types"
 import { cn } from "@/lib/utils"
 
 const features = tableFeatures({
@@ -31,26 +34,31 @@ const features = tableFeatures({
   sortedRowModel: createSortedRowModel(),
 })
 
+const orDash = <T,>(value: number | null, format: (v: number) => T) =>
+  value == null ? <span className="text-muted-foreground">—</span> : format(value)
+
 const columnHelper = createColumnHelper<typeof features, RegionRow>()
 
 const columns = columnHelper.columns([
-  columnHelper.accessor((row) => t.regions[row.id], {
+  // Known region keys get a translated label; anything else shows as-is.
+  columnHelper.accessor((row) => (t.regions as Record<string, string>)[row.region] ?? row.region, {
     id: "region",
     header: t.table.region,
   }),
   columnHelper.accessor("revenue", {
     header: t.table.revenue,
-    cell: ({ getValue }) => formatCurrency(getValue(), { maximumFractionDigits: 0 }),
+    cell: ({ getValue }) =>
+      orDash(getValue(), (v) => formatCurrency(v, { maximumFractionDigits: 0 })),
     meta: { numeric: true },
   }),
   columnHelper.accessor("orders", {
     header: t.table.orders,
-    cell: ({ getValue }) => formatNumber(getValue()),
+    cell: ({ getValue }) => orDash(getValue(), formatNumber),
     meta: { numeric: true },
   }),
   columnHelper.accessor("change", {
     header: t.table.change,
-    cell: ({ getValue }) => <Delta value={getValue()} />,
+    cell: ({ getValue }) => orDash(getValue(), (v) => <Delta value={v} />),
     meta: { numeric: true },
   }),
 ])
@@ -62,7 +70,34 @@ function isNumeric(meta: unknown) {
   return Boolean((meta as { numeric?: boolean } | undefined)?.numeric)
 }
 
-export function RegionTable({ data }: { data: RegionRow[] }) {
+const LOADING_ROWS = 5
+
+export function RegionTable({ state }: { state: DataState<RegionRow[]> }) {
+  return (
+    <Card className="shadow-xs">
+      <CardHeader>
+        <CardTitle>{t.table.title}</CardTitle>
+      </CardHeader>
+      {state.status === "ready" ? (
+        <RegionTableContent data={state.data} />
+      ) : state.status === "loading" ? (
+        <CardContent>
+          <LoadingRegion className="flex flex-col gap-3">
+            {Array.from({ length: LOADING_ROWS }, (_, i) => (
+              <Skeleton key={i} className="h-6" />
+            ))}
+          </LoadingRegion>
+        </CardContent>
+      ) : (
+        <CardContent>
+          <StateMessage status={state.status} className="min-h-40" />
+        </CardContent>
+      )}
+    </Card>
+  )
+}
+
+function RegionTableContent({ data }: { data: RegionRow[] }) {
   const [sorting, setSorting] = React.useState<SortingState>([{ id: "revenue", desc: true }])
   const table = useTable({
     features,
@@ -73,76 +108,66 @@ export function RegionTable({ data }: { data: RegionRow[] }) {
   })
 
   return (
-    <Card className="shadow-xs">
-      <CardHeader>
-        <CardTitle>{t.table.title}</CardTitle>
-      </CardHeader>
-      <CardContent className="px-0">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="hover:bg-transparent">
-                {headerGroup.headers.map((header) => {
-                  const sorted = header.column.getIsSorted()
-                  const numeric = isNumeric(header.column.columnDef.meta)
-                  return (
-                    <TableHead
-                      key={header.id}
-                      aria-sort={
-                        sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
-                      }
-                      className={cn(CELL_PADDING, numeric && "text-right")}
-                    >
-                      <button
-                        type="button"
-                        onClick={header.column.getToggleSortingHandler()}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                          numeric && "flex-row-reverse"
-                        )}
-                      >
-                        <FlexRender header={header} />
-                        {sorted === "asc" ? (
-                          <ArrowUpIcon aria-label={t.table.sortAscending} className="size-3.5" />
-                        ) : sorted === "desc" ? (
-                          <ArrowDownIcon aria-label={t.table.sortDescending} className="size-3.5" />
-                        ) : (
-                          <ChevronsUpDownIcon aria-hidden className="hidden size-3.5 opacity-50 md:block" />
-                        )}
-                      </button>
-                    </TableHead>
-                  )
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
+    <CardContent className="px-0">
+      <Table>
+        <TableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id} className="hover:bg-transparent">
+              {headerGroup.headers.map((header) => {
+                const sorted = header.column.getIsSorted()
+                const numeric = isNumeric(header.column.columnDef.meta)
+                return (
+                  <TableHead
+                    key={header.id}
+                    aria-sort={
+                      sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
+                    }
+                    className={cn(CELL_PADDING, numeric && "text-right")}
+                  >
+                    <button
+                      type="button"
+                      onClick={header.column.getToggleSortingHandler()}
                       className={cn(
-                        CELL_PADDING,
-                        isNumeric(cell.column.columnDef.meta) && "text-right tabular-nums"
+                        "inline-flex items-center gap-1 rounded-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                        numeric && "flex-row-reverse",
                       )}
                     >
-                      <FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                  {t.table.empty}
+                      <FlexRender header={header} />
+                      {sorted === "asc" ? (
+                        <ArrowUpIcon aria-label={t.table.sortAscending} className="size-3.5" />
+                      ) : sorted === "desc" ? (
+                        <ArrowDownIcon aria-label={t.table.sortDescending} className="size-3.5" />
+                      ) : (
+                        <ChevronsUpDownIcon
+                          aria-hidden
+                          className="hidden size-3.5 opacity-50 md:block"
+                        />
+                      )}
+                    </button>
+                  </TableHead>
+                )
+              })}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getAllCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={cn(
+                    CELL_PADDING,
+                    isNumeric(cell.column.columnDef.meta) && "text-right tabular-nums",
+                  )}
+                >
+                  <FlexRender cell={cell} />
                 </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </CardContent>
   )
 }

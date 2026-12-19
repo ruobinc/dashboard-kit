@@ -1,5 +1,5 @@
 import { formatDelta, type DeltaKind } from "@/i18n"
-import type { GoodDirection } from "@/lib/sample-data"
+import type { GoodDirection } from "@/lib/data/types"
 import { cn } from "@/lib/utils"
 
 /**

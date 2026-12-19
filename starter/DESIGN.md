@@ -453,7 +453,8 @@ Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. Th
 - Label units and periods on every chart and KPI.
 - **Axis baselines**: bar charts always start at zero, because bar length encodes the value. Line charts don't have to: fit the axis to the data range plus a small margin (about 10% above and below), so changes stay visible.
 - Prefer direct labels over legends when there are two series or fewer.
-- Show empty, loading and error states explicitly, with text rather than a blank area.
+- **Every section has loading, empty and error states**, shown inside its own card at the content's height so the layout does not jump. Loading: static `muted` placeholders where the values will be (labels stay visible; no shimmer in standard mode). Empty: an icon and "No data for this period." Error: an icon in `destructive`, a plain message and what to do next. Never show raw error text, stack traces or server names on screen.
+- **A missing value is an em dash (—)** in `muted-foreground`, never `0` or blank. A change with no baseline (previous value 0 or missing) is also a dash.
 
 ## Do's and Don'ts
 
