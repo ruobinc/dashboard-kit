@@ -1,5 +1,5 @@
 import * as React from "react"
-import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts"
+import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
 
 import { LoadingRegion, StateMessage } from "@/components/data-state"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,6 +9,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
+import { ChartAnnotations } from "@/components/chart-annotations"
 import { SYNC_ID } from "@/components/sparkline"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -108,36 +109,6 @@ function extremes(data: DailyPoint[]): { high: Mark; low: Mark } | null {
   return { high, low }
 }
 
-/** Labels near either end of the x-axis grow inward so they are never cut off. */
-function anchorFor(index: number, length: number) {
-  const edge = Math.max(2, Math.round(length * 0.12))
-  return index < edge ? "start" : index >= length - edge ? "end" : "middle"
-}
-
-/** Annotation text, placed above a high and below a low so it stays off the line. No halo (DESIGN.md). */
-function AnnotationLabel({
-  x,
-  y,
-  anchor,
-  children,
-}: {
-  x: number
-  y: number
-  anchor: "start" | "middle" | "end"
-  children: string
-}) {
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={anchor}
-      className="fill-foreground text-xs font-medium tabular-nums"
-    >
-      {children}
-    </text>
-  )
-}
-
 type Series = "current" | "previous"
 
 function RevenueLineChart({ data }: { data: DailyPoint[] }) {
@@ -219,20 +190,9 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
               />
             }
           />
-          {/* Event markers: a dashed vertical line, labelled at the top. */}
+          {/* Event markers: a dotted vertical line; ChartAnnotations draws the label. */}
           {events.map((event) => (
-            <ReferenceLine
-              key={event.date}
-              x={event.date}
-              stroke="var(--muted-foreground)"
-              strokeDasharray="2 3"
-              label={{
-                value: t.annotation.events[event.label],
-                position: "insideTopLeft",
-                className: "fill-muted-foreground text-xs",
-                offset: 6,
-              }}
-            />
+            <ReferenceLine key={event.date} x={event.date} stroke="var(--muted-foreground)" strokeDasharray="2 3" />
           ))}
           <Line
             dataKey="previous"
@@ -253,28 +213,18 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
             isAnimationActive={false}
             style={lineStyle("current")}
           />
-          {/* High and low of the current period: a dot and a short label. */}
-          {marks &&
-            (["high", "low"] as const).map((kind) => (
-              <ReferenceDot
-                key={kind}
-                x={marks[kind].point.date}
-                y={marks[kind].point.current}
-                r={3.5}
-                fill="var(--color-current)"
-                stroke="var(--card)"
-                strokeWidth={2}
-                label={(props: { viewBox?: { x?: number; y?: number } }) => (
-                  <AnnotationLabel
-                    x={props.viewBox?.x ?? 0}
-                    y={(props.viewBox?.y ?? 0) + (kind === "high" ? -10 : 18)}
-                    anchor={anchorFor(marks[kind].index, data.length)}
-                  >
-                    {`${t.annotation[kind]} ${formatCurrencyAxis(marks[kind].point.current)}`}
-                  </AnnotationLabel>
-                )}
-              />
-            ))}
+          {/* High, low and event labels, placed clear of both lines. */}
+          <ChartAnnotations
+            marks={
+              marks
+                ? [
+                    { ...marks.high, prefer: "above" as const, label: `${t.annotation.high} ${formatCurrencyAxis(marks.high.point.current)}` },
+                    { ...marks.low, prefer: "below" as const, label: `${t.annotation.low} ${formatCurrencyAxis(marks.low.point.current)}` },
+                  ].map(({ point, prefer, label }) => ({ x: point.date, y: point.current, prefer, label }))
+                : []
+            }
+            events={events.map((e) => ({ x: e.date, label: t.annotation.events[e.label] }))}
+          />
         </LineChart>
       </ChartContainer>
       <ul className="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm text-muted-foreground">

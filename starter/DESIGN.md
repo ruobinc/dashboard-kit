@@ -500,10 +500,10 @@ Pick the chart from what the viewer needs to see. One sample of each lives in `s
 - **Naming what drove the change**: name the category with the largest absolute gain. When the runner-up's gain is within **5%** of the leader's (`(leader − runner-up) ÷ leader ≤ 0.05`), name both, largest first: "led by West and North" (「西部と北部がけん引」). Never name more than two. Name no driver when nothing grew, when the total fell, or when the chart is filtered to one category.
 - **The description says what is compared, over which period**: "Daily revenue, last 30 days against the previous 30 days".
 - **Annotations** mark what the title talks about. At most three kinds per chart:
-  - **High and low**: a dot on the line, with a short label and the value ("High $49.9K"), above the high and below the low.
+  - **High and low**: a dot on the line, with a short label and the value ("High $49.9K"), preferably above the high and below the low.
   - **Target**: a dashed `foreground` line, labelled ("Target 650") outside the plot on the right, so it never covers the line.
-  - **Events**: a dotted vertical line in `muted-foreground`, labelled at the top. Dated events live in `src/lib/data/events.ts`.
-- Labels near either end of the axis grow inward, so they are never cut off. No halo or background behind any label.
+  - **Events**: a dotted vertical line in `muted-foreground`, labelled beside the line near the top. Dated events live in `src/lib/data/events.ts`.
+- **Labels never cover a data line.** No halo or background behind any label: the position does the work. Each label tries these spots in order and takes the first that stays inside the chart and touches no data line, no dot and no other label: its preferred side (above a high, below a low), the opposite side, right, left, then the four corners, first right next to the point (6px) and then a step further out each time (14, 24, 36, 52px). Reference lines (a target, an event) are avoided too when there is room. High and low labels are placed first; event labels then take the first free spot beside their line (right, then left, at the top or one or two rows lower). The starter does this in `ChartAnnotations` (`src/components/chart-annotations.tsx`), from the lines exactly as drawn.
 
 ## Linking
 

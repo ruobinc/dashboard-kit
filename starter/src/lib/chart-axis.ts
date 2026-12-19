@@ -45,11 +45,11 @@ const TICK_FONT_SIZE = "12px"
  * tabular numerals as the ticks. A hidden element is cheaper to keep right than
  * canvas, which cannot apply tabular numerals.
  */
-export function measureLabels(labels: string[]) {
+export function measureLabels(labels: string[], fontWeight = 400) {
   const probe = document.createElement("span")
   probe.style.cssText =
     `position:absolute;visibility:hidden;white-space:nowrap;` +
-    `font-size:${TICK_FONT_SIZE};font-variant-numeric:tabular-nums`
+    `font-size:${TICK_FONT_SIZE};font-weight:${fontWeight};font-variant-numeric:tabular-nums`
   document.body.append(probe)
   const widths = labels.map((label) => {
     probe.textContent = label

@@ -1,5 +1,6 @@
-import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts"
+import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
 
+import { ChartAnnotations } from "@/components/chart-annotations"
 import { Delta } from "@/components/delta"
 import { SYNC_ID } from "@/components/sparkline"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
@@ -266,10 +267,6 @@ export function TargetLineSample({ data }: { data: DailyData }) {
   const yAxis = useYLabelAxis(axis.ticks, axis.domain, (v) => formatNumber(v))
   const high = rows.reduce((a, b) => (b.value > a.value ? b : a))
   const low = rows.reduce((a, b) => (b.value < a.value ? b : a))
-  const anchor = (date: string) => {
-    const i = rows.findIndex((r) => r.date === date)
-    return i < 4 ? "start" : i > rows.length - 5 ? "end" : "middle"
-  }
   const events = chartEvents.filter((e) => e.date >= from && e.date <= to)
   const config = { value: { label: t.table.orders, color: "var(--chart-1)" } } satisfies ChartConfig
   const ticks = rows.filter((_, i) => i % 7 === 3).map((r) => r.date)
@@ -312,18 +309,7 @@ export function TargetLineSample({ data }: { data: DailyData }) {
             }}
           />
           {events.map((e) => (
-            <ReferenceLine
-              key={e.date}
-              x={e.date}
-              stroke="var(--muted-foreground)"
-              strokeDasharray="2 3"
-              label={{
-                value: t.annotation.events[e.label],
-                position: "insideTopLeft",
-                offset: 6,
-                className: "fill-muted-foreground text-xs",
-              }}
-            />
+            <ReferenceLine key={e.date} x={e.date} stroke="var(--muted-foreground)" strokeDasharray="2 3" />
           ))}
           <Line
             dataKey="value"
@@ -333,30 +319,13 @@ export function TargetLineSample({ data }: { data: DailyData }) {
             dot={false}
             isAnimationActive={false}
           />
-          {[
-            { point: high, label: t.annotation.high, dy: -10 },
-            { point: low, label: t.annotation.low, dy: 18 },
-          ].map(({ point, label, dy }) => (
-            <ReferenceDot
-              key={label}
-              x={point.date}
-              y={point.value}
-              r={3.5}
-              fill="var(--color-value)"
-              stroke="var(--card)"
-              strokeWidth={2}
-              label={(props: { viewBox?: { x?: number; y?: number } }) => (
-                <text
-                  x={props.viewBox?.x ?? 0}
-                  y={(props.viewBox?.y ?? 0) + dy}
-                  textAnchor={anchor(point.date)}
-                  className="fill-foreground text-xs font-medium tabular-nums"
-                >
-                  {`${label} ${formatNumber(point.value)}`}
-                </text>
-              )}
-            />
-          ))}
+          <ChartAnnotations
+            marks={[
+              { x: high.date, y: high.value, prefer: "above", label: `${t.annotation.high} ${formatNumber(high.value)}` },
+              { x: low.date, y: low.value, prefer: "below", label: `${t.annotation.low} ${formatNumber(low.value)}` },
+            ]}
+            events={events.map((e) => ({ x: e.date, label: t.annotation.events[e.label] }))}
+          />
         </LineChart>
       </ChartContainer>
     </SampleCard>

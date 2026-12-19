@@ -31,7 +31,8 @@ function formatMetric(kind: MetricKind, value: number | null) {
         maximumFractionDigits: 1,
       })
     case "count":
-      return formatNumber(value)
+      // Whole numbers, also mid count-up.
+      return formatNumber(Math.round(value))
   }
 }
 
