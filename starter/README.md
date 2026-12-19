@@ -7,4 +7,11 @@ npm install
 npm run dev   # http://localhost:3000 → /dashboard
 ```
 
-Display language: set `locale` in `src/dashboard.config.ts` (`"en"` or `"ja"`).
+Settings live in `src/dashboard.config.ts`: `locale` (`"en"` or `"ja"`) and `currency` (ISO 4217, independent of the language).
+
+| Script | What it checks |
+|---|---|
+| `npm run lint` | ESLint |
+| `npm run lint:design` | DESIGN.md against the design.md spec (`@google/design.md`, pinned) |
+| `npm run check:theme` | `globals.css` colors match DESIGN.md; no hard-coded colors in `src/` |
+| `npm run build` | Production build (`/qa` returns 404 in production) |

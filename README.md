@@ -14,5 +14,5 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Display language
 
-Set `locale` in `starter/src/dashboard.config.ts` to `"en"` (default) or `"ja"`.
+Set `locale` in `starter/src/dashboard.config.ts` to `"en"` (default) or `"ja"`. The currency is a separate setting (`currency`, default `"USD"`).
 To add a language, add `starter/src/i18n/messages/<code>.ts` and one entry in `starter/src/i18n/locales.ts`.
