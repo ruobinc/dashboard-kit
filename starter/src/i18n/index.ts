@@ -32,11 +32,17 @@ export function formatPercent(ratio: number, options?: Intl.NumberFormatOptions)
   })
 }
 
+/**
+ * Dates are formatted in UTC by default so server and browser render the same
+ * text. Pass `timeZone` to override.
+ */
 export function formatDate(
   date: Date | string | number,
   options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }
 ) {
-  return new Intl.DateTimeFormat(locale, options).format(new Date(date))
+  return new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(
+    new Date(date)
+  )
 }
 
 export type DeltaDirection = "up" | "down" | "flat"
