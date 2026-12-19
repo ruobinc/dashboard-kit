@@ -14,7 +14,7 @@ export function headlineParts(
   value: number | null,
   previous: number | null,
   scope: string | null,
-  leader: string | null
+  leaders: string[]
 ): HeadlineParts | null {
   if (value == null || !previous) return null
   const change = (value - previous) / previous
@@ -25,6 +25,6 @@ export function headlineParts(
     change: formatPercent(Math.abs(change)),
     // formatDelta gives "▲ +6.1%": keep only the signed number.
     signedChange: text.replace(/^[▲▼]\s*/, ""),
-    leader,
+    leaders,
   }
 }

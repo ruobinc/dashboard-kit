@@ -238,15 +238,27 @@ export function getRegionRevenue(
   })
 }
 
-/** The region whose revenue grew the most in absolute terms (for chart headlines). */
-export function leadingRegion(rows: RegionRow[]): RegionRow | null {
-  let best: { row: RegionRow; gain: number } | null = null
-  for (const row of rows) {
-    if (row.revenue == null || row.change == null) continue
-    const gain = row.revenue - row.revenue / (1 + row.change)
-    if (!best || gain > best.gain) best = { row, gain }
-  }
-  return best && best.gain > 0 ? best.row : null
+/**
+ * Two regions share the lead when the runner-up's gain is within this
+ * fraction of the leader's (DESIGN.md: Headlines and annotations).
+ */
+export const SHARED_LEAD = 0.05
+
+/**
+ * The regions that drove growth, for chart headlines: the largest absolute
+ * gain, plus the runner-up when its gain is within SHARED_LEAD of the
+ * leader's ("led by West and North"). Empty when no region grew.
+ */
+export function leadingRegions(rows: RegionRow[]): RegionRow[] {
+  const gains = rows
+    .filter((r): r is RegionRow & { revenue: number; change: number } => r.revenue != null && r.change != null)
+    .map((row) => ({ row, gain: row.revenue - row.revenue / (1 + row.change) }))
+    .filter((g) => g.gain > 0)
+    .sort((a, b) => b.gain - a.gain)
+  const [first, second] = gains
+  if (!first) return []
+  if (second && (first.gain - second.gain) / first.gain <= SHARED_LEAD) return [first.row, second.row]
+  return [first.row]
 }
 
 // Loader -------------------------------------------------------------------

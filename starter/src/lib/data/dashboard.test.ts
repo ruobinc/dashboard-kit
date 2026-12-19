@@ -7,7 +7,7 @@ import {
   computeMetricSeries,
   computeRevenueSeries,
   getPeriods,
-  leadingRegion,
+  leadingRegions,
   loadDashboard,
   type RegionRow,
 } from "./dashboard.ts"
@@ -75,14 +75,39 @@ test("daily series line up both periods and fill missing days with null", async 
   assert.equal(aov[29].value, 100)
 })
 
-test("leadingRegion is the largest absolute gain", () => {
+const regionNames = (rows: RegionRow[]) => rows.map((r) => r.region)
+
+test("leadingRegions: one region when it clearly leads", () => {
   const rows: RegionRow[] = [
     { region: "small", revenue: 120, orders: 1, change: 0.2 }, // +20
     { region: "big", revenue: 1100, orders: 1, change: 0.1 }, // +100
     { region: "down", revenue: 50, orders: 1, change: -0.5 },
   ]
-  assert.equal(leadingRegion(rows)?.region, "big")
-  assert.equal(leadingRegion([rows[2]]), null)
+  assert.deepEqual(regionNames(leadingRegions(rows)), ["big"])
+})
+
+test("leadingRegions: two regions when the runner-up is within 5% of the leader", () => {
+  const rows: RegionRow[] = [
+    { region: "north", revenue: 1096, orders: 1, change: 0.096 }, // +96 (4% behind)
+    { region: "west", revenue: 1100, orders: 1, change: 0.1 }, // +100
+    { region: "east", revenue: 1050, orders: 1, change: 0.05 }, // +50
+  ]
+  assert.deepEqual(regionNames(leadingRegions(rows)), ["west", "north"])
+})
+
+test("leadingRegions: one region when the runner-up is more than 5% behind", () => {
+  const rows: RegionRow[] = [
+    { region: "north", revenue: 1094, orders: 1, change: 0.094 }, // +94 (6% behind)
+    { region: "west", revenue: 1100, orders: 1, change: 0.1 }, // +100
+  ]
+  assert.deepEqual(regionNames(leadingRegions(rows)), ["west"])
+})
+
+test("leadingRegions: none when no region grew; a lone grower leads alone", () => {
+  const down: RegionRow = { region: "down", revenue: 50, orders: 1, change: -0.5 }
+  const up: RegionRow = { region: "up", revenue: 110, orders: 1, change: 0.1 }
+  assert.deepEqual(leadingRegions([down]), [])
+  assert.deepEqual(regionNames(leadingRegions([down, up])), ["up"])
 })
 
 test("loadDashboard: an unreachable source makes every section unavailable", async () => {

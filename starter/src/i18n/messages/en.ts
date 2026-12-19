@@ -7,8 +7,11 @@ export type HeadlineParts = {
   change: string
   /** The change with ▲/▼-free sign, e.g. "+6.1%" or "−3.2%". */
   signedChange: string
-  /** The region that drove the change, or null. Only used for all regions. */
-  leader: string | null
+  /**
+   * The regions that drove the growth: none, one, or two when their gains are
+   * close (SHARED_LEAD in dashboard.ts). Only used for all regions.
+   */
+  leaders: string[]
 }
 
 export const en = {
@@ -43,11 +46,12 @@ export const en = {
   chart: {
     title: "Daily revenue",
     /** The conclusion as the title (DESIGN.md: Headlines and annotations). */
-    headline: ({ scope, direction, change, leader }: HeadlineParts) => {
+    headline: ({ scope, direction, change, leaders }: HeadlineParts) => {
       const subject = scope ? `${scope} revenue` : "Revenue"
       if (direction === "flat") return `${subject} is flat on the previous 30 days`
       const verb = direction === "up" ? "up" : "down"
-      const led = !scope && leader && direction === "up" ? `, led by ${leader}` : ""
+      const led =
+        !scope && leaders.length > 0 && direction === "up" ? `, led by ${leaders.join(" and ")}` : ""
       return `${subject} is ${verb} ${change} on the previous 30 days${led}`
     },
     description: "Daily revenue, last 30 days against the previous 30 days",

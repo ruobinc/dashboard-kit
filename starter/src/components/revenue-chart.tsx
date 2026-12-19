@@ -15,7 +15,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { formatCurrency, formatCurrencyAxis, formatDate, t } from "@/i18n"
 import {
   computeRevenueSeries,
-  leadingRegion,
+  leadingRegions,
   type DailyData,
   type DailyPoint,
   type RegionRow,
@@ -46,13 +46,13 @@ const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (
 
 /** "Revenue is up 6.1% on the previous 30 days, led by North". Null when there is no baseline. */
 function headline(series: DailyPoint[], regions: DataState<RegionRow[]>, region: string | null) {
-  const leader =
-    region === null && regions.status === "ready" ? leadingRegion(regions.data) : null
+  const leaders =
+    region === null && regions.status === "ready" ? leadingRegions(regions.data) : []
   const parts = headlineParts(
     sum(series.map((d) => d.current)),
     sum(series.map((d) => d.previous)),
     region === null ? null : regionLabel(region),
-    leader ? regionLabel(leader.region) : null
+    leaders.map((r) => regionLabel(r.region))
   )
   return parts ? t.chart.headline(parts) : t.chart.title
 }

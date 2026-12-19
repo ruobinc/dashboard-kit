@@ -497,6 +497,7 @@ Pick the chart from what the viewer needs to see. One sample of each lives in `s
 ## Headlines and Annotations
 
 - **A chart title states the conclusion**, with its number: "Revenue is up 6.1% on the previous 30 days, led by West" (「売上は前の30日比 +6.1%、西部がけん引」). It is computed from the data shown, never typed in, and follows the active filter ("North revenue is up 13.2%…"). Until the data is ready, the title is the plain name of the chart ("Daily revenue").
+- **Naming what drove the change**: name the category with the largest absolute gain. When the runner-up's gain is within **5%** of the leader's (`(leader − runner-up) ÷ leader ≤ 0.05`), name both, largest first: "led by West and North" (「西部と北部がけん引」). Never name more than two. Name no driver when nothing grew, when the total fell, or when the chart is filtered to one category.
 - **The description says what is compared, over which period**: "Daily revenue, last 30 days against the previous 30 days".
 - **Annotations** mark what the title talks about. At most three kinds per chart:
   - **High and low**: a dot on the line, with a short label and the value ("High $49.9K"), above the high and below the low.

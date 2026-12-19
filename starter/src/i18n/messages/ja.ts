@@ -31,10 +31,11 @@ export const ja: Messages = {
   },
   chart: {
     title: "日別の売上",
-    headline: ({ scope, direction, signedChange, leader }: HeadlineParts) => {
+    headline: ({ scope, direction, signedChange, leaders }: HeadlineParts) => {
       const subject = scope ? `${scope}の売上` : "売上"
       if (direction === "flat") return `${subject}は前の30日から横ばい`
-      const led = !scope && leader && direction === "up" ? `、${leader}がけん引` : ""
+      const led =
+        !scope && leaders.length > 0 && direction === "up" ? `、${leaders.join("と")}がけん引` : ""
       return `${subject}は前の30日比 ${signedChange}${led}`
     },
     description: "日別の売上。直近30日と、その前の30日の比較",
