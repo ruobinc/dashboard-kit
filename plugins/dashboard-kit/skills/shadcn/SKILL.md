@@ -7,6 +7,19 @@ allowed-tools: Bash(npx shadcn@latest *), Bash(pnpm dlx shadcn@latest *), Bash(b
 
 # shadcn/ui
 
+## In this kit (dashboard-kit)
+
+This section is added by dashboard-kit and wins over the rest of this skill.
+
+- **Use this skill to add and compose components** while building a screen. The project's `DESIGN.md` and
+  `src/globals.css` are already set: never edit them, never run `shadcn init`, `apply` or a `--preset`, and do not
+  build a design system or design system page from this skill. Colors come only from the existing CSS variables.
+- **Look in `src/components/ui/` first**: most components are already there. Add a missing one with
+  `npx shadcn@latest add <name>`, then check its diff: it must keep to the existing tokens (`npm run check:theme`).
+- If the CLI cannot reach ui.shadcn.com (a restricted network), say so and compose from what is already in
+  `src/components/ui/` instead of hand-writing a replacement.
+- Charts: copy from `src/samples/` and the Overview screen rather than adding chart blocks.
+
 A framework for building ui, components and design systems. Components are added as source code to the user's project via the CLI.
 
 > **IMPORTANT:** Run all CLI commands using the project's package runner: `npx shadcn@latest`, `pnpm dlx shadcn@latest`, or `bunx --bun shadcn@latest` — based on the project's `packageManager`. Examples below use `npx shadcn@latest` but substitute the correct runner for the project.

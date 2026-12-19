@@ -193,7 +193,27 @@ export function StackedSample({ data }: { data: DailyData }) {
 // Difference bar -----------------------------------------------------------
 // Change, not amount: positive and negative only, from a zero line.
 
-export function DifferenceSample({ data }: { data: DailyData }) {
+/** Literal class names, so Tailwind generates them. */
+const TONE_FILL = {
+  positive: "fill-positive",
+  negative: "fill-negative",
+  "muted-foreground": "fill-muted-foreground",
+} as const
+
+/**
+ * Gain or loss per region. Color follows meaning, not direction (DESIGN.md: Data
+ * Presentation): pass goodDirection="down" for a metric where a drop is good
+ * news (cost, churn), as in metrics.ts. No change is neutral.
+ */
+export function DifferenceSample({
+  data,
+  goodDirection = "up",
+}: {
+  data: DailyData
+  goodDirection?: "up" | "down"
+}) {
+  const tone = (change: number) =>
+    change === 0 ? "muted-foreground" : (change > 0) === (goodDirection === "up") ? "positive" : "negative"
   const rows = regionRevenue(data)
     .filter((r): r is typeof r & { change: number } => r.change != null)
     .sort((a, b) => b.change - a.change)
@@ -234,7 +254,7 @@ export function DifferenceSample({ data }: { data: DailyData }) {
             {rows.map((r) => (
               <Cell
                 key={r.region}
-                fill={r.change >= 0 ? "var(--positive)" : "var(--negative)"}
+                fill={`var(--${tone(r.change)})`}
                 // Rounded on the outer end only.
                 radius={(r.change >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4]) as unknown as number}
               />
@@ -251,7 +271,7 @@ export function DifferenceSample({ data }: { data: DailyData }) {
                     y={Number(y) + Number(height) / 2}
                     dy="0.355em"
                     textAnchor={v >= 0 ? "start" : "end"}
-                    className={cn("text-xs font-medium tabular-nums", v >= 0 ? "fill-positive" : "fill-negative")}
+                    className={cn("text-xs font-medium tabular-nums", TONE_FILL[tone(v)])}
                   >
                     {text}
                   </text>

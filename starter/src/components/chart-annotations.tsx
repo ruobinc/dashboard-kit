@@ -12,13 +12,16 @@ export type ChartEventLabel = { x: string; label: string }
 const LABEL_HEIGHT = 16
 const DOT_RADIUS = 3.5
 const EVENT_LABEL_INSET = 4
+/** How long to wait for the lines before drawing the labels without them. */
+const MISSING_AFTER_MS = 1000
 /** Spacing of the points sampled along each drawn line, in pixels. */
 const SAMPLE_STEP = 2
 /** Data lines must stay uncovered; reference lines (targets, events) are avoided when possible. */
 const DATA_LINES = ".recharts-line-curve"
 const REFERENCE_LINES = ".recharts-reference-line-line"
 
-type Drawn = { data: Point[]; reference: Point[] }
+/** `missing`: still no data line a while after the chart rendered. */
+type Drawn = { data: Point[]; reference: Point[]; missing: boolean }
 
 function sample(shapes: SVGGeometryElement[]) {
   const points: Point[] = []
@@ -37,7 +40,7 @@ function sample(shapes: SVGGeometryElement[]) {
  * changes (data, filter, size). Empty until the lines are on screen.
  */
 function useDrawnPoints(group: React.RefObject<SVGGElement | null>) {
-  const [points, setPoints] = React.useState<Drawn>({ data: [], reference: [] })
+  const [points, setPoints] = React.useState<Drawn>({ data: [], reference: [], missing: false })
   React.useLayoutEffect(() => {
     const svg = group.current?.ownerSVGElement
     if (!svg) return
@@ -51,6 +54,7 @@ function useDrawnPoints(group: React.RefObject<SVGGElement | null>) {
       setPoints({
         data: sample(shapes.filter((s) => s.matches(DATA_LINES))),
         reference: sample(shapes.filter((s) => s.matches(REFERENCE_LINES))),
+        missing: false,
       })
     }
     const schedule = () => {
@@ -58,11 +62,15 @@ function useDrawnPoints(group: React.RefObject<SVGGElement | null>) {
       frame = requestAnimationFrame(read)
     }
     read()
+    const timer = window.setTimeout(() => {
+      if (!svg.querySelector(DATA_LINES)) setPoints((p) => ({ ...p, missing: true }))
+    }, MISSING_AFTER_MS)
     const observer = new MutationObserver(schedule)
     observer.observe(svg, { subtree: true, childList: true, attributes: true, attributeFilter: ["d", "x1", "x2", "y1", "y2"] })
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
     }
   }, [group])
   return points
@@ -93,9 +101,17 @@ export function ChartAnnotations({
   const yScale = useYAxisScale()
   const drawn = useDrawnPoints(group)
   useFontsReady()
+  React.useEffect(() => {
+    if (drawn.missing && import.meta.env.DEV) {
+      console.warn(`[ChartAnnotations] no ${DATA_LINES} found; labels may cover lines`)
+    }
+  }, [drawn.missing])
 
   const layout = (() => {
-    if (!plot || !xScale || !yScale || drawn.data.length === 0) return null
+    if (!plot || !xScale || !yScale) return null
+    // Wait for the lines. If none appear (for example, a Recharts update renamed its
+    // classes), still draw the dots and labels, avoiding only each other.
+    if (drawn.data.length === 0 && !drawn.missing) return null
     const bounds: Box = { x0: plot.x, x1: plot.x + plot.width, y0: 0, y1: plot.y + plot.height }
     const obstacles = pointBoxes(drawn.data)
     const soft = pointBoxes(drawn.reference)

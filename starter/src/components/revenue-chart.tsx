@@ -72,15 +72,16 @@ export function RevenueChart({
   region: string | null
 }) {
   const series = state.status === "ready" ? computeRevenueSeries(state.data, region) : null
+  const id = React.useId()
   return (
     <Card className="shadow-xs">
       <CardHeader>
-        <CardTitle>{series ? headline(series, regions, region) : t.chart.title}</CardTitle>
-        <CardDescription>{t.chart.description}</CardDescription>
+        <CardTitle id={`${id}-title`}>{series ? headline(series, regions, region) : t.chart.title}</CardTitle>
+        <CardDescription id={`${id}-description`}>{t.chart.description}</CardDescription>
       </CardHeader>
       <CardContent>
         {series ? (
-          <RevenueLineChart data={series} />
+          <RevenueLineChart data={series} labelledBy={`${id}-title`} describedBy={`${id}-description`} />
         ) : state.status === "loading" ? (
           <LoadingRegion>
             <Skeleton className={PLOT_HEIGHT} />
@@ -111,7 +112,16 @@ function extremes(data: DailyPoint[]): { high: Mark; low: Mark } | null {
 
 type Series = "current" | "previous"
 
-function RevenueLineChart({ data }: { data: DailyPoint[] }) {
+function RevenueLineChart({
+  data,
+  labelledBy,
+  describedBy,
+}: {
+  data: DailyPoint[]
+  /** Ids of the card title (the conclusion) and description, which name the chart for screen readers. */
+  labelledBy: string
+  describedBy: string
+}) {
   const isMobile = useIsMobile()
   const { demo } = useMotion()
   // Demo mode: hovering a legend item dims the other series.
@@ -146,7 +156,13 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
 
   return (
     <>
-      <ChartContainer config={chartConfig} className={`aspect-auto ${PLOT_HEIGHT} w-full`}>
+      <ChartContainer
+        config={chartConfig}
+        className={`aspect-auto ${PLOT_HEIGHT} w-full`}
+        role="figure"
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+      >
         <LineChart
           data={data}
           margin={{ top: 24, right: 0, left: 0, bottom: 0 }}
@@ -239,10 +255,14 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
         ).map(([series, swatch]) => (
           <li
             key={series}
+            // Demo mode dims the other series on hover; keyboard focus does the same.
+            tabIndex={demo ? 0 : undefined}
             onPointerEnter={() => setFocus(series)}
             onPointerLeave={() => setFocus(null)}
+            onFocus={() => setFocus(series)}
+            onBlur={() => setFocus(null)}
             className={cn(
-              "flex items-center gap-2 rounded-md px-2 py-1 first:-ml-2 transition-opacity duration-150",
+              "flex items-center gap-2 rounded-md px-2 py-1 first:-ml-2 transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
               demo && focus !== null && focus !== series && "opacity-50"
             )}
           >

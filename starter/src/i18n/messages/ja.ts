@@ -5,6 +5,8 @@ export const ja: Messages = {
     title: "ダッシュボード",
     description: "社内ダッシュボード",
     name: "売上の概要",
+    loadFailed:
+      "ダッシュボードを読み込めませんでした。ページを再読み込みしてください。繰り返す場合は、ダッシュボードの管理者に連絡してください。",
   },
   nav: {
     overview: "概要",
@@ -53,7 +55,6 @@ export const ja: Messages = {
   filter: {
     showing: (region: string) => `${region}で絞り込み中`,
     clear: "絞り込みを解除",
-    hint: "行を選ぶと、ダッシュボード全体をその地域に絞り込みます",
   },
   table: {
     title: "地域別の売上",

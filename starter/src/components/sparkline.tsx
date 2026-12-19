@@ -39,7 +39,7 @@ export function Sparkline({
           dataKey="value"
           type="monotone"
           stroke="var(--color-value)"
-          strokeWidth={1.5}
+          strokeWidth={2}
           dot={false}
           activeDot={{ r: 2.5, strokeWidth: 0, fill: "var(--color-value)" }}
           isAnimationActive={false}

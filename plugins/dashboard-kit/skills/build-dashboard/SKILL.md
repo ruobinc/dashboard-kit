@@ -36,11 +36,15 @@ Build what the approved spec says, nothing more. Use the `shadcn` skill for comp
   `src/lib/data/events.ts`, loading in `src/lib/data/dashboard.ts`.
 - Headlines are computed from the data; annotations use `ChartAnnotations`.
 - Every section has its loading, empty and error states.
+- Add every new display string to both `src/i18n/messages/en.ts` and `ja.ts`, whichever language is shown;
+  typecheck fails when their keys differ.
 
 ## 4. Showpiece (demo mode only)
 
-Only when `mode` is `"demo"`: add the one showpiece per screen that the spec names, through `useMotion()`. In
-standard mode skip this step entirely.
+Only when `mode` is `"demo"`: add the one showpiece per screen that the spec names, through `useMotion()`. Start
+from `src/samples/motion.tsx`. For its easing, timing and polish, read `emil-design-eng/SKILL.md` in this
+plugin's skills folder (`<this skill's base directory>/../emil-design-eng/SKILL.md`; it does not load on its
+own). DESIGN.md wins where they differ. In standard mode skip this step entirely, and do not read that skill.
 
 ## 5. Quality checks and self-review
 
@@ -51,7 +55,7 @@ Run them in the order given in [references/quality-checks.md](references/quality
 3. Screenshots (built-in browser → agent-browser → ask the user to look).
 4. Score the screenshots with [references/rubric.md](references/rubric.md) against the closest gallery examples.
    Pass: every item 4 or higher. Otherwise fix and score again, **at most two rounds**.
-5. Demo mode only: review the motion with the `review-animations` skill files.
+5. Demo mode only: review the motion with the `review-animations` skill files (path in quality-checks.md).
 
 ## 6. Completion report → stop
 

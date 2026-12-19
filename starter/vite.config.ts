@@ -18,6 +18,9 @@ import { locales } from "./src/i18n/locales.ts"
 
 const src = (path: string) => fileURLToPath(new URL(`./src/${path}`, import.meta.url))
 
+const escapeAttr = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
 /** Rewrites index.html for a null-origin page. */
 function dataAppHtml(mode: string): Plugin {
   const { locale } = dashboardConfig
@@ -26,10 +29,12 @@ function dataAppHtml(mode: string): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, ctx) {
-        // Language and title from dashboard.config.ts, so they are right before any script runs.
+        // Language, title and the boot-failure message (public/boot-error.js) from
+        // dashboard.config.ts, so they are right before any script runs.
+        const { title, loadFailed } = locales[locale].messages.app
         html = html
-          .replace(/<html lang="[^"]*"/, `<html lang="${locale}"`)
-          .replace(/<title>[^<]*<\/title>/, `<title>${locales[locale].messages.app.title}</title>`)
+          .replace(/<html lang="[^"]*"/, `<html lang="${locale}" data-boot-error="${escapeAttr(loadFailed)}"`)
+          .replace(/<title>[^<]*<\/title>/, `<title>${escapeAttr(title)}</title>`)
         if (!ctx.bundle) return html // dev server: leave module scripts as they are
         html = html
           // A classic deferred script runs after the page is parsed, like a module would,

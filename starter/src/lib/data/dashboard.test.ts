@@ -61,6 +61,23 @@ test("computeKpis adds regions up, or picks one region", async () => {
   assert.equal(north.revenue.previous, 100)
 })
 
+test("computeKpis keeps a region that only had data in the previous period in the baseline", async () => {
+  const withGone = createCsvSource({
+    read: async () => [csv, "2026-11-02,east,300,3,40,1"].join("\n"), // east: previous period only
+    fields,
+  })
+  const data = await loadDashboard(withGone)
+  assert.equal(data.kpis.status, "ready")
+  if (data.kpis.status !== "ready") return
+  const all = Object.fromEntries(computeKpis(data.kpis.data, null).map((m) => [m.id, m]))
+  assert.equal(all.revenue.value, 500)
+  assert.equal(all.revenue.previous, 500) // 100 + 100 + 300: no growth, not +150%
+  assert.equal(all.orders.previous, 7)
+  const east = Object.fromEntries(computeKpis(data.kpis.data, "east").map((m) => [m.id, m]))
+  assert.equal(east.revenue.value, null)
+  assert.equal(east.revenue.previous, 300)
+})
+
 test("daily series line up both periods and fill missing days with null", async () => {
   const data = await loadDashboard(source)
   assert.equal(data.daily.status, "ready")

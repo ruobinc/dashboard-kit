@@ -111,7 +111,7 @@ const ja: typeof en = {
     difference: "差の棒",
     ranking: "ランキングリスト",
     bullet: "ブレットチャート",
-    multiples: "small multiples",
+    multiples: "スモールマルチプル",
     heatmap: "ヒートマップ（曜日×時間帯）",
     calendar: "カレンダーヒートマップ",
     target: "折れ線（目標の線）",

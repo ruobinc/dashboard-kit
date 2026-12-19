@@ -3,36 +3,51 @@
 
 import * as React from "react"
 
-/** A "nice" step (1, 2, 2.5 or 5 × 10^n) close to `raw`. */
+/** A "nice" step (1, 2, 2.5 or 5 × 10^n) close to `raw`. 1 when `raw` is not a positive number. */
 export function niceStep(raw: number) {
+  if (!Number.isFinite(raw) || raw <= 0) return 1
   const power = 10 ** Math.floor(Math.log10(raw))
   const unit = [1, 2, 2.5, 5, 10].find((u) => u * power >= raw) ?? 10
   return unit * power
 }
 
+/** Ticks from `low` to `high` every `step`, without floating-point drift (0.30000000000000004). */
+function ticksBetween(low: number, high: number, step: number) {
+  const count = Math.round((high - low) / step)
+  return Array.from({ length: count + 1 }, (_, i) => Number((low + i * step).toPrecision(12)))
+}
+
 /**
  * Line charts fit the data range plus ~10% (DESIGN.md: Axis baselines),
- * rounded out to round tick values.
+ * rounded out to round tick values. The axis goes below zero only when the data
+ * does. A flat series (one value, or all equal) gets a span around its value; no
+ * data gives 0–1.
  */
 export function fitAxis(values: number[], tickCount: number) {
-  const min = Math.min(...values)
-  const max = Math.max(...values)
+  const finite = values.filter(Number.isFinite)
+  if (finite.length === 0) return { domain: [0, 1] as [number, number], ticks: [0, 1] }
+  const dataMin = Math.min(...finite)
+  let min = dataMin
+  let max = Math.max(...finite)
+  if (min === max) {
+    const half = min === 0 ? 1 : Math.abs(min) * 0.1
+    min -= half
+    max += half
+  }
   const pad = (max - min) * 0.1
-  const step = niceStep((max - min + 2 * pad) / (tickCount - 1))
-  const low = Math.max(0, Math.floor((min - pad) / step) * step)
+  const step = niceStep((max - min + 2 * pad) / (Math.max(2, tickCount) - 1))
+  let low = Math.floor((min - pad) / step) * step
+  if (dataMin >= 0) low = Math.max(0, low)
   const high = Math.ceil((max + pad) / step) * step
-  const ticks: number[] = []
-  for (let v = low; v <= high + step / 2; v += step) ticks.push(v)
-  return { domain: [low, high] as [number, number], ticks }
+  return { domain: [low, high] as [number, number], ticks: ticksBetween(low, high, step) }
 }
 
 /** Bars start at zero (DESIGN.md: Axis baselines): 0 up to a round value above `max`. */
 export function zeroAxis(max: number, tickCount: number) {
-  const step = niceStep(max / (tickCount - 1) || 1)
-  const high = Math.ceil(max / step) * step
-  const ticks: number[] = []
-  for (let v = 0; v <= high + step / 2; v += step) ticks.push(v)
-  return { domain: [0, high] as [number, number], ticks }
+  const top = Number.isFinite(max) && max > 0 ? max : 1
+  const step = niceStep(top / (Math.max(2, tickCount) - 1))
+  const high = Math.ceil(top / step) * step
+  return { domain: [0, high] as [number, number], ticks: ticksBetween(0, high, step) }
 }
 
 /** Gap between the y-axis label column and the plot (DESIGN.md: Line chart). */

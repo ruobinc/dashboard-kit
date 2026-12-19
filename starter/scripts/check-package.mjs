@@ -4,11 +4,12 @@
 //
 // A Data App page has a null origin and a strict CSP, so the build must:
 //  1. contain no QA or samples page files (qa.html and samples.html are dev-server pages),
-//  2. load as classic scripts: no type="module", no crossorigin, no ES module syntax,
+//  2. load as classic scripts from files: no inline <script>, no type="module", no crossorigin,
+//     no ES module syntax,
 //  3. use relative paths only,
 //  4. never fetch() its own files (fails without CORS),
 //  5. reach no external origin (blocked by the CSP),
-//  6. carry no sample data and no secrets,
+//  6. carry no sample data, no break-ui worst-case data and no secrets,
 //  7. bundle no font other than Geist (Latin), and ship its license (OFL-1.1).
 // It then prints the size of each file.
 //
@@ -26,10 +27,14 @@ const DIST = process.argv[2]
 const ALLOWED_FONT = "geist-latin-wght-normal.woff2"
 const ALLOWED_EXTENSIONS = /\.(html|js|css|woff2)$|^licenses\/[\w.-]+\.txt$/
 const API_SCRIPT = "./src/tableau.extensions.1.latest.min.js"
+/** public/boot-error.js: the localized message shown when the app fails to load. */
+const BOOT_SCRIPT = "./boot-error.js"
 /** The samples page title (src/samples/messages.ts): present only if a sample was bundled. */
 const SAMPLES_MARKER = "Chart samples"
 /** The header of data/sample.csv: present only if sample data was bundled. */
 const SAMPLE_MARKER = "date,region,revenue,orders"
+/** The break-ui skill's toggle and fixtures ("Demo data / Worst case"): dev only. */
+const WORST_CASE_MARKER = /worst[\s_-]?case/i
 
 const ORIGIN_IN_CODE = /https?:\/\/[A-Za-z0-9.-]+(?::\d+)?/g
 const NON_NETWORK_ORIGINS = new Set(["http://www.w3.org", "https://www.w3.org"])
@@ -100,6 +105,14 @@ for (const [, attr, url] of indexHtml.matchAll(/\b(src|href)\s*=\s*["']([^"']+)[
 }
 const scripts = [...indexHtml.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1])
 if (scripts[0] !== API_SCRIPT) fail(`index.html: ${API_SCRIPT} must be the first script`)
+if (!scripts.includes(BOOT_SCRIPT)) fail(`index.html: ${BOOT_SCRIPT} is missing`)
+// The CSP blocks inline scripts: every <script> must load a file.
+for (const [tag] of indexHtml.matchAll(/<script\b[^>]*>/gi)) {
+  if (!/\ssrc\s*=/.test(tag)) fail(`index.html: inline ${tag} (the CSP blocks inline scripts)`)
+}
+if (!/<html[^>]*\sdata-boot-error="[^"]+"/.test(indexHtml)) {
+  fail("index.html: no data-boot-error message on <html>")
+}
 
 for (const { path, rel } of files) {
   if (!/\.(html|js|css)$/.test(rel)) continue
@@ -133,6 +146,7 @@ for (const { path, rel } of files) {
   // 6. Sample data and secrets.
   if (text.includes(SAMPLE_MARKER)) fail(`${rel}: contains the sample CSV`)
   if (text.includes(SAMPLES_MARKER)) fail(`${rel}: contains the samples page`)
+  if (WORST_CASE_MARKER.test(text)) fail(`${rel}: contains break-ui worst-case data or its toggle (dev only)`)
   for (const [match, value] of text.matchAll(SECRET_KEY)) {
     if (!PLACEHOLDER.test(value)) fail(`${rel}: secret-looking value: ${match.slice(0, 40)}…`)
   }

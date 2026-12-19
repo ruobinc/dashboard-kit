@@ -19,6 +19,8 @@ export const en = {
     title: "Dashboard",
     description: "Internal dashboard",
     name: "Sales overview",
+    loadFailed:
+      "This dashboard couldn't load. Reload the page. If it keeps failing, contact the dashboard owner.",
   },
   nav: {
     overview: "Overview",
@@ -69,7 +71,6 @@ export const en = {
   filter: {
     showing: (region: string) => `Showing ${region}`,
     clear: "Clear filter",
-    hint: "Select a row to filter the dashboard",
   },
   table: {
     title: "Revenue by region",

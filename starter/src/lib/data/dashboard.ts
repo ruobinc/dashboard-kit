@@ -22,7 +22,7 @@ type Period = { from: string; to: string }
 export type Periods = { current: Period; previous: Period }
 
 /** One region's summed measures for the current and previous periods. */
-export type RegionTotals = { region: string; current: Row; previous: Row | null }
+export type RegionTotals = { region: string; current: Row | null; previous: Row | null }
 
 /** Daily rows by date and region, with every field the metrics use. */
 export type DailyData = { periods: Periods; rows: Row[] }
@@ -129,11 +129,14 @@ export function getKpis(source: DataSource, periods: Periods): Promise<DataState
       )
     )
     if (current.length === 0) return null
+    // Every region in either period: a region with no rows this period still
+    // counts in the previous-period baseline, or the change would be overstated.
+    const now = new Map(current.map((r) => [String(r.region), r]))
     const before = new Map(previous.map((r) => [String(r.region), r]))
-    return current.map((r) => ({
-      region: String(r.region),
-      current: r,
-      previous: before.get(String(r.region)) ?? null,
+    return [...new Set([...now.keys(), ...before.keys()])].map((region) => ({
+      region,
+      current: now.get(region) ?? null,
+      previous: before.get(region) ?? null,
     }))
   })
 }
@@ -207,6 +210,13 @@ export function computeRevenueSeries(data: DailyData, region: string | null): Da
 
 // Regions ------------------------------------------------------------------
 
+/**
+ * Revenue and orders by region for the table. The KPI query already returns these
+ * measures; this section runs its own pair of queries on purpose, so each section
+ * fails on its own (DESIGN.md: a KPI-only failure shows one line under the KPIs and
+ * leaves the table). When a screen does not need that, derive the rows from
+ * getKpis() and save the two queries.
+ */
 export function getRegionRevenue(
   source: DataSource,
   periods: Periods

@@ -20,14 +20,18 @@ export function SampleCard({
   className?: string
   children: React.ReactNode
 }) {
+  const id = React.useId()
   return (
     <Card className={cn("shadow-xs", className)}>
       <CardHeader>
         <p className="text-xs text-muted-foreground">{kind}</p>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle id={`${id}-title`}>{title}</CardTitle>
+        <CardDescription id={`${id}-description`}>{description}</CardDescription>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      {/* The chart is named by its conclusion and described by what it compares. */}
+      <CardContent role="figure" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}>
+        {children}
+      </CardContent>
     </Card>
   )
 }

@@ -13,7 +13,12 @@ loosen a rule, skip a test or edit DESIGN.md to get a pass.
    `src/components/ui/`). Fix every finding that applies.
 2. Run the `break-ui` skill on the screen as `<screen> + fix`: worst-case data through the data layer (long
    category names, zero rows, one row, huge and negative values, missing values), then its fixes. Do not stop
-   for its "Decisions for you": list them in the completion report. Its worst-case toggle stays dev-only.
+   for its "Decisions for you": list them in the completion report.
+   - The worst-case data lives only behind the sample source, `src/lib/data/source-sample.ts` (for example a
+     `?data=worst` URL parameter, like `?state`). The Tableau build replaces that file, so the data never ships.
+     Never import a fixture from a screen or a component.
+   - A toggle, if break-ui adds one, renders only when `import.meta.env.DEV` is true and uses DESIGN.md tokens.
+   - `check:package` fails if "worst case" text reaches the build.
 3. Run the machine checks again if anything changed.
 
 ## 3. Screenshots
@@ -47,8 +52,10 @@ the screen.
 
 ## 5. Motion review (demo mode only)
 
-Read `../review-animations/SKILL.md` and `../review-animations/STANDARDS.md` (relative to this skill's
-directory) and review the showpiece code with them. That skill does not run on its own; read its files. DESIGN.md
+Read `SKILL.md` and `STANDARDS.md` in the `review-animations` folder of this plugin's skills folder, next to
+this skill: `<build-dashboard base directory>/../review-animations/SKILL.md` and `…/STANDARDS.md`, where the base
+directory is the one shown when build-dashboard loaded (not the project folder). Review the showpiece code with
+them. That skill does not run on its own; read its files. DESIGN.md
 wins where they differ (for example, DESIGN.md allows a count-up in demo mode). Check that
 `prefers-reduced-motion: reduce` shows the final values at once.
 

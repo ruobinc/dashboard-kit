@@ -221,34 +221,48 @@ function RegionTableContent({
                 const sorted = header.column.getIsSorted()
                 const meta = metaOf(header.column.columnDef.meta)
                 const numeric = meta.numeric
+                // Only sortable columns get a sort button and aria-sort (the trend column is not).
+                const sortable = header.column.getCanSort()
                 return (
                   <TableHead
                     key={header.id}
                     aria-sort={
-                      sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
+                      !sortable
+                        ? undefined
+                        : sorted === "asc"
+                          ? "ascending"
+                          : sorted === "desc"
+                            ? "descending"
+                            : "none"
                     }
                     className={cn(CELL_PADDING, numeric && "text-right", meta.className)}
                   >
-                    <button
-                      type="button"
-                      onClick={header.column.getToggleSortingHandler()}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                        numeric && "flex-row-reverse",
-                      )}
-                    >
-                      <FlexRender header={header} />
-                      {sorted === "asc" ? (
-                        <ArrowUpIcon aria-label={t.table.sortAscending} className="size-3.5" />
-                      ) : sorted === "desc" ? (
-                        <ArrowDownIcon aria-label={t.table.sortDescending} className="size-3.5" />
-                      ) : (
-                        <ChevronsUpDownIcon
-                          aria-hidden
-                          className="hidden size-3.5 opacity-50 md:block"
-                        />
-                      )}
-                    </button>
+                    {!sortable ? (
+                      <span className="font-medium text-muted-foreground">
+                        <FlexRender header={header} />
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          numeric && "flex-row-reverse",
+                        )}
+                      >
+                        <FlexRender header={header} />
+                        {sorted === "asc" ? (
+                          <ArrowUpIcon aria-label={t.table.sortAscending} className="size-3.5" />
+                        ) : sorted === "desc" ? (
+                          <ArrowDownIcon aria-label={t.table.sortDescending} className="size-3.5" />
+                        ) : (
+                          <ChevronsUpDownIcon
+                            aria-hidden
+                            className="hidden size-3.5 opacity-50 md:block"
+                          />
+                        )}
+                      </button>
+                    )}
                   </TableHead>
                 )
               })}

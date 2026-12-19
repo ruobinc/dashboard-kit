@@ -24,6 +24,7 @@ Screenshots taken during the checks go in `qa-screenshots/`, which Git ignores.
 A Data App is one page that Tableau serves from the package's `content/` folder, on a `null` origin with a strict CSP. So the build is:
 
 - one classic script (`assets/app.js`, IIFE) and one stylesheet, loaded by relative paths, with no `type="module"` and no `crossorigin`;
+- no inline scripts: `boot-error.js` (from `public/`) shows a short message in the display language if the app fails to load, and logs the details to the console;
 - no `fetch()` of its own files, no external URLs, no iframes;
 - one page with no URL routing: the sidebar switches screens in memory (`src/views/`).
 
@@ -68,7 +69,7 @@ Settings live in `src/dashboard.config.ts`: `locale` (`"en"` or `"ja"`), `curren
 | `npm run dev` | Dev server on port 3000 (sample data, QA page, chart samples) |
 | `npm run build` | Tableau build in `dist/` |
 | `npm run build:sample` | The same app on sample data, to preview `dist/` with `npm run preview` (not for publishing) |
-| `npm run check:package` | Checks the Tableau build: no QA or samples files, classic scripts only, relative paths, no fetch of own files, no external URLs, no sample data or secrets, only the Geist font (with its license); prints file sizes |
+| `npm run check:package` | Checks the Tableau build: no QA or samples files, classic scripts from files only (no inline scripts), relative paths, no fetch of own files, no external URLs, no sample data, worst-case test data or secrets, only the Geist font (with its license); prints file sizes |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 | `npm run lint:design` | DESIGN.md against the design.md spec (`@google/design.md`, pinned) |
