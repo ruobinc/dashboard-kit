@@ -3,7 +3,7 @@
 // Usage: node scripts/check-package.mjs [dir]   (default: dist/)
 //
 // A Data App page has a null origin and a strict CSP, so the build must:
-//  1. contain no QA page files (qa.html is a dev-server page),
+//  1. contain no QA or samples page files (qa.html and samples.html are dev-server pages),
 //  2. load as classic scripts: no type="module", no crossorigin, no ES module syntax,
 //  3. use relative paths only,
 //  4. never fetch() its own files (fails without CORS),
@@ -26,6 +26,8 @@ const DIST = process.argv[2]
 const ALLOWED_FONT = "geist-latin-wght-normal.woff2"
 const ALLOWED_EXTENSIONS = /\.(html|js|css|woff2)$|^licenses\/[\w.-]+\.txt$/
 const API_SCRIPT = "./src/tableau.extensions.1.latest.min.js"
+/** The samples page title (src/samples/messages.ts): present only if a sample was bundled. */
+const SAMPLES_MARKER = "Chart samples"
 /** The header of data/sample.csv: present only if sample data was bundled. */
 const SAMPLE_MARKER = "date,region,revenue,orders"
 
@@ -76,9 +78,10 @@ if (!indexHtml.includes(API_SCRIPT)) {
   process.exit(1)
 }
 
-// 1. No QA files; only expected file types.
+// 1. No QA or samples files; only expected file types.
 for (const { rel } of files) {
   if (/(^|\/)qa[./-]/i.test(rel)) fail(`${rel}: QA page files must not be in the package`)
+  if (/(^|\/)samples?[./-]/i.test(rel)) fail(`${rel}: samples page files must not be in the package`)
   if (!ALLOWED_EXTENSIONS.test(rel)) fail(`${rel}: unexpected file type`)
   if (/\.(woff2?|ttf|otf)$/.test(rel) && !rel.endsWith(ALLOWED_FONT)) {
     fail(`${rel}: only Geist (${ALLOWED_FONT}) is bundled; Japanese uses the viewer's system fonts`)
@@ -129,6 +132,7 @@ for (const { path, rel } of files) {
 
   // 6. Sample data and secrets.
   if (text.includes(SAMPLE_MARKER)) fail(`${rel}: contains the sample CSV`)
+  if (text.includes(SAMPLES_MARKER)) fail(`${rel}: contains the samples page`)
   for (const [match, value] of text.matchAll(SECRET_KEY)) {
     if (!PLACEHOLDER.test(value)) fail(`${rel}: secret-looking value: ${match.slice(0, 40)}…`)
   }

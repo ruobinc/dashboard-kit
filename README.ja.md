@@ -22,6 +22,12 @@ English: [README.md](README.md)
 `starter/src/dashboard.config.ts` の `locale` を `"en"`（既定）か `"ja"` にします。通貨は別の設定（`currency`、既定は `"USD"`）です。
 言語を足すときは、`starter/src/i18n/messages/<code>.ts` を作り、`starter/src/i18n/locales.ts` に1行追加します。
 
+## モードとチャートの見本
+
+`starter/src/dashboard.config.ts` の `mode` を `"standard"`（既定。マウスを乗せたときやフォーカスの小さな動きだけ）か `"demo"`（KPI のカウントアップなど、1画面に1つの見せ場を加える）にします。OS で「視差効果を減らす」などを設定している閲覧者には、どちらのモードでも動きをすべて止めます。
+
+`npm run dev` のあと `http://localhost:3000/samples.html` を開くと、チャートの種類ごとの見本（縦棒・横棒、積み上げ棒、差の棒、ランキングリスト、ブレットチャート、small multiples、ヒートマップ、注釈つき折れ線、デモモードの動き）を、テーマ・言語・モードを切り替えて見られます。チャートの選び方、見出しと注釈、連動のルールは `starter/DESIGN.md` にあります。このページは開発用で、ビルドには含まれません。
+
 ## データソース
 
 `npm run dev` では同梱のサンプルデータ（`starter/data/sample.csv`）を使います。Tableau 用のビルド（`npm run build`）は、Data App のワークブックにつないだデータソースを、`tableauDataSourceName`（`starter/src/lib/data/fields.ts`）の名前で探して読みます。Tableau のフィールド名の対応も同じファイルで設定します。クエリは Tableau の中で閲覧者の権限で動くため、アプリには認証情報・秘密の値・環境変数を一切持たせません。

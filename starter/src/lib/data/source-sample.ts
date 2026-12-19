@@ -28,9 +28,9 @@ function simulatedState(): SimulatedState | null {
   return states.find((s) => s === value) ?? null
 }
 
-/** The query the loader runs first to find the latest date (no dimensions, no filters). */
-const isPeriodQuery = (q: Query) => !q.dimensions?.length && !q.filters?.length
-const isKpiQuery = (q: Query) => !q.dimensions?.length && !!q.filters?.length
+/** Queries are told apart by their name (see dashboard.ts). */
+const isPeriodQuery = (q: Query) => q.name === "periods"
+const isKpiQuery = (q: Query) => q.name === "kpis"
 
 function simulate(state: SimulatedState, inner: DataSource): DataSource {
   const fail = () => Promise.reject(new Error(`Simulated failure (?state=${state})`))

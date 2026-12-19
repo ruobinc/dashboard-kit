@@ -1,4 +1,4 @@
-import type { Messages } from "./en"
+import type { HeadlineParts, Messages } from "./en"
 
 export const ja: Messages = {
   app: {
@@ -27,15 +27,40 @@ export const ja: Messages = {
     averageOrderValue: "平均注文額",
     churnRate: "解約率",
     comparison: "前の30日比",
+    trend: (metric: string) => `${metric}、日別、直近30日`,
   },
   chart: {
     title: "日別の売上",
-    description: "直近30日と、その前の30日の比較",
+    headline: ({ scope, direction, signedChange, leader }: HeadlineParts) => {
+      const subject = scope ? `${scope}の売上` : "売上"
+      if (direction === "flat") return `${subject}は前の30日から横ばい`
+      const led = !scope && leader && direction === "up" ? `、${leader}がけん引` : ""
+      return `${subject}は前の30日比 ${signedChange}${led}`
+    },
+    description: "日別の売上。直近30日と、その前の30日の比較",
     current: "直近30日",
     previous: "前の30日",
   },
+  annotation: {
+    high: "最高",
+    low: "最低",
+    target: "目標",
+    events: {
+      campaign: "冬のキャンペーン",
+    },
+  },
+  filter: {
+    showing: (region: string) => `${region}で絞り込み中`,
+    clear: "絞り込みを解除",
+    hint: "行を選ぶと、ダッシュボード全体をその地域に絞り込みます",
+  },
   table: {
     title: "地域別の売上",
+    headline: (leader: string, share: string) => `${leader}が売上の${share}を占める`,
+    description: "直近30日の地域別売上。行を選ぶと、ダッシュボード全体をその地域に絞り込みます。",
+    share: "構成比",
+    trend: "推移",
+    select: (region: string) => `ダッシュボードを${region}に絞り込む`,
     region: "地域",
     revenue: "売上",
     orders: "注文数",

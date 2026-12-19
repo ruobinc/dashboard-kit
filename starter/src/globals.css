@@ -167,3 +167,34 @@
     line-height: 1.7;
   }
 }
+
+/* Motion (DESIGN.md: Motion & Micro-interaction).
+   Standard mode: only responses to the viewer's own actions, at most 200ms.
+   Demo mode adds the showpieces below. Reduced motion stops everything. */
+@keyframes demo-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@layer utilities {
+  /* Staggered reveal: set --reveal-index on each item (0, 1, 2, …). */
+  [data-mode="demo"] .demo-reveal {
+    animation: demo-reveal 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(var(--reveal-index, 0) * 40ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

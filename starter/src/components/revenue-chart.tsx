@@ -1,5 +1,5 @@
 import * as React from "react"
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts"
 
 import { LoadingRegion, StateMessage } from "@/components/data-state"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,11 +9,23 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
+import { SYNC_ID } from "@/components/sparkline"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { formatCurrency, formatCurrencyAxis, formatDate, t } from "@/i18n"
-import type { DailyPoint } from "@/lib/data/dashboard"
+import {
+  computeRevenueSeries,
+  leadingRegion,
+  type DailyData,
+  type DailyPoint,
+  type RegionRow,
+} from "@/lib/data/dashboard"
+import { chartEvents } from "@/lib/data/events"
 import type { DataState } from "@/lib/data/types"
+import { headlineParts, regionLabel } from "@/lib/labels"
+import { FEEDBACK_MS, useMotion } from "@/lib/motion"
+import { cn } from "@/lib/utils"
+import { fitAxis, LABEL_GAP, measureLabels, useFontsReady } from "@/lib/chart-axis"
 
 // One emphasized series (chart-1); the comparison is gray (chart-muted).
 const chartConfig = {
@@ -27,80 +39,47 @@ const shortDate = (value: string) => formatDate(value, { month: "short", day: "n
 const TICK_EVERY_DAYS = 7
 const TICK_OFFSET = 3
 
-/** A "nice" step (1, 2, 2.5 or 5 × 10^n) close to `raw`. */
-function niceStep(raw: number) {
-  const power = 10 ** Math.floor(Math.log10(raw))
-  const unit = [1, 2, 2.5, 5, 10].find((u) => u * power >= raw) ?? 10
-  return unit * power
-}
-
-/**
- * Line charts fit the data range plus ~10% (DESIGN.md: Axis baselines),
- * rounded out to round tick values.
- */
-function fitAxis(data: DailyPoint[], tickCount: number) {
-  const values = data.flatMap((d) => [d.current, d.previous]).filter((v) => v != null)
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const pad = (max - min) * 0.1
-  const step = niceStep((max - min + 2 * pad) / (tickCount - 1))
-  const low = Math.max(0, Math.floor((min - pad) / step) * step)
-  const high = Math.ceil((max + pad) / step) * step
-  const ticks: number[] = []
-  for (let v = low; v <= high + step / 2; v += step) ticks.push(v)
-  return { domain: [low, high] as [number, number], ticks }
-}
-
 /** Plot height, shared by the chart and its loading/empty/error states. */
 const PLOT_HEIGHT = "h-72"
 
-/** Gap between the y-axis label column and the plot (DESIGN.md: Line chart). */
-const LABEL_GAP = 8
-/** Axis tick text size: the chart container's text-xs. */
-const TICK_FONT_SIZE = "12px"
+const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0)
+
+/** "Revenue is up 6.1% on the previous 30 days, led by North". Null when there is no baseline. */
+function headline(series: DailyPoint[], regions: DataState<RegionRow[]>, region: string | null) {
+  const leader =
+    region === null && regions.status === "ready" ? leadingRegion(regions.data) : null
+  const parts = headlineParts(
+    sum(series.map((d) => d.current)),
+    sum(series.map((d) => d.previous)),
+    region === null ? null : regionLabel(region),
+    leader ? regionLabel(leader.region) : null
+  )
+  return parts ? t.chart.headline(parts) : t.chart.title
+}
 
 /**
- * Width of the widest label as the browser draws it: same font, size and
- * tabular numerals as the ticks. A hidden element is cheaper to keep right than
- * canvas, which cannot apply tabular numerals.
+ * Daily revenue with the previous period for comparison. `region` narrows it
+ * to one region (null = all); the title states the conclusion.
  */
-function measureLabels(labels: string[]) {
-  const probe = document.createElement("span")
-  probe.style.cssText =
-    `position:absolute;visibility:hidden;white-space:nowrap;` +
-    `font-size:${TICK_FONT_SIZE};font-variant-numeric:tabular-nums`
-  document.body.append(probe)
-  const widths = labels.map((label) => {
-    probe.textContent = label
-    return probe.getBoundingClientRect().width
-  })
-  probe.remove()
-  return Math.max(0, ...widths)
-}
-
-/** Re-renders once web fonts have loaded, so measurements use Geist rather than a fallback. */
-function useFontsReady() {
-  const [ready, setReady] = React.useState(() => document.fonts?.status === "loaded")
-  React.useEffect(() => {
-    let active = true
-    document.fonts?.ready.then(() => active && setReady(true))
-    return () => {
-      active = false
-    }
-  }, [])
-  return ready
-}
-
-export function RevenueChart({ state }: { state: DataState<DailyPoint[]> }) {
+export function RevenueChart({
+  state,
+  regions,
+  region,
+}: {
+  state: DataState<DailyData>
+  regions: DataState<RegionRow[]>
+  region: string | null
+}) {
+  const series = state.status === "ready" ? computeRevenueSeries(state.data, region) : null
   return (
     <Card className="shadow-xs">
       <CardHeader>
-        <CardTitle>{t.chart.title}</CardTitle>
+        <CardTitle>{series ? headline(series, regions, region) : t.chart.title}</CardTitle>
         <CardDescription>{t.chart.description}</CardDescription>
       </CardHeader>
       <CardContent>
-        {state.status === "ready" ? (
-          <RevenueLineChart data={state.data} />
+        {series ? (
+          <RevenueLineChart data={series} />
         ) : state.status === "loading" ? (
           <LoadingRegion>
             <Skeleton className={PLOT_HEIGHT} />
@@ -109,16 +88,69 @@ export function RevenueChart({ state }: { state: DataState<DailyPoint[]> }) {
           // The page shows the error at the top; keep the frame so nothing jumps.
           <div className={PLOT_HEIGHT} />
         ) : (
-          <StateMessage status={state.status} className={PLOT_HEIGHT} />
+          <StateMessage status={state.status === "ready" ? "empty" : state.status} className={PLOT_HEIGHT} />
         )}
       </CardContent>
     </Card>
   )
 }
 
+type Mark = { point: DailyPoint & { current: number }; index: number }
+
+/** Highest and lowest day of the current period, for annotations. */
+function extremes(data: DailyPoint[]): { high: Mark; low: Mark } | null {
+  const days = data
+    .map((point, index) => ({ point, index }))
+    .filter((d): d is Mark => d.point.current != null)
+  if (days.length < 2) return null
+  const high = days.reduce((a, b) => (b.point.current > a.point.current ? b : a))
+  const low = days.reduce((a, b) => (b.point.current < a.point.current ? b : a))
+  return { high, low }
+}
+
+/** Labels near either end of the x-axis grow inward so they are never cut off. */
+function anchorFor(index: number, length: number) {
+  const edge = Math.max(2, Math.round(length * 0.12))
+  return index < edge ? "start" : index >= length - edge ? "end" : "middle"
+}
+
+/** Annotation text, placed above a high and below a low so it stays off the line. No halo (DESIGN.md). */
+function AnnotationLabel({
+  x,
+  y,
+  anchor,
+  children,
+}: {
+  x: number
+  y: number
+  anchor: "start" | "middle" | "end"
+  children: string
+}) {
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      className="fill-foreground text-xs font-medium tabular-nums"
+    >
+      {children}
+    </text>
+  )
+}
+
+type Series = "current" | "previous"
+
 function RevenueLineChart({ data }: { data: DailyPoint[] }) {
   const isMobile = useIsMobile()
-  const fitted = fitAxis(data, isMobile ? 3 : 5)
+  const { demo } = useMotion()
+  // Demo mode: hovering a legend item dims the other series.
+  const [focus, setFocus] = React.useState<Series | null>(null)
+  const dim = (series: Series) => (demo && focus !== null && focus !== series ? 0.2 : 1)
+
+  const fitted = fitAxis(
+    data.flatMap((d) => [d.current, d.previous]).filter((v): v is number => v != null),
+    isMobile ? 3 : 5
+  )
   // Phones show three ticks: bottom, middle and top of the fitted range.
   const yAxis = isMobile
     ? {
@@ -127,6 +159,8 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
       }
     : fitted
   const ticks = data.filter((_, i) => i % TICK_EVERY_DAYS === TICK_OFFSET).map((d) => d.date)
+  const marks = extremes(data)
+  const events = chartEvents.filter((e) => data.some((d) => d.date === e.date))
 
   // The y-axis labels get their own column: as wide as the longest label plus
   // LABEL_GAP, starting at the card padding edge. Lines start right of it.
@@ -134,11 +168,20 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
   // once the web font has loaded so the width matches Geist, not a fallback.
   useFontsReady()
   const labelWidth = measureLabels(yAxis.ticks.map((v) => formatCurrencyAxis(v)))
+  const lineStyle = (series: Series) => ({
+    opacity: dim(series),
+    transition: `opacity ${FEEDBACK_MS}ms ease-out`,
+  })
 
   return (
     <>
       <ChartContainer config={chartConfig} className={`aspect-auto ${PLOT_HEIGHT} w-full`}>
-        <LineChart data={data} margin={{ top: 16, right: 0, left: 0, bottom: 0 }}>
+        <LineChart
+          data={data}
+          margin={{ top: 24, right: 0, left: 0, bottom: 0 }}
+          syncId={SYNC_ID}
+          syncMethod="value"
+        >
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="date"
@@ -166,7 +209,7 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
             className="tabular-nums"
           />
           <ChartTooltip
-            cursor={false}
+            cursor={{ stroke: "var(--border)" }}
             isAnimationActive={false}
             content={
               <ChartTooltipContent
@@ -176,6 +219,21 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
               />
             }
           />
+          {/* Event markers: a dashed vertical line, labelled at the top. */}
+          {events.map((event) => (
+            <ReferenceLine
+              key={event.date}
+              x={event.date}
+              stroke="var(--muted-foreground)"
+              strokeDasharray="2 3"
+              label={{
+                value: t.annotation.events[event.label],
+                position: "insideTopLeft",
+                className: "fill-muted-foreground text-xs",
+                offset: 6,
+              }}
+            />
+          ))}
           <Line
             dataKey="previous"
             type="monotone"
@@ -184,6 +242,7 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
             strokeDasharray="4 4"
             dot={false}
             isAnimationActive={false}
+            style={lineStyle("previous")}
           />
           <Line
             dataKey="current"
@@ -192,18 +251,55 @@ function RevenueLineChart({ data }: { data: DailyPoint[] }) {
             strokeWidth={2}
             dot={false}
             isAnimationActive={false}
+            style={lineStyle("current")}
           />
+          {/* High and low of the current period: a dot and a short label. */}
+          {marks &&
+            (["high", "low"] as const).map((kind) => (
+              <ReferenceDot
+                key={kind}
+                x={marks[kind].point.date}
+                y={marks[kind].point.current}
+                r={3.5}
+                fill="var(--color-current)"
+                stroke="var(--card)"
+                strokeWidth={2}
+                label={(props: { viewBox?: { x?: number; y?: number } }) => (
+                  <AnnotationLabel
+                    x={props.viewBox?.x ?? 0}
+                    y={(props.viewBox?.y ?? 0) + (kind === "high" ? -10 : 18)}
+                    anchor={anchorFor(marks[kind].index, data.length)}
+                  >
+                    {`${t.annotation[kind]} ${formatCurrencyAxis(marks[kind].point.current)}`}
+                  </AnnotationLabel>
+                )}
+              />
+            ))}
         </LineChart>
       </ChartContainer>
-      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
-        <li className="flex items-center gap-2">
-          <span aria-hidden className="h-0.5 w-5 rounded-full bg-chart-1" />
-          {t.chart.current}
-        </li>
-        <li className="flex items-center gap-2">
-          <span aria-hidden className="h-0 w-5 border-t-2 border-dashed border-chart-muted" />
-          {t.chart.previous}
-        </li>
+      <ul className="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        {(
+          [
+            ["current", <span aria-hidden className="h-0.5 w-5 rounded-full bg-chart-1" />],
+            [
+              "previous",
+              <span aria-hidden className="h-0 w-5 border-t-2 border-dashed border-chart-muted" />,
+            ],
+          ] as const
+        ).map(([series, swatch]) => (
+          <li
+            key={series}
+            onPointerEnter={() => setFocus(series)}
+            onPointerLeave={() => setFocus(null)}
+            className={cn(
+              "flex items-center gap-2 rounded-md px-2 py-1 first:-ml-2 transition-opacity duration-150",
+              demo && focus !== null && focus !== series && "opacity-50"
+            )}
+          >
+            {swatch}
+            {t.chart[series]}
+          </li>
+        ))}
       </ul>
     </>
   )

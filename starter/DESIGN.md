@@ -154,13 +154,17 @@ motion:
     duration: 150ms
     delay: 0ms
     timingFunction: cubic-bezier(0.23, 1, 0.32, 1)
-  kpi-reveal:
+  count-up:
+    duration: 700ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.33, 1, 0.68, 1)
+  line-draw:
+    duration: 900ms
+    delay: 0ms
+    timingFunction: ease-out
+  reveal:
     duration: 280ms
     delay: 40ms
-    timingFunction: cubic-bezier(0.23, 1, 0.32, 1)
-  view-change:
-    duration: 200ms
-    delay: 0ms
     timingFunction: cubic-bezier(0.23, 1, 0.32, 1)
 
 components:
@@ -338,7 +342,7 @@ components:
 
 > **Ownership.** People own this file. AI agents read it and follow it, but never edit it. If a request conflicts with this file, follow this file and tell the person.
 >
-> **Where values live in code.** Every color value exists exactly once in code: as a CSS variable in `src/app/globals.css` (`:root` for light, `.dark` for dark). Token names here match those variable names (`colors.light.background` → `--background`). Components use the variables through Tailwind classes (`bg-background`, `text-positive`, `var(--chart-1)`), never raw values.
+> **Where values live in code.** Every color value exists exactly once in code: as a CSS variable in `src/globals.css` (`:root` for light, `.dark` for dark). Token names here match those variable names (`colors.light.background` → `--background`). Components use the variables through Tailwind classes (`bg-background`, `text-positive`, `var(--chart-1)`), never raw values.
 
 ## Overview
 
@@ -346,8 +350,8 @@ A quiet, engineered surface for reading numbers. Ink-near-black text on white, a
 
 The system runs in two modes that share every token:
 
-- **Standard mode** (internal use): static. No motion at all.
-- **Demo mode** (customer-facing): the same layout with a few restrained motions (see Motion & Micro-interaction).
+- **Standard mode** (internal use): nothing moves on its own. Only small, quick responses to the viewer's own actions (hover, focus, tooltips).
+- **Demo mode** (customer-facing): the same layout plus one showpiece per screen, such as KPIs counting up (see Motion & Micro-interaction).
 
 Both modes ship light and dark themes, and English or Japanese display text.
 
@@ -425,13 +429,17 @@ Corner radius comes from one base, `--radius: 0.5rem` (8px). `sm` is 0.3rem, `md
 
 ## Motion & Micro-interaction
 
-- **Standard mode: no motion.** No transitions, no animated charts, no skeleton shimmer. In Recharts, turn animation off on every animated part (`isAnimationActive={false}` on lines, bars, areas and the tooltip), including the initial draw.
-- **Demo mode: motion only in these three places.**
-  1. **KPI reveal** (`kpi-reveal`): when a KPI appears, it fades in and rises 8px over 280ms. Each card starts 40ms after the previous one. Numbers do not count up.
-  2. **View change** (`view-change`): when switching screens or tabs, content cross-fades over 200ms.
-  3. **Hover** (`hover`): row and card hover states change color over 150ms.
-- Animate only `opacity` and `transform`. Never loop, and never animate for decoration.
-- **`prefers-reduced-motion: reduce` stops all of it**, in demo mode too.
+Motion is set by `mode` in `dashboard.config.ts` (`"standard"` or `"demo"`), copied to `<html data-mode>`. Components ask `useMotion()` (`src/lib/motion.ts`) what is allowed; CSS effects are scoped to `[data-mode="demo"]`.
+
+- **Standard mode: feedback only, no entrance effects.** Small responses to the viewer's own actions are allowed: hover, focus, pressed states and tooltips, at most 200ms (`hover`, 150ms). Nothing animates when it appears: charts draw at once (`isAnimationActive={false}` on every Recharts line, bar, area and tooltip), numbers show their final value, and loading placeholders don't shimmer.
+- **Demo mode adds these effects:**
+  1. **Count-up** (`count-up`): a KPI value counts from 0 to its value once, when first shown. Later changes (a filter) show the new value at once.
+  2. **Line drawing** (`line-draw`): a line draws from left to right once (Recharts `isAnimationActive` on that `<Line>`, in demo mode only).
+  3. **Staggered reveal** (`reveal`): cards fade in and rise 8px, each 40ms after the previous one (`.demo-reveal` with `--reveal-index`).
+  4. **Dim the others**: hovering a legend item fades the other series to about 25% opacity (`hover` timing).
+- **One showpiece per screen.** Pick one of 1 to 3 for each screen; the sample screen uses the KPI count-up. Dimming answers the viewer's pointer, so it may go with the showpiece.
+- Animate only `opacity` and `transform` (the count-up changes text; line drawing is Recharts' own stroke animation). Never loop, and never animate for decoration.
+- **`prefers-reduced-motion: reduce` stops all of it, in both modes**, feedback included: `useMotion()` returns false for everything, and `globals.css` cuts every CSS animation and transition to an instant.
 - In demo mode, use only components that are built on Base UI.
 
 ## Voice & Content Strategy
@@ -465,6 +473,45 @@ Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. Th
 - **When the whole data source fails** (it cannot be reached at all), show **one** error message at the top of the page instead of one per section. KPIs read `—`, and the chart and table keep empty frames at their usual loading height, without messages of their own.
 - **A missing value is an em dash (—)** in `muted-foreground`, never `0` or blank. A change with no baseline (previous value 0 or missing) is also a dash.
 
+## Chart Selection
+
+Pick the chart from what the viewer needs to see. One sample of each lives in `samples.html` (dev server only): copy it rather than building a general-purpose chart component.
+
+| To show | Use | Rules |
+|---|---|---|
+| One number and its change | KPI card with a sparkline | The sparkline has its own range (shape, not level) and is hidden on phones. |
+| Change over time | Line | The main series in `chart-1`; the comparison gray and dashed. Fitted axis. |
+| Compare categories | Horizontal bar, sorted | Starts at zero. Value labels at the bar ends instead of an axis. |
+| Categories with a natural order (weekdays, months) | Column (vertical bar) | The bar that carries the conclusion in `chart-1`, the others in `chart-muted`. |
+| Composition over time | Stacked bar | At most four colors plus Other in gray. The legend is a filter. |
+| Gain or loss per category | Difference bar | `positive` and `negative` only, from a zero line, symmetric range. |
+| The top few items | Ranking list | Rank, name, value, and a thin bar against the first item. |
+| Exact values across several measures | Table | Bars and sparklines inside cells show shape next to the number. |
+| Progress against a target | Bullet | Bar: this period. Gray band: the previous period. Tick: the target. |
+| One measure across five or more categories | Small multiples | One small chart per category, all on **one shared scale**, stated in the description. |
+| Patterns across two cycles (weekday × hour) | Heatmap | One hue: `color-mix(in oklab, var(--chart-1) N%, var(--card))`, N from 8 to 100, with a Fewer → More scale. No new color tokens. |
+| Daily pattern over weeks | Calendar heatmap | Weeks as columns, Monday first, same color rule as the heatmap. |
+
+**Never use** pie, donut, radar, gauge, 3D or Sankey charts. Use a bar, a stacked bar or a bullet instead.
+
+## Headlines and Annotations
+
+- **A chart title states the conclusion**, with its number: "Revenue is up 6.1% on the previous 30 days, led by West" (「売上は前の30日比 +6.1%、西部がけん引」). It is computed from the data shown, never typed in, and follows the active filter ("North revenue is up 13.2%…"). Until the data is ready, the title is the plain name of the chart ("Daily revenue").
+- **The description says what is compared, over which period**: "Daily revenue, last 30 days against the previous 30 days".
+- **Annotations** mark what the title talks about. At most three kinds per chart:
+  - **High and low**: a dot on the line, with a short label and the value ("High $49.9K"), above the high and below the low.
+  - **Target**: a dashed `foreground` line, labelled ("Target 650") outside the plot on the right, so it never covers the line.
+  - **Events**: a dotted vertical line in `muted-foreground`, labelled at the top. Dated events live in `src/lib/data/events.ts`.
+- Labels near either end of the axis grow inward, so they are never cut off. No halo or background behind any label.
+
+## Linking
+
+Charts on one screen work together. The sample screen implements both of these; copy it.
+
+- **Select to filter**: selecting a table row (or a legend item) narrows the KPIs and the charts to that item; selecting it again clears the filter. The selected row has the `muted` background, and the filter in effect shows above the KPIs as a button ("Showing North ×") that clears it. Rows are selectable from the keyboard (a button with `aria-pressed` in the first cell).
+- **Shared hover**: hovering a date shows it in every time-series chart on the screen: the tooltip in the chart under the pointer, a dot in the others (Recharts `syncId`, matched by date).
+- Filtering happens in the browser on data already loaded per category, so it is instant and needs no new query. This works for metrics built from sums; others need their own query.
+
 ## Do's and Don'ts
 
 ### Do
@@ -481,4 +528,4 @@ Built on shadcn/ui (Base UI), shadcn/ui charts (Recharts) and TanStack Table. Th
 - Don't introduce a second accent color.
 - Don't write color values (hex, rgb, oklch, Tailwind palette classes like `text-blue-600`) in components. Colors live only in `globals.css`.
 - Don't tighten letter spacing for Japanese text, and don't let text fall back to serif or Mincho.
-- Don't add motion in standard mode.
+- Don't add entrance effects or self-starting motion in standard mode.

@@ -14,7 +14,7 @@ function targetUrl(theme: Theme, locale: LocaleCode, state: QaState) {
   return `./index.html?${params}`
 }
 
-function Segmented<T extends string>({
+export function Segmented<T extends string>({
   label,
   options,
   value,

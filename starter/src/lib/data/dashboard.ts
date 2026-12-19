@@ -7,6 +7,12 @@ import type { DataSource, DataState, MetricDefinition, MetricValue, Row } from "
 // ("ready" | "empty" | "error"). loadDashboard() runs them all after checking
 // that the data source answers at all; when it does not, every section is
 // "unavailable" and the page shows one message at the top instead of one per section.
+//
+// Queries are split by region and the screen adds them up (compute* functions),
+// so selecting a region (linked filtering) is instant and needs no new query.
+// This works because every metric is built from sums (see metrics.ts); a metric
+// that is not additive (a distinct count, for example) needs its own query.
+//
 // Add a function here for each new section instead of querying in components.
 
 /** Length of the current period; the previous period is the same length just before it. */
@@ -14,6 +20,12 @@ export const PERIOD_DAYS = 30
 
 type Period = { from: string; to: string }
 export type Periods = { current: Period; previous: Period }
+
+/** One region's summed measures for the current and previous periods. */
+export type RegionTotals = { region: string; current: Row; previous: Row | null }
+
+/** Daily rows by date and region, with every field the metrics use. */
+export type DailyData = { periods: Periods; rows: Row[] }
 
 export type DailyPoint = { date: string; current: number | null; previous: number | null }
 
@@ -31,19 +43,19 @@ export type DashboardData = {
    * The error itself goes to the browser console only (DESIGN.md: no raw error text on screen).
    */
   sourceError: boolean
-  kpis: DataState<MetricValue[]>
-  dailyRevenue: DataState<DailyPoint[]>
+  kpis: DataState<RegionTotals[]>
+  daily: DataState<DailyData>
   regionRevenue: DataState<RegionRow[]>
 }
 
 export const LOADING_DASHBOARD: DashboardData = {
   sourceError: false,
   kpis: { status: "loading" },
-  dailyRevenue: { status: "loading" },
+  daily: { status: "loading" },
   regionRevenue: { status: "loading" },
 }
 
-function shiftDays(day: string, days: number) {
+export function shiftDays(day: string, days: number) {
   const date = new Date(`${day}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
@@ -52,9 +64,16 @@ function shiftDays(day: string, days: number) {
 const num = (value: unknown) =>
   typeof value === "number" ? value : value == null ? null : Number(value)
 
+/** Every field the metrics are built from. */
+const metricFields = [
+  ...new Set(metrics.flatMap((m) => ("sum" in m.formula ? [m.formula.sum] : m.formula.divide))),
+]
+const metricMeasures = metricFields.map((field) => ({ field, aggregation: "sum" as const }))
+
 /** Current and previous periods, ending on the latest date in the data. Null when there is no data. */
 export async function getPeriods(source: DataSource): Promise<Periods | null> {
   const [row] = await source.query({
+    name: "periods",
     measures: [{ field: "date" satisfies Field, aggregation: "max" }],
   })
   if (row?.date == null) return null
@@ -76,55 +95,117 @@ async function section<T>(name: string, run: () => Promise<T | null>): Promise<D
   }
 }
 
-function computeMetric(metric: MetricDefinition, row: Row | undefined): number | null {
+function computeMetric(metric: MetricDefinition, row: Row | null | undefined): number | null {
   if (!row) return null
   if ("sum" in metric.formula) return num(row[metric.formula.sum])
   const [numerator, denominator] = metric.formula.divide.map((f) => num(row[f]))
   return numerator == null || !denominator ? null : numerator / denominator
 }
 
-export function getKpis(source: DataSource, periods: Periods): Promise<DataState<MetricValue[]>> {
+/** Adds up the metric fields of several rows. Null when there are no rows. */
+function sumRows(rows: (Row | null | undefined)[]): Row | null {
+  const present = rows.filter((r): r is Row => r != null)
+  if (present.length === 0) return null
+  const total: Row = {}
+  for (const field of metricFields) {
+    const values = present.map((r) => num(r[field])).filter((v): v is number => v != null)
+    total[field] = values.length ? values.reduce((a, b) => a + b, 0) : null
+  }
+  return total
+}
+
+// KPIs ---------------------------------------------------------------------
+
+export function getKpis(source: DataSource, periods: Periods): Promise<DataState<RegionTotals[]>> {
   return section("kpis", async () => {
-    const fieldsUsed = [
-      ...new Set(metrics.flatMap((m) => ("sum" in m.formula ? [m.formula.sum] : m.formula.divide))),
-    ]
-    const measures = fieldsUsed.map((field) => ({ field, aggregation: "sum" as const }))
-    const [[current], [previous]] = await Promise.all(
+    const [current, previous] = await Promise.all(
       [periods.current, periods.previous].map((p) =>
-        source.query({ measures, filters: [{ field: "date", ...p }] })
+        source.query({
+          name: "kpis",
+          dimensions: [{ field: "region" }],
+          measures: metricMeasures,
+          filters: [{ field: "date", ...p }],
+        })
       )
     )
-    if (!current) return null
-    return metrics.map((metric) => ({
-      id: metric.id,
-      kind: metric.kind,
-      goodDirection: metric.goodDirection,
-      value: computeMetric(metric, current),
-      previous: computeMetric(metric, previous),
+    if (current.length === 0) return null
+    const before = new Map(previous.map((r) => [String(r.region), r]))
+    return current.map((r) => ({
+      region: String(r.region),
+      current: r,
+      previous: before.get(String(r.region)) ?? null,
     }))
   })
 }
 
-/** Daily revenue for the current period, with the previous period lined up day by day. */
-export function getDailyRevenue(
-  source: DataSource,
-  periods: Periods
-): Promise<DataState<DailyPoint[]>> {
-  return section("dailyRevenue", async () => {
+/** KPI values for all regions (region = null) or one region. */
+export function computeKpis(totals: RegionTotals[], region: string | null): MetricValue[] {
+  const picked = region === null ? totals : totals.filter((t) => t.region === region)
+  const current = sumRows(picked.map((t) => t.current))
+  const previous = sumRows(picked.map((t) => t.previous))
+  return metrics.map((metric) => ({
+    id: metric.id,
+    kind: metric.kind,
+    goodDirection: metric.goodDirection,
+    value: computeMetric(metric, current),
+    previous: computeMetric(metric, previous),
+  }))
+}
+
+// Daily ----------------------------------------------------------------------
+
+/** Daily values by region for both periods: the line chart and every sparkline. */
+export function getDaily(source: DataSource, periods: Periods): Promise<DataState<DailyData>> {
+  return section("daily", async () => {
     const rows = await source.query({
-      dimensions: [{ field: "date", grain: "day" }],
-      measures: [{ field: "revenue", aggregation: "sum" }],
+      name: "daily",
+      dimensions: [{ field: "date", grain: "day" }, { field: "region" }],
+      measures: metricMeasures,
       filters: [{ field: "date", from: periods.previous.from, to: periods.current.to }],
     })
-    const byDay = new Map(rows.map((r) => [String(r.date), num(r.revenue)]))
-    const points = Array.from({ length: PERIOD_DAYS }, (_, i) => ({
-      date: shiftDays(periods.current.from, i),
-      current: byDay.get(shiftDays(periods.current.from, i)) ?? null,
-      previous: byDay.get(shiftDays(periods.previous.from, i)) ?? null,
-    }))
-    return points.some((p) => p.current != null) ? points : null
+    const hasCurrent = rows.some((r) => String(r.date) >= periods.current.from)
+    return hasCurrent ? { periods, rows } : null
   })
 }
+
+/** Per-day totals for all regions or one region, keyed by date. */
+function dailyTotals(data: DailyData, region: string | null) {
+  const byDay = new Map<string, Row[]>()
+  for (const row of data.rows) {
+    if (region !== null && row.region !== region) continue
+    const day = String(row.date)
+    byDay.set(day, [...(byDay.get(day) ?? []), row])
+  }
+  return new Map([...byDay].map(([day, rows]) => [day, sumRows(rows)]))
+}
+
+/** One metric per day over the current period (for sparklines). Missing days are null. */
+export function computeMetricSeries(
+  data: DailyData,
+  metricId: string,
+  region: string | null
+): { date: string; value: number | null }[] {
+  const metric = metrics.find((m) => m.id === metricId)
+  if (!metric) throw new Error(`Unknown metric "${metricId}"`)
+  const totals = dailyTotals(data, region)
+  return Array.from({ length: PERIOD_DAYS }, (_, i) => {
+    const date = shiftDays(data.periods.current.from, i)
+    return { date, value: computeMetric(metric, totals.get(date)) }
+  })
+}
+
+/** Daily revenue for the current period, with the previous period lined up day by day. */
+export function computeRevenueSeries(data: DailyData, region: string | null): DailyPoint[] {
+  const totals = dailyTotals(data, region)
+  const revenue = (day: string) => num(totals.get(day)?.revenue)
+  return Array.from({ length: PERIOD_DAYS }, (_, i) => ({
+    date: shiftDays(data.periods.current.from, i),
+    current: revenue(shiftDays(data.periods.current.from, i)),
+    previous: revenue(shiftDays(data.periods.previous.from, i)),
+  }))
+}
+
+// Regions ------------------------------------------------------------------
 
 export function getRegionRevenue(
   source: DataSource,
@@ -133,6 +214,7 @@ export function getRegionRevenue(
   return section("regionRevenue", async () => {
     const query = (p: Period) =>
       source.query({
+        name: "regions",
         dimensions: [{ field: "region" }],
         measures: [
           { field: "revenue", aggregation: "sum" },
@@ -156,6 +238,19 @@ export function getRegionRevenue(
   })
 }
 
+/** The region whose revenue grew the most in absolute terms (for chart headlines). */
+export function leadingRegion(rows: RegionRow[]): RegionRow | null {
+  let best: { row: RegionRow; gain: number } | null = null
+  for (const row of rows) {
+    if (row.revenue == null || row.change == null) continue
+    const gain = row.revenue - row.revenue / (1 + row.change)
+    if (!best || gain > best.gain) best = { row, gain }
+  }
+  return best && best.gain > 0 ? best.row : null
+}
+
+// Loader -------------------------------------------------------------------
+
 /** Loads every section of the overview screen. Never throws. */
 export async function loadDashboard(source: DataSource): Promise<DashboardData> {
   let periods: Periods | null
@@ -164,21 +259,16 @@ export async function loadDashboard(source: DataSource): Promise<DashboardData> 
   } catch (error) {
     console.error("[data] the data source could not be reached:", error)
     const unavailable = { status: "unavailable" } as const
-    return {
-      sourceError: true,
-      kpis: unavailable,
-      dailyRevenue: unavailable,
-      regionRevenue: unavailable,
-    }
+    return { sourceError: true, kpis: unavailable, daily: unavailable, regionRevenue: unavailable }
   }
   if (!periods) {
     const empty = { status: "empty" } as const
-    return { sourceError: false, kpis: empty, dailyRevenue: empty, regionRevenue: empty }
+    return { sourceError: false, kpis: empty, daily: empty, regionRevenue: empty }
   }
-  const [kpis, dailyRevenue, regionRevenue] = await Promise.all([
+  const [kpis, daily, regionRevenue] = await Promise.all([
     getKpis(source, periods),
-    getDailyRevenue(source, periods),
+    getDaily(source, periods),
     getRegionRevenue(source, periods),
   ])
-  return { sourceError: false, kpis, dailyRevenue, regionRevenue }
+  return { sourceError: false, kpis, daily, regionRevenue }
 }

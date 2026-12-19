@@ -26,6 +26,8 @@ export type DateRangeFilter = {
 }
 
 export type Query = {
+  /** Optional name, used in error logs and by the dev-only state simulation. */
+  name?: string
   dimensions?: Dimension[]
   /** One measure per field: the row key is the field name. */
   measures: Measure[]

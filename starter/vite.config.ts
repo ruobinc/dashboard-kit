@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => ({
     // The app is one script by design (no chunks to load), so it is large.
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
-      // index.html only: qa.html is a dev-server page and is never built.
+      // index.html only: qa.html and samples.html are dev-server pages and are never built.
       input: fileURLToPath(new URL("./index.html", import.meta.url)),
       output: {
         format: "iife",

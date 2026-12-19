@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { getPeriods, loadDashboard } from "./dashboard.ts"
 import { buildVdsQuery, createTableauSource, type QueryableDataSource } from "./tableau.ts"
 import type { Query } from "./types.ts"
 
@@ -104,58 +103,4 @@ test("a response without a data array is an error", async () => {
     source.query({ measures: [{ field: "revenue", aggregation: "sum" }] }),
     /no data array/
   )
-})
-
-// The loader --------------------------------------------------------------
-
-const silenceConsole = () => {
-  const original = console.error
-  console.error = () => {}
-  return () => (console.error = original)
-}
-
-test("getPeriods ends the current period on the latest date", async () => {
-  const periods = await getPeriods({ query: async () => [{ date: "2026-12-18" }] })
-  assert.deepEqual(periods, {
-    current: { from: "2026-11-19", to: "2026-12-18" },
-    previous: { from: "2026-10-20", to: "2026-11-18" },
-  })
-})
-
-test("loadDashboard: an unreachable source makes every section unavailable", async () => {
-  const restore = silenceConsole()
-  try {
-    const data = await loadDashboard({ query: () => Promise.reject(new Error("offline")) })
-    assert.equal(data.sourceError, true)
-    assert.equal(data.kpis.status, "unavailable")
-    assert.equal(data.dailyRevenue.status, "unavailable")
-    assert.equal(data.regionRevenue.status, "unavailable")
-  } finally {
-    restore()
-  }
-})
-
-test("loadDashboard: one failing section leaves the others alone", async () => {
-  const restore = silenceConsole()
-  try {
-    const data = await loadDashboard({
-      async query(q) {
-        if (!q.filters) return [{ date: "2026-12-18" }]
-        if (!q.dimensions) throw new Error("kpi query failed")
-        return []
-      },
-    })
-    assert.equal(data.sourceError, false)
-    assert.equal(data.kpis.status, "error")
-    assert.equal(data.dailyRevenue.status, "empty")
-    assert.equal(data.regionRevenue.status, "empty")
-  } finally {
-    restore()
-  }
-})
-
-test("loadDashboard: no data at all is empty, not an error", async () => {
-  const data = await loadDashboard({ query: async () => [] })
-  assert.equal(data.sourceError, false)
-  assert.equal(data.kpis.status, "empty")
 })

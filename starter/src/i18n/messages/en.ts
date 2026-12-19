@@ -1,3 +1,16 @@
+/** Values for headline templates. Numbers arrive already formatted. */
+export type HeadlineParts = {
+  /** The selected region's label, or null for all regions. */
+  scope: string | null
+  direction: "up" | "down" | "flat"
+  /** Size of the change without a sign, e.g. "6.1%". */
+  change: string
+  /** The change with ▲/▼-free sign, e.g. "+6.1%" or "−3.2%". */
+  signedChange: string
+  /** The region that drove the change, or null. Only used for all regions. */
+  leader: string | null
+}
+
 export const en = {
   app: {
     title: "Dashboard",
@@ -25,15 +38,42 @@ export const en = {
     averageOrderValue: "Average order value",
     churnRate: "Churn rate",
     comparison: "vs previous 30 days",
+    trend: (metric: string) => `${metric}, daily, last 30 days`,
   },
   chart: {
     title: "Daily revenue",
-    description: "Last 30 days compared with the previous 30 days",
+    /** The conclusion as the title (DESIGN.md: Headlines and annotations). */
+    headline: ({ scope, direction, change, leader }: HeadlineParts) => {
+      const subject = scope ? `${scope} revenue` : "Revenue"
+      if (direction === "flat") return `${subject} is flat on the previous 30 days`
+      const verb = direction === "up" ? "up" : "down"
+      const led = !scope && leader && direction === "up" ? `, led by ${leader}` : ""
+      return `${subject} is ${verb} ${change} on the previous 30 days${led}`
+    },
+    description: "Daily revenue, last 30 days against the previous 30 days",
     current: "Last 30 days",
     previous: "Previous 30 days",
   },
+  annotation: {
+    high: "High",
+    low: "Low",
+    target: "Target",
+    events: {
+      campaign: "Winter campaign",
+    },
+  },
+  filter: {
+    showing: (region: string) => `Showing ${region}`,
+    clear: "Clear filter",
+    hint: "Select a row to filter the dashboard",
+  },
   table: {
     title: "Revenue by region",
+    headline: (leader: string, share: string) => `${leader} brings in ${share} of revenue`,
+    description: "Revenue by region, last 30 days. Select a row to filter the dashboard.",
+    share: "Share",
+    trend: "Trend",
+    select: (region: string) => `Filter the dashboard to ${region}`,
     region: "Region",
     revenue: "Revenue",
     orders: "Orders",

@@ -6,6 +6,7 @@ Dashboard starter for **Tableau Data Apps**: Vite, React, Tailwind v4, shadcn/ui
 npm install
 npm run dev   # http://localhost:3000 — the app on sample data
               # http://localhost:3000/qa.html — QA preview (375 / 1440 / 3440px)
+              # http://localhost:3000/samples.html — chart samples
 ```
 
 ## How it runs
@@ -20,7 +21,7 @@ A Data App is one page that Tableau serves from the package's `content/` folder,
 
 ## Screens
 
-`src/views/index.tsx` lists the screens in sidebar order. **Overview** is the sample (KPIs, line chart, table). **Reports**, **Customers** and **Settings** are placeholders that show the empty state; replace them with your own screens or delete them. To add a screen: make a component in `src/views/`, add its label under `nav` in the locale messages, and add an entry to `views`.
+`src/views/index.tsx` lists the screens in sidebar order. **Overview** is the sample (KPIs with sparklines, line chart, table). It shows the patterns DESIGN.md asks for: conclusion headlines, annotations (high, low, events from `src/lib/data/events.ts`), selecting a table row to filter the screen to that region, and a hovered date shown in every time-series chart. **Reports**, **Customers** and **Settings** are placeholders that show the empty state; replace them with your own screens or delete them. To add a screen: make a component in `src/views/`, add its label under `nav` in the locale messages, and add an entry to `views`.
 
 ## Data
 
@@ -40,20 +41,24 @@ Screens never query a source directly. `src/lib/data/dashboard.ts` loads every s
 
 Vite picks one source per build through the `@data-source` alias, so the Tableau build carries no sample data. Inside Tableau the queries run as the viewing user: **there are no credentials or secrets anywhere in the app**, and no environment variables.
 
-In development, add `?state=loading|empty|error|kpi-error|source-error` to the URL to see each state, `?theme=light|dark` for the theme and `?locale=ja` for the language. Builds ignore these.
+In development, add `?state=loading|empty|error|kpi-error|source-error` to the URL to see each state, `?theme=light|dark` for the theme, `?locale=ja` for the language and `?mode=demo|standard` for the motion mode. Builds ignore these.
+
+## Chart samples
+
+`samples.html` (dev server only) has one sample per chart type, in `src/samples/`: column, bar, stacked bar (4 colors + Other, legend as a filter), difference bar, ranking list, bullet, small multiples, weekday × hour heatmap, calendar heatmap, a line with a target, and the demo-mode effects (count-up, line drawing, staggered reveal). Copy the one you need into a screen; there is deliberately no general-purpose chart component. The weekday × hour heatmap uses illustrative data, because the sample CSV is daily.
 
 ## Settings
 
-Settings live in `src/dashboard.config.ts`: `locale` (`"en"` or `"ja"`) and `currency` (ISO 4217, independent of the language). Inside Tableau the theme follows the viewer's Tableau setting; outside it follows the OS (with a toggle in the header).
+Settings live in `src/dashboard.config.ts`: `locale` (`"en"` or `"ja"`), `currency` (ISO 4217, independent of the language) and `mode` (`"standard"` or `"demo"`, see DESIGN.md: Motion). Inside Tableau the theme follows the viewer's Tableau setting; outside it follows the OS (with a toggle in the header).
 
 ## Scripts
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Dev server on port 3000 (sample data, QA page) |
+| `npm run dev` | Dev server on port 3000 (sample data, QA page, chart samples) |
 | `npm run build` | Tableau build in `dist/` |
 | `npm run build:sample` | The same app on sample data, to preview `dist/` with `npm run preview` (not for publishing) |
-| `npm run check:package` | Checks the Tableau build: no QA files, classic scripts only, relative paths, no fetch of own files, no external URLs, no sample data or secrets, only the Geist font (with its license); prints file sizes |
+| `npm run check:package` | Checks the Tableau build: no QA or samples files, classic scripts only, relative paths, no fetch of own files, no external URLs, no sample data or secrets, only the Geist font (with its license); prints file sizes |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 | `npm run lint:design` | DESIGN.md against the design.md spec (`@google/design.md`, pinned) |
