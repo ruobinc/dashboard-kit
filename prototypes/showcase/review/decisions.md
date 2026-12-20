@@ -167,3 +167,6 @@ Review package: `review/stop-2-palettes/`.
   palette in `screen.config.ts` until the owner picks again.
 - Only `grid`, `panel-border`, `ink-muted`, `panel` and `negative` are not Color Hunt colors (mixed, white, and the
   kit's orange darkened for contrast).
+- The owner picked **Dusk** (2026-12-20); `screen.config.ts` now names it. Open: whether to keep midnight
+  (series 5) as is, since it looks close to slate (series 1) in small treemap cells. Its unused source color
+  `#355c7d` does not help (0.063 from slate, below the 0.10 threshold).

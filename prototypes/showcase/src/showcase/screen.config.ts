@@ -12,7 +12,7 @@ export type ScreenConfig = {
 }
 
 export const screenConfig: ScreenConfig = {
-  palette: "harbor",
+  palette: "dusk",
   slots: {
     top: "topBar",
     leftTop: "kpi",
