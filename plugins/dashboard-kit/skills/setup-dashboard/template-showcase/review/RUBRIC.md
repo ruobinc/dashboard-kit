@@ -1,0 +1,84 @@
+# Showcase rubric
+
+Used for the `Self-review` section at the end of every `review/stop-*/report.md`. Score each item from 1 to 5
+and give the evidence: what you see, where (image name and area). Score what the images show, not what the
+code intends. An item that the stop cannot show yet is scored `n/a`, with the reason and what will show it.
+
+The scale for every item: **5** ready to show a customer · **4** right, with only small polish left ·
+**3** one clear problem a viewer would notice · **2** several problems, or one that misleads ·
+**1** the rule is not followed.
+
+Look for problems in this order: honesty → layout → color → spacing and type → motion → polish. A score of 4 or 5
+is not possible on an item with an honesty problem.
+
+## Items
+
+### 1. Layout fidelity
+
+The skeleton decides placement; nothing else does.
+
+- 4–5: every panel sits in its Stage slot at the slot's fixed size, at 1280, 1440 and 1920; chart marks stay
+  inside the plot safe area; no panel covers a mark, a label or another panel; the bottom switcher and the top
+  bar are centered on the stage.
+- 3 or lower: a panel moved, grew or shrank to fit its content; a mark or label under a panel; a gap that differs
+  between slots; content scrolling inside the stage.
+
+### 2. Color
+
+- 4–5: only the chosen palette's tokens; the six product colors are told apart with the help of the legend and the
+  hover detail; no muddy mixes (no transparency stacking of series colors, glass on panel backgrounds only);
+  gains and losses in `positive` / `negative` with ▲▼ and a sign; text contrast meets the thresholds in
+  `check:showcase`.
+- 3 or lower: a color that is not a palette token; two series a viewer confuses where no label helps; glass on
+  anything but a panel background; color as the only cue.
+
+### 3. Spacing and type
+
+- 4–5: only the type steps (`caption`, `body`, `title`, `heading`, `figure`) and spacing steps (4, 8, 12, 16, 24,
+  32); every panel's content on the panel padding; one gap between panels; tabular numerals in every figure;
+  nothing cut off or wrapping badly in en or ja.
+- 3 or lower: an odd size or gap; labels sticking out of a panel; a cramped or half-empty panel; Japanese text
+  overflowing.
+
+### 4. Information priority
+
+Shape and color carry the message at first glance; exact numbers are one hover away (decisions.md, Stop 3).
+
+- 4–5: the total and its change read first (top-left), then the main chart, then the ranking; each view's shape
+  answers its question from the axes and legend alone (which bucket is biggest, which product leads); no value
+  labels or explanations on the chart; hovering any mark shows its bucket, product, value and share without
+  covering the mark; nothing decorative competes.
+- 3 or lower: the eye lands on decoration or empty space; a view whose question cannot be answered from its
+  shape, axes and legend; numbers or notes crowding the chart; a mark with no hover detail, or a tooltip that
+  covers its mark or leaves the stage; a label colliding with another label or a mark.
+
+### 5. Transitions
+
+- 4–5: switching views moves the same keyed marks to their new places and shapes in 0.6–0.9 s with no flash,
+  jump or blank frame; labels leave before the move and return after it; with `prefers-reduced-motion: reduce`
+  the new view shows at once; nothing moves on its own.
+- 3 or lower: marks disappearing and reappearing instead of moving; a frame where marks overlap labels badly;
+  motion longer than 0.9 s or looping.
+
+### 6. Linking
+
+- 4–5: product checkboxes and region tabs change the main chart, the KPIs and the ranking together, at once; the
+  active filter is visible in the controls; everything works from the keyboard.
+- 3 or lower: a part that ignores a filter; a filter state that cannot be seen or undone.
+
+### 7. Honesty
+
+- 4–5: the same total in the KPI, the sum of the main chart, the product mix and the ranking shares (for the same
+  filters); changes compare equal-length periods and say which; values come from the data, never typed in.
+- 3 or lower: any two numbers on screen that should agree and do not.
+
+### 8. Data App and language compliance
+
+- 4–5: every check in `CLAUDE.md` and `check:showcase` passes; en and ja both fit; no inline strings, no external
+  URLs, no synthetic data in the Tableau build.
+- 3 or lower: any check failing or skipped; a screen text that exists in one locale only.
+
+## Pass
+
+A stop passes when every scored item is 4 or higher. Items under 4 are reported as remaining issues with what
+would fix them; a 3 is never rounded up.

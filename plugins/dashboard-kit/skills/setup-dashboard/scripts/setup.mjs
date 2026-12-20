@@ -1,9 +1,11 @@
-// Copies the dashboard-kit starter (../template) into a project folder.
+// Copies a dashboard-kit template into a project folder: the standard starter (../template) or the
+// showcase (../template-showcase).
 //
 // Usage:
 //   node setup.mjs --target <folder>                         plan only: list what would be copied and the conflicts
 //   node setup.mjs --target <folder> --apply                 copy; refuses if any file would be overwritten
 //   node setup.mjs --target <folder> --apply --on-conflict=overwrite|skip
+//   add --template=showcase for the showcase template (default: --template=standard)
 //
 // A conflict is a file that already exists in the target with different content. Identical files are left alone.
 // The package name in package.json and package-lock.json is set from the target folder's name.
@@ -14,7 +16,10 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { fileURLToPath } from "node:url"
 
 const MIN_NODE = [22, 18]
-const TEMPLATE = resolve(dirname(fileURLToPath(import.meta.url)), "../template")
+const TEMPLATES = {
+  standard: resolve(dirname(fileURLToPath(import.meta.url)), "../template"),
+  showcase: resolve(dirname(fileURLToPath(import.meta.url)), "../template-showcase"),
+}
 
 function fail(message, code = 1) {
   console.error(`✗ ${message}`)
@@ -22,19 +27,21 @@ function fail(message, code = 1) {
 }
 
 function parseArgs(argv) {
-  const args = { target: null, apply: false, onConflict: null }
+  const args = { target: null, apply: false, onConflict: null, template: "standard" }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === "--apply") args.apply = true
     else if (arg === "--target") args.target = argv[++i]
     else if (arg.startsWith("--target=")) args.target = arg.slice("--target=".length)
     else if (arg.startsWith("--on-conflict=")) args.onConflict = arg.slice("--on-conflict=".length)
+    else if (arg.startsWith("--template=")) args.template = arg.slice("--template=".length)
     else fail(`unknown argument: ${arg}`)
   }
   if (!args.target) fail("give the project folder with --target <folder>")
   if (args.onConflict && !["overwrite", "skip"].includes(args.onConflict)) {
     fail("--on-conflict must be overwrite or skip")
   }
+  if (!(args.template in TEMPLATES)) fail("--template must be standard or showcase")
   return args
 }
 
@@ -66,6 +73,7 @@ function templateContent(path, name) {
 }
 
 const args = parseArgs(process.argv.slice(2))
+const TEMPLATE = TEMPLATES[args.template]
 
 const [major, minor] = process.versions.node.split(".").map(Number)
 if (major < MIN_NODE[0] || (major === MIN_NODE[0] && minor < MIN_NODE[1])) {
@@ -95,7 +103,7 @@ for (const path of files) {
 
 console.log(`Target:       ${target}${existsSync(target) ? "" : " (will be created)"}`)
 console.log(`Package name: ${name}`)
-console.log(`Template:     ${files.length} files`)
+console.log(`Template:     ${args.template}, ${files.length} files`)
 console.log(`  new:        ${plan.create.length}`)
 console.log(`  identical:  ${plan.same.length} (left as they are)`)
 console.log(`  conflicts:  ${plan.conflict.length}${plan.conflict.length ? " (exist with different content)" : ""}`)

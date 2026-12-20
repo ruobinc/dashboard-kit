@@ -1,33 +1,46 @@
 ---
 name: setup-dashboard
-description: Sets up a new dashboard-kit project by copying the starter (DESIGN.md, theme, CLAUDE.md, data layer, samples, /qa page, spec template, launch.json) into a folder, installing it and running its checks. Use when the user asks to start, create or set up a new dashboard project or a Tableau Data App dashboard with dashboard-kit.
+description: Sets up a new dashboard-kit project by copying a template (the standard starter, or the showcase screen) into a folder, installing it and running its checks. Use when the user asks to start, create or set up a new dashboard project, a showcase or demo screen, or a Tableau Data App dashboard with dashboard-kit.
 ---
 
 # Set up a dashboard project
 
-Copy the starter into the project folder with the script, never by hand. The script and the starter are in this
+Copy a template into the project folder with the script, never by hand. The script and the templates are in this
 skill's folder:
 
 - Script: `${CLAUDE_SKILL_DIR}/scripts/setup.mjs`
-- Starter: `${CLAUDE_SKILL_DIR}/template/` (read only; never edit it)
+- Standard starter: `${CLAUDE_SKILL_DIR}/template/` (read only; never edit it)
+- Showcase: `${CLAUDE_SKILL_DIR}/template-showcase/` (read only; never edit it)
 
 ## 1. Prerequisites
 
 Run `node --version`. Node.js 22.18 or later is required; if it is older or missing, tell the user and stop.
 
-## 2. Plan
+## 2. Choose the template
+
+If the request does not already say, ask with AskUserQuestion:
+
+| Option | What it is |
+| --- | --- |
+| Standard (Recommended for everyday use) | A dashboard for daily work: KPI cards, charts and tables built from a spec, light and dark, phone to wide screens. |
+| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. The look is fixed; your data goes into a short recipe. Light only, 1280 px and wider. |
+
+Recommend Showcase when the request is about a demo, a presentation, or impressing customers. Pass
+`--template=showcase` for it in every command below (the default is standard).
+
+## 3. Plan
 
 The target is the current working folder unless the user named another. Run the plan (it copies nothing):
 
 ```
-node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target "<folder>"
+node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target "<folder>" [--template=showcase]
 ```
 
 It prints the number of new files and lists the **conflicts**: files that already exist with different content.
 
-## 3. Conflicts → ask
+## 4. Conflicts → ask
 
-If there are no conflicts, go to step 4. Otherwise show the user the conflict list and ask with AskUserQuestion:
+If there are no conflicts, go to step 5. Otherwise show the user the conflict list and ask with AskUserQuestion:
 
 | Option | What happens |
 | --- | --- |
@@ -38,25 +51,27 @@ If there are no conflicts, go to step 4. Otherwise show the user the conflict li
 
 For a new subfolder, run the plan again with the new target.
 
-## 4. Copy
+## 5. Copy
 
 ```
-node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target "<folder>" --apply [--on-conflict=overwrite|skip]
+node "${CLAUDE_SKILL_DIR}/scripts/setup.mjs" --target "<folder>" --apply [--template=showcase] [--on-conflict=overwrite|skip]
 ```
 
-Add `--on-conflict` only with the user's choice from step 3. The script refuses to overwrite without it.
+Add `--on-conflict` only with the user's choice from step 4. The script refuses to overwrite without it.
 
-## 5. Install and check
+## 6. Install and check
 
 In the target folder, run `npm ci`, then every command in the Checks table of the new project's `CLAUDE.md`. All
 must pass. If one fails, report the command and its error to the user; do not change the starter to make it pass.
 
-## 6. Report
+## 7. Report
 
 Tell the user, in their language:
 
 - Where the project is, and that the checks passed.
-- `npm run dev` shows the sample dashboard at `http://localhost:3000` (also `/samples.html` and `/qa.html`).
+- Standard: `npm run dev` shows the sample dashboard at `http://localhost:3000` (also `/samples.html` and
+  `/qa.html`). Showcase: `npm run dev` shows the showcase on synthetic retail data at `http://localhost:3000`;
+  `npm run example -- web-traffic` or `support-desk` shows the other worked examples.
 - Open Claude Code again **in the project folder** so it reads the project's `CLAUDE.md`; then ask for the
   dashboard they want. The `dashboard-kit:build-dashboard` skill runs that work.
 - Publishing to Tableau needs tableau-plugin (the `tableau-data-app-authoring` skill) and a connected Tableau MCP.

@@ -1,0 +1,45 @@
+import { Checkbox } from "@base-ui/react/checkbox"
+import { Check } from "lucide-react"
+
+import { formatPercent, t } from "@/i18n"
+
+import { measure, seriesName } from "../format"
+import { ON_SERIES_TEXT, SERIES_BG } from "../palettes"
+import { FloatingPanel } from "../stage/FloatingPanel"
+import { useShowcase } from "../state"
+import { PanelMessage } from "./PanelMessage"
+
+/** Series checkboxes; doubles as the legend of the main chart. */
+export function SeriesPanel() {
+  const { model, filter, toggleSeries, status } = useShowcase()
+  if (!model) return <PanelMessage title={t.showcase.seriesTitle} status={status} />
+  const items = model.seriesItems(filter)
+  return (
+    <FloatingPanel title={t.showcase.seriesTitle}>
+      <ul className="flex flex-col">
+        {items.map((item, i) => (
+          <li key={item.series}>
+            <label className="flex h-8 cursor-pointer items-center gap-2">
+              <Checkbox.Root
+                checked={item.selected}
+                onCheckedChange={() => toggleSeries(item.series)}
+                className={`flex size-4 shrink-0 items-center justify-center rounded-control border-2 outline-none focus-visible:ring-2 focus-visible:ring-accent ${item.selected ? `border-transparent ${SERIES_BG[i]}` : "border-ink-muted bg-panel"}`}
+              >
+                <Checkbox.Indicator className={`flex ${ON_SERIES_TEXT[i]}`}>
+                  <Check aria-hidden="true" className="size-3" strokeWidth={3.5} />
+                </Checkbox.Indicator>
+              </Checkbox.Root>
+              <span className={`min-w-0 flex-1 truncate text-body ${item.selected ? "" : "text-ink-muted line-through"}`}>
+                {seriesName(item.series)}
+              </span>
+              <span className="w-12 text-right text-caption text-ink-muted tabular-nums">
+                {item.share == null ? "–" : formatPercent(item.share, { maximumFractionDigits: 0 })}
+              </span>
+              <span className="w-14 text-right text-body font-medium tabular-nums">{measure.figure(item.value)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </FloatingPanel>
+  )
+}

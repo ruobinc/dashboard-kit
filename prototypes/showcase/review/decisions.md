@@ -1,0 +1,276 @@
+# Showcase prototype — decisions
+
+## Purpose and fixed ground rules
+
+**Purpose.** A one-screen "showcase" dashboard for customer demos and workshops. Prototype only: not wired into
+`setup-dashboard` or `build-dashboard`. The reference is a video someone else made (a full-screen store-data
+dashboard). We recreate its experience; the look (colors, panel design, names) is our own.
+
+**The four required experiences**
+
+1. A full-screen main chart whose view changes from buttons at the bottom: day, hour and weekday (stacked bars by
+   product), store (treemap of sales with product cells), payment method (bubbles with value labels).
+2. Switching views moves the same data's marks to their new places and shapes smoothly (0.6–0.9 s); with
+   `prefers-reduced-motion` the new view shows at once.
+3. Floating panels over the main chart: KPIs with change vs the previous period, product mix with checkboxes,
+   store ranking with share bars, and region tabs and the period at the top. Glass only on panel backgrounds.
+4. Linking: product checkboxes and region tabs change the main chart, the KPIs and the ranking together.
+
+**Scope**
+
+- Light theme only.
+- Languages: en and ja.
+- Screen widths of 1280 px and up.
+- Tableau Data Apps constraints as before.
+
+**Colors.** Two to three hand-tuned palettes exist. Code chooses one by name only; no other color is used.
+
+**Assembly.** An AI building with this kit only picks parts from a fixed set and puts them in fixed slots. It never
+places, sizes or styles anything itself.
+
+**Three past failures and their prevention**
+
+| Failure | Prevention |
+|---|---|
+| The layout ended up unlike the reference. | Placement is decided only by code-locked skeleton parts (`Stage` and the `FloatingPanel` frame). Slot positions and sizes are fixed inside the skeleton; the AI only chooses which part fills each slot. |
+| Colors were muddy or noisy. | Hand-tuned palettes chosen by name; no other color exists. `check:showcase` checks contrast and series distance. |
+| Spacing and type were unbalanced. | Type and spacing steps are tokens built into the parts. Tailwind arbitrary values (`text-[13px]` …) and inline `style` are forbidden and stopped by `check:showcase`. |
+
+---
+
+## Log
+
+### 2026-12-19 — Stop 1 (plan)
+
+Review package: `review/stop-1-plan/`.
+
+**Decided**
+
+- Work on branch `showcase-prototype` in `prototypes/showcase/`, an unchanged copy of `starter/` at the start.
+  Commits are authored and committed by Ruobin Chang, with no Claude attribution. Each stop's review package is
+  committed and pushed to that branch.
+- Skeleton:
+  - `Stage` has five slots (`top`, `leftTop`, `leftBottom`, `right`, `bottom`) and two width bands
+    (1280–1599 and 1600+). Edge 24, gap 16, panel width 296 / 336.
+  - `FloatingPanel` is the only frame allowed to use glass.
+  - `screen.config.ts` holds the palette name and the part for each slot.
+- Tokens:
+  - Type: `caption` 12/16, `body` 14/20, `title` 16/24, `heading` 20/28, `figure` 32/40.
+  - Spacing: 4, 8, 12, 16, 24, 32.
+  - Radius: panel 16, controls 8.
+  - Motion: morph 750 ms, label fade 150 ms.
+- Palettes live in `globals.css` under `[data-palette="<name>"]`. The existing rule (colors only in
+  `globals.css`) and `check:theme` stay unchanged.
+- Parts are built on Base UI headless primitives styled with tokens only.
+- Main chart:
+  - SVG, with shapes computed by `d3-hierarchy`.
+  - Every mark is a rounded rect, keyed by product × slot; a circle is a rect with rx = r.
+  - Unmatched keys grow from, or shrink into, a sibling of the same product.
+- Data:
+  - Seeded synthetic retail data: 45 stores, 12 countries, 3 regions, 6 products, 5 payment methods,
+    60 days (current and previous 30), trading hours 8:00–21:00.
+  - It runs through the starter's `DataSource` and `runQuery` in dev and `build:sample` only.
+  - Four queries split by region and product.
+- New check `check:showcase` (eight rules, with its own violation fixtures), plus unit tests for determinism,
+  equal totals across views, treemap proportionality and complete key mapping.
+- `review/RUBRIC.md`, eight items, is the self-review rubric at every stop.
+
+**Declined**
+
+- Recharts for the main chart.
+- The shadcn styled components inside the showcase: they carry `text-sm` and arbitrary values.
+- A separate `palettes.css` with `check:theme` loosened to allow it.
+- Dark theme, and widths under 1280 px.
+
+**Later**
+
+- Hover tooltips on the main chart's marks (not in the required experiences).
+- Confirming the Tableau field mapping (an `Hour` field) against a real data source.
+- Wiring the showcase into `setup-dashboard` or `build-dashboard`.
+
+The two open questions of this entry (marks under panels, period) were answered in the revision below.
+
+### 2026-12-20 — Stop 1 revision (after Gemini review)
+
+Review package: `review/stop-1-plan/` (report updated, `morph-pairing.png` added). Gemini findings F1–F8; the
+owner approved the triage and the answers below.
+
+**Decided**
+
+- Marks under panels: resting marks stay inside the plot safe area. They may pass under the panels only in the
+  middle of a transition. The background grid runs full-bleed.
+- Period: fixed current 30 days compared with the previous 30.
+- Payment bubbles: outer radius r = k·√sales; product circles inside share one global scale. Not `d3.pack()`,
+  which sizes a parent from its children (F3).
+- Geometry (F2): panels 264 wide with a 16 panel–plot gap in the 1280–1599 band (plot 672 at 1280); 336 and 24
+  from 1600. Fixed panel heights: KPI 240, product mix 280, ranking 536. Extra window height goes to the plot.
+- Data (F1): five queries, all summing `sales`, `transactions` and `units`. Four view queries limited to the
+  current 30 days (store query carries country); one region × product query for the previous 30 days.
+  Ratio KPIs are recomputed as sum / sum after every filter change.
+- Animation and checks (F4): the tween writes SVG geometry with `setAttribute` on refs inside
+  `requestAnimationFrame`; React state changes only at the start and end of a switch. `ShareBar` is an SVG rect.
+  SVG geometry is allowed only in `src/showcase/chart/` and `ShareBar.tsx` (new rule 9); `style` stays banned.
+- Labels (F5), measured: views Day / Hour / Weekday / Store / Payment (日別 / 時間帯 / 曜日 / 店舗 / 決済);
+  regions All / Americas / Europe / Asia (すべて / 米州 / 欧州 / アジア); KPI Transactions / Avg. ticket /
+  Units per sale (取引数 / 平均客単価 / 1取引の点数). Switcher 560 and tabs 440 stay.
+- Pairing (F6): an unmatched mark shrinks into, or grows from, the nearest same-product survivor; exits fade in
+  0–250 ms, entries at 500–750 ms.
+- Bundle (F7): the entry renders the showcase only; at stop 3 the starter screens and `recharts` and
+  `@tanstack/react-table` are removed from the copy, and the bundle size is reported (baseline `app.js` 801.3 kB).
+
+**Later**
+
+- A 7 / 14 / 30 day period selector.
+- `check:showcase` spacing-step rule (old rule 4) and the fixed-size allowlist in rule 5 (F8). The prototype checks
+  positioning only.
+- Transactions from real Tableau data: summing per-product transaction counts double-counts baskets with several
+  products. A real source would need a distinct count at the filter grain (a new query per filter change).
+  Synthetic transactions hold one product each, so the prototype is exact.
+- Hover tooltips on the main chart's marks (not in the required experiences).
+- Confirming the Tableau field mapping (`Hour`, `Country`, `Payment method`) against a real data source.
+- Wiring the showcase into `setup-dashboard` or `build-dashboard`.
+
+Gemini re-checked the revision (2026-12-20): F1–F7 resolved, no new Critical or High. Stop 1 passed; the owner
+approved moving to stop 2.
+
+### 2026-12-20 — Stop 2 (palettes)
+
+Review package: `review/stop-2-palettes/`.
+
+**Decided**
+
+- Three palettes in `globals.css`: Harbor (cool, calm), Orchard (warm, earthy), Studio (vivid). Each has the same
+  22 tokens; positive is a blue and negative an orange in all three. The owner picked **Harbor** (2026-12-20); it
+  is the palette in `screen.config.ts`. Orchard and Studio stay defined.
+- Palette thresholds in `check:showcase`: ink on panel ≥ 7; other text ≥ 4.5; series on stage ≥ 1.6; closest
+  series pair ≥ 0.10 OKLab, and ≥ 0.04 under simulated deuteranopia and protanopia. The panel is measured as
+  drawn (`bg-panel/88` over the stage).
+- The static screen is built now so palettes are judged on the real screen: Stage, parts, five views (instant
+  switch), synthetic data, five queries and linking. `src/main.tsx` renders the showcase only.
+- Region tabs are in alphabetical order of the data values; product colors follow total sales across all regions,
+  so a product keeps its color under every filter.
+- Treemap stores are re-weighted over three passes so the gaps do not shrink small stores (area / sales within
+  2 %, 0.3 % measured).
+- Pills (region tabs, period, switcher) are solid `bg-panel`, not glass: only `FloatingPanel` may blur.
+- KPI panel height 240 confirmed with real en and ja copy (234 used).
+- `check:package` fails if the synthetic-data marker is in the build.
+
+**Later**
+
+- Treemap store names for small cells (stop 3 must fix the store view's labels; see the report's item 4).
+
+### 2026-12-20 — Stop 2 palettes rebuilt from Color Hunt
+
+- The owner asked to rebuild the palettes from Color Hunt's popular palettes. Orchard and Studio are removed from
+  the code; Coast and Dusk replace them, each made of two Color Hunt palettes (A: stage + 3 series, B: 3 series),
+  with their source codes in `globals.css` and the report addendum. Harbor stays for comparison and is still the
+  palette in `screen.config.ts` until the owner picks again.
+- Only `grid`, `panel-border`, `ink-muted`, `panel` and `negative` are not Color Hunt colors (mixed, white, and the
+  kit's orange darkened for contrast).
+- The owner picked **Dusk** (2026-12-20); `screen.config.ts` now names it. The owner kept midnight (series 5)
+  as is, so Dusk stays all Color Hunt colors. It looks close to slate (series 1) in small treemap cells; the
+  legend and value labels carry it (series 5 is a small product).
+
+### 2026-12-20 — Stop 3 (final screen)
+
+Review package: `review/stop-3-screen/`.
+
+**Decided**
+
+- **Values on hover, not on the chart** (owner, 2026-12-20). Shape and color carry the message at first glance;
+  exact numbers appear when a mark is hovered (bucket, product, value, share). Value labels and bar totals are
+  removed; axes, the legend and bucket names stay. `RUBRIC.md` item 4 now scores this approach.
+- Morph timing: 750 ms move; exits fade over 0–500 ms and entries over 250–750 ms (tightened in revision 1). The stop 1 plan said 250 ms
+  fades; those left mid-switch frames nearly empty, so the fades were lengthened.
+- Unpaired marks leave toward, and arrive from, the nearest same-product survivor; ties go to the lower slot.
+- Treemap name strips are chosen once per layout from the first pass, and cells are sorted by raw sales, so
+  re-weighting never reorders cells.
+- Starter screens, Recharts and TanStack Table are removed from the prototype (F7).
+- check:showcase rules 1–3, 5, 6 and 9 are in force, with fixture tests. Opacity modifiers on tokens
+  (`bg-panel/88`, `fill-panel/60`) are not arbitrary values.
+
+- Revision 1 (Gemini): product mix rows show real checkboxes; Dusk `--positive` is the kit's blue `#0072b2`
+  (owner, 2026-12-20); exits fade 0–400 ms and entries 300–750 ms; panel and tooltip money always has one decimal;
+  treemap name strips need an 80 px wide store.
+
+Gemini re-checked revision 1 (2026-12-20): F1–F7 resolved, no new Critical or High; every item 4 or higher
+(six at 5). **Stop 3 passed; the showcase prototype is complete.**
+
+**Later**
+
+- Keyboard access to chart details (focusable marks with the same tooltip).
+- A hover outline that shows on the darkest series too.
+
+### 2026-12-20 — Kit integration plan and stop A (recipe-driven showcase)
+
+Review package: `review/stop-a-recipe/`.
+
+**Decided**
+
+- Purpose of the integration (owner): validate design sense and user experience, not production-level numbers.
+  Data changes on every real use, so the kit gets a flexible way to reproduce the same sense, not a fixed box.
+  A colleague pilot is not part of the plan (owner).
+- Two layers: the **sense** (Stage, tokens, palettes, chart forms, morph, hover, checks) is fixed in code; the
+  **content** is `src/showcase/recipe.ts` plus the locale files and `fields.ts`. `screen.config.ts` is folded into
+  the recipe.
+- A recipe names the date, the period (7–31 days), the measure (currency or count), the series (colors), optional
+  filter tabs, the ranking field, up to three KPIs (sum or sum / sum, with a good direction) and two to five views.
+  A view is one of three forms over "bucket × series → value": bars, treemap, bubbles.
+- Past the limits (6 series, 4 tabs, 31 / 60 / 8 buckets) data folds into Other at run time; totals still agree.
+- `check:showcase` rule 8 validates the recipe with `recipeProblems()`; view and KPI names are typed against the
+  locale files.
+- `npm run shots` (Playwright, not a dependency) takes the review images for any recipe.
+- Parts renamed to generic names: `series`, `ranking`.
+- Stops for the integration: A (recipe-driven engine, retail reproduced), B (SHOWCASE.md guide, two more data sets,
+  wiring into setup-dashboard and build-dashboard).
+
+- Revision 1 (Gemini): past 4 filter values, the top 3 get tabs plus an Other tab; counts compact only when the
+  locale abbreviates them; `data.measure.good`; bars are never folded or cut; treemap and bubble folding ranks
+  across all series; query dimensions de-duplicated; no view grouped by the filter field; slots left the recipe
+  (fixed in `parts/registry.tsx`); 2–3 KPIs required; morph frames labelled.
+
+Gemini re-checked revision 1 (2026-12-20): F1–F6, F8 and F9 resolved, F7's stop A part done (the rest is stop B),
+no new Critical or High; every rubric item 4 or higher. **Stop A passed.** Stop B waits for the owner.
+
+**Later**
+
+- More chart forms (line, area); periods longer than 31 days (needs a week grain); free layouts; data without a
+  date.
+- Running the showcase on a user's own CSV in dev (the Tableau source already follows the recipe).
+
+### 2026-12-20 — Stop B (guide, two more data sets, kit integration)
+
+Review package: `review/stop-b-guide/`.
+
+**Decided**
+
+- A data set is four files: `data/showcase.csv`, `src/lib/data/fields.ts`, `src/showcase/recipe.ts`,
+  `src/i18n/messages/showcase.ts` (the screen's text moved out of `en.ts` / `ja.ts`). The dev server reads
+  `data/showcase.csv` when it exists, else the synthetic retail rows.
+- `SHOWCASE.md` is the guide for choosing them; `npm run profile` lists a CSV's columns and values.
+- Worked examples in `examples/` (retail, web-traffic, support-desk), switched with `npm run example`; the two new
+  ones were written by fresh Sonnet agents from the guide (round 2) and are tested in `scripts/examples.test.mjs`.
+- `check:showcase` rule 10 runs the recipe on `data/showcase.csv`: a detail with several values per bucket or a
+  missing previous period fails; folds are notes.
+- Recipe: `data.filterOrder` for ordered tab values. Compact count figures keep one decimal in panels.
+- Model tests carry their own retail recipe, independent of the active data set.
+- The plugin has two templates: `template/` (starter) and `template-showcase/` (this folder without `review/`,
+  except `RUBRIC.md`), synced by `scripts/sync-template.mjs`. `setup-dashboard` asks Standard or Showcase;
+  `build-dashboard` follows `references/showcase.md` when the project has `SHOWCASE.md`.
+- `docs/dashboard-spec.md` is a showcase spec; `docs/gallery/` holds six reference shots of the three examples.
+
+**Later**
+
+- Running `build-dashboard` end to end with Sonnet in Claude Code (not possible in this container).
+- Moving the showcase source out of `prototypes/`.
+- Reading Excel directly; a week grain for periods over 31 days.
+- A decimals option for KPIs (minutes show two decimals today) (Gemini F8).
+
+Revision 1 (Gemini): `locale` and `currency` in `dashboard.config.ts` are part of a data set's settings; Coast
+gallery images; series names about 11 / 6 characters, and `check:showcase` notes names longer than their slot
+fits; treemap best with 10–24 buckets; the guide describes rule 10; the showcase path covers sample data;
+check:showcase says when rule 10 was skipped.
+
+Stop B passed (2026-12-20): Gemini re-check of revision 1 (85fd89a) found F1–F7 resolved, no new Critical or High,
+and every RUBRIC item at 4 or above for web-traffic and support-desk. The showcase is now part of the kit on this
+branch; a pull request to master waits for the owner.

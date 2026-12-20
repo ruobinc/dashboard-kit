@@ -1,0 +1,240 @@
+import type { Row } from "../../lib/data/types.ts"
+import { LIMITS, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { groupKey, shiftDays, type ShowcaseData } from "./queries.ts"
+
+// Turns the query rows into what the screen shows, for one filter state, following
+// the recipe. Filter tabs and series checkboxes are applied by summing rows, so
+// linking is instant. Ratios are always sum / sum of the filtered rows.
+
+export const OTHER = "__other__"
+
+/** `value`: the selected filter tab (null = all); `series`: the checked series. */
+export type Filter = { value: string | null; series: ReadonlySet<string> }
+
+/** Sums of the measure and KPI fields, by field name. */
+export type Totals = Record<string, number>
+
+/** One bucket of a view: its id and the measure of each series, in series order. */
+export type Bucket = { id: string; values: number[]; detail?: string }
+
+export type Kpis = { current: Totals; previous: Totals }
+
+export type SeriesItem = { series: string; value: number; share: number | null; selected: boolean }
+export type RankItem = { id: string; detail: string; value: number; share: number }
+
+const num = (v: Row[string]) => (typeof v === "number" ? v : Number(v ?? 0) || 0)
+const str = (v: Row[string]) => String(v ?? "")
+
+/** A KPI's value from summed fields; null when a ratio has nothing to divide by. */
+export function kpiValue(spec: KpiSpec, totals: Totals): number | null {
+  if ("sum" in spec.formula) return totals[spec.formula.sum] ?? 0
+  const [n, d] = spec.formula.divide
+  return totals[d] ? (totals[n] ?? 0) / totals[d] : null
+}
+
+/** Monday first. Values are JavaScript getUTCDay() numbers. */
+export const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
+
+export function sum(values: number[]) {
+  return values.reduce((a, b) => a + b, 0)
+}
+
+/** Values of a field ordered by the measure, largest first (ties by name). */
+function bySize(rows: Row[], field: string, measure: string): string[] {
+  const totals = new Map<string, number>()
+  for (const row of rows) totals.set(str(row[field]), (totals.get(str(row[field])) ?? 0) + num(row[measure]))
+  return [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v)
+}
+
+export class ShowcaseModel {
+  readonly recipe: Recipe
+  readonly data: ShowcaseData
+  /** Series in color order: by current measure across all filter values, largest first; past the limit, OTHER. */
+  readonly series: string[]
+  /**
+   * The filter tabs, in alphabetical order. Up to 4 values as they are; past 4, the
+   * 3 largest plus OTHER (last), which selects every other value.
+   */
+  readonly filterValues: string[]
+  private readonly index: Map<string, number>
+  /** The values that have their own tab; the OTHER tab selects the rest. */
+  private readonly ownTabs: ReadonlySet<string>
+  /** Detail fields that had more than one value for a bucket (see dataProblems). */
+  private readonly mixedDetails = new Set<string>()
+
+  constructor(data: ShowcaseData, recipe: Recipe) {
+    this.data = data
+    this.recipe = recipe
+    const { series, filter, measure } = recipe.data
+    const sorted = bySize(data.rows.base, series, measure.field)
+    this.series = sorted.length <= LIMITS.series ? sorted : [...sorted.slice(0, LIMITS.series - 1), OTHER]
+    this.index = new Map(this.series.map((s, i) => [s, i]))
+    const values = filter ? bySize(data.rows.base, filter, measure.field) : []
+    const order = recipe.data.filterOrder ?? []
+    const rank = (v: string) => (order.includes(v) ? order.indexOf(v) : order.length)
+    const own = (values.length <= LIMITS.filterValues ? values : values.slice(0, LIMITS.filterValues - 1)).sort(
+      (a, b) => rank(a) - rank(b) || a.localeCompare(b)
+    )
+    this.ownTabs = new Set(own)
+    this.filterValues = values.length <= LIMITS.filterValues ? own : [...own, OTHER]
+  }
+
+  /**
+   * How the data fits the recipe, for check:showcase and the tests. `errors` would
+   * mislead a viewer; `notes` are folds the screen handles but a person should know.
+   */
+  dataProblems(): { errors: string[]; notes: string[] } {
+    const errors: string[] = []
+    const notes: string[] = []
+    const { data, views } = this.recipe
+    const all: Filter = { value: null, series: new Set(this.series) }
+    for (const v of views) this.buckets(v, all)
+    this.ranking(all)
+    for (const field of this.mixedDetails)
+      errors.push(`detail "${field}" has more than one value for some buckets; pick a field with one value per bucket`)
+    if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${data.periodDays} days: the data needs twice the period`)
+    if (this.series.includes(OTHER)) notes.push(`series "${data.series}" has more than ${LIMITS.series} values: the smallest are shown as Other`)
+    if (this.filterValues.includes(OTHER)) notes.push(`filter "${data.filter}" has more than ${LIMITS.filterValues} values: the smallest share an Other tab`)
+    for (const v of views) {
+      const n = this.buckets(v, all).length
+      if (v.form === "bars" && n > LIMITS.buckets.bars) notes.push(`view "${v.id}": ${n} bars (more than ${LIMITS.buckets.bars} draw thin)`)
+      if (this.buckets(v, all).some((b) => b.id === OTHER)) notes.push(`view "${v.id}": the smallest buckets are shown as Other`)
+    }
+    return { errors, notes }
+  }
+
+  private get measure() {
+    return this.recipe.data.measure.field
+  }
+
+  /** Index of a row's series in `series` (OTHER collects the rest). */
+  seriesIndex(row: Row): number {
+    return this.index.get(str(row[this.recipe.data.series])) ?? this.index.get(OTHER) ?? -1
+  }
+
+  private inFilter(row: Row, filter: Filter) {
+    const field = this.recipe.data.filter
+    if (filter.value == null || field === undefined) return true
+    const value = str(row[field])
+    return filter.value === OTHER ? !this.ownTabs.has(value) : value === filter.value
+  }
+
+  private passes(row: Row, filter: Filter) {
+    const i = this.seriesIndex(row)
+    return i >= 0 && this.inFilter(row, filter) && filter.series.has(this.series[i])
+  }
+
+  private totals(rows: Row[], filter: Filter): Totals {
+    const t: Totals = {}
+    const fields = new Set([this.measure, ...this.recipe.kpis.flatMap((k) => ("sum" in k.formula ? [k.formula.sum] : k.formula.divide))])
+    for (const f of fields) t[f] = 0
+    for (const row of rows) if (this.passes(row, filter)) for (const f of fields) t[f] += num(row[f])
+    return t
+  }
+
+  kpis(filter: Filter): Kpis {
+    return { current: this.totals(this.data.rows.base, filter), previous: this.totals(this.data.rows.previous, filter) }
+  }
+
+  /** Every series' measure under the filter tab; share of the checked series' total. */
+  seriesItems(filter: Filter): SeriesItem[] {
+    const values = this.series.map(() => 0)
+    for (const row of this.data.rows.base) {
+      if (!this.inFilter(row, filter)) continue
+      const i = this.seriesIndex(row)
+      if (i >= 0) values[i] += num(row[this.measure])
+    }
+    const selectedTotal = this.series.reduce((s, name, i) => s + (filter.series.has(name) ? values[i] : 0), 0)
+    return this.series.map((series, i) => {
+      const selected = filter.series.has(series)
+      return { series, value: values[i], selected, share: selected && selectedTotal ? values[i] / selectedTotal : null }
+    })
+  }
+
+  ranking(filter: Filter, top = 8): RankItem[] {
+    const { field, detail } = this.recipe.data.ranking
+    const buckets = this.fieldBuckets(field, detail, "size", filter, Infinity)
+    const total = sum(buckets.map((b) => sum(b.values)))
+    return buckets.slice(0, top).map((b) => ({
+      id: b.id,
+      detail: b.detail ?? "",
+      value: sum(b.values),
+      share: total ? sum(b.values) / total : 0,
+    }))
+  }
+
+  /** The buckets of a view, in display order. Unchecked series have value 0. */
+  buckets(view: ViewSpec, filter: Filter): Bucket[] {
+    if ("date" in view.by) return this.dateBuckets(view.by.date, filter)
+    const order = view.by.order ?? (view.form === "bars" ? "name" : "size")
+    // Bars keep every bucket: folding would break their order (see LIMITS).
+    const max = view.form === "bars" ? Infinity : LIMITS.buckets[view.form]
+    return this.fieldBuckets(view.by.field, view.detail, order, filter, max)
+  }
+
+  private emptyBucket(id: string): Bucket {
+    return { id, values: this.series.map(() => 0) }
+  }
+
+  private dateBuckets(grain: "day" | "weekday", filter: Filter): Bucket[] {
+    const map = new Map<string, Bucket>()
+    if (grain === "day") {
+      // Every day of the current period, also days without rows.
+      const { from, to } = this.data.periods.current
+      for (let d = from; d <= to; d = shiftDays(d, 1)) map.set(d, this.emptyBucket(d))
+    } else for (const w of WEEKDAY_ORDER) map.set(String(w), this.emptyBucket(String(w)))
+    const dateField = this.recipe.data.date
+    for (const row of this.data.rows.base) {
+      if (!this.passes(row, filter)) continue
+      const day = str(row[dateField]).slice(0, 10)
+      const id = grain === "day" ? day : String(new Date(`${day}T00:00:00Z`).getUTCDay())
+      const b = map.get(id)
+      if (b) b.values[this.seriesIndex(row)] += num(row[this.measure])
+    }
+    return [...map.values()]
+  }
+
+  /**
+   * Buckets of a field. A value with no rows under the filter tab is left out (a
+   * store of another region); one whose series are all unchecked stays at 0.
+   * Past `max` buckets, the smallest are combined as OTHER at the end. "Smallest"
+   * is measured across all series under the tab, so checkboxes never change which
+   * buckets are folded.
+   */
+  private fieldBuckets(field: string, detail: string | undefined, order: "size" | "number" | "name", filter: Filter, max: number): Bucket[] {
+    const rows = this.data.rows.groups[groupKey(field, detail)] ?? []
+    const map = new Map<string, Bucket>()
+    const size = new Map<Bucket, number>()
+    for (const row of rows) {
+      if (!this.inFilter(row, filter)) continue
+      const id = str(row[field])
+      let b = map.get(id)
+      if (!b) {
+        b = this.emptyBucket(id)
+        if (detail) b.detail = str(row[detail])
+        map.set(id, b)
+      } else if (detail && b.detail !== undefined && b.detail !== str(row[detail])) {
+        // More than one detail value for one bucket: no single line describes it.
+        b.detail = undefined
+        this.mixedDetails.add(detail)
+      }
+      size.set(b, (size.get(b) ?? 0) + num(row[this.measure]))
+      if (this.passes(row, filter)) b.values[this.seriesIndex(row)] += num(row[this.measure])
+    }
+    const total = (b: Bucket) => sum(b.values)
+    let list = [...map.values()]
+    if (list.length > max) {
+      const bySizeAll = [...list].sort((a, b) => (size.get(b) ?? 0) - (size.get(a) ?? 0) || a.id.localeCompare(b.id))
+      const keep = new Set(bySizeAll.slice(0, max - 1))
+      const other = this.emptyBucket(OTHER)
+      for (const b of list) if (!keep.has(b)) b.values.forEach((v, i) => (other.values[i] += v))
+      list = [...list.filter((b) => keep.has(b)), other]
+    }
+    const tail = list.filter((b) => b.id === OTHER)
+    const head = list.filter((b) => b.id !== OTHER)
+    if (order === "size") head.sort((a, b) => total(b) - total(a) || a.id.localeCompare(b.id))
+    else if (order === "number") head.sort((a, b) => Number(a.id) - Number(b.id))
+    else head.sort((a, b) => a.id.localeCompare(b.id))
+    return [...head, ...tail]
+  }
+}

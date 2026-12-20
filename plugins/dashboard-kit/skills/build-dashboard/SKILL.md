@@ -1,6 +1,6 @@
 ---
 name: build-dashboard
-description: The workflow for building a dashboard screen in a dashboard-kit project, from interview to spec, build, quality checks with a scored self-review, and handover for publishing as a Tableau Data App. Use when the user asks to make, add, redesign or finish a dashboard or a dashboard screen in a project that has DESIGN.md and docs/dashboard-spec.md.
+description: The workflow for building a dashboard screen in a dashboard-kit project, from interview to spec, build, quality checks with a scored self-review, and handover for publishing as a Tableau Data App. Also puts a new data set on a showcase project. Use when the user asks to make, add, redesign or finish a dashboard or a dashboard screen, or to show their data on the showcase, in a project that has DESIGN.md and docs/dashboard-spec.md (a showcase project also has SHOWCASE.md).
 ---
 
 # Build a dashboard
@@ -8,6 +8,9 @@ description: The workflow for building a dashboard screen in a dashboard-kit pro
 Follow these steps in order. The project's rules (design, language, checks) are in `CLAUDE.md` and `DESIGN.md`;
 this skill is only the procedure. The skills named below are bundled in the dashboard-kit plugin; their full names
 start with `dashboard-kit:` (for example `dashboard-kit:shadcn`).
+
+**Showcase project?** If the project has `SHOWCASE.md` at its root, follow
+[references/showcase.md](references/showcase.md) instead of steps 1–6 below; step 7 (publish) is the same.
 
 **Stop and wait for the user three times**: after the interview, when the spec is written, and at the
 completion report. Do not go past a stop without their answer.

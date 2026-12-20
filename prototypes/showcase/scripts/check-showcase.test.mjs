@@ -1,0 +1,81 @@
+// Violation fixtures for check:showcase rules 1, 2, 3, 5, 6 and 9, with one case per exception boundary.
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { cssColorProblems, sourceProblems } from "./check-showcase.mjs"
+
+const rules = (rel, text) => sourceProblems(rel, text).map((p) => Number(p.match(/rule (\d)/)[1]))
+const PART = "src/showcase/parts/Example.tsx"
+const CHART = "src/showcase/chart/Example.tsx"
+const STAGE = "src/showcase/stage/Example.tsx"
+
+test("clean palette-token markup passes", () => {
+  const ok = `<div className="bg-panel/88 text-ink text-caption border border-panel-border p-4 focus-visible:ring-2 focus-visible:ring-accent">{t.x}</div>`
+  assert.deepEqual(rules(PART, ok), [])
+})
+
+test("rule 1: inline styles fail everywhere, including chart/ and outside src/showcase", () => {
+  assert.deepEqual(rules(PART, `<div style={{ width: 3 }} />`), [1])
+  assert.deepEqual(rules("src/components/x.tsx", `<div style={{ width: 3 }} />`), [1])
+  assert.deepEqual(rules(CHART, `el.style.opacity = "0"`), [1])
+  assert.deepEqual(rules(CHART, `el.setAttribute("style", "opacity:0")`), [1])
+  assert.deepEqual(rules("src/i18n/index.ts", `formatNumber(v, { style: "currency" })`), [])
+})
+
+test("rule 2: arbitrary values and variants fail", () => {
+  for (const cls of ["text-[13px]", "p-[3px]", "w-(--x)", "[&_svg]:size-4", "hover:bg-[#fff]"]) {
+    assert.ok(rules(PART, `<div className="${cls}" />`).includes(2), cls)
+  }
+  assert.deepEqual(rules(PART, `<rect className="fill-panel/60 stroke-ink-muted/40" />`), [])
+})
+
+test("rule 3: only type steps; no font-size in CSS", () => {
+  assert.deepEqual(rules(PART, `<p className="text-sm" />`), [3])
+  assert.deepEqual(rules(PART, `<p className="md:text-2xl" />`), [3])
+  assert.deepEqual(rules("src/showcase/x.css", `.a { font-size: 13px }`), [3])
+  assert.deepEqual(rules(PART, `<p className="text-figure" />`), [])
+})
+
+test("rule 5: positioning only in stage/", () => {
+  for (const cls of ["absolute", "fixed", "inset-0", "top-2", "-left-4", "z-10"]) {
+    assert.deepEqual(rules(PART, `<div className="${cls}" />`), [5], cls)
+  }
+  assert.deepEqual(rules(STAGE, `<div className="absolute inset-0 z-10" />`), [])
+  assert.deepEqual(rules(PART, `const slot = "top"`), [])
+})
+
+test("rule 6: palette tokens only", () => {
+  assert.deepEqual(rules(PART, `<div className="text-blue-600" />`), [6])
+  assert.deepEqual(rules(PART, `<div className="bg-primary" />`), [6])
+  assert.deepEqual(rules(PART, `<circle fill="#ff0000" />`), [6])
+  assert.deepEqual(rules(PART, `const c = "oklch(0.5 0.1 200)"`), [6])
+  assert.deepEqual(rules("src/showcase/x.css", `.a { color: #123456 }`), [6])
+  assert.deepEqual(rules(PART, `<div className="text-right border-t border-2 bg-series-3 text-on-accent" />`), [])
+})
+
+test("rule 6: globals.css colors only in :root, .dark and palette blocks", () => {
+  const ok = `:root {\n  --a: #fff;\n}\n.dark {\n  --a: #000;\n}\n[data-palette="x"] {\n  --stage: #eee;\n}\n`
+  assert.deepEqual(cssColorProblems(ok), [])
+  assert.equal(cssColorProblems(`${ok}@layer base {\n  body {\n    color: #111;\n  }\n}\n`).length, 1)
+})
+
+test("rule 9: SVG geometry only in chart/ and ShareBar", () => {
+  assert.deepEqual(rules(PART, `<svg><rect x={0} width={w} /></svg>`), [9])
+  assert.deepEqual(rules(PART, `<circle r="4" />`), [9])
+  assert.deepEqual(rules(PART, `node.setAttribute("width", "10")`), [9])
+  assert.deepEqual(rules(CHART, `<rect x={0} width={w} />; node.setAttribute("width", "10")`), [])
+  assert.deepEqual(rules("src/showcase/parts/internal.tsx", `<rect x={0} width={w} />`), [])
+})
+
+test("names longer than their slot fits are noted", async () => {
+  const { lengthNotes } = await import("./check-showcase.mjs")
+  const text = {
+    en: { views: { day: "Day" }, kpis: { rev: "Revenue / session" }, values: {}, other: "Other" },
+    ja: { views: { day: "日別" }, kpis: { rev: "セッション単価" }, values: { "Organic search": "自然検索" }, other: "その他" },
+  }
+  const notes = lengthNotes(text, { views: ["day"], kpis: ["rev"], series: ["Organic search"], tabs: [] }).join("\n")
+  assert.match(notes, /en: kpis name "Revenue \/ session"/)
+  assert.match(notes, /en: series name "Organic search"/)
+  assert.doesNotMatch(notes, /ja:/)
+  assert.doesNotMatch(notes, /views/)
+})

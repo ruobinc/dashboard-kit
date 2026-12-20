@@ -1,0 +1,86 @@
+import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
+import { summedFields, type Recipe } from "../recipe.types.ts"
+
+// The showcase's queries, built from the recipe. Every query sums the measure and
+// the KPI fields; ratios are computed later from the sums.
+// - base:     date (day) × filter × series, current period (KPIs, series panel, date views)
+// - previous: filter × series, previous period (KPI deltas)
+// - one per grouping field (field views and the ranking): field × detail × filter × series
+
+export type Period = { from: string; to: string }
+export type Periods = { current: Period; previous: Period }
+
+export type ShowcaseRows = {
+  base: Row[]
+  previous: Row[]
+  /** Keyed by groupKey(field, detail). */
+  groups: Record<string, Row[]>
+}
+
+export type ShowcaseData = { periods: Periods; rows: ShowcaseRows }
+
+export function shiftDays(day: string, days: number) {
+  const d = new Date(`${day}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Current = the last `days` days in the data; previous = the same number of days before. */
+export function periodsFrom(asOf: string, days: number): Periods {
+  return {
+    current: { from: shiftDays(asOf, -(days - 1)), to: asOf },
+    previous: { from: shiftDays(asOf, -(2 * days - 1)), to: shiftDays(asOf, -days) },
+  }
+}
+
+export const groupKey = (field: string, detail?: string) => (detail ? `${field}|${detail}` : field)
+
+/** The grouping fields the recipe needs: field views and the ranking, each once. */
+export function groupings(recipe: Recipe): { field: string; detail?: string }[] {
+  const out = new Map<string, { field: string; detail?: string }>()
+  const add = (field: string, detail?: string) => out.set(groupKey(field, detail), { field, detail })
+  for (const v of recipe.views) if ("field" in v.by) add(v.by.field, v.detail)
+  add(recipe.data.ranking.field, recipe.data.ranking.detail)
+  return [...out.values()]
+}
+
+export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Query> {
+  const { date, filter, series } = recipe.data
+  const measures: Measure[] = summedFields(recipe).map((field) => ({ field, aggregation: "sum" }))
+  const split = [...(filter ? [{ field: filter }] : []), { field: series }]
+  // A field used twice (a detail that is also the filter) is asked for once.
+  const unique = (dims: Dimension[]) => dims.filter((d, i) => dims.findIndex((e) => e.field === d.field) === i)
+  const current = [{ field: date, ...periods.current }]
+  const queries: Record<string, Query> = {
+    base: { name: "base", dimensions: [{ field: date, grain: "day" }, ...split], measures, filters: current },
+    previous: { name: "previous", dimensions: split, measures, filters: [{ field: date, ...periods.previous }] },
+  }
+  for (const g of groupings(recipe)) {
+    const key = groupKey(g.field, g.detail)
+    queries[`group:${key}`] = {
+      name: key,
+      dimensions: unique([{ field: g.field }, ...(g.detail ? [{ field: g.detail }] : []), ...split]),
+      measures,
+      filters: current,
+    }
+  }
+  return queries
+}
+
+/** Runs the period query, then the data queries in parallel. Null when there is no data. */
+export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<ShowcaseData | null> {
+  const { date, periodDays } = recipe.data
+  const [row] = await source.query({ name: "periods", measures: [{ field: date, aggregation: "max" }] })
+  if (row?.[date] == null) return null
+  const periods = periodsFrom(String(row[date]).slice(0, 10), periodDays)
+  const queries = buildQueries(recipe, periods)
+  const keys = Object.keys(queries)
+  const results = await Promise.all(keys.map((k) => source.query(queries[k])))
+  const rows: ShowcaseRows = { base: [], previous: [], groups: {} }
+  keys.forEach((k, i) => {
+    if (k === "base") rows.base = results[i]
+    else if (k === "previous") rows.previous = results[i]
+    else rows.groups[k.slice("group:".length)] = results[i]
+  })
+  return { periods, rows }
+}

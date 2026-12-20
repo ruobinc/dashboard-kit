@@ -1,0 +1,326 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Geist (Latin, variable weight) is the only bundled font. Japanese text and
+   anything Geist lacks fall back to the viewer's own gothic fonts (see :root). */
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/geist-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-stack-sans);
+  --font-mono: var(--font-stack-mono);
+  --font-heading: var(--font-stack-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-chart-muted: var(--chart-muted);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Fonts: Geist → the viewer's system sans-serif for Latin (if Geist fails to load) →
+     Japanese system gothic → sans-serif. Never serif or Mincho. */
+  --font-stack-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --font-stack-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Colors: copied from DESIGN.md (colors.light). The only place color values live. */
+  --background: #ffffff;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #666666;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --destructive: #c50000;
+  --border: #ebebeb;
+  --input: #ebebeb;
+  --ring: #8f8f8f;
+  --positive: #0072b2;
+  --negative: #a65e00;
+  --chart-1: #0072b2;
+  --chart-2: #d55e00;
+  --chart-3: #009e73;
+  --chart-4: #cc79a7;
+  --chart-5: #8f8f8f;
+  --chart-muted: #8f8f8f;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebebeb;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #ebebeb;
+  --sidebar-ring: #8f8f8f;
+  --radius: 0.5rem;
+}
+
+.dark {
+  /* Colors: copied from DESIGN.md (colors.dark). */
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --card: #111111;
+  --card-foreground: #ededed;
+  --popover: #111111;
+  --popover-foreground: #ededed;
+  --primary: #ededed;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #ededed;
+  --muted: #1f1f1f;
+  --muted-foreground: #a1a1a1;
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+  --destructive: #ff6166;
+  --border: #2e2e2e;
+  --input: #2e2e2e;
+  --ring: #737373;
+  --positive: #56b4e9;
+  --negative: #e69f00;
+  --chart-1: #56b4e9;
+  --chart-2: #d55e00;
+  --chart-3: #009e73;
+  --chart-4: #cc79a7;
+  --chart-5: #737373;
+  --chart-muted: #737373;
+  --sidebar: #000000;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: #ededed;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #1f1f1f;
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: #2e2e2e;
+  --sidebar-ring: #737373;
+}
+
+/* Showcase prototype (src/showcase/): type steps, the 1600 px band and radii. */
+@theme {
+  --breakpoint-wide: 100rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 1rem;
+  --text-title--line-height: 1.5rem;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.75rem;
+  --text-figure: 2rem;
+  --text-figure--line-height: 2.5rem;
+  --radius-panel: 1rem;
+  --radius-control: 0.5rem;
+}
+
+/* Showcase palette tokens, as Tailwind colors (bg-stage, fill-series-3, ...). */
+@theme inline {
+  --color-stage: var(--stage);
+  --color-grid: var(--grid);
+  --color-panel: var(--panel);
+  --color-panel-border: var(--panel-border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-accent: var(--on-accent);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
+  --color-series-6: var(--series-6);
+  --color-on-series-1: var(--on-series-1);
+  --color-on-series-2: var(--on-series-2);
+  --color-on-series-3: var(--on-series-3);
+  --color-on-series-4: var(--on-series-4);
+  --color-on-series-5: var(--on-series-5);
+  --color-on-series-6: var(--on-series-6);
+}
+
+/* Showcase palettes. Code picks one by name (src/showcase/recipe.ts); no other
+   color is used in the showcase. --accent, --positive and --negative override the
+   starter's values inside the showcase only. Checked by `npm run check:showcase`. */
+[data-palette="harbor"] {
+  /* Harbor: cool and calm (navy, teal, sky, violet, sand, coral). Hand-tuned for stop 2. */
+  --stage: #eef2f5;
+  --grid: #dde4ea;
+  --panel: #ffffff;
+  --panel-border: #d5dde5;
+  --ink: #14202b;
+  --ink-muted: #4f5d6b;
+  --accent: #1d4e89;
+  --on-accent: #ffffff;
+  --positive: #1d63b8;
+  --negative: #b35400;
+  --series-1: #1f4e79;
+  --series-2: #237878;
+  --series-3: #7fb2d9;
+  --series-4: #6b5ca5;
+  --series-5: #d9a441;
+  --series-6: #e07a5f;
+  --on-series-1: #ffffff;
+  --on-series-2: #ffffff;
+  --on-series-3: #14202b;
+  --on-series-4: #ffffff;
+  --on-series-5: #14202b;
+  --on-series-6: #14202b;
+}
+
+[data-palette="coast"] {
+  /* Coast: navy, coral pink, aqua and three greens. Series and stage from Color Hunt palettes 364f6b3fc1c9f5f5f5fc5185 + e5d9b6a4be7b5f8d4e285430
+     (colorhunt.co/palette/<code>). grid, panel-border and ink-muted are mixed from the
+     stage and ink; negative is the kit's orange, darkened to pass contrast. */
+  --stage: #f5f5f5;
+  --grid: #e6e8ea;
+  --panel: #ffffff;
+  --panel-border: #dee1e4;
+  --ink: #364f6b;
+  --ink-muted: #536880;
+  --accent: #364f6b;
+  --on-accent: #ffffff;
+  --positive: #364f6b;
+  --negative: #bb5300;
+  --series-1: #364f6b;
+  --series-2: #fc5185;
+  --series-3: #3fc1c9;
+  --series-4: #285430;
+  --series-5: #a4be7b;
+  --series-6: #5f8d4e;
+  --on-series-1: #ffffff;
+  --on-series-2: #16161f;
+  --on-series-3: #16161f;
+  --on-series-4: #ffffff;
+  --on-series-5: #16161f;
+  --on-series-6: #16161f;
+}
+
+[data-palette="dusk"] {
+  /* Dusk: slate blues with rose and mauve. Series and stage from Color Hunt palettes f1f6f9394867212a3e9ba4b5 + f67280c06c846c5b7b355c7d
+     (colorhunt.co/palette/<code>). grid, panel-border and ink-muted are mixed from the
+     stage and ink; positive is the kit's blue (DESIGN.md) and negative the kit's orange,
+     darkened to pass contrast. */
+  --stage: #f1f6f9;
+  --grid: #e0e6ea;
+  --panel: #ffffff;
+  --panel-border: #d8dee3;
+  --ink: #212a3e;
+  --ink-muted: #5f6776;
+  --accent: #394867;
+  --on-accent: #ffffff;
+  --positive: #0072b2;
+  --negative: #bb5300;
+  --series-1: #394867;
+  --series-2: #f67280;
+  --series-3: #9ba4b5;
+  --series-4: #6c5b7b;
+  --series-5: #212a3e;
+  --series-6: #c06c84;
+  --on-series-1: #ffffff;
+  --on-series-2: #212a3e;
+  --on-series-3: #212a3e;
+  --on-series-4: #ffffff;
+  --on-series-5: #ffffff;
+  --on-series-6: #16161f;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* Japanese: never tighten letter spacing; looser body line height. */
+  :lang(ja),
+  :lang(ja) * {
+    letter-spacing: normal !important;
+  }
+  html:lang(ja) body,
+  html:lang(ja) p,
+  html:lang(ja) li {
+    line-height: 1.7;
+  }
+}
+
+/* Motion (DESIGN.md: Motion & Micro-interaction).
+   Standard mode: only responses to the viewer's own actions, at most 200ms.
+   Demo mode adds the showpieces below. Reduced motion stops everything. */
+@keyframes demo-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@layer utilities {
+  /* Staggered reveal: set --reveal-index on each item (0, 1, 2, …). */
+  [data-mode="demo"] .demo-reveal {
+    animation: demo-reveal 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(var(--reveal-index, 0) * 40ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

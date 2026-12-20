@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// Takes the review screenshots of the showcase with Playwright.
+//
+//   npm run shots -- --out review/stop-a-recipe [--url http://localhost:3000]
+//
+// Start `npm run dev` first. Writes, at deviceScaleFactor 1:
+//   <view>-1440.png            every view in the recipe, 1440 × 900, en
+//   <first view>-1280x720.png  the narrow band at its minimum size, en and ja
+//   <view>-ja-1920.png         the wide band, ja, the first two views
+//   filtered-1440.png          the second filter tab and the last series unchecked
+//   hover-<view>-1440.png      the hover detail on a mark of each view
+//   morph-frames-1440.png      every switch at 190, 375 and 560 ms (needs page.clock)
+// Views come from the switcher's buttons, so the script fits any recipe.
+
+import { mkdirSync } from "node:fs"
+import { createRequire } from "node:module"
+import { join, resolve } from "node:path"
+import { parseArgs } from "node:util"
+
+// Playwright is not a dependency of the project: it is resolved like require()
+// does (local node_modules, then NODE_PATH), so a machine-wide install works.
+const { chromium } = createRequire(import.meta.url)("playwright")
+
+const { values } = parseArgs({
+  options: {
+    out: { type: "string" },
+    url: { type: "string", default: "http://localhost:3000" },
+  },
+})
+if (!values.out) {
+  console.error("Usage: npm run shots -- --out <folder> [--url <dev server>]")
+  process.exit(1)
+}
+const out = resolve(values.out)
+mkdirSync(out, { recursive: true })
+const base = values.url
+
+const browser = await chromium.launch()
+
+async function open(width, height, params = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
+  const query = new URLSearchParams(params).toString()
+  await page.goto(`${base}/${query ? `?${query}` : ""}`)
+  await page.waitForSelector("svg rect[data-key]")
+  await page.waitForTimeout(300)
+  return page
+}
+
+async function switcher(page) {
+  // The view switcher is the toggle group in the footer.
+  return page.locator("footer button")
+}
+
+const saved = []
+async function shot(page, name) {
+  await page.mouse.move(0, 0)
+  await page.screenshot({ path: join(out, name) })
+  saved.push(name)
+}
+
+// Every view at 1440, en; hover on each.
+{
+  const page = await open(1440, 900, { locale: "en" })
+  const buttons = await switcher(page)
+  const count = await buttons.count()
+  for (let i = 0; i < count; i++) {
+    await buttons.nth(i).click()
+    await page.waitForTimeout(1100)
+    const name = `view-${i + 1}`
+    await shot(page, `${name}-1440.png`)
+    // Hover the largest mark inside the plot.
+    const box = await page.$$eval("svg rect[data-key]", (rects) => {
+      let best = null
+      for (const r of rects) {
+        const b = r.getBoundingClientRect()
+        if (!best || b.width * b.height > best.width * best.height) best = { x: b.x, y: b.y, width: b.width, height: b.height }
+      }
+      return best
+    })
+    if (box) {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.waitForTimeout(150)
+      await page.screenshot({ path: join(out, `hover-${name}-1440.png`) })
+      saved.push(`hover-${name}-1440.png`)
+    }
+  }
+  await page.close()
+}
+
+// Narrow band at 1280 × 720, en and ja.
+for (const locale of ["en", "ja"]) {
+  const page = await open(1280, 720, { locale })
+  await shot(page, `view-1-${locale}-1280x720.png`)
+  await page.close()
+}
+
+// Wide band at 1920 × 1080, ja, first two views.
+{
+  const page = await open(1920, 1080, { locale: "ja" })
+  const buttons = await switcher(page)
+  for (let i = 0; i < Math.min(2, await buttons.count()); i++) {
+    await buttons.nth(i).click()
+    await page.waitForTimeout(1100)
+    await shot(page, `view-${i + 1}-ja-1920.png`)
+  }
+  await page.close()
+}
+
+// Linked filtering: second filter tab, last series unchecked.
+{
+  const page = await open(1440, 900, { locale: "en" })
+  const tabs = page.locator("header button")
+  if ((await tabs.count()) > 1) await tabs.nth(1).click()
+  const boxes = page.locator('[role="checkbox"]')
+  const n = await boxes.count()
+  if (n > 1) await boxes.nth(n - 1).click()
+  await page.waitForTimeout(300)
+  await shot(page, "filtered-1440.png")
+  await page.close()
+}
+
+// Morph frames: every switch in order and back to the first, at 190, 375 and 560 ms.
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  await page.clock.install()
+  await page.goto(`${base}/?locale=en`)
+  await page.clock.runFor(500)
+  await page.waitForSelector("svg rect[data-key]")
+  const buttons = await switcher(page)
+  const count = await buttons.count()
+  const names = await buttons.allTextContents()
+  const order = [...Array.from({ length: count - 1 }, (_, i) => i + 1), 0]
+  const frames = []
+  let from = 0
+  for (const target of order) {
+    await buttons.nth(target).click()
+    let t = 0
+    for (const at of [190, 375, 560]) {
+      await page.clock.runFor(at - t)
+      t = at
+      const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } })
+      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of 750` })
+    }
+    from = target
+    await page.clock.runFor(1200 - t)
+  }
+  // Contact sheet: one row per switch, three frames each, scaled to a third, each
+  // with its switch and time above it.
+  const sheet = await context.newPage()
+  await sheet.setViewportSize({ width: 1440, height: 324 * order.length })
+  const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+  await sheet.setContent(
+    `<body style="margin:0;font:12px/24px sans-serif;display:grid;grid-template-columns:repeat(3,480px)">${frames
+      .map(
+        (f) =>
+          `<figure style="margin:0"><figcaption style="height:24px;padding-left:8px;background:#fff">${escape(f.label)}</figcaption>` +
+          `<img src="data:image/png;base64,${f.png.toString("base64")}" width="480" height="300" style="display:block"></figure>`
+      )
+      .join("")}</body>`
+  )
+  await sheet.screenshot({ path: join(out, "morph-frames-1440.png"), fullPage: true })
+  saved.push("morph-frames-1440.png")
+  await context.close()
+}
+
+await browser.close()
+console.log(`shots: ${saved.length} images in ${out}`)
+for (const name of saved) console.log(`  ${name}`)
