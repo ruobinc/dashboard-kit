@@ -1,0 +1,76 @@
+// The display text of this data set's screen, in every locale.
+// Keys under `views` and `kpis` are the ids in recipe.ts.
+
+const en = {
+  title: "Web traffic",
+  period: "Last {days} days vs previous {days}",
+  filterLabel: "Device",
+  allFilter: "All",
+  viewsLabel: "Chart view",
+  views: { day: "Day", weekday: "Weekday", page: "Page", section: "Section", country: "Country" },
+  measureTitle: "Sessions",
+  deltaNote: "vs previous {days} days",
+  kpis: { conversions: "Conversions", conversionRate: "Conv. rate", revenuePerSession: "Rev. / session" },
+  tooltipShare: "{share} of {total}",
+  seriesTitle: "Channel mix",
+  rankingTitle: "Top pages",
+  other: "Other",
+  loading: "Loading…",
+  empty: "No data for this period.",
+  error: "Couldn't load this data. Reload the page.",
+  /** Display names of data values. Values not listed are shown as they are. */
+  values: {
+    Desktop: "Desktop",
+    Mobile: "Mobile",
+    Tablet: "Tablet",
+  } as Record<string, string>,
+}
+
+/** Same keys as en: typecheck fails when a key is missing. */
+const ja: typeof en = {
+  title: "ウェブトラフィック",
+  period: "直近{days}日（前{days}日比）",
+  filterLabel: "デバイス",
+  allFilter: "すべて",
+  viewsLabel: "チャートの表示",
+  views: { day: "日別", weekday: "曜日", page: "ページ", section: "区分", country: "国" },
+  measureTitle: "セッション",
+  deltaNote: "前{days}日比",
+  kpis: { conversions: "成果数", conversionRate: "成果率", revenuePerSession: "売上/訪問" },
+  tooltipShare: "{total} のうち {share}",
+  seriesTitle: "流入元",
+  rankingTitle: "上位ページ",
+  other: "その他",
+  loading: "読み込み中…",
+  empty: "この期間のデータはありません。",
+  error: "データを読み込めませんでした。ページを再読み込みしてください。",
+  values: {
+    Desktop: "デスクトップ",
+    Mobile: "モバイル",
+    Tablet: "タブレット",
+    "Organic search": "自然検索",
+    "Paid search": "有料検索",
+    Direct: "直接",
+    Social: "SNS",
+    Email: "メール",
+    Referral: "参照元",
+    Display: "ディスプレイ",
+    Product: "製品",
+    Docs: "ドキュメント",
+    Blog: "ブログ",
+    Support: "サポート",
+    Pricing: "料金",
+    "United States": "米国",
+    Japan: "日本",
+    Germany: "ドイツ",
+    "United Kingdom": "英国",
+    France: "フランス",
+    India: "インド",
+    Brazil: "ブラジル",
+    Canada: "カナダ",
+    Australia: "豪州",
+    Spain: "スペイン",
+  } as Record<string, string>,
+}
+
+export const showcaseText = { en, ja }

@@ -7,6 +7,20 @@
 
 export const SYNTHETIC_MARKER = "showcase-synthetic-data-v1"
 
+/** The synthetic rows' columns, as a field map (logical name = column name). */
+export const RETAIL_FIELDS = {
+  date: "date",
+  hour: "hour",
+  store: "store",
+  country: "country",
+  region: "region",
+  product: "product",
+  payment: "payment",
+  sales: "sales",
+  transactions: "transactions",
+  units: "units",
+}
+
 export const PRODUCTS = ["Coffee", "Bakery", "Sandwiches", "Salads", "Juices", "Snacks"] as const
 export const PAYMENTS = ["Card", "Mobile", "Cash", "Gift card", "Voucher"] as const
 export const REGIONS = ["Americas", "Europe", "Asia"] as const

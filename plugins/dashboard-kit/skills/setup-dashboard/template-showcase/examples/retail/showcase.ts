@@ -1,0 +1,78 @@
+// The display text of this data set's screen, in every locale. With recipe.ts,
+// fields.ts and data/showcase.csv it is what changes for a new data set
+// (SHOWCASE.md). Keys under `views` and `kpis` are the ids in recipe.ts.
+
+const en = {
+  title: "Store performance",
+  period: "Last {days} days vs previous {days}",
+  filterLabel: "Region",
+  allFilter: "All",
+  viewsLabel: "Chart view",
+  views: { day: "Day", hour: "Hour", weekday: "Weekday", store: "Store", payment: "Payment" },
+  measureTitle: "Sales",
+  deltaNote: "vs previous {days} days",
+  kpis: { transactions: "Transactions", averageTicket: "Avg. ticket", unitsPerSale: "Units per sale" },
+  tooltipShare: "{share} of {total}",
+  seriesTitle: "Product mix",
+  rankingTitle: "Top stores",
+  other: "Other",
+  loading: "Loading…",
+  empty: "No data for this period.",
+  error: "Couldn't load this data. Reload the page.",
+  /** Display names of data values. Values not listed are shown as they are. */
+  values: {
+    Americas: "Americas",
+    Europe: "Europe",
+    Asia: "Asia",
+  } as Record<string, string>,
+}
+
+/** Same keys as en: typecheck fails when a key is missing. */
+const ja: typeof en = {
+  title: "店舗パフォーマンス",
+  period: "直近{days}日（前{days}日比）",
+  filterLabel: "地域",
+  allFilter: "すべて",
+  viewsLabel: "チャートの表示",
+  views: { day: "日別", hour: "時間帯", weekday: "曜日", store: "店舗", payment: "決済" },
+  measureTitle: "売上",
+  deltaNote: "前{days}日比",
+  kpis: { transactions: "取引数", averageTicket: "平均客単価", unitsPerSale: "1取引の点数" },
+  tooltipShare: "{total} のうち {share}",
+  seriesTitle: "商品構成",
+  rankingTitle: "上位店舗",
+  other: "その他",
+  loading: "読み込み中…",
+  empty: "この期間のデータはありません。",
+  error: "データを読み込めませんでした。ページを再読み込みしてください。",
+  values: {
+    Americas: "米州",
+    Europe: "欧州",
+    Asia: "アジア",
+    Coffee: "コーヒー",
+    Bakery: "ベーカリー",
+    Sandwiches: "サンドイッチ",
+    Salads: "サラダ",
+    Juices: "ジュース",
+    Snacks: "スナック",
+    Card: "カード",
+    Mobile: "モバイル",
+    Cash: "現金",
+    "Gift card": "ギフトカード",
+    Voucher: "クーポン",
+    "United States": "米国",
+    Canada: "カナダ",
+    Mexico: "メキシコ",
+    Brazil: "ブラジル",
+    "United Kingdom": "英国",
+    Germany: "ドイツ",
+    France: "フランス",
+    Spain: "スペイン",
+    Japan: "日本",
+    Singapore: "シンガポール",
+    India: "インド",
+    "South Korea": "韓国",
+  } as Record<string, string>,
+}
+
+export const showcaseText = { en, ja }

@@ -1,0 +1,383 @@
+#!/usr/bin/env node
+// Checks the showcase prototype (src/showcase/). Read-only.
+//
+//   npm run check:showcase            pass / fail
+//   npm run check:showcase -- --report   also prints the palette numbers as a Markdown table
+//
+// Rules (review/stop-1-plan/report.md section 6):
+//   1  No inline styles: JSX style=, DOM .style writes, setAttribute("style"). All of src/.
+//   2  No Tailwind arbitrary values or variants (text-[13px], w-(--x), [&_svg]:...).
+//   3  Type sizes only from the type steps (no text-xs, text-sm, ...); no font-size in CSS.
+//   4  Dropped for the prototype (decisions.md, Later F8).
+//   5  Positioning (absolute, fixed, inset-*, top-*, right-*, bottom-*, left-*, z-*) only in stage/.
+//   6  Colors only as palette tokens: no hex/rgb/hsl/oklch in code, no other color classes;
+//      color values in globals.css only inside :root, .dark and the palette blocks.
+//   7  Palette quality: same tokens in every palette; contrast thresholds; series
+//      distance (OKLab, also under simulated color blindness); no backdrop-blur
+//      outside FloatingPanel.
+//   8  recipe.ts names a known palette and passes
+//      recipeProblems() (fields from fields.ts, view and KPI limits; see SHOWCASE.md).
+//  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
+//      values per bucket or a missing previous period fails; folds are printed as notes.
+//   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
+//      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
+// Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/.
+
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
+import { join, relative } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const read = (p) => readFileSync(join(root, p), "utf8")
+
+export const TOKENS = [
+  "stage", "grid", "panel", "panel-border", "ink", "ink-muted", "accent", "on-accent", "positive", "negative",
+  ...[1, 2, 3, 4, 5, 6].map((i) => `series-${i}`),
+  ...[1, 2, 3, 4, 5, 6].map((i) => `on-series-${i}`),
+]
+
+export const THRESHOLDS = {
+  inkOnPanel: 7,
+  text: 4.5,
+  seriesDistance: 0.1,
+  seriesDistanceCvd: 0.04,
+  seriesOnStage: 1.6,
+}
+
+/** The panel background is bg-panel/88 over the stage (FloatingPanel). */
+export const PANEL_ALPHA = 0.88
+
+// --- color math ---------------------------------------------------------------
+export const hexToRgb = (hex) => {
+  const h = hex.replace("#", "")
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+}
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+const toGamma = (c) => {
+  const v = Math.min(1, Math.max(0, c))
+  return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055
+}
+const rgbToHex = (rgb) => "#" + rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")
+
+export function luminance(hex) {
+  const [r, g, b] = hexToRgb(hex).map(toLinear)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+export function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+/** `top` at `alpha` over `bottom` (sRGB blend, as browsers do). */
+export function blend(top, bottom, alpha) {
+  const t = hexToRgb(top)
+  const b = hexToRgb(bottom)
+  return rgbToHex(t.map((c, i) => c * alpha + b[i] * (1 - alpha)))
+}
+export function oklab(hex) {
+  const [r, g, b] = hexToRgb(hex).map(toLinear)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ]
+}
+export function distance(a, b) {
+  const p = oklab(a)
+  const q = oklab(b)
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])
+}
+// Machado, Oliveira and Fernandes (2009), severity 1.0, in linear RGB.
+const CVD = {
+  deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+}
+export function simulate(hex, kind) {
+  const v = hexToRgb(hex).map(toLinear)
+  return rgbToHex(CVD[kind].map((row) => toGamma(row[0] * v[0] + row[1] * v[1] + row[2] * v[2])))
+}
+
+// --- palettes -----------------------------------------------------------------
+export function parsePalettes(css) {
+  const palettes = {}
+  for (const [, name, body] of css.matchAll(/\[data-palette="([\w-]+)"\]\s*\{([\s\S]*?)\n\}/g)) {
+    palettes[name] = Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim().toLowerCase()]))
+  }
+  return palettes
+}
+
+function minPair(colors, map = (c) => c) {
+  let best = { value: Infinity, pair: "" }
+  for (let i = 0; i < colors.length; i++)
+    for (let j = i + 1; j < colors.length; j++) {
+      const d = distance(map(colors[i]), map(colors[j]))
+      if (d < best.value) best = { value: d, pair: `${i + 1}–${j + 1}` }
+    }
+  return best
+}
+
+export function measurePalette(p) {
+  const panel = blend(p.panel, p.stage, PANEL_ALPHA)
+  const series = [1, 2, 3, 4, 5, 6].map((i) => p[`series-${i}`])
+  return {
+    inkOnPanel: contrast(p.ink, panel),
+    inkOnStage: contrast(p.ink, p.stage),
+    mutedOnPanel: contrast(p["ink-muted"], panel),
+    mutedOnStage: contrast(p["ink-muted"], p.stage),
+    onAccent: contrast(p["on-accent"], p.accent),
+    positive: contrast(p.positive, panel),
+    negative: contrast(p.negative, panel),
+    onSeries: series.map((c, i) => contrast(p[`on-series-${i + 1}`], c)),
+    seriesOnStage: series.map((c) => contrast(c, p.stage)),
+    distance: minPair(series),
+    deuteranopia: minPair(series, (c) => simulate(c, "deuteranopia")),
+    protanopia: minPair(series, (c) => simulate(c, "protanopia")),
+  }
+}
+
+export function paletteProblems(name, p) {
+  const problems = []
+  for (const token of TOKENS) if (!(token in p)) problems.push(`${name}: --${token} is missing`)
+  for (const token of Object.keys(p)) if (!TOKENS.includes(token)) problems.push(`${name}: --${token} is not a palette token`)
+  if (problems.length) return problems
+  const m = measurePalette(p)
+  const T = THRESHOLDS
+  const need = (value, min, what) => {
+    if (value < min) problems.push(`${name}: ${what} is ${value.toFixed(2)}, needs ${min}`)
+  }
+  need(m.inkOnPanel, T.inkOnPanel, "ink on panel contrast")
+  need(m.inkOnStage, T.text, "ink on stage contrast")
+  need(m.mutedOnPanel, T.text, "ink-muted on panel contrast")
+  need(m.mutedOnStage, T.text, "ink-muted on stage contrast")
+  need(m.onAccent, T.text, "on-accent on accent contrast")
+  need(m.positive, T.text, "positive on panel contrast")
+  need(m.negative, T.text, "negative on panel contrast")
+  m.onSeries.forEach((v, i) => need(v, T.text, `on-series-${i + 1} on series-${i + 1} contrast`))
+  m.seriesOnStage.forEach((v, i) => need(v, T.seriesOnStage, `series-${i + 1} on stage contrast`))
+  need(m.distance.value, T.seriesDistance, `series distance (${m.distance.pair})`)
+  need(m.deuteranopia.value, T.seriesDistanceCvd, `series distance under deuteranopia (${m.deuteranopia.pair})`)
+  need(m.protanopia.value, T.seriesDistanceCvd, `series distance under protanopia (${m.protanopia.pair})`)
+  return problems
+}
+
+
+// --- source rules (1, 2, 3, 5, 6, 9) -------------------------------------------
+const GEOMETRY = ["x", "y", "x1", "x2", "y1", "y2", "width", "height", "rx", "ry", "r", "cx", "cy"]
+const GEOMETRY_HOMES = [/^src\/showcase\/chart\//, /^src\/showcase\/parts\/internal\.tsx$/]
+const POSITION_HOME = /^src\/showcase\/stage\//
+const TYPE_STEPS = ["caption", "body", "title", "heading", "figure"]
+const COLOR_PREFIXES = ["bg", "text", "fill", "stroke", "border", "ring", "outline", "divide", "decoration", "from", "via", "to", "shadow", "caret", "placeholder", "accent"]
+/** Suffixes of the color prefixes that are not colors. */
+const NOT_COLOR = new Set([
+  ...TYPE_STEPS, "left", "center", "right", "start", "end", "justify", "nowrap", "wrap", "balance", "pretty", "ellipsis", "clip",
+  "none", "transparent", "current", "inherit", "t", "b", "l", "r", "x", "y", "s", "e", "solid", "dashed", "dotted", "collapse", "separate",
+  "inset", "offset", "hidden", "auto", "sm", "md", "lg", "xl", "2xl", "clone", "slice", "contain", "cover", "fixed", "local", "scroll",
+  "top", "bottom", "no-repeat", "repeat", "underline", "line-through", "no-underline",
+])
+
+/** Text of the string literals in a source file (quotes and template literals, without ${…}). */
+export function stringLiterals(text) {
+  const out = []
+  for (const m of text.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) {
+    out.push((m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, " "))
+  }
+  return out
+}
+
+/** Class-like tokens: every whitespace-separated word of every string literal. */
+export function classTokens(text) {
+  return stringLiterals(text).flatMap((s) => s.split(/\s+/)).filter(Boolean)
+}
+
+const stripVariants = (token) => token.replace(/^!/, "").split(":").pop().replace(/^!/, "").replace(/^-/, "")
+
+export function sourceProblems(rel, text) {
+  const problems = []
+  const add = (rule, what) => problems.push(`${rel}: rule ${rule}: ${what}`)
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1")
+
+  if (/\.(tsx?|jsx?)$/.test(rel)) {
+    // Rule 1
+    if (/\bstyle\s*=\s*\{/.test(code)) add(1, "JSX style= (use classes or SVG attributes)")
+    if (/\.style\b\s*(\.|\[|=[^=])/.test(code)) add(1, ".style write")
+    if (/setAttribute(NS)?\(\s*(null\s*,\s*)?["'`]style["'`]/.test(code)) add(1, 'setAttribute("style")')
+  }
+  if (!rel.startsWith("src/showcase/")) return problems
+
+  if (/\.css$/.test(rel)) {
+    if (/font-size\s*:/.test(code)) add(3, "font-size in CSS (use the type steps)")
+    if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i.test(code)) add(6, "color value outside globals.css")
+    return problems
+  }
+  if (!/\.(tsx?|jsx?)$/.test(rel)) return problems
+
+  const tokens = classTokens(code)
+  for (const token of tokens) {
+    // Rule 2
+    if (/^!?[\w!:/.-]*-[[(]/.test(token) || /(^|:)\[[^\]]*\]:/.test(token) || /^\[[\w-]+:/.test(token)) {
+      add(2, `arbitrary value "${token}"`)
+      continue
+    }
+    const base = stripVariants(token)
+    // Rule 3
+    if (/^text-(xs|sm|base|lg|[2-9]?xl)$/.test(base)) add(3, `type size "${token}" (use ${TYPE_STEPS.map((s) => "text-" + s).join(", ")})`)
+    // Rule 5
+    if (!POSITION_HOME.test(rel) && /^(absolute|fixed|sticky|inset(-[xy])?-.+|(top|right|bottom|left|start|end)-.+|z-.+)$/.test(base)) {
+      add(5, `positioning "${token}" outside the Stage`)
+    }
+    // Rule 6
+    const color = base.match(new RegExp(`^(${COLOR_PREFIXES.join("|")})-([a-z][a-z0-9-]*?)(\\/\\d+)?$`))
+    if (color && !TOKENS.includes(color[2]) && !NOT_COLOR.has(color[2]) && !/^\d/.test(color[2]) && !/^(opacity|width|offset|inset)/.test(color[2])) {
+      add(6, `color class "${token}" (palette tokens only: ${TOKENS.slice(0, 10).join(", ")}, series-n, on-series-n)`)
+    }
+  }
+  // Rule 6: color literals in code
+  for (const s of stringLiterals(code)) {
+    if (/^#[0-9a-f]{3,8}$/i.test(s.trim()) || /\b(rgb|rgba|hsl|hsla|oklch|oklab)\(/i.test(s)) add(6, `color value "${s.trim()}"`)
+  }
+  // Rule 9
+  if (!GEOMETRY_HOMES.some((home) => home.test(rel))) {
+    const attr = new RegExp(`<[a-z][\\w.]*\\b[^>]*?\\s(${GEOMETRY.join("|")})=(\\{|"[\\d.-]+")`, "s")
+    const m = code.match(attr)
+    if (m) add(9, `SVG geometry attribute ${m[1]}= outside chart/ and ShareBar`)
+    const set = code.match(new RegExp(`setAttribute\\(\\s*["'\`](${GEOMETRY.join("|")})["'\`]`))
+    if (set) add(9, `setAttribute("${set[1]}") outside chart/ and ShareBar`)
+  }
+  return problems
+}
+
+/** Color values in globals.css outside :root, .dark and the palette blocks. */
+export function cssColorProblems(css) {
+  const problems = []
+  const allowed = /^(:root|\.dark|\[data-palette="[\w-]+"\])$/
+  let depth = 0
+  let owner = []
+  const lines = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).split("\n")
+  lines.forEach((line, i) => {
+    const open = line.match(/^\s*([^{}]+?)\s*\{\s*$/)
+    if (open) {
+      owner.push(open[1])
+      depth++
+      return
+    }
+    if (/^\s*\}/.test(line)) {
+      owner.pop()
+      depth--
+      return
+    }
+    if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab)\(/i.test(line) && !(depth === 1 && allowed.test(owner[0]))) {
+      problems.push(`src/globals.css:${i + 1}: rule 6: color value outside :root, .dark and the palette blocks`)
+    }
+  })
+  return problems
+}
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name)
+    return statSync(p).isDirectory() ? walk(p) : [p]
+  })
+}
+
+async function main() {
+  const problems = []
+  const palettes = parsePalettes(read("src/globals.css"))
+  const names = Object.keys(palettes)
+  if (names.length < 2 || names.length > 3) problems.push(`expected 2 or 3 palettes in globals.css, found ${names.length}`)
+  for (const name of names) problems.push(...paletteProblems(name, palettes[name]))
+
+  const declared = read("src/showcase/palettes.ts").match(/PALETTES = \[([^\]]*)\]/)?.[1].match(/"([\w-]+)"/g)?.map((s) => s.slice(1, -1)) ?? []
+  if (declared.join() !== names.join()) problems.push(`palettes.ts lists [${declared}] but globals.css defines [${names}]`)
+
+  for (const file of walk(join(root, "src"))) {
+    const rel = relative(root, file)
+    if (!/\.(tsx?|css)$/.test(rel) || rel === "src/showcase/stage/FloatingPanel.tsx") continue
+    if (!rel.startsWith("src/showcase/")) continue
+    if (/backdrop-blur/.test(readFileSync(file, "utf8"))) problems.push(`${rel}: backdrop-blur is only allowed in FloatingPanel`)
+  }
+
+  // Rules 1, 2, 3, 5, 6, 9
+  for (const file of walk(join(root, "src"))) {
+    const rel = relative(root, file).split("\\").join("/")
+    if (/\.test\.ts$/.test(rel)) continue
+    problems.push(...sourceProblems(rel, readFileSync(file, "utf8")))
+  }
+  problems.push(...cssColorProblems(read("src/globals.css")))
+
+  // Rule 8: recipe.ts
+  problems.push(...(await recipeFileProblems(names)))
+
+  if (process.argv.includes("--report")) report(palettes)
+  if (problems.length) {
+    console.error(`check:showcase found ${problems.length} problem(s):\n- ${problems.join("\n- ")}`)
+    process.exit(1)
+  }
+  console.log(`check:showcase OK — rules 1–3 and 5–10; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
+}
+
+/** Rule 8: the recipe's palette and data choices. */
+export async function recipeFileProblems(paletteNames) {
+  const problems = []
+  const { recipe } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
+  const { recipeProblems } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
+  const { showcaseCsvFields, showcaseTableauFields } = await import(pathToFileURL(join(root, "src/lib/data/fields.ts")).href)
+  if (!paletteNames.includes(recipe.palette)) problems.push(`recipe.ts: unknown palette "${recipe.palette}"`)
+  const csv = Object.keys(showcaseCsvFields)
+  const tableau = Object.keys(showcaseTableauFields)
+  if (csv.join() !== tableau.join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")
+  const fromRecipe = recipeProblems(recipe, csv)
+  problems.push(...fromRecipe.map((p) => `recipe.ts: ${p}`))
+  if (fromRecipe.length === 0) problems.push(...(await dataFileProblems(recipe, showcaseCsvFields)))
+  return problems
+}
+
+/**
+ * Rule 10: when data/showcase.csv exists, the recipe runs on it. Problems that would
+ * mislead a viewer fail; folds into Other are printed as notes.
+ */
+async function dataFileProblems(recipe, fields) {
+  const path = join(root, "data/showcase.csv")
+  if (!existsSync(path)) return []
+  const load = (p) => import(pathToFileURL(join(root, p)).href)
+  const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
+  const { loadShowcase } = await load("src/showcase/data/queries.ts")
+  const { ShowcaseModel } = await load("src/showcase/data/model.ts")
+  const records = parseCsv(readFileSync(path, "utf8"))
+  let data
+  try {
+    data = await loadShowcase({ query: async (q) => runQuery(records, q, fields) }, recipe)
+  } catch (error) {
+    return [`data/showcase.csv: ${error.message}`]
+  }
+  if (!data) return ["data/showcase.csv: no rows with a date"]
+  const { errors, notes } = new ShowcaseModel(data, recipe).dataProblems()
+  for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
+  return errors.map((e) => `data/showcase.csv: ${e}`)
+}
+
+function report(palettes) {
+  const f = (v) => v.toFixed(2)
+  const T = THRESHOLDS
+  const rows = [
+    [`ink on panel (≥ ${T.inkOnPanel})`, (m) => f(m.inkOnPanel)],
+    [`ink on stage (≥ ${T.text})`, (m) => f(m.inkOnStage)],
+    [`ink-muted on panel / stage (≥ ${T.text})`, (m) => `${f(m.mutedOnPanel)} / ${f(m.mutedOnStage)}`],
+    [`on-accent on accent (≥ ${T.text})`, (m) => f(m.onAccent)],
+    [`positive / negative on panel (≥ ${T.text})`, (m) => `${f(m.positive)} / ${f(m.negative)}`],
+    [`on-series 1–6 (≥ ${T.text})`, (m) => m.onSeries.map(f).join(" · ")],
+    [`series 1–6 on stage (≥ ${T.seriesOnStage})`, (m) => m.seriesOnStage.map(f).join(" · ")],
+    [`closest series pair, OKLab (≥ ${T.seriesDistance})`, (m) => `${m.distance.value.toFixed(3)} (${m.distance.pair})`],
+    [`… under deuteranopia (≥ ${T.seriesDistanceCvd})`, (m) => `${m.deuteranopia.value.toFixed(3)} (${m.deuteranopia.pair})`],
+    [`… under protanopia (≥ ${T.seriesDistanceCvd})`, (m) => `${m.protanopia.value.toFixed(3)} (${m.protanopia.pair})`],
+  ]
+  const names = Object.keys(palettes)
+  const measured = names.map((n) => measurePalette(palettes[n]))
+  console.log(`| Measure | ${names.join(" | ")} |`)
+  console.log(`|---|${names.map(() => "---").join("|")}|`)
+  for (const [label, fn] of rows) console.log(`| ${label} | ${measured.map(fn).join(" | ")} |`)
+  console.log("")
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

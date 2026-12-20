@@ -1,5 +1,7 @@
-// Copies the starter into the setup-dashboard skill as its project template.
-// starter/ is the source of truth; never edit the template by hand.
+// Copies the two project templates into the setup-dashboard skill:
+//   starter/              → template/            (the standard dashboard)
+//   prototypes/showcase/  → template-showcase/   (the showcase; review/ is left out except RUBRIC.md)
+// The sources are the truth; never edit a template by hand.
 //
 // Usage (from the repository root):
 //   node scripts/sync-template.mjs          copy starter/ into the template
@@ -15,24 +17,17 @@ import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const SOURCE = join(ROOT, "starter")
-const TARGET = join(ROOT, "plugins/dashboard-kit/skills/setup-dashboard/template")
+const SKILL = "plugins/dashboard-kit/skills/setup-dashboard"
+const PAIRS = [
+  { source: "starter", target: `${SKILL}/template`, keep: () => true },
+  {
+    source: "prototypes/showcase",
+    target: `${SKILL}/template-showcase`,
+    keep: (path) => !path.startsWith("review/") || path === "review/RUBRIC.md",
+  },
+]
 const check = process.argv.includes("--check")
-
-/** Starter files tracked by Git, relative to starter/. */
-const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--", "starter"], { cwd: ROOT })
-  .toString()
-  .split("\0")
-  .filter(Boolean)
-  .map((path) => relative("starter", path))
-  .filter((path) => {
-    try {
-      return statSync(join(SOURCE, path)).isFile()
-    } catch {
-      return false // deleted in the working tree but not yet in Git
-    }
-  })
-  .sort()
+let failed = false
 
 function listFiles(dir) {
   try {
@@ -45,32 +40,56 @@ function listFiles(dir) {
   }
 }
 
-const existing = listFiles(TARGET)
-const stale = existing.filter((path) => !tracked.includes(path))
-const changed = tracked.filter((path) => {
-  try {
-    return !readFileSync(join(TARGET, path)).equals(readFileSync(join(SOURCE, path)))
-  } catch {
-    return true
-  }
-})
+function sync(pair) {
+  const SOURCE = join(ROOT, pair.source)
+  const TARGET = join(ROOT, pair.target)
+  /** Source files tracked by Git, relative to the source folder. */
+  const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--", pair.source], { cwd: ROOT })
+    .toString()
+    .split("\0")
+    .filter(Boolean)
+    .map((path) => relative(pair.source, path).split("\\").join("/"))
+    .filter(pair.keep)
+    .filter((path) => {
+      try {
+        return statSync(join(SOURCE, path)).isFile()
+      } catch {
+        return false // deleted in the working tree but not yet in Git
+      }
+    })
+    .sort()
 
-if (check) {
-  if (stale.length === 0 && changed.length === 0) {
-    console.log(`✓ template matches starter/ (${tracked.length} files)`)
-    process.exit(0)
+  const existing = listFiles(TARGET)
+  const stale = existing.filter((path) => !tracked.includes(path))
+  const changed = tracked.filter((path) => {
+    try {
+      return !readFileSync(join(TARGET, path)).equals(readFileSync(join(SOURCE, path)))
+    } catch {
+      return true
+    }
+  })
+
+  if (check) {
+    if (stale.length === 0 && changed.length === 0) {
+      console.log(`✓ ${pair.target} matches ${pair.source}/ (${tracked.length} files)`)
+      return
+    }
+    console.error(`✗ ${pair.target} is out of date. Run: node scripts/sync-template.mjs`)
+    for (const path of changed) console.error(`  changed or missing: ${path}`)
+    for (const path of stale) console.error(`  not in ${pair.source}/: ${path}`)
+    failed = true
+    return
   }
-  console.error("✗ the setup-dashboard template is out of date. Run: node scripts/sync-template.mjs")
-  for (const path of changed) console.error(`  changed or missing: ${path}`)
-  for (const path of stale) console.error(`  not in starter/:    ${path}`)
-  process.exit(1)
+
+  for (const path of stale) rmSync(join(TARGET, path))
+  for (const path of changed) {
+    mkdirSync(dirname(join(TARGET, path)), { recursive: true })
+    writeFileSync(join(TARGET, path), readFileSync(join(SOURCE, path)))
+  }
+  console.log(
+    `✓ ${pair.target} synced from ${pair.source}/: ${tracked.length} files (${changed.length} written, ${stale.length} removed)`
+  )
 }
 
-for (const path of stale) rmSync(join(TARGET, path))
-for (const path of changed) {
-  mkdirSync(dirname(join(TARGET, path)), { recursive: true })
-  writeFileSync(join(TARGET, path), readFileSync(join(SOURCE, path)))
-}
-console.log(
-  `✓ template synced from starter/: ${tracked.length} files (${changed.length} written, ${stale.length} removed)`
-)
+for (const pair of PAIRS) sync(pair)
+if (failed) process.exit(1)

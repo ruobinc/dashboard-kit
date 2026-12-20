@@ -237,3 +237,30 @@ no new Critical or High; every rubric item 4 or higher. **Stop A passed.** Stop 
 - More chart forms (line, area); periods longer than 31 days (needs a week grain); free layouts; data without a
   date.
 - Running the showcase on a user's own CSV in dev (the Tableau source already follows the recipe).
+
+### 2026-12-20 — Stop B (guide, two more data sets, kit integration)
+
+Review package: `review/stop-b-guide/`.
+
+**Decided**
+
+- A data set is four files: `data/showcase.csv`, `src/lib/data/fields.ts`, `src/showcase/recipe.ts`,
+  `src/i18n/messages/showcase.ts` (the screen's text moved out of `en.ts` / `ja.ts`). The dev server reads
+  `data/showcase.csv` when it exists, else the synthetic retail rows.
+- `SHOWCASE.md` is the guide for choosing them; `npm run profile` lists a CSV's columns and values.
+- Worked examples in `examples/` (retail, web-traffic, support-desk), switched with `npm run example`; the two new
+  ones were written by fresh Sonnet agents from the guide (round 2) and are tested in `scripts/examples.test.mjs`.
+- `check:showcase` rule 10 runs the recipe on `data/showcase.csv`: a detail with several values per bucket or a
+  missing previous period fails; folds are notes.
+- Recipe: `data.filterOrder` for ordered tab values. Compact count figures keep one decimal in panels.
+- Model tests carry their own retail recipe, independent of the active data set.
+- The plugin has two templates: `template/` (starter) and `template-showcase/` (this folder without `review/`,
+  except `RUBRIC.md`), synced by `scripts/sync-template.mjs`. `setup-dashboard` asks Standard or Showcase;
+  `build-dashboard` follows `references/showcase.md` when the project has `SHOWCASE.md`.
+- `docs/dashboard-spec.md` is a showcase spec; `docs/gallery/` holds six reference shots of the three examples.
+
+**Later**
+
+- Running `build-dashboard` end to end with Sonnet in Claude Code (not possible in this container).
+- Moving the showcase source out of `prototypes/`.
+- Reading Excel directly; a week grain for periods over 31 days.

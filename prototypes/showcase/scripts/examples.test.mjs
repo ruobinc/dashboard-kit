@@ -1,0 +1,57 @@
+// Runs every worked example in examples/ through the engine: its recipe is valid
+// for its fields, its text names every view and KPI in both locales, and the
+// numbers agree (KPI total = every view = series panel = ranking) under every tab.
+
+import assert from "node:assert/strict"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { test } from "node:test"
+import { fileURLToPath, pathToFileURL } from "node:url"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const load = (path) => import(pathToFileURL(join(root, path)).href)
+const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
+const { recipeProblems } = await load("src/showcase/recipe.types.ts")
+const { ShowcaseModel, sum } = await load("src/showcase/data/model.ts")
+const { loadShowcase } = await load("src/showcase/data/queries.ts")
+const { buildSyntheticRecords } = await load("src/showcase/data/synthetic.ts")
+
+const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${a} ≠ ${b}`)
+
+const names = readdirSync(join(root, "examples"), { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+
+for (const name of names) {
+  test(`example ${name}: valid recipe, complete text, numbers agree`, async () => {
+    const dir = `examples/${name}`
+    const { recipe } = await load(`${dir}/recipe.ts`)
+    const { showcaseCsvFields, showcaseTableauFields } = await load(`${dir}/fields.ts`)
+    const { showcaseText } = await load(`${dir}/showcase.ts`)
+    assert.deepEqual(recipeProblems(recipe, Object.keys(showcaseCsvFields)), [])
+    assert.deepEqual(Object.keys(showcaseTableauFields), Object.keys(showcaseCsvFields))
+    for (const locale of ["en", "ja"]) {
+      for (const v of recipe.views) assert.ok(showcaseText[locale].views[v.id], `${locale}: views.${v.id}`)
+      for (const k of recipe.kpis) assert.ok(showcaseText[locale].kpis[k.id], `${locale}: kpis.${k.id}`)
+    }
+
+    const csv = join(root, dir, "data.csv")
+    const records = existsSync(csv) ? parseCsv(readFileSync(csv, "utf8")) : buildSyntheticRecords()
+    const source = { query: async (q) => runQuery(records, q, showcaseCsvFields) }
+    const data = await loadShowcase(source, recipe)
+    assert.ok(data, "no data")
+    const model = new ShowcaseModel(data, recipe)
+    assert.deepEqual(model.dataProblems().errors, [])
+    const field = recipe.data.measure.field
+    for (const value of [null, ...model.filterValues]) {
+      for (const series of [new Set(model.series), new Set(model.series.slice(1))]) {
+        const filter = { value, series }
+        const total = model.kpis(filter).current[field]
+        assert.ok(value !== null || total > 0, "the current period has no rows")
+        for (const view of recipe.views) close(sum(model.buckets(view, filter).map((b) => sum(b.values))), total)
+        close(sum(model.seriesItems(filter).filter((s) => s.selected).map((s) => s.value)), total)
+        if (total > 0) close(sum(model.ranking(filter, 1000).map((r) => r.share)), 1)
+      }
+    }
+  })
+}

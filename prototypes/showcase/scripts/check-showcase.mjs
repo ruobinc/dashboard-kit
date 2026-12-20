@@ -17,11 +17,13 @@
 //      outside FloatingPanel.
 //   8  recipe.ts names a known palette and passes
 //      recipeProblems() (fields from fields.ts, view and KPI limits; see SHOWCASE.md).
+//  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
+//      values per bucket or a missing previous period fails; folds are printed as notes.
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
 // Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/.
 
-import { readFileSync, readdirSync, statSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
@@ -312,7 +314,7 @@ async function main() {
     console.error(`check:showcase found ${problems.length} problem(s):\n- ${problems.join("\n- ")}`)
     process.exit(1)
   }
-  console.log(`check:showcase OK — rules 1–3 and 5–9; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
+  console.log(`check:showcase OK — rules 1–3 and 5–10; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
 }
 
 /** Rule 8: the recipe's palette and data choices. */
@@ -325,8 +327,34 @@ export async function recipeFileProblems(paletteNames) {
   const csv = Object.keys(showcaseCsvFields)
   const tableau = Object.keys(showcaseTableauFields)
   if (csv.join() !== tableau.join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")
-  problems.push(...recipeProblems(recipe, csv).map((p) => `recipe.ts: ${p}`))
+  const fromRecipe = recipeProblems(recipe, csv)
+  problems.push(...fromRecipe.map((p) => `recipe.ts: ${p}`))
+  if (fromRecipe.length === 0) problems.push(...(await dataFileProblems(recipe, showcaseCsvFields)))
   return problems
+}
+
+/**
+ * Rule 10: when data/showcase.csv exists, the recipe runs on it. Problems that would
+ * mislead a viewer fail; folds into Other are printed as notes.
+ */
+async function dataFileProblems(recipe, fields) {
+  const path = join(root, "data/showcase.csv")
+  if (!existsSync(path)) return []
+  const load = (p) => import(pathToFileURL(join(root, p)).href)
+  const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
+  const { loadShowcase } = await load("src/showcase/data/queries.ts")
+  const { ShowcaseModel } = await load("src/showcase/data/model.ts")
+  const records = parseCsv(readFileSync(path, "utf8"))
+  let data
+  try {
+    data = await loadShowcase({ query: async (q) => runQuery(records, q, fields) }, recipe)
+  } catch (error) {
+    return [`data/showcase.csv: ${error.message}`]
+  }
+  if (!data) return ["data/showcase.csv: no rows with a date"]
+  const { errors, notes } = new ShowcaseModel(data, recipe).dataProblems()
+  for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
+  return errors.map((e) => `data/showcase.csv: ${e}`)
 }
 
 function report(palettes) {

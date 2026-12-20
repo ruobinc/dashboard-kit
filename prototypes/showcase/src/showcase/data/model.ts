@@ -59,6 +59,8 @@ export class ShowcaseModel {
   private readonly index: Map<string, number>
   /** The values that have their own tab; the OTHER tab selects the rest. */
   private readonly ownTabs: ReadonlySet<string>
+  /** Detail fields that had more than one value for a bucket (see dataProblems). */
+  private readonly mixedDetails = new Set<string>()
 
   constructor(data: ShowcaseData, recipe: Recipe) {
     this.data = data
@@ -68,11 +70,37 @@ export class ShowcaseModel {
     this.series = sorted.length <= LIMITS.series ? sorted : [...sorted.slice(0, LIMITS.series - 1), OTHER]
     this.index = new Map(this.series.map((s, i) => [s, i]))
     const values = filter ? bySize(data.rows.base, filter, measure.field) : []
-    const own = (values.length <= LIMITS.filterValues ? values : values.slice(0, LIMITS.filterValues - 1)).sort((a, b) =>
-      a.localeCompare(b)
+    const order = recipe.data.filterOrder ?? []
+    const rank = (v: string) => (order.includes(v) ? order.indexOf(v) : order.length)
+    const own = (values.length <= LIMITS.filterValues ? values : values.slice(0, LIMITS.filterValues - 1)).sort(
+      (a, b) => rank(a) - rank(b) || a.localeCompare(b)
     )
     this.ownTabs = new Set(own)
     this.filterValues = values.length <= LIMITS.filterValues ? own : [...own, OTHER]
+  }
+
+  /**
+   * How the data fits the recipe, for check:showcase and the tests. `errors` would
+   * mislead a viewer; `notes` are folds the screen handles but a person should know.
+   */
+  dataProblems(): { errors: string[]; notes: string[] } {
+    const errors: string[] = []
+    const notes: string[] = []
+    const { data, views } = this.recipe
+    const all: Filter = { value: null, series: new Set(this.series) }
+    for (const v of views) this.buckets(v, all)
+    this.ranking(all)
+    for (const field of this.mixedDetails)
+      errors.push(`detail "${field}" has more than one value for some buckets; pick a field with one value per bucket`)
+    if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${data.periodDays} days: the data needs twice the period`)
+    if (this.series.includes(OTHER)) notes.push(`series "${data.series}" has more than ${LIMITS.series} values: the smallest are shown as Other`)
+    if (this.filterValues.includes(OTHER)) notes.push(`filter "${data.filter}" has more than ${LIMITS.filterValues} values: the smallest share an Other tab`)
+    for (const v of views) {
+      const n = this.buckets(v, all).length
+      if (v.form === "bars" && n > LIMITS.buckets.bars) notes.push(`view "${v.id}": ${n} bars (more than ${LIMITS.buckets.bars} draw thin)`)
+      if (this.buckets(v, all).some((b) => b.id === OTHER)) notes.push(`view "${v.id}": the smallest buckets are shown as Other`)
+    }
+    return { errors, notes }
   }
 
   private get measure() {
@@ -185,6 +213,10 @@ export class ShowcaseModel {
         b = this.emptyBucket(id)
         if (detail) b.detail = str(row[detail])
         map.set(id, b)
+      } else if (detail && b.detail !== undefined && b.detail !== str(row[detail])) {
+        // More than one detail value for one bucket: no single line describes it.
+        b.detail = undefined
+        this.mixedDetails.add(detail)
       }
       size.set(b, (size.get(b) ?? 0) + num(row[this.measure]))
       if (this.passes(row, filter)) b.values[this.seriesIndex(row)] += num(row[this.measure])

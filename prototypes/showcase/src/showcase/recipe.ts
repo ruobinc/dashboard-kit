@@ -1,10 +1,10 @@
-import type { Recipe } from "./recipe.types.ts"
+import type { ShowcaseRecipe } from "./recipe.types.ts"
 
 // The recipe of this screen: the one file, with the locale files, that changes
 // for a new data set. The look is fixed elsewhere; see SHOWCASE.md for how to
 // choose each value. `npm run check:showcase` validates it.
 
-export const recipe: Recipe = {
+export const recipe: ShowcaseRecipe = {
   palette: "dusk",
   data: {
     date: "date",

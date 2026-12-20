@@ -1,3 +1,5 @@
+import { showcaseText } from "./showcase.ts"
+
 /** Values for headline templates. Numbers arrive already formatted. */
 export type HeadlineParts = {
   /** The selected region's label, or null for all regions. */
@@ -101,30 +103,7 @@ export const en = {
     central: "Central",
     online: "Online",
   },
-  showcase: {
-    title: "Store performance",
-    period: "Last {days} days vs previous {days}",
-    filterLabel: "Region",
-    allFilter: "All",
-    viewsLabel: "Chart view",
-    views: { day: "Day", hour: "Hour", weekday: "Weekday", store: "Store", payment: "Payment" },
-    measureTitle: "Sales",
-    deltaNote: "vs previous {days} days",
-    kpis: { transactions: "Transactions", averageTicket: "Avg. ticket", unitsPerSale: "Units per sale" },
-    tooltipShare: "{share} of {total}",
-    seriesTitle: "Product mix",
-    rankingTitle: "Top stores",
-    other: "Other",
-    loading: "Loading…",
-    empty: "No data for this period.",
-    error: "Couldn't load this data. Reload the page.",
-    /** Display names of data values. Values not listed are shown as they are. */
-    values: {
-      Americas: "Americas",
-      Europe: "Europe",
-      Asia: "Asia",
-    } as Record<string, string>,
-  },
+  showcase: showcaseText.en,
   qa: {
     title: "QA preview",
     description: "The dashboard at 375px, 1440px and 3440px (scaled to fit).",

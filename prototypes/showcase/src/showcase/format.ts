@@ -22,19 +22,20 @@ const count = (v: number) => formatNumber(v, { maximumFractionDigits: 0 })
  * A short count: compact when the locale abbreviates it ("12K", "1.9万"), else the
  * whole number with grouping ("9,927"), never "9927.0".
  */
-function countShort(v: number) {
-  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 })
+function countShort(v: number, figure = false) {
+  const options = { notation: "compact", maximumFractionDigits: 1, minimumFractionDigits: figure ? 1 : 0 } as const
+  const compact = new Intl.NumberFormat(locale, options)
   return compact.formatToParts(v).some((p) => p.type === "compact") ? compact.format(v) : count(v)
 }
 
 /**
  * The main measure's formats: `full` for the headline, `figure` for panel and
- * tooltip columns (money always has one decimal, so columns line up), `axis` for chart ticks.
+ * tooltip columns (compact figures always have one decimal, so columns line up), `axis` for chart ticks.
  */
 export const measure =
   recipe.data.measure.format === "currency"
     ? { full: money, figure: (v: number) => formatCurrencyAxis(v, undefined, { minimumFractionDigits: 1 }), axis: (v: number) => formatCurrencyAxis(v) }
-    : { full: count, figure: countShort, axis: countShort }
+    : { full: count, figure: (v: number) => countShort(v, true), axis: (v: number) => countShort(v) }
 
 /** A KPI value in its format. */
 export function formatKpi(value: number | null, format: Format) {

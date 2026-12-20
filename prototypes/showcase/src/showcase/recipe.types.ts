@@ -12,8 +12,14 @@ export type ViewKey = keyof Messages["showcase"]["views"]
 /** A KPI's display name lives in the locale files under showcase.kpis. */
 export type KpiKey = keyof Messages["showcase"]["kpis"]
 
+/**
+ * The types below are generic over the field names (F), view ids (V) and KPI ids
+ * (K), so the engine and the tests work with any data set. The screen's own recipe
+ * is a ShowcaseRecipe: its names are checked against fields.ts and the locale files.
+ */
+
 /** How a view groups the rows into buckets. */
-export type BucketBy =
+export type BucketBy<F extends string = string> =
   /** Every day of the current period, in order. */
   | { date: "day" }
   /** Monday to Sunday. */
@@ -23,57 +29,68 @@ export type BucketBy =
    * treemap and bubbles), "number" (numeric values, ascending) or "name"
    * (alphabetical, the default for bars). `label: "hour"` shows 0–23 as times.
    */
-  | { field: ShowcaseField; order?: "size" | "number" | "name"; label?: "hour" }
+  | { field: F; order?: "size" | "number" | "name"; label?: "hour" }
 
 export type ChartForm = "bars" | "treemap" | "bubbles"
 
-export type ViewSpec = {
-  id: ViewKey
+export type ViewSpec<F extends string = string, V extends string = string> = {
+  id: V
   /**
    * bars: stacked bars, for an ordered grouping (days, hours, weekdays, steps);
    * treemap: many things compared by size (stores, customers, pages);
    * bubbles: a few categories (channels, methods, types).
    */
   form: ChartForm
-  by: BucketBy
-  /** Treemap only: a field that describes each bucket (a store's country), shown on hover. */
-  detail?: ShowcaseField
+  by: BucketBy<F>
+  /** Treemap only: a field with one value per bucket (a store's country), shown on hover. */
+  detail?: F
 }
 
 export type Format = "currency" | "count" | "decimal" | "percent"
 
-export type KpiSpec = {
-  id: KpiKey
+export type KpiSpec<F extends string = string, K extends string = string> = {
+  id: K
   /** A sum, or sum / sum for averages and rates. */
-  formula: { sum: ShowcaseField } | { divide: [numerator: ShowcaseField, denominator: ShowcaseField] }
+  formula: { sum: F } | { divide: [numerator: F, denominator: F] }
   format: Format
   /** Which direction is good news (default "up"). Decides the delta's color. */
   good?: "up" | "down"
 }
 
-export type Recipe = {
+export type Recipe<F extends string = string, V extends string = string, K extends string = string> = {
   palette: PaletteName
   data: {
     /** The date field; the screen compares the last `periodDays` days with the ones before. */
-    date: ShowcaseField
+    date: F
     periodDays: number
     /**
      * The main number: summed, shown in the headline KPI, the chart, the series and the ranking.
      * `good`: which direction is good news (default "up"); decides the headline delta's color.
      */
-    measure: { field: ShowcaseField; format: "currency" | "count"; good?: "up" | "down" }
+    measure: { field: F; format: "currency" | "count"; good?: "up" | "down" }
     /** The colors: one per value, up to 6; past 6, the top 5 plus Other. The series panel filters them. */
-    series: ShowcaseField
+    series: F
     /** The tabs in the top bar: up to 4 values; past 4, the top 3 plus an Other tab. Or none. */
-    filter?: ShowcaseField
-    /** The ranking panel: the field ranked by the measure, and an optional detail line. */
-    ranking: { field: ShowcaseField; detail?: ShowcaseField }
+    filter?: F
+    /**
+     * The tabs' order when the values have one (Low, Normal, High, Urgent). Values not
+     * listed follow in alphabetical order. Without it, tabs are alphabetical.
+     */
+    filterOrder?: string[]
+    /**
+     * The ranking panel: the field ranked by the measure, and an optional detail line:
+     * a field with one value per ranked thing (a store's country, a page's section).
+     */
+    ranking: { field: F; detail?: F }
   }
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
-  kpis: KpiSpec[]
+  kpis: KpiSpec<F, K>[]
   /** Two to five views; the first one shows first. */
-  views: ViewSpec[]
+  views: ViewSpec<F, V>[]
 }
+
+/** The screen's recipe: field names from fields.ts, view and KPI names from the locale files. */
+export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
 // Limits the screen is designed for.
 // - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
@@ -110,6 +127,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     problems.push(`data.periodDays must be a whole number from ${minDays} to ${maxDays}`)
   if (data.filter !== undefined && data.filter === data.series) problems.push("data.filter and data.series must be different fields")
   if (data.ranking.field === data.series) problems.push("data.ranking must not be the series field")
+  if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
 
   const [minViews, maxViews] = LIMITS.views
   if (views.length < minViews || views.length > maxViews) problems.push(`views: ${minViews} to ${maxViews} views, found ${views.length}`)
@@ -143,8 +161,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
 }
 
 /** Every field the queries must sum: the measure and the KPI fields. */
-export function summedFields(recipe: Recipe): ShowcaseField[] {
-  const out = new Set<ShowcaseField>([recipe.data.measure.field])
+export function summedFields(recipe: Recipe): string[] {
+  const out = new Set<string>([recipe.data.measure.field])
   for (const k of recipe.kpis) {
     if ("sum" in k.formula) out.add(k.formula.sum)
     else k.formula.divide.forEach((f) => out.add(f))

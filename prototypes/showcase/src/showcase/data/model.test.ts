@@ -2,17 +2,44 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { runQuery } from "../../lib/data/csv.ts"
-import { showcaseCsvFields } from "../../lib/data/fields.ts"
 import type { DataSource } from "../../lib/data/types.ts"
-import { recipe } from "../recipe.ts"
 import { LIMITS, recipeProblems, type Recipe } from "../recipe.types.ts"
 import { kpiValue, OTHER, ShowcaseModel, sum, type Filter } from "./model.ts"
 import { buildQueries, loadShowcase } from "./queries.ts"
-import { buildSyntheticRecords } from "./synthetic.ts"
+import { buildSyntheticRecords, RETAIL_FIELDS } from "./synthetic.ts"
+
+// These tests run the engine on the synthetic retail rows with their own copy of
+// the retail recipe, so they do not depend on the data set the screen shows now
+// (src/showcase/recipe.ts and fields.ts change per data set; the examples have
+// their own test in scripts/examples.test.mjs).
 
 const records = buildSyntheticRecords()
-const source: DataSource = { query: async (q) => runQuery(records, q, showcaseCsvFields) }
-const fields = Object.keys(showcaseCsvFields)
+const source: DataSource = { query: async (q) => runQuery(records, q, RETAIL_FIELDS) }
+const fields = Object.keys(RETAIL_FIELDS)
+
+const recipe: Recipe = {
+  palette: "dusk",
+  data: {
+    date: "date",
+    periodDays: 30,
+    measure: { field: "sales", format: "currency" },
+    series: "product",
+    filter: "region",
+    ranking: { field: "store", detail: "country" },
+  },
+  kpis: [
+    { id: "transactions", formula: { sum: "transactions" }, format: "count" },
+    { id: "averageTicket", formula: { divide: ["sales", "transactions"] }, format: "currency" },
+    { id: "unitsPerSale", formula: { divide: ["units", "transactions"] }, format: "decimal" },
+  ],
+  views: [
+    { id: "day", form: "bars", by: { date: "day" } },
+    { id: "hour", form: "bars", by: { field: "hour", order: "number", label: "hour" } },
+    { id: "weekday", form: "bars", by: { date: "weekday" } },
+    { id: "store", form: "treemap", by: { field: "store" }, detail: "country" },
+    { id: "payment", form: "bubbles", by: { field: "payment" } },
+  ],
+}
 
 async function modelFor(r: Recipe) {
   const data = await loadShowcase(source, r)
@@ -214,7 +241,7 @@ test("recipe problems are found", () => {
       { id: "hour", form: "bars", by: { field: "hour", label: "hour" } },
       { id: "store", form: "bars", by: { field: "product" }, detail: "country" },
       { id: "weekday", form: "bubbles", by: { field: "product" } },
-      { id: "payment", form: "bubbles", by: { field: "nope" as never } },
+      { id: "payment", form: "bubbles", by: { field: "nope" } },
     ],
   }
   const problems = recipeProblems(bad, fields).join("\n")
