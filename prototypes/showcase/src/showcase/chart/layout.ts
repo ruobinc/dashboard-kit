@@ -43,8 +43,8 @@ export type ChartLayout = { marks: Mark[]; labels: Label[]; rules: Rule[]; rings
 export type Formatters = {
   /** Axis label of a bucket, or null to leave it out. */
   bucket: (bucket: Bucket, index: number) => string
-  /** A value label (compact). */
-  value: (value: number) => string
+  /** An axis value label (compact), in the unit of the top tick `max`, so ticks never mix units. */
+  value: (value: number, max: number) => string
 }
 
 export const markKey = (product: number, slot: number) => `${product}:${slot}`
@@ -94,7 +94,7 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
       key: `tick-${v}`,
       x: plot.x - 8,
       y: y + 4,
-      text: fmt.value(v),
+      text: fmt.value(v, top),
       anchor: "end",
       size: "caption",
       tone: { kind: "muted" },

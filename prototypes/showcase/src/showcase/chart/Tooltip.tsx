@@ -37,7 +37,7 @@ export function Tooltip({
   const share = t.showcase.tooltipShare
     .replace("{share}", formatPercent(total ? value / total : 0))
     .replace("{total}", measure.figure(total))
-  const head = `${seriesName(series)}  ${measure.figure(value)}`
+  const head = `${seriesName(series)}  ${measure.figure(value, total)}`
   const width = Math.ceil(Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + 16, textWidth(share, 12)) + PAD * 2)
   const height = PAD * 2 + LINE * 3 - 4
   // To the right of the mark, or to the left when there is no room; kept on the stage.

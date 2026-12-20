@@ -304,3 +304,36 @@ data. Review package: `review/stop-c-monthly/`.
 Stop C passed Gemini's review. Revision 1: rule 10 also fails when the data starts inside the previous period
 (a comparison of a whole period with a part); the not-daily message no longer suggests months for weekly data; a
 point-in-time count as a ratio's numerator is noted.
+
+## Stop D — Fixes from the EV charging trial (2026-12-20)
+
+A trial on new data (EV charging, daily, Japanese values, JPY) followed the skills alone and found two kit bugs and
+eight friction points. The owner chose to fix the two bugs and six of the points. Review package:
+`review/stop-d-trial-fixes/`.
+
+**Decided**
+
+- Number texts come from `src/showcase/numbers.ts`, shared by the screen and `check:showcase`. Money totals have no
+  decimals; from a million, totals are shortened to about three figures; money averages keep the currency's own
+  decimals. This settles Stop B's Later item "a decimals option for KPIs" for money; `decimal` KPIs keep two.
+- A column (ranking, series, tooltip, axis) uses one unit, from its largest value. Changes always show one decimal.
+- A weekday view needs `periodDays` 7, 14, 21 or 28 (rule 8); 28 is the default period.
+- With Japanese values, every value shown gets an English name, proper names romanized; Japanese filter tabs need
+  `filterOrder`. `check:showcase` notes both, and a KPI name and value that do not fit their row.
+- `npm run shots` covers hover and filter in ja too.
+- Japanese font order: Hiragino first (Mac), then Meiryo before Yu Gothic UI (Windows shows Meiryo). No Japanese
+  font is bundled (owner).
+
+**Later**
+
+- A unit for the measure (kWh, hours), beyond putting it in the title.
+- Choosing the palette after the series count is known.
+
+Stop D passed Gemini's review (0 Critical, 0 High). Revision 1 fixed both Medium and all five Low findings: quarter
+axis ticks keep two decimals; columns drop the decimal from 100 units and the series figure column grows, with a
+fit note; the headline is shortened from a billion; ">-0.1万" for tiny negatives; the English-name note also
+catches untranslated names and values shown only under a tab; a note for a weekday view over missing dates.
+
+Stop D passed (2026-12-20): Gemini re-check of revision 1 (7c76f25) found all seven findings resolved, no new
+Critical or High, templates in sync, and Transitions at 5 from the morph frames; every RUBRIC item for the EV
+images is 4 or above (5, 5, 4, 4, 5, 5, 4, 4). A pull request to master waits for the owner.

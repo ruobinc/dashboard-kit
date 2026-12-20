@@ -21,7 +21,7 @@ const recipe: Recipe = {
   palette: "dusk",
   data: {
     date: "date",
-    periodDays: 30,
+    periodDays: 28,
     measure: { field: "sales", format: "currency" },
     series: "product",
     filter: "region",
@@ -119,7 +119,7 @@ test("ratio KPIs are sum / sum of the filtered rows", () => {
 
 test("the retail views have the expected buckets", () => {
   const count = (id: string, filter: Filter) => model.buckets(recipe.views.find((v) => v.id === id)!, filter).length
-  assert.equal(count("day", filters[0]), 30)
+  assert.equal(count("day", filters[0]), 28)
   assert.equal(count("weekday", filters[0]), 7)
   assert.equal(count("hour", filters[0]), 14)
   assert.equal(count("store", filters[0]), 45)
@@ -330,9 +330,32 @@ test("a day period on monthly data fails rule 10", async () => {
   assert.match(errors, /not daily/)
 })
 
-test("a weekday view on monthly data, and missing months, fail rule 10", async () => {
-  const weekday: Recipe = { ...monthly, views: [...monthly.views, { id: "weekday", form: "bars", by: { date: "weekday" } }] }
-  assert.match((await monthlyModel(weekday)).dataProblems().errors.join("\n"), /weekday view on monthly data/)
+test("a weekday view needs periodDays in whole weeks", () => {
+  const weekday = { id: "weekday", form: "bars", by: { date: "weekday" } } as const
+  const monthlyWeekday: Recipe = { ...monthly, views: [...monthly.views, weekday] }
+  assert.match(recipeProblems(monthlyWeekday, Object.keys(MONTHLY_FIELDS)).join("\n"), /\{ date: "weekday" \} needs periodDays: months/)
+  const thirty: Recipe = { ...recipe, data: { ...recipe.data, periodDays: 30 } }
+  assert.match(recipeProblems(thirty, fields).join("\n"), /needs periodDays 7, 14, 21 or 28: in 30 days/)
+  for (const days of [7, 14, 21, 28]) assert.deepEqual(recipeProblems({ ...recipe, data: { ...recipe.data, periodDays: days } }, fields), [])
+})
+
+test("with whole weeks, every weekday bucket sums the same number of days", () => {
+  const all: Filter = { value: null, series: new Set(model.series) }
+  const days = model.buckets(recipe.views[0], all).map((b) => new Date(`${b.id}T00:00:00Z`).getUTCDay())
+  const counts = new Map<number, number>()
+  for (const d of days) counts.set(d, (counts.get(d) ?? 0) + 1)
+  assert.deepEqual([...new Set(counts.values())], [4])
+})
+
+test("a weekday view over missing dates is noted", async () => {
+  assert.doesNotMatch(model.dataProblems().notes.join("\n"), /dates per weekday/)
+  const missing = data.periods.current.from
+  const gap = records.filter((r) => r.date !== missing)
+  const d = await loadShowcase({ query: async (q) => runQuery(gap, q, RETAIL_FIELDS) }, recipe)
+  assert.match(new ShowcaseModel(d!, recipe).dataProblems().notes.join("\n"), /sums 3 to 4 dates per weekday/)
+})
+
+test("missing months fail rule 10", async () => {
   const gap = monthlyRecords.filter((r) => r.date !== "2026-06-01")
   const d = await loadShowcase({ query: async (q) => runQuery(gap, q, MONTHLY_FIELDS) }, monthly)
   assert.match(new ShowcaseModel(d!, monthly).dataProblems().errors.join("\n"), /only 11 of the current 12 months/)

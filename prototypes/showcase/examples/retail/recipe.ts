@@ -8,7 +8,7 @@ export const recipe: ShowcaseRecipe = {
   palette: "dusk",
   data: {
     date: "date",
-    periodDays: 30,
+    periodDays: 28,
     measure: { field: "sales", format: "currency" },
     series: "product",
     filter: "region",

@@ -2,10 +2,13 @@ import { formatDelta } from "@/i18n"
 
 import { SERIES_BG } from "../palettes"
 
-/** Change vs the previous period, with ▲▼ and a sign. `good` says which direction is good news. */
+/**
+ * Change vs the previous period, with ▲▼ and a sign. Always one decimal ("+13.0%", "+10.2%"),
+ * so changes in one column line up. `good` says which direction is good news.
+ */
 export function Delta({ current, previous, good = "up" }: { current: number | null; previous: number | null; good?: "up" | "down" }) {
   if (current == null || previous == null || previous === 0) return <span className="text-caption text-ink-muted">–</span>
-  const { text, direction } = formatDelta(current / previous - 1)
+  const { text, direction } = formatDelta(current / previous - 1, { minimumFractionDigits: 1 })
   const tone = direction === "flat" ? "text-ink-muted" : direction === good ? "text-positive" : "text-negative"
   return <span className={`text-caption font-medium tabular-nums ${tone}`}>{text}</span>
 }

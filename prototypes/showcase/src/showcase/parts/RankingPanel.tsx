@@ -21,7 +21,7 @@ export function RankingPanel() {
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate text-body font-medium">{displayValue(item.id)}</span>
-                <span className="text-body tabular-nums">{measure.figure(item.value)}</span>
+                <span className="text-body tabular-nums">{measure.figure(item.value, lead)}</span>
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate text-caption text-ink-muted">{item.detail ? displayValue(item.detail) : ""}</span>

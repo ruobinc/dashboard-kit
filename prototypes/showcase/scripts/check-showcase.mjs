@@ -22,10 +22,13 @@
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
 //  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
 //      values per bucket, a previous period the data misses or covers only in part, dates that do not fit the period
-//      (monthly dates with periodDays, a missing or partial month) or a weekday view on
-//      monthly data fail; folds are printed as notes.
+//      (monthly dates with periodDays, a missing or partial month) fail; folds are printed
+//      as notes. (A weekday view needs periodDays 7, 14, 21 or 28: rule 8.)
 // Notes (never failures): display names longer than their slot fits (SHOWCASE.md section 7);
-// summed fields whose names look like averages or point-in-time counts (section 2).
+// summed fields whose names look like averages or point-in-time counts (section 2); with
+// data/showcase.csv, a KPI name and value that do not fit their row together, a headline
+// wider than its panel, Japanese data values without an English name, and Japanese filter
+// tabs without filterOrder.
 // Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/. recipe.ts holds
 // data names, not classes, so rules 2, 3, 5 and 6 read only its color literals.
 
@@ -343,7 +346,138 @@ export async function recipeFileProblems(paletteNames) {
   const shown = { views: recipe.views.map((v) => v.id), kpis: recipe.kpis.map((k) => k.id), series: [], tabs: [] }
   if (fromRecipe.length === 0) problems.push(...(await dataFileProblems(recipe, showcaseCsvFields, shown)))
   for (const note of lengthNotes(showcaseText, shown)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+  if (shown.model) {
+    const texts = await numberTexts(recipe, shown.model)
+    for (const note of numberFitNotes(showcaseText, texts)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+    for (const note of valueNameNotes(showcaseText, shownValues(recipe, shown.model), recipe)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+  }
   return problems
+}
+
+/**
+ * Rough widths in px, for the notes below: about 0.53 em for Latin letters and digits (measured on Geist),
+ * a full em for Japanese characters and full-width signs (￥).
+ */
+export function textWidth(text, size = 14) {
+  let w = 0
+  for (const ch of text) w += ch.charCodeAt(0) < 0x2000 ? size * 0.53 : size
+  return w
+}
+
+/**
+ * Room in the KPI panel at its narrowest (264 px band): 230 px inside the padding; a KPI
+ * row gives its name and value what the 64 px change column and two gaps leave. A series row
+ * gives its name and figure what the checkbox, the 48 px share column and three gaps leave.
+ */
+export const KPI_ROOM = { headline: 230, row: 150, series: 142 }
+
+/**
+ * The texts the KPI panel shows on this data, per locale, as numbers.ts formats them: the
+ * headline total and each KPI, the widest across "All" and every filter tab.
+ */
+async function numberTexts(recipe, model) {
+  const load = (p) => import(pathToFileURL(join(root, p)).href)
+  const { kpiFormat, fullFormat, columnFormat } = await load("src/showcase/numbers.ts")
+  const { kpiValue } = await load("src/showcase/data/model.ts")
+  const { locales } = await load("src/i18n/locales.ts")
+  const { dashboardConfig } = await load("src/dashboard.config.ts")
+  const currency = dashboardConfig.currency
+  const filters = [null, ...model.filterValues].map((value) => ({ value, series: new Set(model.series) }))
+  const totals = filters.map((f) => model.kpis(f).current)
+  const widest = (texts) => texts.reduce((a, b) => (textWidth(b) > textWidth(a) ? b : a), "")
+  const out = {}
+  for (const locale of ["en", "ja"]) {
+    const allowed = locales[locale].compactCurrencies
+    const ctx = { locale, currency, compactMoney: allowed === "all" || allowed.includes(currency) }
+    const money = recipe.data.measure.format === "currency"
+    out[locale] = {
+      headline: widest(totals.map((t) => fullFormat(t[recipe.data.measure.field] ?? 0, ctx, money))),
+      kpis: Object.fromEntries(recipe.kpis.map((k) => [k.id, widest(totals.map((t) => kpiFormat(kpiValue(k, t), k.format, "sum" in k.formula, ctx)))])),
+      // The series panel's figure column, in its unit under each tab.
+      series: Object.fromEntries(
+        model.series.map((s, i) => [
+          s,
+          widest(
+            filters.map((f) => {
+              const items = model.seriesItems(f)
+              return columnFormat(Math.max(0, ...items.map((x) => x.value)), ctx, money)(items[i].value)
+            })
+          ),
+        ])
+      ),
+    }
+  }
+  return out
+}
+
+/** Notes for a KPI name and value that do not fit their row together, or a headline wider than the panel. */
+export function numberFitNotes(text, texts) {
+  const notes = []
+  for (const [locale, { headline, kpis, series = {} }] of Object.entries(texts)) {
+    if (textWidth(headline, 32) > KPI_ROOM.headline)
+      notes.push(`${locale}: the headline total "${headline}" is wider than the KPI panel; it will be cut`)
+    for (const [value, figure] of Object.entries(series)) {
+      const name = value === "__other__" ? (text[locale]?.other ?? "Other") : (text[locale]?.values?.[value] ?? value)
+      const width = Math.round(textWidth(name) + textWidth(figure))
+      if (width > KPI_ROOM.series)
+        notes.push(`${locale}: series "${name}" with its figure "${figure}" needs about ${width} px of ${KPI_ROOM.series}; the name will be cut. Give it a shorter name`)
+    }
+    for (const [id, value] of Object.entries(kpis)) {
+      const name = text[locale]?.kpis?.[id] ?? id
+      const width = Math.round(textWidth(name) + textWidth(value))
+      if (width > KPI_ROOM.row)
+        notes.push(`${locale}: KPI "${name}" (${id}) with its value "${value}" needs about ${width} px of ${KPI_ROOM.row}; the name will be cut. Shorten the name`)
+    }
+  }
+  return notes
+}
+
+/** Every data value the screen names, by role: series, tabs, ranking and its detail, view buckets and details. */
+function shownValues(recipe, model) {
+  const out = { series: model.series, tabs: model.filterValues, ranking: [], "ranking detail": [] }
+  const add = (role, values) => (out[role] = [...(out[role] ?? []), ...values])
+  // Under "All" and every tab: a bucket folded into Other under "All" can show under a tab.
+  for (const value of [null, ...model.filterValues]) {
+    const filter = { value, series: new Set(model.series) }
+    const ranked = model.ranking(filter, 8)
+    add("ranking", ranked.map((item) => item.id))
+    add("ranking detail", ranked.map((item) => item.detail).filter(Boolean))
+    for (const v of recipe.views) {
+      if ("date" in v.by || v.by.label === "hour") continue
+      const buckets = model.buckets(v, filter)
+      add(`view ${v.id}`, buckets.map((b) => b.id))
+      if (v.detail) add(`view ${v.id} detail`, buckets.map((b) => b.detail).filter(Boolean))
+    }
+  }
+  return out
+}
+
+const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/
+
+/**
+ * Notes for data values in Japanese with no English name (the English screen would show
+ * them in Japanese, proper names too), and for Japanese filter tabs without filterOrder
+ * (their default order is by character code, which means nothing to a reader).
+ */
+export function valueNameNotes(text, values, recipe) {
+  const notes = []
+  // One note for every missing value, with the roles it is shown in (a station is ranked and a treemap cell).
+  const roles = new Map()
+  for (const [role, list] of Object.entries(values))
+    for (const v of list)
+      // Missing, empty, or still Japanese ("渋谷店": "渋谷店") all leave Japanese on the English screen.
+      if (v !== "__other__" && JAPANESE.test(v) && (!text.en?.values?.[v] || JAPANESE.test(text.en.values[v])))
+        roles.set(v, new Set([...(roles.get(v) ?? []), role]))
+  if (roles.size) {
+    const missing = [...roles.keys()]
+    const where = [...new Set([...roles.values()].flatMap((r) => [...r]))].join(", ")
+    notes.push(
+      `en: ${missing.length} value(s) in Japanese have no English name (${missing.slice(0, 3).map((v) => `"${v}"`).join(", ")}${missing.length > 3 ? ", …" : ""}; shown in ${where}); add them to en.values, proper names romanized (SHOWCASE.md section 7)`
+    )
+  }
+  if (recipe.data.filter && !recipe.data.filterOrder?.length && (values.tabs ?? []).some((v) => JAPANESE.test(v)))
+    notes.push(`the filter tabs are Japanese and have no filterOrder: give them an order people know (east to west, small to large) (SHOWCASE.md section 3)`)
+  return notes
 }
 
 /** The period texts name the recipe's unit: {days} for periodDays, {months} for periodMonths. */
@@ -418,6 +552,7 @@ async function dataFileProblems(recipe, fields, shown) {
   }
   if (!data) return ["data/showcase.csv: no rows with a date"]
   const model = new ShowcaseModel(data, recipe)
+  shown.model = model
   shown.series = model.series
   shown.tabs = model.filterValues
   const { errors, notes } = model.dataProblems()

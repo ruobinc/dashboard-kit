@@ -77,47 +77,47 @@ colors:
 
 typography:
   headline-lg:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 24px
     fontWeight: 600
     lineHeight: 32px
     letterSpacing: -0.48px
   headline-md:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 18px
     fontWeight: 600
     lineHeight: 28px
     letterSpacing: -0.27px
   headline-sm:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 16px
     fontWeight: 500
     lineHeight: 24px
   kpi-value:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 30px
     fontWeight: 600
     lineHeight: 36px
     letterSpacing: -0.6px
     fontFeature: '"tnum" 1'
   body-md:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
   body-md-strong:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
   numeric-md:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
     fontFeature: '"tnum" 1'
   label-sm:
-    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic UI, Meiryo, system-ui, sans-serif
+    fontFamily: Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Hiragino Sans, Hiragino Kaku Gothic ProN, Meiryo, Yu Gothic UI, system-ui, sans-serif
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
@@ -394,10 +394,10 @@ Charts use **four colors at most**. `chart-1` to `chart-4` come from the Okabe-I
 
 ## Typography
 
-One family for everything: **Geist** for Latin text, and the viewer's own gothic (sans-serif) faces for Japanese. The full stack is `"Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, system-ui, sans-serif`.
+One family for everything: **Geist** for Latin text, and the viewer's own gothic (sans-serif) faces for Japanese. The full stack is `"Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, "Yu Gothic UI", system-ui, sans-serif`.
 
 - **Bundled**: only Geist, Latin subset, variable weight (one ~29KB woff2 file, OFL-1.1). No Japanese web font is bundled: the app must stay small enough for a Tableau Data App package.
-- **Japanese**: drawn with the device's gothic faces, in this order: Hiragino Sans, Hiragino Kaku Gothic ProN (macOS, iOS), Yu Gothic UI, Meiryo (Windows), then `sans-serif`.
+- **Japanese**: drawn with the device's gothic faces, in this order: Hiragino Sans, Hiragino Kaku Gothic ProN (macOS, iOS), Meiryo, Yu Gothic UI (Windows, Meiryo first), then `sans-serif`.
 - **If Geist does not load**, Latin text falls back to the system UI faces (-apple-system, Segoe UI, system-ui), never to a serif.
 - **Never serif or Mincho**: every stack ends in `sans-serif`, and no rule may name a serif or Mincho face.
 - Code, if any, uses the system monospace stack. No mono web font is bundled.

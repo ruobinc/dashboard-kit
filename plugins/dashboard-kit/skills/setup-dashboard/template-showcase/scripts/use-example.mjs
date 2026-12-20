@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Switches the screen to one of the worked examples in examples/.
 //
-//   npm run example -- <name>      e.g. retail, web-traffic, support-desk
+//   npm run example -- <name>      e.g. retail, web-traffic, support-desk, hr-monthly
 //
 // An example is the four files that make up a data set (SHOWCASE.md):
 //   examples/<name>/recipe.ts    → src/showcase/recipe.ts

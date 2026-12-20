@@ -91,7 +91,7 @@ Open the published workbook in a browser. For the console checks, open the brows
 | # | Check | How | Expected |
 |---|---|---|---|
 | 1 | **Geist loaded** (not a fallback) | Console: `[...document.fonts].map(f => f.family + ": " + f.status)` | `Geist: loaded`. If it says `error`, look in the Console for a CORS message about the `.woff2` file. |
-| 2 | **Japanese in gothic** (ja workbook) | Elements → select a Japanese label → Computed → Rendered Fonts | Hiragino Sans / Hiragino Kaku Gothic ProN (Mac), Yu Gothic UI / Meiryo (Windows). Never a serif or Mincho face. |
+| 2 | **Japanese in gothic** (ja workbook) | Elements → select a Japanese label → Computed → Rendered Fonts | Hiragino Sans / Hiragino Kaku Gothic ProN (Mac), Meiryo (Windows). Never a serif or Mincho face. |
 | 3 | **Light/dark follows Tableau** | Switch the Tableau theme setting, then reload the view (Tableau has no theme-change event, so the app reads it when it opens) | The app's theme matches Tableau's. Console: `tableau.extensions.environment.theme` |
 | 4 | **Data source found by name** | Look at the page | No "Couldn't connect to the data source." message at the top. No `[data]` errors in the Console. |
 | 5 | **`queryAsync` returns numbers** | KPIs and table show values. Console (replace the names with yours): see the snippet below | `typeof row.revenue` is `"number"` |
