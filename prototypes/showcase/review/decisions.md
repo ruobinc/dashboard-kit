@@ -140,8 +140,8 @@ Review package: `review/stop-2-palettes/`.
 **Decided**
 
 - Three palettes in `globals.css`: Harbor (cool, calm), Orchard (warm, earthy), Studio (vivid). Each has the same
-  22 tokens; positive is a blue and negative an orange in all three. Waiting for the owner to pick the one in
-  `screen.config.ts` (Harbor recommended and set for now).
+  22 tokens; positive is a blue and negative an orange in all three. The owner picked **Harbor** (2026-12-20); it
+  is the palette in `screen.config.ts`. Orchard and Studio stay defined.
 - Palette thresholds in `check:showcase`: ink on panel ≥ 7; other text ≥ 4.5; series on stage ≥ 1.6; closest
   series pair ≥ 0.10 OKLab, and ≥ 0.04 under simulated deuteranopia and protanopia. The panel is measured as
   drawn (`bg-panel/88` over the stage).
