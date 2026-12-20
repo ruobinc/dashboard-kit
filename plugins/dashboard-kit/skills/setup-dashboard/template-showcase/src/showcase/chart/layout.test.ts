@@ -13,6 +13,7 @@ import {
   layoutTreemap,
   layoutWaffle,
   markKey,
+  textWidth,
   niceUnit,
   WAFFLE_MAX_SQUARES,
   waffleCounts,
@@ -189,4 +190,17 @@ test("dumbbell: two dots per row at the totals, links colored by good news", () 
       assert.equal(link.tone, grew === (good === "up") ? "good" : "bad")
     })
   }
+})
+
+test("dumbbell: no previous total gives a flat link; the key sits above the rows", () => {
+  const buckets = [{ id: "new", values: [10, 10, 0, 0, 0, 0], previous: [0, 0, 0, 0, 0, 0] }, { id: "old", values: [5, 5, 0, 0, 0, 0], previous: [4, 4, 0, 0, 0, 0] }]
+  const { rules, labels, marks } = layoutDumbbell(buckets, rect, { ...fmt, dumbbellKey: "key" })
+  assert.equal(rules.find((r) => r.key === "link-0")!.tone, "flat")
+  const key = labels.find((l) => l.key === "bell-key")!
+  assert.ok(marks.every((m) => m.y > key.y), "every dot is below the key")
+})
+
+test("text width counts Japanese characters as a full em", () => {
+  assert.equal(textWidth("決済", 12), 24)
+  assert.ok(textWidth("ab", 12) < textWidth("決済", 12))
 })

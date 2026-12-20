@@ -409,3 +409,9 @@ grow the looks by two. Review package: `review/stop-f-chart-forms/`.
 - A cross-series switch (to or from a dumbbell) still thins out mid-move, because exits fade by about half the move;
   a slower fade for these moves could keep it fuller.
 - Streamgraph; a true one-hue calendar heatmap as a look-independent option if a demo needs intensity over shape.
+
+Stop F revision 1 (Gemini: 0 Critical, 1 High, 4 Medium, 4 Low; all fixed): dumbbell details placed clear of the
+whole row (and any mark no side can clear gets them below or above); a dumbbell key; label widths count Japanese
+characters; a flat link when there is no previous total; morph frames and filtered screens for every look; both dots
+light up on hover; comment, name-length and waffle-guidance fixes. Later (Gemini): anchor the waffle's details to the
+hovered square or the group's top edge.

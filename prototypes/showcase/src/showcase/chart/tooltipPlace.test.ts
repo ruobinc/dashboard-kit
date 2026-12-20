@@ -28,3 +28,13 @@ test("they stay inside the plot at every edge", () => {
   ])
     assert.ok(inside(placeTooltip(mark, size, plot)), JSON.stringify(mark))
 })
+
+test("a wide mark that no side can clear gets the details below it, or above at the bottom", () => {
+  const row = { x: 300, y: 200, w: 800, h: 12 }
+  const size = { width: 200, height: 70 }
+  const p = placeTooltip(row, size, plot)
+  assert.ok(p.y >= row.y + row.h, "below the row")
+  const low = { ...row, y: plot.y + plot.height - 20 }
+  const q = placeTooltip(low, size, plot)
+  assert.ok(q.y + size.height <= low.y, "above the row")
+})

@@ -166,6 +166,14 @@ export function MainChart({
 
   // `hovered` is a hover group (layout.ts markGroup): all squares of one waffle cell light up together.
   const hoveredMark = hovered ? layout.marks.find((m) => markGroup(m) === hovered && m.w * m.h > 0) : undefined
+  // A dumbbell's details are placed clear of the whole row (both dots and the line between them).
+  const anchor = React.useMemo(() => {
+    if (!hoveredMark?.tone) return hoveredMark
+    const row = layout.marks.filter((m) => m.tone && m.slot === hoveredMark.slot)
+    const x = Math.min(...row.map((m) => m.x))
+    const y = Math.min(...row.map((m) => m.y))
+    return { ...hoveredMark, tone: "now" as const, x, y, w: Math.max(...row.map((m) => m.x + m.w)) - x, h: Math.max(...row.map((m) => m.y + m.h)) - y }
+  }, [hoveredMark, layout])
 
   const setRect = (key: string) => (el: SVGRectElement | null) => {
     if (el) rects.current.set(key, el)
@@ -205,8 +213,8 @@ export function MainChart({
                   width={m.w}
                   height={m.h}
                   rx={m.rx}
-                  className={`${markClass(m)} ${lit && m.tone !== "was" ? "stroke-ink" : ""}`}
-                  strokeWidth={lit || m.tone === "was" ? 2 : undefined}
+                  className={`${markClass(m)} ${lit ? "stroke-ink" : ""}`}
+                  strokeWidth={lit ? (m.tone ? 3 : 2) : m.tone === "was" ? 2 : undefined}
                   onPointerEnter={() => setHovered(group)}
                   onPointerLeave={() => setHovered((k) => (k === group ? null : k))}
                 />
@@ -215,12 +223,12 @@ export function MainChart({
       </g>
       {active && <Annotations key={`old-o-${active.id}`} part="over" layout={active.old} layer="old" />}
       <Annotations key={active ? `new-o-${active.id}` : "rest-o"} part="over" layout={layout} layer="new" hidden={active != null} />
-      {!active && hoveredMark && buckets[hoveredMark.slot] && (
+      {!active && anchor && buckets[anchor.slot] && (
         <Tooltip
-          mark={hoveredMark}
-          bucket={buckets[hoveredMark.slot]}
-          bucketTitle={bucketTitle(view, buckets[hoveredMark.slot])}
-          series={series[hoveredMark.product] ?? ""}
+          mark={anchor}
+          bucket={buckets[anchor.slot]}
+          bucketTitle={bucketTitle(view, buckets[anchor.slot])}
+          series={series[anchor.product] ?? ""}
           plot={plot}
         />
       )}

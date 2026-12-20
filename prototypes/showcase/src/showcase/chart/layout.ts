@@ -25,8 +25,8 @@ export type Mark = {
   tone?: "now" | "was"
 }
 
-/** The hover group of a mark: every square of a waffle cell lights up together. */
-export const markGroup = (m: Pick<Mark, "key" | "product" | "slot" | "tone">) => (m.tone ? m.key : markKey(m.product, m.slot))
+/** The hover group of a mark: every square of a waffle cell lights up together, and both dots of a dumbbell row. */
+export const markGroup = (m: Pick<Mark, "key" | "product" | "slot" | "tone">) => (m.tone ? `bell:${m.slot}` : markKey(m.product, m.slot))
 
 export type LabelTone = { kind: "ink" } | { kind: "muted" } | { kind: "series"; product: number }
 
@@ -63,6 +63,8 @@ export type Formatters = {
   weekday?: (day: number) => string
   /** The waffle's key: what one square stands for. */
   unit?: (value: number) => string
+  /** The dumbbell's key: which dot is the previous period and which the current one. */
+  dumbbellKey?: string
   /** Which direction is good news for the measure (dumbbell link color). */
   good?: "up" | "down"
 }
@@ -161,6 +163,26 @@ const STRIP_END_PAD = 8
 const STRIP_MIN_H = 48
 /** Rough width of one caption character (12 px, medium), to keep a store name inside its cell. */
 const CAPTION_CHAR = 6.4
+const CAPTION_PX = 12
+const BODY_PX = 14
+
+/** Rough text width: CJK and full-width characters about 1 em, others about 0.53 em (as Tooltip.tsx estimates). */
+export function textWidth(text: string, size = CAPTION_PX) {
+  let w = 0
+  for (const ch of text) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? size : size * (CAPTION_CHAR / CAPTION_PX)
+  return w
+}
+
+/** The text, or as much of it as fits in `width` with "…", or "" when under 6 characters would fit. */
+function fitText(text: string, width: number, size = CAPTION_PX) {
+  if (textWidth(text, size) <= width) return text
+  let out = ""
+  for (const ch of text) {
+    if (textWidth(`${out}${ch}…`, size) > width) break
+    out += ch
+  }
+  return [...out].length >= 6 || (/[\u3000-\u9fff]/.test(out) && [...out].length >= 3) ? `${out.trimEnd()}…` : ""
+}
 
 type TreeDatum = { id?: string; slot?: number; product?: number; value?: number; raw?: number; children?: TreeDatum[] }
 
@@ -220,7 +242,7 @@ export function layoutTreemap(buckets: Bucket[], rect: Rect, fmt: Formatters): C
     const slot = store.data.slot ?? 0
     const width = store.x1 - store.x0 - STRIP_END_PAD
     const name = fmt.bucket(buckets[slot], slot)
-    const text = name.length * CAPTION_CHAR <= width ? name : truncate(name, width)
+    const text = fitText(name, width)
     if (!text) continue
     labels.push({
       key: `store-${slot}`,
@@ -257,10 +279,6 @@ function buildTreemap(buckets: Bucket[], rect: Rect, weights: number[], strips: 
     .round(false)(root)
 }
 
-function truncate(text: string, width: number) {
-  const n = Math.floor(width / CAPTION_CHAR) - 1
-  return n >= 6 ? `${text.slice(0, n).trimEnd()}…` : ""
-}
 
 function collapsed(product: number, slot: number, rect: Rect): Mark {
   return { key: markKey(product, slot), product, slot, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, w: 0, h: 0, rx: 0 }
@@ -507,7 +525,7 @@ export function layoutWaffle(buckets: Bucket[], rect: Rect, fmt: Formatters): Ch
       key: `waffle-${slot}`,
       x: left + gridW / 2,
       y: baseline + 22,
-      text: name.length * CAPTION_CHAR <= room ? name : truncate(name, room) || name.slice(0, 1),
+      text: fitText(name, room, BODY_PX) || [...name][0],
       anchor: "middle",
       size: "body",
       tone: { kind: "ink" },
@@ -597,7 +615,7 @@ export function layoutBeeswarm(buckets: Bucket[], rect: Rect, fmt: Formatters): 
       key: `lane-${c.p}`,
       x: rect.x,
       y: cy + 4,
-      text: name.length * CAPTION_CHAR <= room ? name : truncate(name, room),
+      text: fitText(name, room),
       anchor: "start",
       size: "caption",
       tone: { kind: "ink" },
@@ -623,7 +641,8 @@ function clampedDodge(xs: number[], r: number, half: number): number[] {
 
 const BELL_LABEL_MAX = 200
 const BELL_RIGHT = 16
-const BELL_TOP = 8
+/** Room above the rows for the key (○ previous ● current). */
+const BELL_TOP = 28
 const BELL_BOTTOM = 28
 /** A change that rounds to 0.0% (as the tooltip shows it) is drawn as flat. */
 export const BELL_FLAT = 0.0005
@@ -663,7 +682,8 @@ export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): 
     const cy = rect.y + BELL_TOP + rowH * (slot + 0.5)
     const xw = sx(was[slot])
     const xn = sx(now[slot])
-    const change = was[slot] > 0 ? (now[slot] - was[slot]) / was[slot] : now[slot] > 0 ? 1 : 0
+    // No previous total: no rate of change (the tooltip shows none either), so the link is flat.
+    const change = was[slot] > 0 ? (now[slot] - was[slot]) / was[slot] : 0
     const up = change > 0
     const tone = Math.abs(change) < BELL_FLAT ? "flat" : up === ((fmt.good ?? "up") === "up") ? "good" : "bad"
     rules.push({ key: `link-${slot}`, x1: xw, y1: cy, x2: xn, y2: cy, tone })
@@ -675,12 +695,13 @@ export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): 
       key: `row-${slot}`,
       x: rect.x,
       y: cy + 4,
-      text: name.length * CAPTION_CHAR <= room ? name : truncate(name, room),
+      text: fitText(name, room),
       anchor: "start",
       size: "caption",
       tone: { kind: "ink" },
       weight: "medium",
     })
   })
+  if (fmt.dumbbellKey) labels.push({ key: "bell-key", x: x0, y: rect.y + 14, text: fmt.dumbbellKey, anchor: "start", size: "caption", tone: { kind: "muted" } })
   return { marks, labels, rules, rings: [] }
 }

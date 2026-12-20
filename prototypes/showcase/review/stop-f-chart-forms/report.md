@@ -88,3 +88,23 @@ frame, because the many dots fade while they fly to few rows. Recorded as Later.
 
 typecheck, lint, lint:design (0 errors), check:theme (68 tokens), test (95 pass), check:showcase (6 looks), build,
 check:package all pass; `sync-template --check` passes.
+
+## Revision 1 (Gemini review: 0 Critical, 1 High, 4 Medium, 4 Low — all fixed)
+
+| # | Finding | Fix |
+|---|---|---|
+| H1 | The dumbbell's hover details covered the previous dot and the line | The details are placed clear of the whole row (both dots and the line, `MainChart.tsx` anchor). `placeTooltip` now moves the details below (or above) a mark that no side can clear, for every form. Images: `hover-view-5-*`, `hover-country-<look>-ja-1440.png`, `docs/gallery/*dumbbell*`, `tactile-pop-hr-monthly-department-ja.png` |
+| M1 | No key for the two dots | A key above the rows, "○ Previous   ● Current" / "○ 前の期間　● 今の期間" (`dumbbellKey` in every data set's text; SHOWCASE.md section 7) |
+| M2 | Label fitting ignored Japanese width and 14 px | `textWidth` / `fitText` in `layout.ts`: full-width characters 1 em, others 0.53 em, at the label's own size (treemap, beeswarm, dumbbell, waffle) |
+| M3 | No previous total: colored link but no change in the details | The link is flat when the previous total is 0, as the details show no rate |
+| M4 | No morph frames for Swiss Poster's new snap easing | `morph-frames-<look>-1440.png` for all six looks (Swiss Poster at 150 / 300 / 450 of 600 ms) |
+| L1 | Weak dumbbell hover | Both dots of the row light up together, with a 3 px ink edge |
+| L2 | "Two to five views" comment | "Two to six" |
+| L3 | `NAME_FITS.views` [10, 5] vs SHOWCASE.md 9 | [9, 5] |
+| L4 | Waffle with very uneven categories | SHOWCASE.md: past about 50× between largest and smallest, use bubbles or bars |
+
+Images added for the n/a rubric items: `filtered-<look>-1440.png` and `morph-frames-<look>-1440.png` for every look,
+`hover-country-<look>-ja-1440.png` for every look. The gallery was retaken.
+
+Checks after revision 1: typecheck, lint, lint:design (0 errors), check:theme (68), test (98 pass), check:showcase (6
+looks), build, check:package all pass; `sync-template --check` passes.

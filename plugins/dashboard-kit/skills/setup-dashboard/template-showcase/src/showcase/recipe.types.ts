@@ -107,7 +107,7 @@ export type Recipe<F extends string = string, V extends string = string, K exten
   }
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
-  /** Two to five views; the first one shows first. */
+  /** Two to six views; the first one shows first. */
   views: ViewSpec<F, V>[]
 }
 

@@ -564,7 +564,7 @@ export function periodTextProblems(text, unit) {
  * Tabs share the 440 px bar with "All", so their room depends on how many there are
  * (about 8 px per en character, 14 px per ja character, 16 px padding).
  */
-export const NAME_FITS = { views: [10, 5], kpis: [14, 7], series: [11, 6], title: [24, 12], panel: [20, 10], period: [27, 13] }
+export const NAME_FITS = { views: [9, 5], kpis: [14, 7], series: [11, 6], title: [24, 12], panel: [20, 10], period: [27, 13] }
 function tabFits(count) {
   const room = 432 / (count + 1) - 16
   return [Math.floor(room / 8), Math.floor(room / 14)]

@@ -25,6 +25,7 @@ export function layoutView(view: ViewSpec, buckets: Bucket[], plot: Rect, series
     series: (i) => seriesName(series[i] ?? ""),
     weekday: (day) => weekdayLabel(String(day)),
     unit: (v) => t.showcase.waffleUnit.replace("{value}", measure.figure(v)),
+    dumbbellKey: t.showcase.dumbbellKey,
     good: recipe.data.measure.good ?? "up",
   }
   switch (view.form) {
