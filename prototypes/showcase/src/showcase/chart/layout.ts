@@ -4,7 +4,7 @@ import type { Bucket } from "../data/model.ts"
 
 // Pure layout of the main chart's marks inside the plot safe area. Labels are
 // kept to axes, store and method names; values show on hover (MainChart). Every mark is a
-// rounded rect keyed by product × slot; a circle is a rect with width = height and
+// rounded rect keyed by series × slot; a circle is a rect with width = height and
 // rx = r, so a later tween can move any mark between views (stop 3).
 
 export type Rect = { x: number; y: number; width: number; height: number }
@@ -146,8 +146,7 @@ type TreeDatum = { id?: string; slot?: number; product?: number; value?: number;
 
 const rawValue = (d: TreeDatum, buckets: Bucket[]) => d.raw ?? (d.slot != null ? total(buckets[d.slot]) : 0)
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- same signature as the other layouts
-export function layoutTreemap(buckets: Bucket[], rect: Rect, _fmt: Formatters): ChartLayout {
+export function layoutTreemap(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
   const products = buckets[0]?.values.length ?? 0
   const marks: Mark[] = []
   const labels: Label[] = []
@@ -200,7 +199,7 @@ export function layoutTreemap(buckets: Bucket[], rect: Rect, _fmt: Formatters): 
     if (!first || first.y0 - store.y0 < STORE_LABEL - 1) continue
     const slot = store.data.slot ?? 0
     const width = store.x1 - store.x0 - STRIP_END_PAD
-    const name = store.data.id ?? ""
+    const name = fmt.bucket(buckets[slot], slot)
     const text = name.length * CAPTION_CHAR <= width ? name : truncate(name, width)
     if (!text) continue
     labels.push({

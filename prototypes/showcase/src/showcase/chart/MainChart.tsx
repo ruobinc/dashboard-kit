@@ -2,12 +2,14 @@ import * as React from "react"
 
 import { useReducedMotion } from "@/lib/motion"
 
-import type { Bucket, ViewId } from "../data/model"
+import type { Bucket } from "../data/model"
+import { bucketTitle } from "../format"
+import type { ViewSpec } from "../recipe.types"
 import { ON_SERIES_FILL, SERIES_FILL } from "../palettes"
 import type { ChartLayout, Label, Mark, Rect } from "./layout"
 import { buildTransition, frameAt, labelOpacity, SWITCH_MS, type TransitionItem } from "./morph"
 import { Tooltip } from "./Tooltip"
-import { bucketLabel, layoutView } from "./views"
+import { layoutView } from "./views"
 
 // The main chart: one SVG over the whole stage. Resting marks are laid out inside
 // the plot safe area; the background grid runs full-bleed. Switching views morphs
@@ -66,13 +68,13 @@ function Annotations({
 export function MainChart({
   view,
   buckets,
-  products,
+  series,
   plot,
   title,
 }: {
-  view: ViewId
+  view: ViewSpec
   buckets: Bucket[]
-  products: string[]
+  series: string[]
   plot: Rect
   title: string
 }) {
@@ -83,7 +85,7 @@ export function MainChart({
   // What is on screen now, so a switch during a switch starts from where marks are.
   const drawn = React.useRef<Mark[]>(layout.marks)
   const shownLayout = React.useRef<ChartLayout>(layout)
-  const lastView = React.useRef(view)
+  const lastView = React.useRef(view.id)
   const [active, setActive] = React.useState<Switch | null>(null)
 
   const rects = React.useRef(new Map<string, SVGRectElement>())
@@ -98,8 +100,8 @@ export function MainChart({
   }, [])
 
   React.useLayoutEffect(() => {
-    const viewChanged = lastView.current !== view
-    lastView.current = view
+    const viewChanged = lastView.current !== view.id
+    lastView.current = view.id
     if (!viewChanged || reduced) {
       drawn.current = layout.marks
       shownLayout.current = layout
@@ -206,8 +208,8 @@ export function MainChart({
         <Tooltip
           mark={hoveredMark}
           bucket={buckets[hoveredMark.slot]}
-          bucketTitle={bucketLabel[view](buckets[hoveredMark.slot])}
-          product={products[hoveredMark.product] ?? ""}
+          bucketTitle={bucketTitle(view, buckets[hoveredMark.slot])}
+          series={series[hoveredMark.product] ?? ""}
           stage={{ x: 0, y: 0, width: size.width, height: size.height }}
         />
       )}

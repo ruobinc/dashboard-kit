@@ -17,6 +17,8 @@ To build or change a dashboard, use the `dashboard-kit:build-dashboard` skill; i
   Tableau as the viewing user.
 - No external URLs, no `fetch()` of the app's own files, no URL routing. `npm run check:package` enforces this.
 - The screen gets data through `src/showcase/data/`; field names live only in `src/lib/data/fields.ts`.
+- What the screen shows is decided in `src/showcase/recipe.ts` (and the locale files). The look is fixed in the
+  Stage, the parts, the chart and `globals.css`; do not change those for a new data set.
 
 ## Language
 
@@ -34,7 +36,7 @@ Run all of these before saying a change is done. Fix the cause; never loosen a c
 | `npm run lint:design` | DESIGN.md against the design.md spec |
 | `npm run check:theme` | `globals.css` matches DESIGN.md; no color values in `src/` |
 | `npm test` | Model, layout, morph, adapter and check:showcase tests |
-| `npm run check:showcase` | Showcase rules (styles, positioning, tokens, SVG geometry, palettes, screen config) |
+| `npm run check:showcase` | Showcase rules (styles, positioning, tokens, SVG geometry, palettes, recipe) |
 | `npm run build` | The Tableau build in `dist/` |
 | `npm run check:package` | The build is a valid Data App package (run after `build`) |
 

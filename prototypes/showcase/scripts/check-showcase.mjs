@@ -15,14 +15,15 @@
 //   7  Palette quality: same tokens in every palette; contrast thresholds; series
 //      distance (OKLab, also under simulated color blindness); no backdrop-blur
 //      outside FloatingPanel.
-//   8  screen.config.ts names a known palette and known parts, each slot once.
+//   8  recipe.ts names a known palette and known parts, each slot once, and passes
+//      recipeProblems() (fields from fields.ts, view and KPI limits; see SHOWCASE.md).
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
 // Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/.
 
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const read = (p) => readFileSync(join(root, p), "utf8")
@@ -278,7 +279,7 @@ function walk(dir) {
   })
 }
 
-function main() {
+async function main() {
   const problems = []
   const palettes = parsePalettes(read("src/globals.css"))
   const names = Object.keys(palettes)
@@ -303,30 +304,40 @@ function main() {
   }
   problems.push(...cssColorProblems(read("src/globals.css")))
 
-  // Rule 8: screen.config.ts
-  const config = read("src/showcase/screen.config.ts")
-  const registry = read("src/showcase/parts/registry.tsx")
-  const partNames = [...(registry.match(/parts = \{([\s\S]*?)\}/)?.[1] ?? "").matchAll(/(\w+):/g)].map((m) => m[1])
-  const palette = config.match(/palette:\s*"([\w-]+)"/)?.[1]
-  if (!palette || !names.includes(palette)) problems.push(`screen.config.ts: unknown palette "${palette}"`)
-  const slotBlock = config.match(/slots:\s*\{([\s\S]*?)\}/)?.[1] ?? ""
-  const slots = [...slotBlock.matchAll(/(\w+):\s*"(\w+)"/g)]
-  const expected = ["top", "leftTop", "leftBottom", "right", "bottom"]
-  for (const slot of expected) {
-    const n = slots.filter((s) => s[1] === slot).length
-    if (n !== 1) problems.push(`screen.config.ts: slot "${slot}" is filled ${n} times`)
-  }
-  for (const [, slot, part] of slots) {
-    if (!expected.includes(slot)) problems.push(`screen.config.ts: unknown slot "${slot}"`)
-    if (!partNames.includes(part)) problems.push(`screen.config.ts: unknown part "${part}"`)
-  }
+  // Rule 8: recipe.ts
+  problems.push(...(await recipeFileProblems(names)))
 
   if (process.argv.includes("--report")) report(palettes)
   if (problems.length) {
     console.error(`check:showcase found ${problems.length} problem(s):\n- ${problems.join("\n- ")}`)
     process.exit(1)
   }
-  console.log(`check:showcase OK — rules 1–3 and 5–9; ${names.length} palettes (${names.join(", ")}), screen.config.ts valid.`)
+  console.log(`check:showcase OK — rules 1–3 and 5–9; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
+}
+
+/** Rule 8: the recipe's palette, slots and data choices. */
+export async function recipeFileProblems(paletteNames) {
+  const problems = []
+  const { recipe } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
+  const { recipeProblems } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
+  const { showcaseCsvFields, showcaseTableauFields } = await import(pathToFileURL(join(root, "src/lib/data/fields.ts")).href)
+  const registry = read("src/showcase/parts/registry.tsx")
+  const partNames = [...(registry.match(/parts = \{([\s\S]*?)\}/)?.[1] ?? "").matchAll(/(\w+):/g)].map((m) => m[1])
+  if (!paletteNames.includes(recipe.palette)) problems.push(`recipe.ts: unknown palette "${recipe.palette}"`)
+  const expected = ["top", "leftTop", "leftBottom", "right", "bottom"]
+  const slots = Object.entries(recipe.slots)
+  for (const slot of expected) if (!(slot in recipe.slots)) problems.push(`recipe.ts: slot "${slot}" is empty`)
+  for (const [slot, part] of slots) {
+    if (!expected.includes(slot)) problems.push(`recipe.ts: unknown slot "${slot}"`)
+    if (!partNames.includes(part)) problems.push(`recipe.ts: unknown part "${part}"`)
+  }
+  const parts = slots.map(([, part]) => part)
+  if (new Set(parts).size !== parts.length) problems.push("recipe.ts: each part in one slot only")
+  const csv = Object.keys(showcaseCsvFields)
+  const tableau = Object.keys(showcaseTableauFields)
+  if (csv.join() !== tableau.join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")
+  problems.push(...recipeProblems(recipe, csv).map((p) => `recipe.ts: ${p}`))
+  return problems
 }
 
 function report(palettes) {
@@ -352,4 +363,4 @@ function report(palettes) {
   console.log("")
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

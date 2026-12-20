@@ -17,7 +17,8 @@
     "check:theme": "node scripts/check-theme.mjs",
     "check:package": "node scripts/check-package.mjs",
     "test": "node --test \"src/**/*.test.ts\" \"scripts/*.test.mjs\"",
-    "check:showcase": "node scripts/check-showcase.mjs"
+    "check:showcase": "node scripts/check-showcase.mjs",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

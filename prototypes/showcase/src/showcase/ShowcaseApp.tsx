@@ -4,15 +4,16 @@ import { source } from "@showcase-source"
 import { t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
-import { ShowcaseModel, type Filter, type ViewId } from "./data/model"
+import { ShowcaseModel, type Filter } from "./data/model"
 import { loadShowcase } from "./data/queries"
 import { PALETTES, type PaletteName } from "./palettes"
 import { parts } from "./parts/registry"
-import { screenConfig, type SlotName } from "./screen.config"
+import { recipe } from "./recipe"
+import type { SlotName, ViewKey } from "./recipe.types"
 import { Stage } from "./stage/Stage"
 import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
 
-/** Dev only: ?palette=<name> overrides screen.config.ts, for side-by-side previews. */
+/** Dev only: ?palette=<name> overrides recipe.ts, for side-by-side previews. */
 function paletteFromUrl(): PaletteName | null {
   if (!import.meta.env.DEV) return null
   const value = new URLSearchParams(window.location.search).get("palette")
@@ -20,28 +21,28 @@ function paletteFromUrl(): PaletteName | null {
 }
 
 /** Dev only: ?view=<id> opens the chart on that view, for previews. */
-function viewFromUrl(): ViewId | null {
+function viewFromUrl(): ViewKey | null {
   if (!import.meta.env.DEV) return null
   const value = new URLSearchParams(window.location.search).get("view")
-  return (["day", "hour", "weekday", "store", "payment"] as const).find((v) => v === value) ?? null
+  return recipe.views.find((v) => v.id === value)?.id ?? null
 }
 
-const palette = paletteFromUrl() ?? screenConfig.palette
+const palette = paletteFromUrl() ?? recipe.palette
 
 export function ShowcaseApp() {
   const [status, setStatus] = React.useState<LoadState>("loading")
   const [model, setModel] = React.useState<ShowcaseModel | null>(null)
-  const [region, setRegion] = React.useState<string | null>(null)
+  const [filterValue, setFilterValue] = React.useState<string | null>(null)
   const [hidden, setHidden] = React.useState<ReadonlySet<string>>(new Set())
-  const [view, setView] = React.useState<ViewId>(viewFromUrl() ?? "day")
+  const [view, setView] = React.useState<ViewKey>(viewFromUrl() ?? recipe.views[0].id)
 
   React.useEffect(() => {
     let live = true
-    loadShowcase(source)
+    loadShowcase(source, recipe)
       .then((data) => {
         if (!live) return
         if (!data) return setStatus("empty")
-        setModel(new ShowcaseModel(data))
+        setModel(new ShowcaseModel(data, recipe))
         setStatus("ready")
       })
       .catch((error) => {
@@ -54,30 +55,31 @@ export function ShowcaseApp() {
   }, [])
 
   const filter = React.useMemo<Filter>(
-    () => ({ region, products: new Set((model?.products ?? []).filter((p) => !hidden.has(p))) }),
-    [region, hidden, model]
+    () => ({ value: filterValue, series: new Set((model?.series ?? []).filter((s) => !hidden.has(s))) }),
+    [filterValue, hidden, model]
   )
-  const buckets = React.useMemo(() => model?.buckets(view, filter) ?? [], [model, view, filter])
+  const spec = recipe.views.find((v) => v.id === view) ?? recipe.views[0]
+  const buckets = React.useMemo(() => model?.buckets(spec, filter) ?? [], [model, spec, filter])
 
   const state: ShowcaseState = {
     status,
     model,
     filter,
     view,
-    setRegion,
+    setFilterValue,
     setView,
-    toggleProduct: (product) =>
+    toggleSeries: (series) =>
       setHidden((prev) => {
         const next = new Set(prev)
-        if (next.has(product)) next.delete(product)
-        else next.add(product)
+        if (next.has(series)) next.delete(series)
+        else next.add(series)
         return next
       }),
   }
 
   const slots = Object.fromEntries(
-    (Object.keys(screenConfig.slots) as SlotName[]).map((slot) => {
-      const Part = parts[screenConfig.slots[slot]]
+    (Object.keys(recipe.slots) as SlotName[]).map((slot) => {
+      const Part = parts[recipe.slots[slot]]
       return [slot, <Part key={slot} />]
     })
   ) as Record<SlotName, React.ReactNode>
@@ -87,7 +89,7 @@ export function ShowcaseApp() {
       <Stage
         palette={palette}
         slots={slots}
-        chart={(plot) => <MainChart view={view} buckets={buckets} products={model?.products ?? []} plot={plot} title={t.showcase.views[view]} />}
+        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} />}
       />
     </ShowcaseContext.Provider>
   )

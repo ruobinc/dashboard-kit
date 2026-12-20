@@ -2,7 +2,7 @@ import * as React from "react"
 
 import type { Rect } from "../chart/layout"
 import type { PaletteName } from "../palettes"
-import type { SlotName } from "../screen.config"
+import type { SlotName } from "../recipe.types"
 
 // The skeleton: the only place that decides placement. Slot positions and sizes
 // are fixed here in two width bands (1280–1599 and 1600+), see

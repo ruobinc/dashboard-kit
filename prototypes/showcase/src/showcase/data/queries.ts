@@ -1,28 +1,23 @@
 import type { DataSource, Measure, Query, Row } from "../../lib/data/types.ts"
+import { summedFields, type Recipe } from "../recipe.types.ts"
 
-// The showcase's five queries (review/stop-1-plan/report.md, section 5). Every query
-// sums sales, transactions and units; ratios are computed later from the sums.
-
-export const PERIOD_DAYS = 30
+// The showcase's queries, built from the recipe. Every query sums the measure and
+// the KPI fields; ratios are computed later from the sums.
+// - base:     date (day) × filter × series, current period (KPIs, series panel, date views)
+// - previous: filter × series, previous period (KPI deltas)
+// - one per grouping field (field views and the ranking): field × detail × filter × series
 
 export type Period = { from: string; to: string }
 export type Periods = { current: Period; previous: Period }
 
 export type ShowcaseRows = {
-  day: Row[]
-  hour: Row[]
-  store: Row[]
-  payment: Row[]
+  base: Row[]
   previous: Row[]
+  /** Keyed by groupKey(field, detail). */
+  groups: Record<string, Row[]>
 }
 
 export type ShowcaseData = { periods: Periods; rows: ShowcaseRows }
-
-export const MEASURES: Measure[] = [
-  { field: "sales", aggregation: "sum" },
-  { field: "transactions", aggregation: "sum" },
-  { field: "units", aggregation: "sum" },
-]
 
 export function shiftDays(day: string, days: number) {
   const d = new Date(`${day}T00:00:00Z`)
@@ -30,61 +25,60 @@ export function shiftDays(day: string, days: number) {
   return d.toISOString().slice(0, 10)
 }
 
-/** Current = the last 30 days in the data; previous = the 30 days before. */
-export function periodsFrom(asOf: string): Periods {
+/** Current = the last `days` days in the data; previous = the same number of days before. */
+export function periodsFrom(asOf: string, days: number): Periods {
   return {
-    current: { from: shiftDays(asOf, -(PERIOD_DAYS - 1)), to: asOf },
-    previous: { from: shiftDays(asOf, -(2 * PERIOD_DAYS - 1)), to: shiftDays(asOf, -PERIOD_DAYS) },
+    current: { from: shiftDays(asOf, -(days - 1)), to: asOf },
+    previous: { from: shiftDays(asOf, -(2 * days - 1)), to: shiftDays(asOf, -days) },
   }
 }
 
-export function buildQueries(periods: Periods): Record<keyof ShowcaseRows, Query> {
-  const current = [{ field: "date", ...periods.current }]
-  return {
-    day: {
-      name: "day",
-      dimensions: [{ field: "date", grain: "day" }, { field: "region" }, { field: "product" }],
-      measures: MEASURES,
-      filters: current,
-    },
-    hour: {
-      name: "hour",
-      dimensions: [{ field: "hour" }, { field: "region" }, { field: "product" }],
-      measures: MEASURES,
-      filters: current,
-    },
-    store: {
-      name: "store",
-      dimensions: [{ field: "store" }, { field: "country" }, { field: "region" }, { field: "product" }],
-      measures: MEASURES,
-      filters: current,
-    },
-    payment: {
-      name: "payment",
-      dimensions: [{ field: "payment" }, { field: "region" }, { field: "product" }],
-      measures: MEASURES,
-      filters: current,
-    },
-    previous: {
-      name: "previous",
-      dimensions: [{ field: "region" }, { field: "product" }],
-      measures: MEASURES,
-      filters: [{ field: "date", ...periods.previous }],
-    },
-  }
+export const groupKey = (field: string, detail?: string) => (detail ? `${field}|${detail}` : field)
+
+/** The grouping fields the recipe needs: field views and the ranking, each once. */
+export function groupings(recipe: Recipe): { field: string; detail?: string }[] {
+  const out = new Map<string, { field: string; detail?: string }>()
+  const add = (field: string, detail?: string) => out.set(groupKey(field, detail), { field, detail })
+  for (const v of recipe.views) if ("field" in v.by) add(v.by.field, v.detail)
+  add(recipe.data.ranking.field, recipe.data.ranking.detail)
+  return [...out.values()]
 }
 
-/** Runs the period query, then the five data queries in parallel. Null when there is no data. */
-export async function loadShowcase(source: DataSource): Promise<ShowcaseData | null> {
-  const [row] = await source.query({
-    name: "periods",
-    measures: [{ field: "date", aggregation: "max" }],
-  })
-  if (row?.date == null) return null
-  const periods = periodsFrom(String(row.date).slice(0, 10))
-  const queries = buildQueries(periods)
-  const keys = Object.keys(queries) as (keyof ShowcaseRows)[]
+export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Query> {
+  const { date, filter, series } = recipe.data
+  const measures: Measure[] = summedFields(recipe).map((field) => ({ field, aggregation: "sum" }))
+  const split = [...(filter ? [{ field: filter }] : []), { field: series }]
+  const current = [{ field: date, ...periods.current }]
+  const queries: Record<string, Query> = {
+    base: { name: "base", dimensions: [{ field: date, grain: "day" }, ...split], measures, filters: current },
+    previous: { name: "previous", dimensions: split, measures, filters: [{ field: date, ...periods.previous }] },
+  }
+  for (const g of groupings(recipe)) {
+    const key = groupKey(g.field, g.detail)
+    queries[`group:${key}`] = {
+      name: key,
+      dimensions: [{ field: g.field }, ...(g.detail ? [{ field: g.detail }] : []), ...split],
+      measures,
+      filters: current,
+    }
+  }
+  return queries
+}
+
+/** Runs the period query, then the data queries in parallel. Null when there is no data. */
+export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<ShowcaseData | null> {
+  const { date, periodDays } = recipe.data
+  const [row] = await source.query({ name: "periods", measures: [{ field: date, aggregation: "max" }] })
+  if (row?.[date] == null) return null
+  const periods = periodsFrom(String(row[date]).slice(0, 10), periodDays)
+  const queries = buildQueries(recipe, periods)
+  const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))
-  const rows = Object.fromEntries(keys.map((k, i) => [k, results[i]])) as ShowcaseRows
+  const rows: ShowcaseRows = { base: [], previous: [], groups: {} }
+  keys.forEach((k, i) => {
+    if (k === "base") rows.base = results[i]
+    else if (k === "previous") rows.previous = results[i]
+    else rows.groups[k.slice("group:".length)] = results[i]
+  })
   return { periods, rows }
 }

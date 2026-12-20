@@ -186,7 +186,7 @@
   --color-on-series-6: var(--on-series-6);
 }
 
-/* Showcase palettes. Code picks one by name (src/showcase/screen.config.ts); no other
+/* Showcase palettes. Code picks one by name (src/showcase/recipe.ts); no other
    color is used in the showcase. --accent, --positive and --negative override the
    starter's values inside the showcase only. Checked by `npm run check:showcase`. */
 [data-palette="harbor"] {

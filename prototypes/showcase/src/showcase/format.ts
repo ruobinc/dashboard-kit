@@ -1,24 +1,42 @@
-import { formatCurrency, formatCurrencyAxis, formatNumber, locale, t } from "@/i18n"
+import { formatCurrency, formatCurrencyAxis, formatNumber, formatPercent, locale, t } from "@/i18n"
 
-import { OTHER } from "./data/model"
+import { OTHER, type Bucket } from "./data/model"
+import { recipe } from "./recipe"
+import type { Format, ViewSpec } from "./recipe.types"
 
-/** A product's display name; OTHER collects the products past the sixth. */
-export function productName(product: string) {
-  return product === OTHER ? t.showcase.other : displayValue(product)
-}
-
-/** A data value's display name in the active locale (values not listed stay as they are). */
+/** A data value's display name in the active locale; OTHER is "Other". Values not listed stay as they are. */
 export function displayValue(value: string) {
-  return t.showcase.values[value] ?? value
+  return value === OTHER ? t.showcase.other : (t.showcase.values[value] ?? value)
 }
 
-export const money = (v: number) => formatCurrency(v, { maximumFractionDigits: 0 })
-export const moneyExact = (v: number) => formatCurrency(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export const moneyShort = (v: number) => formatCurrencyAxis(v)
-/** Short money with one decimal always ("$310.0K"), so figures in a column line up. */
-export const moneyFigure = (v: number) => formatCurrencyAxis(v, undefined, { minimumFractionDigits: 1 })
-export const count = (v: number) => formatNumber(v, { maximumFractionDigits: 0 })
-export const decimal = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** A series' display name. */
+export const seriesName = displayValue
+
+/** Fills {days} in a period text from the recipe. */
+export const withDays = (text: string) => text.replaceAll("{days}", String(recipe.data.periodDays))
+
+const money = (v: number) => formatCurrency(v, { maximumFractionDigits: 0 })
+const moneyExact = (v: number) => formatCurrency(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const count = (v: number) => formatNumber(v, { maximumFractionDigits: 0 })
+const countShort = (v: number) => formatNumber(v, { notation: "compact", maximumFractionDigits: 1 })
+
+/**
+ * The main measure's formats: `full` for the headline, `figure` for panel and
+ * tooltip columns (money always has one decimal, so columns line up), `axis` for chart ticks.
+ */
+export const measure =
+  recipe.data.measure.format === "currency"
+    ? { full: money, figure: (v: number) => formatCurrencyAxis(v, undefined, { minimumFractionDigits: 1 }), axis: (v: number) => formatCurrencyAxis(v) }
+    : { full: count, figure: countShort, axis: countShort }
+
+/** A KPI value in its format. */
+export function formatKpi(value: number | null, format: Format) {
+  if (value == null) return "–"
+  if (format === "currency") return moneyExact(value)
+  if (format === "count") return count(value)
+  if (format === "percent") return formatPercent(value, { minimumFractionDigits: 1 })
+  return formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`)
 
@@ -35,3 +53,16 @@ export const weekdayLabel = (weekday: string) =>
   new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short" }).format(
     new Date(Date.UTC(2026, 0, 4 + Number(weekday)))
   )
+
+/** A bucket's short name, on the chart. */
+export function bucketName(view: ViewSpec, b: Bucket) {
+  if (b.id === OTHER) return t.showcase.other
+  if ("date" in view.by) return view.by.date === "day" ? dayLabel(b.id) : weekdayLabel(b.id)
+  return view.by.label === "hour" ? hourLabel(b.id) : displayValue(b.id)
+}
+
+/** A bucket's full name, in the tooltip: the short name and its detail. */
+export function bucketTitle(view: ViewSpec, b: Bucket) {
+  const name = bucketName(view, b)
+  return b.detail ? `${name} · ${displayValue(b.detail)}` : name
+}

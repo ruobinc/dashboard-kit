@@ -1,187 +1,35 @@
 import type { Row } from "../../lib/data/types.ts"
-import { shiftDays, type ShowcaseData } from "./queries.ts"
+import { LIMITS, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { groupKey, shiftDays, type ShowcaseData } from "./queries.ts"
 
-// Turns the query rows into what the screen shows, for one filter state.
-// Region and product filters are applied by summing rows, so linking is instant.
-// Ratios are always sum / sum of the filtered rows, never an average of ratios.
+// Turns the query rows into what the screen shows, for one filter state, following
+// the recipe. Filter tabs and series checkboxes are applied by summing rows, so
+// linking is instant. Ratios are always sum / sum of the filtered rows.
 
-export const MAX_PRODUCTS = 6
 export const OTHER = "__other__"
 
-export type Filter = { region: string | null; products: ReadonlySet<string> }
+/** `value`: the selected filter tab (null = all); `series`: the checked series. */
+export type Filter = { value: string | null; series: ReadonlySet<string> }
 
-export type Totals = { sales: number; transactions: number; units: number }
+/** Sums of the measure and KPI fields, by field name. */
+export type Totals = Record<string, number>
 
-export type ViewId = "day" | "hour" | "weekday" | "store" | "payment"
-export const VIEWS: ViewId[] = ["day", "hour", "weekday", "store", "payment"]
+/** One bucket of a view: its id and the measure of each series, in series order. */
+export type Bucket = { id: string; values: number[]; detail?: string }
 
-/** One bucket of a view: its id and the sales of each product, in product order. */
-export type Bucket = { id: string; values: number[]; meta?: { country?: string } }
+export type Kpis = { current: Totals; previous: Totals }
 
-export type Kpis = {
-  current: Totals
-  previous: Totals
-}
-
-export type MixItem = { product: string; sales: number; share: number | null; selected: boolean }
-export type RankItem = { store: string; country: string; sales: number; share: number }
+export type SeriesItem = { series: string; value: number; share: number | null; selected: boolean }
+export type RankItem = { id: string; detail: string; value: number; share: number }
 
 const num = (v: Row[string]) => (typeof v === "number" ? v : Number(v ?? 0) || 0)
 const str = (v: Row[string]) => String(v ?? "")
 
-export function emptyTotals(): Totals {
-  return { sales: 0, transactions: 0, units: 0 }
-}
-
-function add(t: Totals, row: Row) {
-  t.sales += num(row.sales)
-  t.transactions += num(row.transactions)
-  t.units += num(row.units)
-}
-
-export function averageTicket(t: Totals) {
-  return t.transactions ? t.sales / t.transactions : null
-}
-export function unitsPerSale(t: Totals) {
-  return t.transactions ? t.units / t.transactions : null
-}
-
-/**
- * Product order: by current sales across all regions, largest first. Up to six;
- * from the sixth on, products are combined as OTHER.
- */
-export function productOrder(data: ShowcaseData): string[] {
-  const totals = new Map<string, number>()
-  for (const row of data.rows.day) {
-    const p = str(row.product)
-    totals.set(p, (totals.get(p) ?? 0) + num(row.sales))
-  }
-  const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([p]) => p)
-  return sorted.length <= MAX_PRODUCTS ? sorted : [...sorted.slice(0, MAX_PRODUCTS - 1), OTHER]
-}
-
-export function regionsOf(data: ShowcaseData): string[] {
-  const totals = new Map<string, number>()
-  for (const row of data.rows.day) totals.set(str(row.region), (totals.get(str(row.region)) ?? 0) + num(row.sales))
-  return [...totals.keys()].sort((a, b) => a.localeCompare(b))
-}
-
-export class ShowcaseModel {
-  readonly products: string[]
-  readonly regions: string[]
-  private readonly index: Map<string, number>
-
-  readonly data: ShowcaseData
-
-  constructor(data: ShowcaseData) {
-    this.data = data
-    this.products = productOrder(data)
-    this.regions = regionsOf(data)
-    this.index = new Map(this.products.map((p, i) => [p, i]))
-  }
-
-  /** Index of a row's product in `products` (OTHER collects the rest). */
-  productIndex(row: Row): number {
-    return this.index.get(str(row.product)) ?? this.index.get(OTHER) ?? -1
-  }
-
-  private productKey(row: Row) {
-    const i = this.productIndex(row)
-    return i < 0 ? null : this.products[i]
-  }
-
-  private inRegion(row: Row, filter: Filter) {
-    return filter.region == null || str(row.region) === filter.region
-  }
-
-  private passes(row: Row, filter: Filter) {
-    const key = this.productKey(row)
-    return key != null && this.inRegion(row, filter) && filter.products.has(key)
-  }
-
-  kpis(filter: Filter): Kpis {
-    const current = emptyTotals()
-    const previous = emptyTotals()
-    for (const row of this.data.rows.day) if (this.passes(row, filter)) add(current, row)
-    for (const row of this.data.rows.previous) if (this.passes(row, filter)) add(previous, row)
-    return { current, previous }
-  }
-
-  /** Every product's sales in the region; share of the selected products' total. */
-  mix(filter: Filter): MixItem[] {
-    const sales = this.products.map(() => 0)
-    for (const row of this.data.rows.day) {
-      if (!this.inRegion(row, filter)) continue
-      const i = this.productIndex(row)
-      if (i >= 0) sales[i] += num(row.sales)
-    }
-    const selectedTotal = this.products.reduce((s, p, i) => s + (filter.products.has(p) ? sales[i] : 0), 0)
-    return this.products.map((product, i) => {
-      const selected = filter.products.has(product)
-      return { product, sales: sales[i], selected, share: selected && selectedTotal ? sales[i] / selectedTotal : null }
-    })
-  }
-
-  ranking(filter: Filter, top = 8): RankItem[] {
-    const stores = this.buckets("store", filter)
-    const total = stores.reduce((s, b) => s + sum(b.values), 0)
-    return stores.slice(0, top).map((b) => ({
-      store: b.id,
-      country: b.meta?.country ?? "",
-      sales: sum(b.values),
-      share: total ? sum(b.values) / total : 0,
-    }))
-  }
-
-  /** The buckets of a view, in display order. Filtered-out products have value 0. */
-  buckets(view: ViewId, filter: Filter): Bucket[] {
-    const map = new Map<string, Bucket>()
-    const bucket = (id: string) => {
-      let b = map.get(id)
-      if (!b) {
-        b = { id, values: this.products.map(() => 0) }
-        map.set(id, b)
-      }
-      return b
-    }
-    const source =
-      view === "day" || view === "weekday"
-        ? this.data.rows.day
-        : view === "hour"
-          ? this.data.rows.hour
-          : view === "store"
-            ? this.data.rows.store
-            : this.data.rows.payment
-
-    if (view === "day") {
-      // Every day of the current period, also days without rows.
-      const { from, to } = this.data.periods.current
-      for (let d = from; d <= to; d = shiftDays(d, 1)) bucket(d)
-    }
-    if (view === "weekday") for (const w of WEEKDAY_ORDER) bucket(String(w))
-
-    for (const row of source) {
-      const id =
-        view === "day"
-          ? str(row.date).slice(0, 10)
-          : view === "weekday"
-            ? String(new Date(`${str(row.date).slice(0, 10)}T00:00:00Z`).getUTCDay())
-            : str(row[view])
-      // Stores of other regions are left out; days, hours, weekdays and methods stay.
-      if (view === "store" && !this.inRegion(row, filter)) continue
-      const b = bucket(id)
-      if (view === "store") b.meta = { country: str(row.country) }
-      if (!this.passes(row, filter)) continue
-      b.values[this.productIndex(row)] += num(row.sales)
-    }
-
-    const list = [...map.values()]
-    if (view === "hour") list.sort((a, b) => Number(a.id) - Number(b.id))
-    if (view === "store" || view === "payment") {
-      list.sort((a, b) => sum(b.values) - sum(a.values) || a.id.localeCompare(b.id))
-    }
-    return list
-  }
+/** A KPI's value from summed fields; null when a ratio has nothing to divide by. */
+export function kpiValue(spec: KpiSpec, totals: Totals): number | null {
+  if ("sum" in spec.formula) return totals[spec.formula.sum] ?? 0
+  const [n, d] = spec.formula.divide
+  return totals[d] ? (totals[n] ?? 0) / totals[d] : null
 }
 
 /** Monday first. Values are JavaScript getUTCDay() numbers. */
@@ -189,4 +37,157 @@ export const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
 export function sum(values: number[]) {
   return values.reduce((a, b) => a + b, 0)
+}
+
+/** Values of a field ordered by the measure, largest first (ties by name). */
+function bySize(rows: Row[], field: string, measure: string): string[] {
+  const totals = new Map<string, number>()
+  for (const row of rows) totals.set(str(row[field]), (totals.get(str(row[field])) ?? 0) + num(row[measure]))
+  return [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v)
+}
+
+export class ShowcaseModel {
+  readonly recipe: Recipe
+  readonly data: ShowcaseData
+  /** Series in color order: by current measure across all filter values, largest first; past the limit, OTHER. */
+  readonly series: string[]
+  /** The filter tabs: the largest values of the filter field, in alphabetical order. */
+  readonly filterValues: string[]
+  private readonly index: Map<string, number>
+
+  constructor(data: ShowcaseData, recipe: Recipe) {
+    this.data = data
+    this.recipe = recipe
+    const { series, filter, measure } = recipe.data
+    const sorted = bySize(data.rows.base, series, measure.field)
+    this.series = sorted.length <= LIMITS.series ? sorted : [...sorted.slice(0, LIMITS.series - 1), OTHER]
+    this.index = new Map(this.series.map((s, i) => [s, i]))
+    this.filterValues = filter
+      ? bySize(data.rows.base, filter, measure.field)
+          .slice(0, LIMITS.filterValues)
+          .sort((a, b) => a.localeCompare(b))
+      : []
+  }
+
+  private get measure() {
+    return this.recipe.data.measure.field
+  }
+
+  /** Index of a row's series in `series` (OTHER collects the rest). */
+  seriesIndex(row: Row): number {
+    return this.index.get(str(row[this.recipe.data.series])) ?? this.index.get(OTHER) ?? -1
+  }
+
+  private inFilter(row: Row, filter: Filter) {
+    const field = this.recipe.data.filter
+    return filter.value == null || field === undefined || str(row[field]) === filter.value
+  }
+
+  private passes(row: Row, filter: Filter) {
+    const i = this.seriesIndex(row)
+    return i >= 0 && this.inFilter(row, filter) && filter.series.has(this.series[i])
+  }
+
+  private totals(rows: Row[], filter: Filter): Totals {
+    const t: Totals = {}
+    const fields = new Set([this.measure, ...this.recipe.kpis.flatMap((k) => ("sum" in k.formula ? [k.formula.sum] : k.formula.divide))])
+    for (const f of fields) t[f] = 0
+    for (const row of rows) if (this.passes(row, filter)) for (const f of fields) t[f] += num(row[f])
+    return t
+  }
+
+  kpis(filter: Filter): Kpis {
+    return { current: this.totals(this.data.rows.base, filter), previous: this.totals(this.data.rows.previous, filter) }
+  }
+
+  /** Every series' measure under the filter tab; share of the checked series' total. */
+  seriesItems(filter: Filter): SeriesItem[] {
+    const values = this.series.map(() => 0)
+    for (const row of this.data.rows.base) {
+      if (!this.inFilter(row, filter)) continue
+      const i = this.seriesIndex(row)
+      if (i >= 0) values[i] += num(row[this.measure])
+    }
+    const selectedTotal = this.series.reduce((s, name, i) => s + (filter.series.has(name) ? values[i] : 0), 0)
+    return this.series.map((series, i) => {
+      const selected = filter.series.has(series)
+      return { series, value: values[i], selected, share: selected && selectedTotal ? values[i] / selectedTotal : null }
+    })
+  }
+
+  ranking(filter: Filter, top = 8): RankItem[] {
+    const { field, detail } = this.recipe.data.ranking
+    const buckets = this.fieldBuckets(field, detail, "size", filter, Infinity)
+    const total = sum(buckets.map((b) => sum(b.values)))
+    return buckets.slice(0, top).map((b) => ({
+      id: b.id,
+      detail: b.detail ?? "",
+      value: sum(b.values),
+      share: total ? sum(b.values) / total : 0,
+    }))
+  }
+
+  /** The buckets of a view, in display order. Unchecked series have value 0. */
+  buckets(view: ViewSpec, filter: Filter): Bucket[] {
+    if ("date" in view.by) return this.dateBuckets(view.by.date, filter)
+    const order = view.by.order ?? (view.form === "bars" ? "name" : "size")
+    return this.fieldBuckets(view.by.field, view.detail, order, filter, LIMITS.buckets[view.form])
+  }
+
+  private emptyBucket(id: string): Bucket {
+    return { id, values: this.series.map(() => 0) }
+  }
+
+  private dateBuckets(grain: "day" | "weekday", filter: Filter): Bucket[] {
+    const map = new Map<string, Bucket>()
+    if (grain === "day") {
+      // Every day of the current period, also days without rows.
+      const { from, to } = this.data.periods.current
+      for (let d = from; d <= to; d = shiftDays(d, 1)) map.set(d, this.emptyBucket(d))
+    } else for (const w of WEEKDAY_ORDER) map.set(String(w), this.emptyBucket(String(w)))
+    const dateField = this.recipe.data.date
+    for (const row of this.data.rows.base) {
+      if (!this.passes(row, filter)) continue
+      const day = str(row[dateField]).slice(0, 10)
+      const id = grain === "day" ? day : String(new Date(`${day}T00:00:00Z`).getUTCDay())
+      const b = map.get(id)
+      if (b) b.values[this.seriesIndex(row)] += num(row[this.measure])
+    }
+    return [...map.values()]
+  }
+
+  /**
+   * Buckets of a field. A value with no rows under the filter tab is left out (a
+   * store of another region); one whose series are all unchecked stays at 0.
+   * Past `max` buckets, the smallest are combined as OTHER at the end.
+   */
+  private fieldBuckets(field: string, detail: string | undefined, order: "size" | "number" | "name", filter: Filter, max: number): Bucket[] {
+    const rows = this.data.rows.groups[groupKey(field, detail)] ?? []
+    const map = new Map<string, Bucket>()
+    for (const row of rows) {
+      if (!this.inFilter(row, filter)) continue
+      const id = str(row[field])
+      let b = map.get(id)
+      if (!b) {
+        b = this.emptyBucket(id)
+        if (detail) b.detail = str(row[detail])
+        map.set(id, b)
+      }
+      if (this.passes(row, filter)) b.values[this.seriesIndex(row)] += num(row[this.measure])
+    }
+    const total = (b: Bucket) => sum(b.values)
+    let list = [...map.values()]
+    if (list.length > max) {
+      const keep = new Set([...list].sort((a, b) => total(b) - total(a) || a.id.localeCompare(b.id)).slice(0, max - 1))
+      const other = this.emptyBucket(OTHER)
+      for (const b of list) if (!keep.has(b)) b.values.forEach((v, i) => (other.values[i] += v))
+      list = [...list.filter((b) => keep.has(b)), other]
+    }
+    const tail = list.filter((b) => b.id === OTHER)
+    const head = list.filter((b) => b.id !== OTHER)
+    if (order === "size") head.sort((a, b) => total(b) - total(a) || a.id.localeCompare(b.id))
+    else if (order === "number") head.sort((a, b) => Number(a.id) - Number(b.id))
+    else head.sort((a, b) => a.id.localeCompare(b.id))
+    return [...head, ...tail]
+  }
 }

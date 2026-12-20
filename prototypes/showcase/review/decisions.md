@@ -200,3 +200,32 @@ Gemini re-checked revision 1 (2026-12-20): F1–F7 resolved, no new Critical or 
 
 - Keyboard access to chart details (focusable marks with the same tooltip).
 - A hover outline that shows on the darkest series too.
+
+### 2026-12-20 — Kit integration plan and stop A (recipe-driven showcase)
+
+Review package: `review/stop-a-recipe/`.
+
+**Decided**
+
+- Purpose of the integration (owner): validate design sense and user experience, not production-level numbers.
+  Data changes on every real use, so the kit gets a flexible way to reproduce the same sense, not a fixed box.
+  A colleague pilot is not part of the plan (owner).
+- Two layers: the **sense** (Stage, tokens, palettes, chart forms, morph, hover, checks) is fixed in code; the
+  **content** is `src/showcase/recipe.ts` plus the locale files and `fields.ts`. `screen.config.ts` is folded into
+  the recipe.
+- A recipe names the date, the period (7–31 days), the measure (currency or count), the series (colors), optional
+  filter tabs, the ranking field, up to three KPIs (sum or sum / sum, with a good direction) and two to five views.
+  A view is one of three forms over "bucket × series → value": bars, treemap, bubbles.
+- Past the limits (6 series, 4 tabs, 31 / 60 / 8 buckets) data folds into Other at run time; totals still agree.
+- `check:showcase` rule 8 validates the recipe with `recipeProblems()`; view and KPI names are typed against the
+  locale files.
+- `npm run shots` (Playwright, not a dependency) takes the review images for any recipe.
+- Parts renamed to generic names: `series`, `ranking`.
+- Stops for the integration: A (recipe-driven engine, retail reproduced), B (SHOWCASE.md guide, two more data sets,
+  wiring into setup-dashboard and build-dashboard).
+
+**Later**
+
+- More chart forms (line, area); periods longer than 31 days (needs a week grain); free layouts; data without a
+  date.
+- Running the showcase on a user's own CSV in dev (the Tableau source already follows the recipe).
