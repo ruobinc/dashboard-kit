@@ -1,6 +1,6 @@
 import type { Row } from "../../lib/data/types.ts"
-import { LIMITS, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
-import { groupKey, shiftDays, type ShowcaseData } from "./queries.ts"
+import { LIMITS, periodLength, periodUnit, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
 
 // Turns the query rows into what the screen shows, for one filter state, following
 // the recipe. Filter tabs and series checkboxes are applied by summing rows, so
@@ -92,7 +92,11 @@ export class ShowcaseModel {
     this.ranking(all)
     for (const field of this.mixedDetails)
       errors.push(`detail "${field}" has more than one value for some buckets; pick a field with one value per bucket`)
-    if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${data.periodDays} days: the data needs twice the period`)
+    const unit = periodUnit(this.recipe)
+    const n = periodLength(this.recipe)
+    const span = `${n} ${unit === "month" ? "months" : "days"}`
+    if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${span}: the data needs twice the period`)
+    errors.push(...this.dateProblems(unit, n, span))
     if (this.series.includes(OTHER)) notes.push(`series "${data.series}" has more than ${LIMITS.series} values: the smallest are shown as Other`)
     if (this.filterValues.includes(OTHER)) notes.push(`filter "${data.filter}" has more than ${LIMITS.filterValues} values: the smallest share an Other tab`)
     for (const v of views) {
@@ -101,6 +105,38 @@ export class ShowcaseModel {
       if (this.buckets(v, all).some((b) => b.id === OTHER)) notes.push(`view "${v.id}": the smallest buckets are shown as Other`)
     }
     return { errors, notes }
+  }
+
+  /**
+   * Whether the dates fit the period: daily data for periodDays (else a 30-day window
+   * catches one monthly date or two, and totals jump), every month present for
+   * periodMonths, a last month that is whole, and no weekday view on monthly data.
+   */
+  private dateProblems(unit: "day" | "month", n: number, span: string): string[] {
+    const errors: string[] = []
+    const dates = new Set(this.data.rows.base.map((r) => str(r[this.recipe.data.date]).slice(0, 10)))
+    const months = new Set([...dates].map((d) => d.slice(0, 7)))
+    if (unit === "day" && dates.size < Math.ceil(n / 2))
+      errors.push(
+        `only ${dates.size} date${dates.size === 1 ? "" : "s"} in the current ${span}: the data is not daily. For monthly dates use periodMonths and { date: "month" }; weekly or quarterly dates do not fit`
+      )
+    const { since } = this.data
+    const { previous } = this.data.periods
+    if (since && since > previous.from && this.data.rows.previous.length > 0)
+      errors.push(
+        `the data starts on ${since}, inside the previous ${span} (${previous.from} to ${previous.to}): the change would compare a whole period with a part. Shorten the period or add earlier data`
+      )
+    if (unit === "month") {
+      if (months.size < n) errors.push(`only ${months.size} of the current ${span} have rows: every month needs data`)
+      const asOf = this.data.asOf
+      const lastMonthDates = asOf ? [...dates].filter((d) => d.slice(0, 7) === asOf.slice(0, 7)).length : 0
+      if (asOf && lastMonthDates > 1 && asOf !== monthEnd(asOf))
+        errors.push(`the data ends on ${asOf}, inside its month: the last month is partial and would be compared with whole months`)
+      const monthly = dates.size <= months.size
+      if (monthly && this.recipe.views.some((v) => "date" in v.by && v.by.date === "weekday"))
+        errors.push(`a weekday view on monthly data: every date falls on the same day of the month, so the weekdays say nothing`)
+    }
+    return errors
   }
 
   private get measure() {
@@ -176,18 +212,21 @@ export class ShowcaseModel {
     return { id, values: this.series.map(() => 0) }
   }
 
-  private dateBuckets(grain: "day" | "weekday", filter: Filter): Bucket[] {
+  private dateBuckets(grain: "day" | "month" | "weekday", filter: Filter): Bucket[] {
     const map = new Map<string, Bucket>()
+    const { from, to } = this.data.periods.current
     if (grain === "day") {
       // Every day of the current period, also days without rows.
-      const { from, to } = this.data.periods.current
       for (let d = from; d <= to; d = shiftDays(d, 1)) map.set(d, this.emptyBucket(d))
+    } else if (grain === "month") {
+      // Every month of the current period, as "YYYY-MM".
+      for (let d = from; d <= to; d = monthStart(d, 1)) map.set(d.slice(0, 7), this.emptyBucket(d.slice(0, 7)))
     } else for (const w of WEEKDAY_ORDER) map.set(String(w), this.emptyBucket(String(w)))
     const dateField = this.recipe.data.date
     for (const row of this.data.rows.base) {
       if (!this.passes(row, filter)) continue
       const day = str(row[dateField]).slice(0, 10)
-      const id = grain === "day" ? day : String(new Date(`${day}T00:00:00Z`).getUTCDay())
+      const id = grain === "day" ? day : grain === "month" ? day.slice(0, 7) : String(new Date(`${day}T00:00:00Z`).getUTCDay())
       const b = map.get(id)
       if (b) b.values[this.seriesIndex(row)] += num(row[this.measure])
     }

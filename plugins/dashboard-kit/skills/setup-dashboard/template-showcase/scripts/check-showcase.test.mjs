@@ -79,3 +79,31 @@ test("names longer than their slot fits are noted", async () => {
   assert.doesNotMatch(notes, /ja:/)
   assert.doesNotMatch(notes, /views/)
 })
+
+test("long titles and panel titles are noted", async () => {
+  const { lengthNotes } = await import("./check-showcase.mjs")
+  const base = { views: {}, kpis: {}, values: {}, other: "Other", measureTitle: "Hires", seriesTitle: "Level", rankingTitle: "Top countries" }
+  const text = {
+    en: { ...base, title: "Workforce movement across every office" },
+    ja: { ...base, title: "人員", seriesTitle: "職位ごとの採用の構成比率です" },
+  }
+  const notes = lengthNotes(text, { views: [], kpis: [], series: [], tabs: [] }).join("\n")
+  assert.match(notes, /en: title "Workforce movement/)
+  assert.match(notes, /ja: panel title "職位ごとの/)
+  assert.doesNotMatch(notes, /rankingTitle/)
+})
+
+test("period texts must name the recipe's unit", async () => {
+  const { periodTextProblems } = await import("./check-showcase.mjs")
+  const days = { period: "Last {days} days", deltaNote: "vs previous {days} days" }
+  const months = { period: "Last {months} months", deltaNote: "vs previous {months} months" }
+  assert.deepEqual(periodTextProblems({ en: days, ja: days }, "day"), [])
+  assert.deepEqual(periodTextProblems({ en: months, ja: months }, "month"), [])
+  assert.equal(periodTextProblems({ en: days, ja: months }, "month").length, 2)
+})
+
+test("recipe.ts data values are not read as classes", () => {
+  const recipe = `export const recipe = { data: { filterOrder: ["fixed", "to-do", "top-tier"] } }`
+  assert.deepEqual(rules("src/showcase/recipe.ts", recipe), [])
+  assert.deepEqual(rules("src/showcase/recipe.ts", `const c = "#ff0000"`), [6])
+})

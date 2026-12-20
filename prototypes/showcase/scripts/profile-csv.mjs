@@ -32,7 +32,11 @@ for (const col of Object.keys(rows[0])) {
   const distinct = counts.size
   if (values.every(isDate)) {
     const days = [...counts.keys()].map((v) => v.slice(0, 10)).sort()
-    console.log(`${col}: date, ${new Set(days).size} days, ${days[0]} to ${days.at(-1)}`)
+    const dates = new Set(days).size
+    const months = new Set(days.map((d) => d.slice(0, 7))).size
+    // The grain decides the period (SHOWCASE.md section 3): daily → periodDays; monthly → periodMonths.
+    const grain = dates <= months ? `monthly (one date per month, ${months} months): use periodMonths` : `${dates} dates over ${months} months: daily, use periodDays (or periodMonths for whole months)`
+    console.log(`${col}: date, ${days[0]} to ${days.at(-1)}, ${grain}`)
   } else if (values.every(isNumber)) {
     const nums = values.map(Number)
     const whole = nums.every(Number.isInteger)

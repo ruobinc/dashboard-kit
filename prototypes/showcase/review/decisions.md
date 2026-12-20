@@ -274,3 +274,33 @@ check:showcase says when rule 10 was skipped.
 Stop B passed (2026-12-20): Gemini re-check of revision 1 (85fd89a) found F1–F7 resolved, no new Critical or High,
 and every RUBRIC item at 4 or above for web-traffic and support-desk. The showcase is now part of the kit on this
 branch; a pull request to master waits for the owner.
+
+## Stop C — Monthly data (2026-12-20)
+
+Gemini walked a monthly HR CSV through the showcase path: the engine was daily only, unstated, and a 30-day
+window over monthly dates doubled or halved totals while the checks passed. The owner chose to support monthly
+data. Review package: `review/stop-c-monthly/`.
+
+**Decided**
+
+- `data.periodMonths` (3–12) as the alternative to `data.periodDays` (7–31); exactly one. Month periods are whole
+  calendar months; `{ date: "month" }` draws one bar per month; texts use `{months}`.
+- Rule 10 fails when dates do not fit the period (not daily for a day period; a missing or partial month; a
+  weekday view on monthly data). Rule 8 fails when a period text names the wrong unit.
+- The screen only sums flows. Averages need their parts; point-in-time counts (headcount) are never the measure or
+  a `{ sum }` KPI, only a denominator ("per month" rates). `check:showcase` notes suspicious names.
+- RUBRIC.md is written in recipe terms for any data set; without a filter, Linking scores the checkboxes alone.
+- Length notes also cover the title, panel titles and the period pill.
+- Fourth worked example `hr-monthly` (coast); its ranking is departments because a region has too few offices.
+
+**Later**
+
+- Weekly and quarterly dates.
+- A point-in-time count shown as itself (end-of-period headcount).
+- Averages without parts shown as weighted averages.
+- The year on the month axis when a period crosses a year.
+- A length check for bar labels.
+
+Stop C passed Gemini's review. Revision 1: rule 10 also fails when the data starts inside the previous period
+(a comparison of a whole period with a part); the not-daily message no longer suggests months for weekly data; a
+point-in-time count as a ratio's numerator is noted.

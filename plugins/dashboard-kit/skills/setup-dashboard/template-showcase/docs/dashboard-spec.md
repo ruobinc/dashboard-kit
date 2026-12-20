@@ -26,7 +26,7 @@ Status: {draft | approved on YYYY-MM-DD}
 | Series (colors) | {field} ({n} values) | {…} |
 | Filter tabs | {field or none} ({values, in order}) | {…} |
 | Ranking | {field} (detail {field or none}) | {…} |
-| Period | {n} days vs the {n} before | |
+| Period | {n} days (daily data) or {n} months (monthly data) vs the {n} before | {the date grain from npm run profile} |
 
 | KPI | Formula | Format |
 |---|---|---|

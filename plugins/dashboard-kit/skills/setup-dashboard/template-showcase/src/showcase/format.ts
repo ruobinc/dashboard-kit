@@ -12,8 +12,9 @@ export function displayValue(value: string) {
 /** A series' display name. */
 export const seriesName = displayValue
 
-/** Fills {days} in a period text from the recipe. */
-export const withDays = (text: string) => text.replaceAll("{days}", String(recipe.data.periodDays))
+/** Fills {days} or {months} in a period text from the recipe. */
+export const withPeriod = (text: string) =>
+  text.replaceAll("{days}", String(recipe.data.periodDays ?? "")).replaceAll("{months}", String(recipe.data.periodMonths ?? ""))
 
 const money = (v: number) => formatCurrency(v, { maximumFractionDigits: 0 })
 const moneyExact = (v: number) => formatCurrency(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -56,6 +57,10 @@ export const hourLabel = (hour: string) =>
     new Date(Date.UTC(2026, 0, 1, Number(hour)))
   )
 
+/** `month` is "YYYY-MM". Short on the axis ("Jan", "1月"); with the year in the tooltip. */
+export const monthLabel = (month: string, withYear = false) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "UTC", month: "short", ...(withYear ? { year: "numeric" } : {}) }).format(utc(`${month}-01`))
+
 /** `weekday` is a getUTCDay() number as text. 2026-01-04 was a Sunday. */
 export const weekdayLabel = (weekday: string) =>
   new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short" }).format(
@@ -65,12 +70,12 @@ export const weekdayLabel = (weekday: string) =>
 /** A bucket's short name, on the chart. */
 export function bucketName(view: ViewSpec, b: Bucket) {
   if (b.id === OTHER) return t.showcase.other
-  if ("date" in view.by) return view.by.date === "day" ? dayLabel(b.id) : weekdayLabel(b.id)
+  if ("date" in view.by) return view.by.date === "day" ? dayLabel(b.id) : view.by.date === "month" ? monthLabel(b.id) : weekdayLabel(b.id)
   return view.by.label === "hour" ? hourLabel(b.id) : displayValue(b.id)
 }
 
 /** A bucket's full name, in the tooltip: the short name and its detail. */
 export function bucketTitle(view: ViewSpec, b: Bucket) {
-  const name = bucketName(view, b)
+  const name = "date" in view.by && view.by.date === "month" && b.id !== OTHER ? monthLabel(b.id, true) : bucketName(view, b)
   return b.detail ? `${name} · ${displayValue(b.detail)}` : name
 }
