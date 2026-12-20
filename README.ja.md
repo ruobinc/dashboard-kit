@@ -10,6 +10,16 @@ English: [README.md](README.md)
 - `.claude-plugin/marketplace.json` … このリポジトリをプラグインのマーケットプレイスにする設定。ここからプラグインをインストールします。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
 
+## ショーケースの見た目
+
+ショーケースの見た目は4種類あり、`/dashboard-kit:showcase` がそのうち3つ（必ず1つは暗い見た目）を出して、利用者が選びます。下の画像は、選ぶときに見せるものと同じです（`prototypes/showcase/looks/`。見た目を変えたら `npm run look-images` で撮り直します）。
+
+| Editorial Paper | Tactile Pop |
+|---|---|
+| ![Editorial Paper](prototypes/showcase/looks/editorial-paper.png) | ![Tactile Pop](prototypes/showcase/looks/tactile-pop.png) |
+| **Obsidian Stage**（暗い見た目） | **Precision Glass** |
+| ![Obsidian Stage](prototypes/showcase/looks/obsidian-stage.png) | ![Precision Glass](prototypes/showcase/looks/precision-glass.png) |
+
 ## 推奨のモデル
 
 Claude Code では **Sonnet 5.5、Effort は high** を使ってください。このモデルが手順どおりに進められるように書いてあります。スターターのプロジェクト設定（`starter/.claude/settings.json`。新しいプロジェクトにそのままコピーされます）で `"effortLevel": "high"` を指定しているので、Effort は最初から high です。モデルは指定していないので、`/model` で Sonnet 5.5 を各自で選んでください。

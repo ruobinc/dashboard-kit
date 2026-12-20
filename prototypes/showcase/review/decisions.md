@@ -356,6 +356,9 @@ gradually. This stop builds the entry and the first four looks on the Stage. Rev
 - Dark is allowed in the showcase (owner). Geist Serif for Latin headings in Editorial Paper only (owner);
   `DESIGN.md` and `check:package` name this exception.
 - Sound is not used (owner and Gemini agree).
+- The finished sample images stay (owner): `looks/<name>.png` is both what the user picks from and what the
+  repository README shows. One image per look, taken by `npm run look-images` on the synthetic retail data, first
+  view, 1440 × 900, en; retaken in the same commit whenever a look changes.
 
 **Later**
 

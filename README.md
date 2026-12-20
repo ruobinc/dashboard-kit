@@ -10,6 +10,18 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 - `.claude-plugin/marketplace.json` — makes this repository a plugin marketplace, so the plugin installs from it.
 - `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
 
+## Showcase looks
+
+The showcase comes in four looks; `/dashboard-kit:showcase` deals three of them (always one dark) for the user to
+pick. These are the same images the user picks from (`prototypes/showcase/looks/`, retaken with `npm run
+look-images` whenever a look changes).
+
+| Editorial Paper | Tactile Pop |
+|---|---|
+| ![Editorial Paper](prototypes/showcase/looks/editorial-paper.png) | ![Tactile Pop](prototypes/showcase/looks/tactile-pop.png) |
+| **Obsidian Stage** (dark) | **Precision Glass** |
+| ![Obsidian Stage](prototypes/showcase/looks/obsidian-stage.png) | ![Precision Glass](prototypes/showcase/looks/precision-glass.png) |
+
 ## Recommended model
 
 Use **Sonnet 5.5 with effort high** in Claude Code. The workflow is written so this model follows it step by step. The starter's project settings (`starter/.claude/settings.json`, copied into every new project) set `"effortLevel": "high"`, so the effort is already high. They do not set the model: choose Sonnet 5.5 yourself in `/model`.

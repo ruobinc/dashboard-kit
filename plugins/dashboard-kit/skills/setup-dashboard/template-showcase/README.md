@@ -31,7 +31,7 @@ Builds ignore them.
 | `src/showcase/chart/` | The hero chart in SVG: `layout.ts` (bars, treemap and bubbles with d3-hierarchy), `morph.ts` (keyed transitions), `Tooltip.tsx` (values on hover) |
 | `src/showcase/data/` | Aggregate queries built from the recipe, the model (ratios as sum/sum, Other past the limits), synthetic data for `npm run dev`, the Tableau source for `npm run build` |
 | `src/globals.css` | Type steps and the looks (`[data-look=…]`: colors, panels, heading font, figure weight, backdrop); the only place with color values |
-| `src/showcase/looks.ts`, `looks/` | The look names and their motion (length and easing); one description (`<name>.md`, at most 8 KB) and one sample image (`<name>.png`) per look. `npm run deal` deals three candidates, `npm run look-images` retakes the images |
+| `src/showcase/looks.ts`, `looks/` | The look names and their motion (length and easing); one description (`<name>.md`, at most 8 KB) and one sample image (`<name>.png`) per look. `npm run deal` deals three candidates. The images are kept: the user picks from them and the repository README shows them. Whenever a look changes (colors, surface, type, motion), retake them with `npm run look-images` (dev server on the synthetic retail data, no `data/showcase.csv`) in the same commit; a new look is not done without its image (`check:showcase` rule 7) |
 | `src/i18n/messages/` | Display text, en and ja |
 
 The chart shows shape and color first; exact numbers appear when a mark is hovered. View switches animate in
