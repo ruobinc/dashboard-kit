@@ -11,7 +11,7 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Recommended model
 
-Use **Sonnet 5.5 with effort high** in Claude Code (choose both in `/model`). The workflow is written so this model follows it step by step. The project settings do not set the model or the effort, so choose them yourself.
+Use **Sonnet 5.5 with effort high** in Claude Code. The workflow is written so this model follows it step by step. The starter's project settings (`starter/.claude/settings.json`, copied into every new project) set `"effortLevel": "high"`, so the effort is already high. They do not set the model: choose Sonnet 5.5 yourself in `/model`.
 
 ## Prerequisites
 

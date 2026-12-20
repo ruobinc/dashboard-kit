@@ -11,7 +11,7 @@ English: [README.md](README.md)
 
 ## 推奨のモデル
 
-Claude Code では **Sonnet 5.5、Effort は high** を使ってください（どちらも `/model` で選べます）。このモデルが手順どおりに進められるように書いてあります。プロジェクトの設定ではモデルも Effort も指定していないので、各自で選んでください。
+Claude Code では **Sonnet 5.5、Effort は high** を使ってください。このモデルが手順どおりに進められるように書いてあります。スターターのプロジェクト設定（`starter/.claude/settings.json`。新しいプロジェクトにそのままコピーされます）で `"effortLevel": "high"` を指定しているので、Effort は最初から high です。モデルは指定していないので、`/model` で Sonnet 5.5 を各自で選んでください。
 
 ## 前提条件
 

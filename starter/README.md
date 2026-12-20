@@ -18,6 +18,7 @@ The workflow skills come from the **dashboard-kit** Claude Code plugin (`/plugin
 | `CLAUDE.md` | Rules that always apply: DESIGN.md first, no color values in code, English files, the checks to run |
 | `docs/dashboard-spec.md` | The spec template. The `dashboard-kit:build-dashboard` skill fills it in and you approve it before anything is built |
 | `.claude/launch.json` | Starts `npm run dev` for Claude Code's built-in preview. It holds no secrets and must never hold any |
+| `.claude/settings.json` | Sets Claude Code's effort to high (`"effortLevel": "high"`), the level the workflow is written for. Choose Sonnet 5.5 in `/model` yourself |
 
 Screenshots taken during the checks go in `qa-screenshots/`, which Git ignores.
 
