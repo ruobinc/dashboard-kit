@@ -349,6 +349,12 @@ test("a month period on daily data that ends mid-month fails rule 10", async () 
   if (last.slice(8, 10) !== "31" && last.slice(8, 10) !== "30") assert.match(errors, /last month is partial/)
 })
 
+test("a previous period that the data covers only in part fails rule 10", async () => {
+  const short = monthlyRecords.filter((r) => r.date >= "2025-07-01")
+  const d = await loadShowcase({ query: async (q) => runQuery(short, q, MONTHLY_FIELDS) }, monthly)
+  assert.match(new ShowcaseModel(d!, monthly).dataProblems().errors.join("\n"), /starts on 2025-07-01, inside the previous 12 months/)
+})
+
 test("periods and date groupings must match", () => {
   const f = Object.keys(MONTHLY_FIELDS)
   const both: Recipe = { ...monthly, data: { ...monthly.data, periodDays: 30 } }
@@ -375,6 +381,8 @@ test("summing notes catch averages and stock counts, not a stock as a denominato
   assert.match(notes, /data.measure: "headcount" looks like a count at a point in time/)
   assert.match(notes, /"avgTenureYears" looks like an average/)
   assert.match(notes, /"avg_salary" looks like an average/)
+  const perOffice: Recipe = { ...monthly, kpis: [{ id: "x", formula: { divide: ["headcount", "hires"] }, format: "decimal" }, monthly.kpis[0]] }
+  assert.match(summingNotes(perOffice).join("\n"), /numerator: "headcount"/)
   // Words inside other words do not count.
   assert.deepEqual(summingNotes({ ...monthly, data: { ...monthly.data, measure: { field: "operations", format: "count" } } }), [])
 })

@@ -74,7 +74,7 @@ must never be the measure or a `{ sum }` KPI:
 
 Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; `filter` and `series`
 differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
-a detail must have one value per bucket, the data must cover the previous period, and the dates must fit the
+a detail must have one value per bucket, the data must cover the whole previous period, and the dates must fit the
 period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`).
 Folds into Other are printed as notes.
 

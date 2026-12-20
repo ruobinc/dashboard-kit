@@ -214,7 +214,11 @@ export function summingNotes(recipe: Recipe): string[] {
     if ("sum" in k.formula) {
       average(k.formula.sum, `kpis (${k.id})`)
       stock(k.formula.sum, `kpis (${k.id})`)
-    } else k.formula.divide.forEach((f) => average(f, `kpis (${k.id})`))
+    } else {
+      k.formula.divide.forEach((f) => average(f, `kpis (${k.id})`))
+      // A stock is fine as the denominator (per person-month), not as the numerator.
+      stock(k.formula.divide[0], `kpis (${k.id}) numerator`)
+    }
   }
   return notes
 }

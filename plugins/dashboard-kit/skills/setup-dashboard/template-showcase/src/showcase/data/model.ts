@@ -118,7 +118,13 @@ export class ShowcaseModel {
     const months = new Set([...dates].map((d) => d.slice(0, 7)))
     if (unit === "day" && dates.size < Math.ceil(n / 2))
       errors.push(
-        `only ${dates.size} date${dates.size === 1 ? "" : "s"} in the current ${span}: the data is not daily. For weekly or monthly dates use periodMonths and { date: "month" }`
+        `only ${dates.size} date${dates.size === 1 ? "" : "s"} in the current ${span}: the data is not daily. For monthly dates use periodMonths and { date: "month" }; weekly or quarterly dates do not fit`
+      )
+    const { since } = this.data
+    const { previous } = this.data.periods
+    if (since && since > previous.from && this.data.rows.previous.length > 0)
+      errors.push(
+        `the data starts on ${since}, inside the previous ${span} (${previous.from} to ${previous.to}): the change would compare a whole period with a part. Shorten the period or add earlier data`
       )
     if (unit === "month") {
       if (months.size < n) errors.push(`only ${months.size} of the current ${span} have rows: every month needs data`)

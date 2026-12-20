@@ -300,3 +300,7 @@ data. Review package: `review/stop-c-monthly/`.
 - Averages without parts shown as weighted averages.
 - The year on the month axis when a period crosses a year.
 - A length check for bar labels.
+
+Stop C passed Gemini's review. Revision 1: rule 10 also fails when the data starts inside the previous period
+(a comparison of a whole period with a part); the not-daily message no longer suggests months for weekly data; a
+point-in-time count as a ratio's numerator is noted.

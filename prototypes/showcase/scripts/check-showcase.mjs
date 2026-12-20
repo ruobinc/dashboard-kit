@@ -21,7 +21,7 @@
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
 //  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
-//      values per bucket, a missing previous period, dates that do not fit the period
+//      values per bucket, a previous period the data misses or covers only in part, dates that do not fit the period
 //      (monthly dates with periodDays, a missing or partial month) or a weekday view on
 //      monthly data fail; folds are printed as notes.
 // Notes (never failures): display names longer than their slot fits (SHOWCASE.md section 7);

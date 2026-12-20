@@ -124,3 +124,15 @@ Every item 4 or higher.
 - Averages without parts (avg_tenure_years) shown as weighted averages.
 - The year on the month axis when the period crosses a year (the tooltip has it).
 - A length check for bar labels.
+
+## Revision 1 (Gemini review: passed, Medium 1, Low 2)
+
+| Finding | Severity | Decision | Done |
+|---|---|---|---|
+| Rule 10 misses a previous period the data covers only in part (18 months with `periodMonths: 12`; 45 days with `periodDays: 30`) | Medium | Fix | The data's first date is read with the latest one; rule 10 fails when it falls inside the previous period ("the data starts on …, inside the previous 12 months"). New test with 18 monthly rows |
+| The not-daily error suggested `periodMonths` for weekly data | Low | Fix | "For monthly dates use periodMonths and { date: "month" }; weekly or quarterly dates do not fit" |
+| `summingNotes()` skipped a stock as a ratio's numerator | Low | Fix | A point-in-time count as the numerator is noted (`headcount / hires`); as the denominator it stays allowed. Test added |
+
+Checks after the revision: typecheck, lint, lint:design, check:theme pass; test 63 / 63; check:showcase OK
+(retail; web-traffic, support-desk and hr-monthly with rule 10); build pass (app.js 323.3 KB); check:package pass
+(386.3 KB); both templates match. Screens unchanged (the fixes are in checks and messages).

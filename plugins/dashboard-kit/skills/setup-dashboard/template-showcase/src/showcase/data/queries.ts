@@ -17,8 +17,8 @@ export type ShowcaseRows = {
   groups: Record<string, Row[]>
 }
 
-/** `asOf`: the latest date in the data. */
-export type ShowcaseData = { periods: Periods; rows: ShowcaseRows; asOf?: string }
+/** `asOf`: the latest date in the data; `since`: the earliest. */
+export type ShowcaseData = { periods: Periods; rows: ShowcaseRows; asOf?: string; since?: string }
 
 export function shiftDays(day: string, days: number) {
   const d = new Date(`${day}T00:00:00Z`)
@@ -92,9 +92,11 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
 /** Runs the period query, then the data queries in parallel. Null when there is no data. */
 export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<ShowcaseData | null> {
   const { date } = recipe.data
-  const [row] = await source.query({ name: "periods", measures: [{ field: date, aggregation: "max" }] })
-  if (row?.[date] == null) return null
-  const asOf = String(row[date]).slice(0, 10)
+  const [last] = await source.query({ name: "periods", measures: [{ field: date, aggregation: "max" }] })
+  if (last?.[date] == null) return null
+  const asOf = String(last[date]).slice(0, 10)
+  const [first] = await source.query({ name: "since", measures: [{ field: date, aggregation: "min" }] })
+  const since = first?.[date] == null ? undefined : String(first[date]).slice(0, 10)
   const periods = periodUnit(recipe) === "month" ? monthPeriodsFrom(asOf, periodLength(recipe)) : periodsFrom(asOf, periodLength(recipe))
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
@@ -105,5 +107,5 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
     else if (k === "previous") rows.previous = results[i]
     else rows.groups[k.slice("group:".length)] = results[i]
   })
-  return { periods, rows, asOf }
+  return { periods, rows, asOf, since }
 }
