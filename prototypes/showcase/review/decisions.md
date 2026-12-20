@@ -229,6 +229,9 @@ Review package: `review/stop-a-recipe/`.
   across all series; query dimensions de-duplicated; no view grouped by the filter field; slots left the recipe
   (fixed in `parts/registry.tsx`); 2–3 KPIs required; morph frames labelled.
 
+Gemini re-checked revision 1 (2026-12-20): F1–F6, F8 and F9 resolved, F7's stop A part done (the rest is stop B),
+no new Critical or High; every rubric item 4 or higher. **Stop A passed.** Stop B waits for the owner.
+
 **Later**
 
 - More chart forms (line, area); periods longer than 31 days (needs a week grain); free layouts; data without a
