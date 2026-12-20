@@ -333,3 +333,7 @@ Stop D passed Gemini's review (0 Critical, 0 High). Revision 1 fixed both Medium
 axis ticks keep two decimals; columns drop the decimal from 100 units and the series figure column grows, with a
 fit note; the headline is shortened from a billion; ">-0.1万" for tiny negatives; the English-name note also
 catches untranslated names and values shown only under a tab; a note for a weekday view over missing dates.
+
+Stop D passed (2026-12-20): Gemini re-check of revision 1 (7c76f25) found all seven findings resolved, no new
+Critical or High, templates in sync, and Transitions at 5 from the morph frames; every RUBRIC item for the EV
+images is 4 or above (5, 5, 4, 4, 5, 5, 4, 4). A pull request to master waits for the owner.

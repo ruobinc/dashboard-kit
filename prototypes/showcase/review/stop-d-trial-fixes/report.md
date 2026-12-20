@@ -109,3 +109,9 @@ on the revised code.
 Checks after revision 1: `prototypes/showcase`: typecheck ✓, lint ✓, lint:design ✓, check:theme ✓, test ✓ (72/72),
 check:showcase ✓ (also with each example's data and with the EV data), build ✓, check:package ✓. `starter`:
 unchanged since Stop D. `node scripts/sync-template.mjs --check` ✓.
+
+## Result
+
+Gemini re-checked revision 1 (7c76f25): all seven findings resolved, no new Critical or High, Transitions 5. RUBRIC
+for the EV images: Layout 5, Color 5, Spacing and type 4, Information priority 4, Transitions 5, Linking 5,
+Honesty 4, Data App and language 4. Stop D passed.
