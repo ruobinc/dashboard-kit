@@ -1,6 +1,6 @@
 // The showcase palettes. Their colors live only in src/globals.css under
 // [data-palette="<name>"]; code refers to a palette by name and nothing else.
-export const PALETTES = ["harbor", "orchard", "studio"] as const
+export const PALETTES = ["harbor", "coast", "dusk"] as const
 export type PaletteName = (typeof PALETTES)[number]
 
 /** Tailwind classes per product position, written out so Tailwind finds them. */

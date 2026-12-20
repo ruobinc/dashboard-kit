@@ -128,3 +128,62 @@ other two are noted.
 | 6 | Linking | 4 | `harbor-weekday-filtered-1440.png`: Europe and two unchecked products change the chart, the KPIs, the mix shares and the ranking together; the state shows in the tabs and the hollow checkboxes; Base UI controls work from the keyboard. Not a 5: nothing yet shows the change happening (the morph comes at stop 3). |
 | 7 | Honesty | 4 | Tests: every view, the mix and the ranking add up to the KPI total for five filter sets; ratios are sum / sum; deltas use only previous-period rows; bar heights and bubble areas exactly proportional; treemap store areas within 2 % (0.3 % measured). Not a 5: cells inside one store still lose a little to the 1 px gaps. |
 | 8 | Data App and language compliance | 4 | All eight checks pass; en and ja fit; no synthetic data in the Tableau build (marker check). Not a 5: `check:showcase` covers rules 7 and 8 only until stop 3. |
+
+---
+
+## Addendum (2026-12-20): palettes rebuilt from Color Hunt
+
+The owner asked to rebuild the palettes from Color Hunt's popular palettes (https://colorhunt.co/palettes/popular).
+Orchard and Studio are replaced by two Color Hunt candidates; Harbor stays for comparison, so the code still holds
+three palettes. Images: `compare-colorhunt-1440.png` (Harbor, Coast, Dusk side by side) and
+`coast-*-1440.png`, `dusk-*-1440.png`. `orchard-*` and `studio-*` images stay as the record of the first round.
+
+**How the candidates were found.** The 240 most-liked palettes (all time) were read from Color Hunt. A Color Hunt
+palette has 4 colors and the screen needs 6 series plus a stage, so every pair of palettes was tried as: palette A
+gives the stage (its one light color) and 3 series; palette B gives 3 series. A pair was kept only if all six
+series pass the thresholds above (on stage, label contrast, OKLab and color-blind distances). 389 pairs passed;
+the two below were picked by popularity and for looking different from Harbor. Pairs with pure black as a series
+were skipped.
+
+| Palette | Color Hunt sources (likes, popularity rank) | Stage | Series 1–6 |
+|---|---|---|---|
+| **Coast** | [364f6b3fc1c9f5f5f5fc5185](https://colorhunt.co/palette/364f6b3fc1c9f5f5f5fc5185) (28,060, #20) + [e5d9b6a4be7b5f8d4e285430](https://colorhunt.co/palette/e5d9b6a4be7b5f8d4e285430) (20,214, #62) | `#f5f5f5` | navy `#364f6b` · pink `#fc5185` · aqua `#3fc1c9` · forest `#285430` · sage `#a4be7b` · leaf `#5f8d4e` |
+| **Dusk** | [f1f6f9394867212a3e9ba4b5](https://colorhunt.co/palette/f1f6f9394867212a3e9ba4b5) (18,298, #84) + [f67280c06c846c5b7b355c7d](https://colorhunt.co/palette/f67280c06c846c5b7b355c7d) (25,467, #31) | `#f1f6f9` | slate `#394867` · coral `#f67280` · mist `#9ba4b5` · mauve `#6c5b7b` · midnight `#212a3e` · rose `#c06c84` |
+
+Not from Color Hunt, and why:
+- `ink` and `accent` are Color Hunt colors (Coast: the navy; Dusk: midnight and slate). `grid`, `panel-border` and
+  `ink-muted` are mixed from the stage and ink, and `panel` is white.
+- `positive` is the palette's navy or slate (a blue, as the kit requires). `negative` is the kit's orange
+  (`#d55e00`) darkened to `#bb5300` to pass 4.5:1: the Color Hunt oranges in the pool are too light for text.
+
+**Numbers** (`npm run check:showcase -- --report`)
+
+| Measure | harbor | coast | dusk |
+|---|---|---|---|
+| ink on panel (≥ 7) | 16.25 | 8.37 | 14.18 |
+| ink on stage (≥ 4.5) | 14.67 | 7.74 | 13.16 |
+| ink-muted on panel / stage (≥ 4.5) | 6.64 / 6.00 | 5.69 / 5.26 | 5.64 / 5.23 |
+| on-accent on accent (≥ 4.5) | 8.39 | 8.44 | 9.14 |
+| positive / negative on panel (≥ 4.5) | 5.85 / 4.94 | 8.37 / 4.79 | 9.05 / 4.78 |
+| on-series 1–6 (≥ 4.5) | 8.66 · 5.21 · 7.29 · 5.68 · 7.34 · 5.60 | 8.44 · 5.69 · 8.29 · 8.75 · 8.75 · 4.63 | 9.14 · 5.21 · 5.71 · 6.14 · 14.33 · 4.89 |
+| series 1–6 on stage (≥ 1.6) | 7.70 · 4.63 · 2.01 · 5.04 · 2.00 · 2.62 | 7.74 · 2.89 · 1.99 · 8.02 · 1.88 · 3.56 | 8.40 · 2.53 · 2.30 · 5.64 · 13.16 · 3.37 |
+| closest series pair, OKLab (≥ 0.1) | 0.117 (5–6) | 0.107 (1–4) | 0.101 (2–6) |
+| … under deuteranopia (≥ 0.04) | 0.073 (5–6) | 0.082 (2–5) | 0.086 (2–3) |
+| … under protanopia (≥ 0.04) | 0.093 (1–4) | 0.099 (1–4) | 0.059 (2–6) |
+
+**What the images show** (`compare-colorhunt-1440.png`)
+
+- **Coast** is the liveliest: pink and aqua against navy and greens. Every product is easy to tell apart in the
+  bars and bubbles. In the treemap the three greens sit next to each other in small cells; forest and navy are the
+  closest pair (0.107).
+- **Dusk** is the most restrained and elegant: slate blues with coral and rose. But slate (1) and midnight (5) are
+  both very dark and look alike in small treemap cells, even though they pass the distance threshold; coral and
+  rose (2, 6) are the closest pair by number.
+- **Harbor** (current choice) stays the calmest and the most even.
+
+Recommendation: **Coast**. It is built from the most popular sources (#20 and #62), reads clearly in every view,
+and has no pair that collapses in small cells. Dusk would need series 5 swapped for a lighter color, which would
+mean leaving its Color Hunt sources.
+
+**Checks after the change:** typecheck, lint, check:theme, check:showcase (3 palettes: harbor, coast, dusk),
+test 59 / 59, build and check:package all pass. DESIGN.md and its lint are untouched.

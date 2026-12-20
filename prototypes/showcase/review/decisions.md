@@ -158,3 +158,12 @@ Review package: `review/stop-2-palettes/`.
 **Later**
 
 - Treemap store names for small cells (stop 3 must fix the store view's labels; see the report's item 4).
+
+### 2026-12-20 — Stop 2 palettes rebuilt from Color Hunt
+
+- The owner asked to rebuild the palettes from Color Hunt's popular palettes. Orchard and Studio are removed from
+  the code; Coast and Dusk replace them, each made of two Color Hunt palettes (A: stage + 3 series, B: 3 series),
+  with their source codes in `globals.css` and the report addendum. Harbor stays for comparison and is still the
+  palette in `screen.config.ts` until the owner picks again.
+- Only `grid`, `panel-border`, `ink-muted`, `panel` and `negative` are not Color Hunt colors (mixed, white, and the
+  kit's orange darkened for contrast).

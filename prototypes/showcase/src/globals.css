@@ -190,7 +190,7 @@
    color is used in the showcase. --accent, --positive and --negative override the
    starter's values inside the showcase only. Checked by `npm run check:showcase`. */
 [data-palette="harbor"] {
-  /* Harbor: cool and calm (navy, teal, sky, violet, sand, coral). */
+  /* Harbor: cool and calm (navy, teal, sky, violet, sand, coral). Hand-tuned for stop 2. */
   --stage: #eef2f5;
   --grid: #dde4ea;
   --panel: #ffffff;
@@ -215,55 +215,59 @@
   --on-series-6: #14202b;
 }
 
-[data-palette="orchard"] {
-  /* Orchard: warm and earthy (terracotta, olive, mustard, plum, sage, slate teal). */
-  --stage: #f4f0ea;
-  --grid: #e6dfd4;
-  --panel: #fffdf9;
-  --panel-border: #e3dbcf;
-  --ink: #2a211a;
-  --ink-muted: #6a5d52;
-  --accent: #8a3b12;
-  --on-accent: #ffffff;
-  --positive: #2a5d9f;
-  --negative: #a84e00;
-  --series-1: #9c3d1f;
-  --series-2: #5e7a3a;
-  --series-3: #d6a02b;
-  --series-4: #6e3b5e;
-  --series-5: #8fb3a0;
-  --series-6: #3f6a7a;
-  --on-series-1: #ffffff;
-  --on-series-2: #ffffff;
-  --on-series-3: #2a211a;
-  --on-series-4: #ffffff;
-  --on-series-5: #2a211a;
-  --on-series-6: #ffffff;
-}
-
-[data-palette="studio"] {
-  /* Studio: vivid and modern (indigo, magenta, tangerine, emerald, cyan, gold). */
-  --stage: #f2f2f7;
-  --grid: #e2e2ec;
+[data-palette="coast"] {
+  /* Coast: navy, coral pink, aqua and three greens. Series and stage from Color Hunt palettes 364f6b3fc1c9f5f5f5fc5185 + e5d9b6a4be7b5f8d4e285430
+     (colorhunt.co/palette/<code>). grid, panel-border and ink-muted are mixed from the
+     stage and ink; negative is the kit's orange, darkened to pass contrast. */
+  --stage: #f5f5f5;
+  --grid: #e6e8ea;
   --panel: #ffffff;
-  --panel-border: #dcdce6;
-  --ink: #16161f;
-  --ink-muted: #555566;
-  --accent: #4338ca;
+  --panel-border: #dee1e4;
+  --ink: #364f6b;
+  --ink-muted: #536880;
+  --accent: #364f6b;
   --on-accent: #ffffff;
-  --positive: #1d5fd1;
-  --negative: #c2410c;
-  --series-1: #4338ca;
-  --series-2: #db2777;
-  --series-3: #f97316;
-  --series-4: #047857;
-  --series-5: #0ea5e9;
-  --series-6: #eab308;
+  --positive: #364f6b;
+  --negative: #bb5300;
+  --series-1: #364f6b;
+  --series-2: #fc5185;
+  --series-3: #3fc1c9;
+  --series-4: #285430;
+  --series-5: #a4be7b;
+  --series-6: #5f8d4e;
   --on-series-1: #ffffff;
-  --on-series-2: #ffffff;
+  --on-series-2: #16161f;
   --on-series-3: #16161f;
   --on-series-4: #ffffff;
   --on-series-5: #16161f;
+  --on-series-6: #16161f;
+}
+
+[data-palette="dusk"] {
+  /* Dusk: slate blues with rose and mauve. Series and stage from Color Hunt palettes f1f6f9394867212a3e9ba4b5 + f67280c06c846c5b7b355c7d
+     (colorhunt.co/palette/<code>). grid, panel-border and ink-muted are mixed from the
+     stage and ink; negative is the kit's orange, darkened to pass contrast. */
+  --stage: #f1f6f9;
+  --grid: #e0e6ea;
+  --panel: #ffffff;
+  --panel-border: #d8dee3;
+  --ink: #212a3e;
+  --ink-muted: #5f6776;
+  --accent: #394867;
+  --on-accent: #ffffff;
+  --positive: #394867;
+  --negative: #bb5300;
+  --series-1: #394867;
+  --series-2: #f67280;
+  --series-3: #9ba4b5;
+  --series-4: #6c5b7b;
+  --series-5: #212a3e;
+  --series-6: #c06c84;
+  --on-series-1: #ffffff;
+  --on-series-2: #212a3e;
+  --on-series-3: #212a3e;
+  --on-series-4: #ffffff;
+  --on-series-5: #ffffff;
   --on-series-6: #16161f;
 }
 
