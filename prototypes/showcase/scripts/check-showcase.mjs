@@ -167,7 +167,7 @@ export function paletteProblems(name, p) {
   for (const token of TOKENS)
     if (!/^#[0-9a-f]{6}$/.test(p[token])) problems.push(`${name}: --${token} must be a 6-digit hex color, is ${p[token]}`)
   for (const token of SURFACE_TOKENS)
-    if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\(/.test(p[token]))
+    if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/.test(p[token]))
       problems.push(`${name}: --${token} must not hold a color value of its own (use var(--token) and color-mix)`)
   const alpha = panelAlpha(p)
   if (!(alpha >= PANEL_ALPHA_RANGE[0] && alpha <= PANEL_ALPHA_RANGE[1]))
@@ -325,7 +325,7 @@ async function main() {
   problems.push(...lookFileProblems(names, palettes))
 
   for (const file of walk(join(root, "src"))) {
-    const rel = relative(root, file)
+    const rel = relative(root, file).split("\\").join("/")
     if (!/\.(tsx?|css)$/.test(rel) || rel === "src/showcase/stage/FloatingPanel.tsx") continue
     if (!rel.startsWith("src/showcase/")) continue
     if (/backdrop-blur/.test(readFileSync(file, "utf8"))) problems.push(`${rel}: backdrop-blur is only allowed in FloatingPanel`)

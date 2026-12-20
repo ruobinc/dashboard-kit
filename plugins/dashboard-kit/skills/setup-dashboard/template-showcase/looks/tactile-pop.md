@@ -18,8 +18,8 @@ keywords: workshop, training, retail, store, consumer, marketing, campaign, even
 
 ## What the viewer sees
 
-- **Surface:** a bright neutral stage; solid white panels with large round corners that lift off the
-  stage on a soft shadow.
+- **Surface:** a bright neutral stage; solid white panels with large round corners standing on a crisp
+  4 px lip, like keys you could press.
 - **Type:** Geist throughout; headline figures in bold.
 - **Color:** navy `#364f6b`, coral pink, aqua and three greens on `#f5f5f5`.
 - **Motion:** 700 ms, ease-out with a small overshoot (about 4%): marks land a touch past their place and

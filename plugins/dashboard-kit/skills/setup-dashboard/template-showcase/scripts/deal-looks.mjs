@@ -39,16 +39,30 @@ export function readLooks(dir = root) {
       title: fm.title ?? name,
       tone: fm.tone,
       summary: fm.summary ?? "",
-      keywords: (fm.keywords ?? "").split(",").map((k) => k.trim().toLowerCase()).filter(Boolean),
+      keywords: [...new Set((fm.keywords ?? "").split(",").map((k) => k.trim().toLowerCase()).filter(Boolean))],
       image: `looks/${name}.png`,
     }
   })
 }
 
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/**
+ * Whether the text mentions a keyword. Latin keywords match whole words: a short one (three
+ * letters or fewer, such as "web" or "it") only as a whole word, a longer one at the start of a word
+ * ("store" also matches "stores", "web" never matches inside "cobweb"). Japanese keywords match
+ * anywhere, as Japanese has no spaces between words.
+ */
+export function mentions(text, keyword) {
+  const t = text.toLowerCase()
+  if (!/^[\x20-\x7e]+$/.test(keyword)) return t.includes(keyword)
+  const k = escapeRe(keyword)
+  return new RegExp(keyword.length <= 3 ? `\\b${k}\\b` : `\\b${k}`).test(t)
+}
+
 /** How many of a look's keywords the text mentions. */
 export function score(look, text) {
-  const t = text.toLowerCase()
-  return look.keywords.filter((k) => t.includes(k)).length
+  return look.keywords.filter((k) => mentions(text, k)).length
 }
 
 /**

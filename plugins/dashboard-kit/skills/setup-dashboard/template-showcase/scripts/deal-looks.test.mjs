@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { deal, readLooks } from "./deal-looks.mjs"
+import { deal, mentions, readLooks } from "./deal-looks.mjs"
 
 const looks = readLooks()
 
@@ -33,4 +33,17 @@ test("data no layout fits is refused", () => {
 
 test("a deal needs a dark look", () => {
   assert.throws(() => deal(looks.filter((l) => l.tone !== "dark")), /dark look/)
+})
+
+test("keywords match whole Latin words, Japanese anywhere, and count once", () => {
+  assert.equal(mentions("which items lead", "it"), false)
+  assert.equal(mentions("an exhibition booth", "it"), false)
+  assert.equal(mentions("for IT staff", "it"), true)
+  assert.equal(mentions("our stores", "store"), true)
+  assert.equal(mentions("a cobweb", "web"), false)
+  assert.equal(mentions("役員向けの報告", "役員"), true)
+  for (const look of looks) assert.equal(new Set(look.keywords).size, look.keywords.length, look.name)
+  // The skill's own option text must not tip the deal.
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" })[0].look, "editorial-paper")
+  assert.equal(deal(looks, { purpose: "exhibition booth" })[0].look, "obsidian-stage")
 })

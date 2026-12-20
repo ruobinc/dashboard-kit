@@ -10,7 +10,8 @@
 //  4. never fetch() its own files (fails without CORS),
 //  5. reach no external origin (blocked by the CSP),
 //  6. carry no sample data, no break-ui worst-case data and no secrets,
-//  7. bundle no font other than Geist (Latin), and ship its license (OFL-1.1).
+//  7. bundle no font other than Geist (Latin) and Geist Serif (Latin headings of the Editorial Paper look),
+//     and ship each one's license (OFL-1.1) next to it.
 // It then prints the size of each file.
 //
 // The origin, fetch and secret patterns are adapted from package_twbx.py in

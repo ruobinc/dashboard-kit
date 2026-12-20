@@ -24,8 +24,8 @@ The four looks (sample images in `looks/`, more in `images/`):
 | Look | Tone | Surface | Type and figures | Motion |
 |---|---|---|---|---|
 | Editorial Paper | light | Warm paper `#f5f1ea` with a still halftone grain; opaque panels, small corners, a hairline shadow. Dusk series. | Latin headings in Geist Serif; figures medium | 850 ms, ease-in-out |
-| Tactile Pop | light | Bright `#f5f5f5`; solid white panels, 24 px corners, lifted on a soft shadow. Coast series. | Geist; figures bold | 700 ms, ease-out with ~4% overshoot |
-| Obsidian Stage | dark | Near-black `#0d1117` with a soft pool of light behind the chart; panels a step lighter at 86% with blur. New bright series, tuned for the dark stage. | Geist; figures light | 900 ms, ease-in-out (quint) |
+| Tactile Pop | light | Bright `#f5f5f5`; solid white panels, 24 px corners, on a crisp 4 px press lip (revision 1). Coast series; positive is the kit's blue. | Geist; figures bold | 700 ms, ease-out with ~4% overshoot |
+| Obsidian Stage | dark | Near-black `#0d1117` with a soft pool of light behind the chart; panels a step lighter at 86% with blur. New bright series, tuned for the dark stage (chroma of 2–5 lowered about 13% in revision 1). | Geist; figures light | 900 ms, ease-in-out (quint) |
 | Precision Glass | light | Cool `#e9eef3` with two soft color pools; frosted white panels at 62% with 20 px blur. Harbor series. | Geist; figures regular | 650 ms, ease-out (quart) |
 
 Color numbers (`npm run check:showcase -- --report`; panels measured at each look's own alpha):
@@ -36,10 +36,10 @@ Color numbers (`npm run check:showcase -- --report`; panels measured at each loo
 | ink on stage (≥ 4.5) | 12.73 | 7.74 | 16.08 | 14.15 |
 | ink-muted on panel / stage (≥ 4.5) | 5.93 / 5.36 | 5.74 / 5.26 | 6.99 / 7.58 | 6.80 / 6.15 |
 | on-accent on accent (≥ 4.5) | 9.14 | 8.44 | 9.06 | 8.39 |
-| positive / negative on panel (≥ 4.5) | 5.10 / 5.11 | 8.44 / 4.83 | 7.56 / 8.31 | 5.63 / 5.03 |
-| closest series pair, OKLab (≥ 0.1) | 0.101 (2–6) | 0.107 (1–4) | 0.124 (1–6) | 0.117 (5–6) |
-| … under deuteranopia (≥ 0.04) | 0.086 (2–3) | 0.082 (2–5) | 0.049 (3–6) | 0.073 (5–6) |
-| … under protanopia (≥ 0.04) | 0.059 (2–6) | 0.099 (1–4) | 0.072 (1–4) | 0.093 (1–4) |
+| positive / negative on panel (≥ 4.5) | 5.10 / 5.11 | 5.19 / 4.83 | 7.56 / 8.31 | 5.63 / 5.03 |
+| closest series pair, OKLab (≥ 0.1) | 0.101 (2–6) | 0.107 (1–4) | 0.112 (3–6) | 0.117 (5–6) |
+| … under deuteranopia (≥ 0.04) | 0.086 (2–3) | 0.082 (2–5) | 0.050 (3–6) | 0.073 (5–6) |
+| … under protanopia (≥ 0.04) | 0.059 (2–6) | 0.099 (1–4) | 0.063 (2–6) | 0.093 (1–4) |
 
 ## 2. Dealing three candidates
 
@@ -96,7 +96,7 @@ every look's motion length and exact landing, and the easing overshoot (at most 
 | `npm run lint` | pass |
 | `npm run lint:design` | pass (0 errors, 0 warnings) |
 | `npm run check:theme` | pass (68 color tokens) |
-| `npm test` | pass (80 tests) |
+| `npm test` | pass (84 tests after revision 1) |
 | `npm run check:showcase` | pass (4 looks, rules 1–3 and 5–9; rule 10 runs per example in the tests) |
 | `npm run build` | pass (fonts: Geist 28.7 KB, Geist Serif 47.9 KB) |
 | `npm run check:package` | pass |
@@ -105,8 +105,8 @@ every look's motion length and exact landing, and the easing overshoot (at most 
 ## 6. Images
 
 `images/<look>-…`: per look, the treemap in ja (`view-4-ja-1440`), the bubbles hover (`hover-view-5-1440`), a
-filtered screen, the narrow band (`view-1-en-1280x720`) and morph frames (`morph-frames-1440`, at 190, 375 and
-560 ms for every look). The first view of each look is `looks/<look>.png`.
+filtered screen, the narrow band (`view-1-en-1280x720`), the wide band (`view-1-ja-1920`) and morph frames
+(`morph-frames-1440`, at a quarter, half and three quarters of each look's own motion length). The first view of each look is `looks/<look>.png`.
 
 ## 7. For the reviewer
 
@@ -119,6 +119,24 @@ filtered screen, the narrow band (`view-1-en-1280x720`) and morph frames (`morph
 5. Does the look system stop the AI from choosing visual values (looks are files the user picks; surface tokens
    hold no colors; the build reads one look file)?
 
+## Revision 1 (Gemini review: 0 Critical, 1 High, 3 Medium, 3 Low; owner's bug report and decisions)
+
+| # | Finding | Sort | What changed |
+|---|---|---|---|
+| H1 | Morph frames ignored `--look` and assumed 750 ms | fix | `shots.mjs` passes the look to the morph page and samples at 1/4, 1/2, 3/4 of `LOOK_MOTION[look].ms`, captioned "… ms of 850 (editorial-paper)". All four `*-morph-frames-1440.png` retaken; each now shows its own look. |
+| M2 | Deal keywords matched inside words ("it" in "items") and "web" counted twice | fix | `mentions()`: Latin keywords match whole words (three letters or fewer) or word starts; Japanese anywhere. Keywords deduplicated; the duplicate "Web" removed. Test: the skill's own "Which items lead" and "exhibition booth" deal as expected. |
+| M3 | Precision Glass `--panel-border` equal to `--panel` | fix | `#d2dce6`: pills, divider and tooltip edges show again. |
+| M4 | Currency could add a stop; SHOWCASE.md stopped the dev server the report links to | fix | Unclear currency: the language's usual currency until stop 1, asked in the same AskUserQuestion as the look. The dev server stays up through the report (SKILL.md and SHOWCASE.md agree). |
+| L5 | Tactile Pop positive equal to ink; Obsidian grid faint and series loud | fix | Tactile Pop positive `#0072b2` (5.19 on panel). Obsidian `--grid` `#232c3a`; series 2–5 chroma lowered about 13% (OKLab; CVD 0.050 / 0.063). |
+| L6 | `--grain` not passed; image paths relative to the project | fix | SKILL.md passes `--grain` from the profile and prefixes image paths with the subfolder it made. |
+| L7 | `color(` missing from the surface check; Windows paths; stale font comment | fix | All three. |
+| Later | `--backdrop-size` / `--backdrop-position` tokens; 1920 px shots | later / fix | Backdrop tiling tokens go to Later (when Blueprint comes). 1920 px ja shots are now in `images/`. |
+| Owner | Grid lines | fix | The full-bleed background lines (every 48 px) are gone in every look; bar views keep their value rules. |
+| Owner | Tactile Pop surface | fix | The soft floating shadow became a crisp 4 px press lip (owner chose it after Gemini's point that it read like Precision Glass). |
+| Owner | Bug: the hover details of the last bar hid under the right panel | fix | The details were kept on the stage, not in the plot, so near the right edge they went under the floating panel. `tooltipPlace.ts` keeps them inside the plot safe area (right of the mark, else left, else the side with more room); 3 tests, and `images/fix-tooltip-last-bar-ja-1440.png` shows Sunday's bar. |
+
+All images, `looks/*.png` and `docs/gallery/` are retaken after these changes.
+
 ## Later
 
 - Spring motion (interruptible, velocity carried over), unified select and highlight, number roll: the experience
@@ -126,3 +144,4 @@ filtered screen, the narrow band (`view-1-en-1280x720`) and morph frames (`morph
 - New chart forms on the Stage: slope/dumbbell, calendar heatmap, waffle, beeswarm (the next stop).
 - Two more looks per stop toward 8 (Swiss Poster, Blueprint next), then 20+.
 - A machine check that every dealt image is visibly different (for example, a mean color distance).
+- `--backdrop-size` and `--backdrop-position` surface tokens, so pattern backdrops stay declarative (Gemini).

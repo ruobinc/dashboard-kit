@@ -366,3 +366,9 @@ gradually. This stop builds the entry and the first four looks on the Stage. Rev
   value rules of bar views. Done in the next stop, with the look images retaken.
 - The experience foundation (springs, unified select and highlight, number roll), then chart forms
   (slope/dumbbell, calendar heatmap, waffle, beeswarm), then more looks and layouts (plan in the strategy doc).
+
+Stop E revision 1 (Gemini: 0 Critical, 1 High, 3 Medium, 3 Low; all fixed): per-look morph frames; whole-word deal
+keywords; Precision Glass panel border; currency asked at stop 1 and the dev server kept up to the report; Tactile
+Pop positive blue; calmer Obsidian series and a stronger grid color; `--grain` and image paths in the skill; check
+guards. Owner: background grid lines removed; Tactile Pop panels on a crisp press lip; the hover details stay inside
+the plot so no panel covers them (bug found in the artifact).

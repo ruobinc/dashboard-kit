@@ -242,7 +242,7 @@
 [data-look="tactile-pop"] {
   /* Tactile Pop: navy, coral pink, aqua and three greens on a bright stage (the Coast series
      from Color Hunt 364f6b3fc1c9f5f5f5fc5185 + e5d9b6a4be7b5f8d4e285430). Solid round
-     panels that lift off the stage, heavy figures. */
+     panels with a crisp 4 px press lip under them (owner: pressable, not floating), heavy figures; positive is the kit's blue (DESIGN.md). */
   --stage: #f5f5f5;
   --grid: #e6e8ea;
   --panel: #ffffff;
@@ -251,7 +251,7 @@
   --ink-muted: #536880;
   --accent: #364f6b;
   --on-accent: #ffffff;
-  --positive: #364f6b;
+  --positive: #0072b2;
   --negative: #bb5300;
   --series-1: #364f6b;
   --series-2: #fc5185;
@@ -268,7 +268,7 @@
   --panel-alpha: 1;
   --panel-blur: 0px;
   --panel-radius: 1.5rem;
-  --panel-shadow: 0 10px 28px -12px color-mix(in oklab, var(--ink) 35%, transparent);
+  --panel-shadow: 0 4px 0 color-mix(in oklab, var(--ink) 22%, transparent);
   --heading-font: var(--font-stack-sans);
   --figure-weight: 700;
   --backdrop: none;
@@ -276,10 +276,11 @@
 
 [data-look="obsidian-stage"] {
   /* Obsidian Stage: a dark stage for dark rooms and projectors. Bright blue, rose, teal,
-     lilac, gold and slate (hand-tuned for this stage); panels a step lighter than the
+     lilac, gold and slate (hand-tuned for this stage, chroma of 2–5 lowered by about 13%
+     so dense views stay calm); panels a step lighter than the
      stage, a soft light behind the chart. */
   --stage: #0d1117;
-  --grid: #1b222c;
+  --grid: #232c3a;
   --panel: #161c25;
   --panel-border: #2a3340;
   --ink: #e8edf3;
@@ -289,10 +290,10 @@
   --positive: #56b4e9;
   --negative: #f0a33a;
   --series-1: #6f9dff;
-  --series-2: #ff7a93;
-  --series-3: #3ccfbf;
-  --series-4: #e7a6ff;
-  --series-5: #f2c35c;
+  --series-2: #f68296;
+  --series-3: #58ccbe;
+  --series-4: #e3aaf7;
+  --series-5: #edc46f;
   --series-6: #9aa8ba;
   --on-series-1: #0d1117;
   --on-series-2: #0d1117;
@@ -315,7 +316,7 @@
   --stage: #e9eef3;
   --grid: #d9e1e8;
   --panel: #ffffff;
-  --panel-border: #ffffff;
+  --panel-border: #d2dce6;
   --ink: #14202b;
   --ink-muted: #4b5967;
   --accent: #1d4e89;

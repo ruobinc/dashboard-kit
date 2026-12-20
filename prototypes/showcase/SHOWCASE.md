@@ -16,7 +16,7 @@ A data set is four files. You write these and nothing else:
 
 And two settings in `src/dashboard.config.ts`: `locale` (the language shown first, `"en"` or `"ja"`) and
 `currency` (the ISO 4217 code of the money in the data, such as `"JPY"` or `"EUR"`; ask the user when the data has
-money and the currency is not obvious). Leave `mode` as it is.
+money and the currency is not obvious, in the same question as the look, so it adds no stop). Leave `mode` as it is.
 
 Never change the Stage (`src/showcase/stage/`), the parts, the chart, `globals.css`, `DESIGN.md` or the checks to
 fit a data set. Never add colors, sizes, inline styles or new components. If the data does not fit the recipe,
@@ -164,7 +164,8 @@ source named `tableauDataSourceName`. The Tableau build runs the same recipe on 
    7) and Japanese filter tabs without `filterOrder` (section 3). Act on every note, or say in the report why it
    stays.
 2. Start `npm run dev` **in the background** (it keeps running), then run
-   `npm run shots -- --out qa-screenshots/showcase` and stop the server afterwards. It shoots every view, its
+   `npm run shots -- --out qa-screenshots/showcase`. Leave the server running through the completion report, so
+   the user can open the live screen; stop it when the user is done. It shoots every view, its
    hover and the filtered screen in both languages (`-ja-` in the name). The shots need Playwright
    (resolved from the project or a global install, `NODE_PATH=$(npm root -g)`). If it is missing, take the
    screenshots another way, in this order: a built-in browser, `agent-browser`, then ask the user to open

@@ -4,13 +4,14 @@ import { sum, type Bucket } from "../data/model"
 import { measure, seriesName } from "../format"
 import { SERIES_FILL } from "../looks"
 import type { Mark, Rect } from "./layout"
+import { placeTooltip } from "./tooltipPlace"
 
 // The hover details of one mark, drawn in the chart's SVG so it needs no
-// positioning outside the chart. Width is estimated from the text.
+// positioning outside the chart. Width is estimated from the text. They stay inside
+// the plot safe area: the floating panels sit over the chart (tooltipPlace.ts).
 
 const PAD = 12
 const LINE = 20
-const GAP = 12
 
 /** Rough text width: CJK characters are about a full em, others about 0.55 em. */
 function textWidth(text: string, size: number) {
@@ -24,13 +25,14 @@ export function Tooltip({
   bucket,
   bucketTitle,
   series,
-  stage,
+  plot,
 }: {
   mark: Mark
   bucket: Bucket
   bucketTitle: string
   series: string
-  stage: Rect
+  /** The plot safe area: the details never leave it, so no panel covers them. */
+  plot: Rect
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
@@ -40,11 +42,7 @@ export function Tooltip({
   const head = `${seriesName(series)}  ${measure.figure(value, total)}`
   const width = Math.ceil(Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + 16, textWidth(share, 12)) + PAD * 2)
   const height = PAD * 2 + LINE * 3 - 4
-  // To the right of the mark, or to the left when there is no room; kept on the stage.
-  let x = mark.x + mark.w + GAP
-  if (x + width > stage.x + stage.width - 24) x = mark.x - GAP - width
-  x = Math.max(stage.x + 24, x)
-  const y = Math.min(Math.max(stage.y + 24, mark.y + mark.h / 2 - height / 2), stage.y + stage.height - height - 24)
+  const { x, y } = placeTooltip(mark, { width, height }, plot)
 
   return (
     <g pointerEvents="none" role="presentation">

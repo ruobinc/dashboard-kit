@@ -12,12 +12,11 @@ import { Tooltip } from "./Tooltip"
 import { layoutView } from "./views"
 
 // The main chart: one SVG over the whole stage. Resting marks are laid out inside
-// the plot safe area; the background grid runs full-bleed. Switching views morphs
+// the plot safe area. There is no background grid (owner, 2026-12-20): only a view's
+// own value rules (bars) are drawn. Switching views morphs
 // the same keyed rects (morph.ts). Each frame writes SVG attributes on refs inside
 // requestAnimationFrame; React state changes only at the start and end of a switch.
 // Filter changes and reduced motion show the new state at once.
-
-const GRID_STEP = 48
 
 function labelClass(label: Label) {
   const size = label.size === "body" ? "text-body" : "text-caption"
@@ -92,15 +91,7 @@ export function MainChart({
   const [active, setActive] = React.useState<Switch | null>(null)
 
   const rects = React.useRef(new Map<string, SVGRectElement>())
-  const [size, setSize] = React.useState({ width: 0, height: 0 })
   const svgRef = React.useRef<SVGSVGElement>(null)
-  React.useLayoutEffect(() => {
-    const el = svgRef.current
-    if (!el) return
-    const observer = new ResizeObserver(() => setSize({ width: el.clientWidth, height: el.clientHeight }))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
 
   React.useLayoutEffect(() => {
     const viewChanged = lastView.current !== view.id
@@ -156,7 +147,6 @@ export function MainChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
-  const lines = Math.ceil(size.height / GRID_STEP)
   const hoveredMark = hovered ? layout.marks.find((m) => m.key === hovered && m.w * m.h > 0) : undefined
 
   const setRect = (key: string) => (el: SVGRectElement | null) => {
@@ -166,11 +156,6 @@ export function MainChart({
 
   return (
     <svg ref={svgRef} className="size-full" role="img" aria-label={title} data-switching={active ? "true" : undefined}>
-      <g aria-hidden="true">
-        {Array.from({ length: lines }, (_, i) => (
-          <line key={i} x1={0} x2={size.width} y1={(i + 1) * GRID_STEP} y2={(i + 1) * GRID_STEP} className="stroke-grid" />
-        ))}
-      </g>
       {active && <Annotations key={`old-u-${active.id}`} part="under" layout={active.old} layer="old" />}
       <Annotations key={active ? `new-u-${active.id}` : "rest-u"} part="under" layout={layout} layer="new" hidden={active != null} />
       <g>
@@ -213,7 +198,7 @@ export function MainChart({
           bucket={buckets[hoveredMark.slot]}
           bucketTitle={bucketTitle(view, buckets[hoveredMark.slot])}
           series={series[hoveredMark.product] ?? ""}
-          stage={{ x: 0, y: 0, width: size.width, height: size.height }}
+          plot={plot}
         />
       )}
     </svg>

@@ -9,12 +9,14 @@
 //   <view>-ja-1920.png         the wide band, ja, the first two views
 //   filtered-1440.png          the second filter tab and the last series unchecked, en (filtered-ja-1440.png in ja)
 //   hover-<view>-1440.png      the hover detail on a mark of each view, en (hover-<view>-ja-1440.png in ja)
-//   morph-frames-1440.png      every switch at 190, 375 and 560 ms (needs page.clock)
+//   morph-frames-1440.png      every switch at a quarter, half and three quarters of the look's
+//                              motion length (looks.ts), e.g. 213, 425 and 638 ms of 850 (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
 
 import { mkdirSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 
 // Playwright is not a dependency of the project: it is resolved like require()
@@ -122,12 +124,20 @@ for (const locale of ["en", "ja"]) {
   await page.close()
 }
 
-// Morph frames: every switch in order and back to the first, at 190, 375 and 560 ms.
+// Morph frames: every switch in order and back to the first, at 1/4, 1/2 and 3/4 of the
+// shown look's motion length.
 {
+  const load = (p) => import(pathToFileURL(resolve(import.meta.dirname, "..", p)).href)
+  const { LOOK_MOTION } = await load("src/showcase/looks.ts")
+  const { recipe } = await load("src/showcase/recipe.ts")
+  const look = values.look ?? recipe.look
+  const motion = LOOK_MOTION[look]
+  if (!motion) throw new Error(`unknown look "${look}"`)
+  const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * motion.ms))
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()
   await page.clock.install()
-  await page.goto(`${base}/?locale=en`)
+  await page.goto(`${base}/?${new URLSearchParams(values.look ? { locale: "en", look: values.look } : { locale: "en" })}`)
   await page.clock.runFor(500)
   await page.waitForSelector("svg rect[data-key]")
   const buttons = await switcher(page)
@@ -139,14 +149,14 @@ for (const locale of ["en", "ja"]) {
   for (const target of order) {
     await buttons.nth(target).click()
     let t = 0
-    for (const at of [190, 375, 560]) {
+    for (const at of times) {
       await page.clock.runFor(at - t)
       t = at
       const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } })
-      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of 750` })
+      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of ${motion.ms} (${look})` })
     }
     from = target
-    await page.clock.runFor(1200 - t)
+    await page.clock.runFor(motion.ms + 450 - t)
   }
   // Contact sheet: one row per switch, three frames each, scaled to a third, each
   // with its switch and time above it.

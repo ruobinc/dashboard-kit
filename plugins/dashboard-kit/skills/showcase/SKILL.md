@@ -24,8 +24,9 @@ From the arguments and the message, take:
   | Purpose | What is the screen for? | Customer demo for executives · Product or technical demo · Workshop or training · Event or keynote |
   | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · Let Claude decide from the data |
 
-- **Language**: the user's language (`ja` or `en`). **Currency**: from the data's column names or values; ask only
-  when the data has money and the currency is not clear.
+- **Language**: the user's language (`ja` or `en`). **Currency**: from the data's column names or values. When the
+  data has money and the currency is not clear, do not ask now: use the language's usual currency (JPY for `ja`,
+  USD for `en`) and ask at stop 1, in the same AskUserQuestion call as the look.
 
 ## 2. Project
 
@@ -44,7 +45,8 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 
 1. Copy the CSV to `data/showcase.csv` and run `npm run profile -- data/showcase.csv`. Sample data:
    `npm run example -- <name>` with the example closest to the purpose (`retail`, `web-traffic`, `support-desk`,
-   `hr-monthly`). Weekly or quarterly dates do not fit: say so and stop.
+   `hr-monthly`). Note the date grain the profile reports (`daily` or `monthly`). Weekly or quarterly dates do not
+   fit: say so and stop.
 2. Write the four files (SHOWCASE.md section 1) and `locale` and `currency` in `src/dashboard.config.ts`. Let
    **what to show most** decide the first view: change over time → the date view; what the total is made of → a
    treemap; which items lead → the ranking field's view. Leave `look` as it is for now.
@@ -53,16 +55,18 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 ## 4. Deal three looks → stop 1
 
 ```
-npm run deal -- --purpose "<purpose>" --show "<what to show most>"
+npm run deal -- --purpose "<purpose>" --show "<what to show most>" --grain <daily|monthly>
 ```
 
 It prints three looks (always one dark), the recommended one first, each with a fixed sample image
 (`looks/<name>.png`) and a one-line summary. Start `npm run dev` in the background so the user can also see their
 own data in each look at `http://localhost:3000/?look=<name>`.
 
-Show the three: give each image as a path the user can open (or show it, if this app can show images), with its
+Show the three: give each image as a path the user can open from where they started (the deal prints paths inside
+`PROJECT`; prefix them with the subfolder when step 2 made one), or show it if this app can show images, with its
 title and summary, and the live link. Then **stop** and ask with AskUserQuestion: one question, the three looks as
-options in the deal's order, the first marked "(Recommended)". Never pick for the user, never add a fourth.
+options in the deal's order, the first marked "(Recommended)"; add the currency question here when step 1 left it
+open. Never pick for the user, never add a fourth.
 
 Read only the chosen look's `looks/<name>.md`, then set `look` in `src/showcase/recipe.ts` to its name.
 
@@ -70,7 +74,8 @@ Read only the chosen look's `looks/<name>.md`, then set `look` in `src/showcase/
 
 1. Every command in the Checks table of `PROJECT/CLAUDE.md`. All must pass. Act on the notes `check:showcase`
    prints (shorten a name; choose a field with fewer values).
-2. With the dev server running: `npm run shots -- --out qa-screenshots/showcase`. If Playwright is missing,
+2. With the dev server running (keep it running until the user is done: the report links to it):
+   `npm run shots -- --out qa-screenshots/showcase`. If Playwright is missing,
    take the screenshots another way (built-in browser, agent-browser), or ask the user to open the page. Open
    every image.
 3. Open the chosen look's sample image next to yours and score with `PROJECT/review/RUBRIC.md`. Pass: every item 4

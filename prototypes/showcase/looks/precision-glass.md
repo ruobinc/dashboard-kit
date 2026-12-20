@@ -3,7 +3,7 @@ name: precision-glass
 title: Precision Glass
 tone: light
 summary: Frosted white panels over a cool stage with soft color pools; navy, teal and sky; crisp, exact motion.
-keywords: product, saas, software, technical, engineer, web, traffic, analytics, digital, support, platform, 製品, ソフトウェア, 技術, エンジニア, ウェブ, Web, アクセス, 分析, デジタル, サポート, IT, プラットフォーム
+keywords: product, saas, software, technical, engineer, web, traffic, analytics, digital, support, platform, 製品, ソフトウェア, 技術, エンジニア, ウェブ, アクセス, 分析, デジタル, サポート, IT, プラットフォーム
 ---
 
 # Precision Glass
