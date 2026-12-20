@@ -84,10 +84,48 @@ Review package: `review/stop-1-plan/`.
 
 **Later**
 
-- Whether marks may run under the glass panels, or stay inside the plot safe area (recommended). Waiting for the
-  user's answer.
-- Period: a fixed 30 days vs the previous 30 (planned), or a 7 / 14 / 30 day selector. Waiting for the user's
-  answer.
 - Hover tooltips on the main chart's marks (not in the required experiences).
 - Confirming the Tableau field mapping (an `Hour` field) against a real data source.
+- Wiring the showcase into `setup-dashboard` or `build-dashboard`.
+
+The two open questions of this entry (marks under panels, period) were answered in the revision below.
+
+### 2026-12-20 — Stop 1 revision (after Gemini review)
+
+Review package: `review/stop-1-plan/` (report updated, `morph-pairing.png` added). Gemini findings F1–F8; the
+owner approved the triage and the answers below.
+
+**Decided**
+
+- Marks under panels: resting marks stay inside the plot safe area. They may pass under the panels only in the
+  middle of a transition. The background grid runs full-bleed.
+- Period: fixed current 30 days compared with the previous 30.
+- Payment bubbles: outer radius r = k·√sales; product circles inside share one global scale. Not `d3.pack()`,
+  which sizes a parent from its children (F3).
+- Geometry (F2): panels 264 wide with a 16 panel–plot gap in the 1280–1599 band (plot 672 at 1280); 336 and 24
+  from 1600. Fixed panel heights: KPI 240, product mix 280, ranking 536. Extra window height goes to the plot.
+- Data (F1): five queries, all summing `sales`, `transactions` and `units`. Four view queries limited to the
+  current 30 days (store query carries country); one region × product query for the previous 30 days.
+  Ratio KPIs are recomputed as sum / sum after every filter change.
+- Animation and checks (F4): the tween writes SVG geometry with `setAttribute` on refs inside
+  `requestAnimationFrame`; React state changes only at the start and end of a switch. `ShareBar` is an SVG rect.
+  SVG geometry is allowed only in `src/showcase/chart/` and `ShareBar.tsx` (new rule 9); `style` stays banned.
+- Labels (F5), measured: views Day / Hour / Weekday / Store / Payment (日別 / 時間帯 / 曜日 / 店舗 / 決済);
+  regions All / Americas / Europe / Asia (すべて / 米州 / 欧州 / アジア); KPI Transactions / Avg. ticket /
+  Units per sale (取引数 / 平均客単価 / 1取引の点数). Switcher 560 and tabs 440 stay.
+- Pairing (F6): an unmatched mark shrinks into, or grows from, the nearest same-product survivor; exits fade in
+  0–250 ms, entries at 500–750 ms.
+- Bundle (F7): the entry renders the showcase only; at stop 3 the starter screens and `recharts` and
+  `@tanstack/react-table` are removed from the copy, and the bundle size is reported (baseline `app.js` 801.3 kB).
+
+**Later**
+
+- A 7 / 14 / 30 day period selector.
+- `check:showcase` spacing-step rule (old rule 4) and the fixed-size allowlist in rule 5 (F8). The prototype checks
+  positioning only.
+- Transactions from real Tableau data: summing per-product transaction counts double-counts baskets with several
+  products. A real source would need a distinct count at the filter grain (a new query per filter change).
+  Synthetic transactions hold one product each, so the prototype is exact.
+- Hover tooltips on the main chart's marks (not in the required experiences).
+- Confirming the Tableau field mapping (`Hour`, `Country`, `Payment method`) against a real data source.
 - Wiring the showcase into `setup-dashboard` or `build-dashboard`.
