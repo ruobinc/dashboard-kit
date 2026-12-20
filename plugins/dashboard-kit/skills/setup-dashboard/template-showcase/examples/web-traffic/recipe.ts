@@ -22,6 +22,6 @@ export const recipe: ShowcaseRecipe = {
     { id: "weekday", form: "bars", by: { date: "weekday" } },
     { id: "page", form: "treemap", by: { field: "page" }, detail: "section" },
     { id: "section", form: "bubbles", by: { field: "section" } },
-    { id: "country", form: "treemap", by: { field: "country" } },
+    { id: "country", form: "dumbbell", by: { field: "country" } },
   ],
 }

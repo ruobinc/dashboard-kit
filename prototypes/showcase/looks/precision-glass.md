@@ -26,5 +26,5 @@ keywords: product, saas, software, technical, engineer, web, traffic, analytics,
 
 ## Avoid when
 
-- A dark room (pick Obsidian Stage).
+- A dark room (pick Obsidian Stage or Blueprint).
 - A warm, story-like review (pick Editorial Paper).

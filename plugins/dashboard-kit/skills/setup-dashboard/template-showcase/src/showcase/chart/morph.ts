@@ -9,6 +9,10 @@ import type { Mark } from "./layout.ts"
 // (Stop 1 planned 250 ms fades; the frames showed a near-empty plot mid-switch.
 // Stop 3 review: 500 ms fades overlapping by 250 ms looked hazy, so the overlap is now 100 ms.)
 
+// A mark whose series has no survivor (every mark of a dumbbell, which shows totals, and
+// every mark when switching to or from one) moves to or from the nearest mark of any
+// series instead, so the plot never empties mid-switch (stop F).
+
 // Each look sets its own length (600–900 ms) and easing (looks.ts); the fades keep
 // their place in the move: exits over the first 8/15, entries from 2/5 to the end.
 
@@ -29,6 +33,8 @@ export type TransitionItem = {
   kind: "stay" | "exit" | "enter"
   from: Geometry
   to: Geometry
+  /** A dumbbell dot's tone (layout.ts); series marks have none. */
+  tone?: Mark["tone"]
 }
 
 const center = (g: Geometry) => ({ x: g.x + g.w / 2, y: g.y + g.h / 2 })
@@ -66,20 +72,39 @@ export function buildTransition(from: Mark[], to: Mark[]): TransitionItem[] {
     return best
   }
 
+  /** The nearest visible mark of a whole layout, whatever its series. */
+  const nearestAny = (marks: Mark[], target: Geometry) => {
+    let best: Mark | null = null
+    let bestD = Infinity
+    for (const m of marks) {
+      if (m.w * m.h <= 0) continue
+      const d = distance(m, target)
+      if (d < bestD) {
+        best = m
+        bestD = d
+      }
+    }
+    return best
+  }
+
   const items: TransitionItem[] = []
   for (const m of to) {
     const old = before.get(m.key)
     if (old) {
-      items.push({ key: m.key, product: m.product, kind: "stay", from: geometry(old), to: geometry(m) })
+      items.push({ key: m.key, product: m.product, kind: "stay", from: geometry(old), to: geometry(m), tone: m.tone })
     } else {
       const source = nearest(m.product, m, "old")
-      items.push({ key: m.key, product: m.product, kind: "enter", from: source ? geometry(before.get(source.key)!) : point(m), to: geometry(m) })
+      const fallback = byProduct.has(m.product) ? null : nearestAny(from, m)
+      const start = source ? geometry(before.get(source.key)!) : fallback ? geometry(fallback) : point(m)
+      items.push({ key: m.key, product: m.product, kind: "enter", from: start, to: geometry(m), tone: m.tone })
     }
   }
   for (const m of from) {
     if (after.has(m.key)) continue
     const sink = nearest(m.product, m, "new")
-    items.push({ key: m.key, product: m.product, kind: "exit", from: geometry(m), to: sink ? geometry(sink) : point(m) })
+    const fallback = byProduct.has(m.product) ? null : nearestAny(to, m)
+    const end = sink ? geometry(sink) : fallback ? geometry(fallback) : point(m)
+    items.push({ key: m.key, product: m.product, kind: "exit", from: geometry(m), to: end, tone: m.tone })
   }
   return items
 }
@@ -94,12 +119,16 @@ const easeOutBack = (t: number) => {
   return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2
 }
 
+/** Most of the way in the first third, then a long, firm stop. */
+const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t))
+
 /** The easing curve of each motion character. */
 export const EASES: Record<LookMotion["ease"], (t: number) => number> = {
   calm: easeInOut,
   bouncy: easeOutBack,
   heavy: easeInOutQuint,
   crisp: easeOutQuart,
+  snap: easeOutExpo,
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))

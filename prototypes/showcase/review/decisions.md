@@ -378,3 +378,34 @@ items resolved, templates in sync, no new Critical or High, and every RUBRIC ite
 (Transitions 5 for each look from its own morph frames). Later: align the one-line `summary` of
 `looks/tactile-pop.md` ("round lifted panels") with its body (the 4 px press lip) at the next look edit. A pull
 request to master waits for the owner.
+
+## Stop F — Four chart forms and six looks (2026-12-20)
+
+The owner's "next" after Stop E: widen the chart forms first (the owner's choice in the strategy interview), and
+grow the looks by two. Review package: `review/stop-f-chart-forms/`.
+
+**Decided**
+
+- Four new forms on the Stage, each a morph target like the old three: `calendar` (the days of a `periodDays`
+  recipe on a Monday-first month page, each day filled to its size), `beeswarm` (one dot per thing and series in a
+  lane per series, placed by value), `waffle` (a few categories as squares of one round amount) and `dumbbell`
+  (up to 12 categories, previous and current totals joined by a good- or bad-news line).
+- The calendar keeps the series colors and fills each day instead of a one-hue heatmap (DESIGN.md's calendar
+  heatmap is the standard template's): the day bars fold into weeks when switching, which a heatmap cannot do.
+- Slope was folded into the dumbbell: one row per category keeps names readable; a two-column slope collides past
+  six names.
+- The dumbbell shows totals, so its dots have no series color (ink filled, outlined previous). Marks whose series
+  has no survivor in a switch move to or from the nearest mark of any series, so the plot does not empty.
+- A beeswarm never folds into Other (an Other dot would be a false outlier); 12–200 things, else a note or an error.
+- Recipes may have up to six views. The examples now use the new forms (retail: day, calendar, store treemap,
+  store beeswarm, country dumbbell, payment waffle). The synthetic retail data grows at a different rate per country
+  (two countries shrink) so the dumbbell has a story; totals and the headline change stay about +5.6%.
+- Two looks: Swiss Poster (light; off-white, black type, signal red, square panels under a black rule, a red band at
+  the top, bold figures, 600 ms "snap" easing) and Blueprint (dark; drafting blue, line-edged panels, chalk colors,
+  800 ms calm). Six looks, two dark; every deal still shows exactly one dark look.
+
+**Later**
+
+- A cross-series switch (to or from a dumbbell) still thins out mid-move, because exits fade by about half the move;
+  a slower fade for these moves could keep it fuller.
+- Streamgraph; a true one-hue calendar heatmap as a look-independent option if a demo needs intensity over shape.

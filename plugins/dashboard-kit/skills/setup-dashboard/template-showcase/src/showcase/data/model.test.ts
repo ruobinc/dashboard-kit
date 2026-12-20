@@ -254,11 +254,80 @@ test("recipe problems are found", () => {
     'needs form "bars"',
     'label "hour" needs order "number"',
     "grouping by the series field",
-    "detail is for treemap views only",
+    "detail is for treemap and beeswarm views only",
     "grouping by the filter field",
     '"nope" is not a field',
   ])
     assert.ok(problems.includes(expected), `missing: ${expected}\n${problems}`)
+})
+
+test("the new forms' recipe problems are found", () => {
+  const bad: Recipe = {
+    ...recipe,
+    views: [
+      { id: "day", form: "calendar", by: { date: "weekday" } },
+      { id: "hour", form: "calendar", by: { field: "hour" } },
+      { id: "store", form: "beeswarm", by: { field: "store", order: "name" } },
+      { id: "payment", form: "dumbbell", by: { field: "payment" }, detail: "country" },
+    ],
+  }
+  const problems = recipeProblems(bad, fields).join("\n")
+  for (const expected of [
+    'views[0] (day): form "calendar" needs { date: "day" }',
+    'views[1] (hour): form "calendar" needs { date: "day" }',
+    "views[2] (store): a beeswarm places by value; leave out order",
+    "views[3] (payment): detail is for treemap and beeswarm views only",
+  ])
+    assert.ok(problems.includes(expected), `missing: ${expected}\n${problems}`)
+  const good: Recipe = {
+    ...recipe,
+    views: [
+      { id: "day", form: "calendar", by: { date: "day" } },
+      { id: "store", form: "beeswarm", by: { field: "store" }, detail: "country" },
+      { id: "payment", form: "waffle", by: { field: "payment" } },
+      { id: "hour", form: "dumbbell", by: { field: "country" } },
+    ],
+  }
+  assert.deepEqual(recipeProblems(good, fields), [])
+})
+
+const newForms: Recipe = {
+  ...recipe,
+  views: [
+    { id: "day", form: "calendar", by: { date: "day" } },
+    { id: "store", form: "beeswarm", by: { field: "store" }, detail: "country" },
+    { id: "payment", form: "waffle", by: { field: "payment" } },
+    { id: "hour", form: "dumbbell", by: { field: "country" } },
+  ],
+}
+const formsModel = await modelFor(newForms)
+
+test("new forms: the totals agree with the KPI under every filter", () => {
+  for (const f of filters) {
+    const kpi = formsModel.kpis(f).current.sales
+    for (const v of newForms.views) assert.ok(Math.abs(sum(formsModel.buckets(v, f).flatMap((b) => b.values)) - kpi) < 1e-6, `${v.id}`)
+  }
+})
+
+test("a dumbbell's previous values add up to the previous period", () => {
+  const view = newForms.views[3]
+  for (const f of filters) {
+    const buckets = formsModel.buckets(view, f)
+    assert.ok(buckets.every((b) => b.previous?.length === formsModel.series.length))
+    const previous = sum(buckets.flatMap((b) => b.previous ?? []))
+    assert.ok(Math.abs(previous - formsModel.kpis(f).previous.sales) < 1e-6)
+  }
+  // Other views carry no previous values.
+  assert.ok(formsModel.buckets(newForms.views[1], filters[0]).every((b) => b.previous === undefined))
+})
+
+test("a beeswarm never folds into Other, and its size limits are checked", async () => {
+  const swarm = formsModel.buckets(newForms.views[1], filters[0])
+  assert.ok(!swarm.some((b) => b.id === OTHER))
+  assert.equal(swarm.length, new Set(data.rows.groups["store|country"].map((r) => r.store)).size)
+  const few = await modelFor({ ...recipe, views: [recipe.views[0], { id: "payment", form: "beeswarm", by: { field: "payment" } }] })
+  assert.ok(few.dataProblems().notes.some((n) => n.includes("only 5 things in a beeswarm")))
+  assert.deepEqual(formsModel.dataProblems().errors, [])
 })
 
 // Monthly data ------------------------------------------------------------------

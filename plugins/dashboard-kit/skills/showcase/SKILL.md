@@ -49,7 +49,9 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    fit: say so and stop.
 2. Write the four files (SHOWCASE.md section 1) and `locale` and `currency` in `src/dashboard.config.ts`. Let
    **what to show most** decide the first view: change over time → the date view; what the total is made of → a
-   treemap; which items lead → the ranking field's view. Leave `look` as it is for now.
+   treemap; which items lead → the ranking field's view; what grew or shrank → a dumbbell. Use different forms
+   across the views (SHOWCASE.md section 4: bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell), so every
+   switch shows something new. Leave `look` as it is for now.
 3. Run `npm run check:showcase` and fix the four files until it passes.
 
 ## 4. Deal three looks → stop 1

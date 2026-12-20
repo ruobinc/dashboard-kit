@@ -21,9 +21,10 @@ export const recipe: ShowcaseRecipe = {
   ],
   views: [
     { id: "day", form: "bars", by: { date: "day" } },
-    { id: "hour", form: "bars", by: { field: "hour", order: "number", label: "hour" } },
-    { id: "weekday", form: "bars", by: { date: "weekday" } },
+    { id: "calendar", form: "calendar", by: { date: "day" } },
     { id: "store", form: "treemap", by: { field: "store" }, detail: "country" },
-    { id: "payment", form: "bubbles", by: { field: "payment" } },
+    { id: "spread", form: "beeswarm", by: { field: "store" }, detail: "country" },
+    { id: "country", form: "dumbbell", by: { field: "country" } },
+    { id: "payment", form: "waffle", by: { field: "payment" } },
   ],
 }

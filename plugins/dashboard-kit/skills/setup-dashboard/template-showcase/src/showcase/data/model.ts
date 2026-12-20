@@ -14,8 +14,11 @@ export type Filter = { value: string | null; series: ReadonlySet<string> }
 /** Sums of the measure and KPI fields, by field name. */
 export type Totals = Record<string, number>
 
-/** One bucket of a view: its id and the measure of each series, in series order. */
-export type Bucket = { id: string; values: number[]; detail?: string }
+/**
+ * One bucket of a view: its id and the measure of each series, in series order.
+ * `previous`: the same for the previous period (dumbbell views only).
+ */
+export type Bucket = { id: string; values: number[]; detail?: string; previous?: number[] }
 
 export type Kpis = { current: Totals; previous: Totals }
 
@@ -104,6 +107,10 @@ export class ShowcaseModel {
     for (const v of views) {
       const n = this.buckets(v, all).length
       if (v.form === "bars" && n > LIMITS.buckets.bars) notes.push(`view "${v.id}": ${n} bars (more than ${LIMITS.buckets.bars} draw thin)`)
+      if (v.form === "beeswarm" && n > LIMITS.buckets.beeswarm)
+        errors.push(`view "${v.id}": ${n} things in a beeswarm (at most ${LIMITS.buckets.beeswarm}); the dots would overlap. Use a treemap`)
+      if (v.form === "beeswarm" && n < LIMITS.beeswarmMin)
+        notes.push(`view "${v.id}": only ${n} things in a beeswarm (${LIMITS.beeswarmMin} or more show a spread); bubbles or a waffle fit better`)
       if (this.buckets(v, all).some((b) => b.id === OTHER)) notes.push(`view "${v.id}": the smallest buckets are shown as Other`)
     }
     return { errors, notes }
@@ -221,9 +228,11 @@ export class ShowcaseModel {
   buckets(view: ViewSpec, filter: Filter): Bucket[] {
     if ("date" in view.by) return this.dateBuckets(view.by.date, filter)
     const order = view.by.order ?? (view.form === "bars" ? "name" : "size")
-    // Bars keep every bucket: folding would break their order (see LIMITS).
-    const max = view.form === "bars" ? Infinity : LIMITS.buckets[view.form]
-    return this.fieldBuckets(view.by.field, view.detail, order, filter, max)
+    // Bars keep every bucket: folding would break their order. A beeswarm keeps every
+    // thing: an Other dot would look like an outlier (see LIMITS).
+    const max = view.form === "bars" || view.form === "beeswarm" ? Infinity : LIMITS.buckets[view.form]
+    const previous = view.form === "dumbbell"
+    return this.fieldBuckets(view.by.field, view.detail, order, filter, max, previous)
   }
 
   private emptyBucket(id: string): Bucket {
@@ -258,7 +267,14 @@ export class ShowcaseModel {
    * is measured across all series under the tab, so checkboxes never change which
    * buckets are folded.
    */
-  private fieldBuckets(field: string, detail: string | undefined, order: "size" | "number" | "name", filter: Filter, max: number): Bucket[] {
+  private fieldBuckets(
+    field: string,
+    detail: string | undefined,
+    order: "size" | "number" | "name",
+    filter: Filter,
+    max: number,
+    withPrevious = false
+  ): Bucket[] {
     const rows = this.data.rows.groups[groupKey(field, detail)] ?? []
     const map = new Map<string, Bucket>()
     const size = new Map<Bucket, number>()
@@ -278,13 +294,34 @@ export class ShowcaseModel {
       size.set(b, (size.get(b) ?? 0) + num(row[this.measure]))
       if (this.passes(row, filter)) b.values[this.seriesIndex(row)] += num(row[this.measure])
     }
+    if (withPrevious) {
+      // A thing with rows only in the previous period (a closed store) stays, at 0 now.
+      for (const b of map.values()) b.previous = this.series.map(() => 0)
+      for (const row of this.data.rows.previousGroups[groupKey(field, detail)] ?? []) {
+        if (!this.inFilter(row, filter)) continue
+        const id = str(row[field])
+        let b = map.get(id)
+        if (!b) {
+          b = { ...this.emptyBucket(id), previous: this.series.map(() => 0) }
+          if (detail) b.detail = str(row[detail])
+          map.set(id, b)
+          size.set(b, 0)
+        }
+        if (this.passes(row, filter)) b.previous![this.seriesIndex(row)] += num(row[this.measure])
+      }
+    }
     const total = (b: Bucket) => sum(b.values)
     let list = [...map.values()]
     if (list.length > max) {
       const bySizeAll = [...list].sort((a, b) => (size.get(b) ?? 0) - (size.get(a) ?? 0) || a.id.localeCompare(b.id))
       const keep = new Set(bySizeAll.slice(0, max - 1))
       const other = this.emptyBucket(OTHER)
-      for (const b of list) if (!keep.has(b)) b.values.forEach((v, i) => (other.values[i] += v))
+      if (withPrevious) other.previous = this.series.map(() => 0)
+      for (const b of list) {
+        if (keep.has(b)) continue
+        b.values.forEach((v, i) => (other.values[i] += v))
+        b.previous?.forEach((v, i) => (other.previous![i] += v))
+      }
       list = [...list.filter((b) => keep.has(b)), other]
     }
     const tail = list.filter((b) => b.id === OTHER)

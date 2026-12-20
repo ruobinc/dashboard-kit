@@ -12,13 +12,15 @@ English: [README.md](README.md)
 
 ## ショーケースの見た目
 
-ショーケースの見た目は4種類あり、`/dashboard-kit:showcase` がそのうち3つ（必ず1つは暗い見た目）を出して、利用者が選びます。下の画像は、選ぶときに見せるものと同じです（`prototypes/showcase/looks/`。見た目を変えたら `npm run look-images` で撮り直します）。
+ショーケースの見た目は6種類あり、`/dashboard-kit:showcase` がそのうち3つ（必ず1つは暗い見た目）を出して、利用者が選びます。下の画像は、選ぶときに見せるものと同じです（`prototypes/showcase/looks/`。見た目を変えたら `npm run look-images` で撮り直します）。
 
 | Editorial Paper | Tactile Pop |
 |---|---|
 | ![Editorial Paper](prototypes/showcase/looks/editorial-paper.png) | ![Tactile Pop](prototypes/showcase/looks/tactile-pop.png) |
 | **Obsidian Stage**（暗い見た目） | **Precision Glass** |
 | ![Obsidian Stage](prototypes/showcase/looks/obsidian-stage.png) | ![Precision Glass](prototypes/showcase/looks/precision-glass.png) |
+| **Swiss Poster** | **Blueprint**（暗い見た目） |
+| ![Swiss Poster](prototypes/showcase/looks/swiss-poster.png) | ![Blueprint](prototypes/showcase/looks/blueprint.png) |
 
 ## 推奨のモデル
 

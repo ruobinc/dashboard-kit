@@ -36,18 +36,26 @@ export type BucketBy<F extends string = string> =
    */
   | { field: F; order?: "size" | "number" | "name"; label?: "hour" }
 
-export type ChartForm = "bars" | "treemap" | "bubbles"
+export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "waffle" | "beeswarm"
 
 export type ViewSpec<F extends string = string, V extends string = string> = {
   id: V
   /**
    * bars: stacked bars, for an ordered grouping (days, hours, weekdays, steps);
+   * calendar: the days of a `periodDays` recipe on a Monday-first calendar, each day filled
+   *   to its size (needs { date: "day" });
    * treemap: many things compared by size (stores, customers, pages);
-   * bubbles: a few categories (channels, methods, types).
+   * beeswarm: many things (12 or more), one dot per thing and series, placed by value in a
+   *   lane per series: the spread and the outliers;
+   * bubbles: a few categories (channels, methods, types);
+   * waffle: a few categories as squares of one fixed amount each: counted, not compared by area;
+   * dumbbell: up to 12 categories, the previous period's total and the current one joined
+   *   by a line: what grew and what shrank.
+   * SHOWCASE.md section 4 has the table of which data fits which form.
    */
   form: ChartForm
   by: BucketBy<F>
-  /** Treemap only: a field with one value per bucket (a store's country), shown on hover. */
+  /** Treemap and beeswarm only: a field with one value per bucket (a store's country), shown on hover. */
   detail?: F
 }
 
@@ -113,14 +121,18 @@ export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 // - bars: never folded or cut, because their order carries meaning (days, hours,
 //   steps). More than `bars` buckets still draws, just thin; group by a coarser field
 //   or use a treemap instead (SHOWCASE.md).
+// - waffle and dumbbell buckets fold into Other like bubbles. Beeswarm buckets never
+//   fold (an Other dot would be a false outlier); past the limit, check:showcase errs.
 export const LIMITS = {
-  views: [2, 5],
+  views: [2, 6],
   kpis: [2, 3],
   periodDays: [7, 31],
   periodMonths: [3, 12],
   series: 6,
   filterValues: 4,
-  buckets: { bars: 31, treemap: 60, bubbles: 8 },
+  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12 },
+  /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */
+  beeswarmMin: 12,
 } as const
 
 /** Problems with a recipe, as sentences. Empty when it is valid. */
@@ -156,7 +168,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   views.forEach((v, i) => {
     const where = `views[${i}] (${v.id})`
     if ("date" in v.by) {
-      if (v.form !== "bars") problems.push(`${where}: a date grouping needs form "bars"`)
+      if (v.form !== "bars" && v.form !== "calendar") problems.push(`${where}: a date grouping needs form "bars" or "calendar"`)
+      if (v.form === "calendar" && v.by.date !== "day") problems.push(`${where}: form "calendar" needs { date: "day" }`)
       if (v.by.date === "day" && unit === "month") problems.push(`${where}: { date: "day" } needs periodDays (use { date: "month" })`)
       if (v.by.date === "month" && unit === "day") problems.push(`${where}: { date: "month" } needs periodMonths (use { date: "day" })`)
       if (v.by.date === "weekday" && unit === "month")
@@ -166,6 +179,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
           `${where}: { date: "weekday" } needs periodDays 7, 14, 21 or 28: in ${data.periodDays} days some weekdays come one more time than others and look larger`
         )
     } else {
+      if (v.form === "calendar") problems.push(`${where}: form "calendar" needs { date: "day" }`)
+      if (v.form === "beeswarm" && v.by.order !== undefined) problems.push(`${where}: a beeswarm places by value; leave out order`)
       known(v.by.field, where)
       if (v.by.field === data.series) problems.push(`${where}: grouping by the series field leaves one color per bucket`)
       if (v.by.field === data.filter) problems.push(`${where}: grouping by the filter field leaves one bucket per tab`)
@@ -173,7 +188,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     }
     if (v.detail !== undefined) {
       known(v.detail, `${where}.detail`)
-      if (v.form !== "treemap") problems.push(`${where}: detail is for treemap views only`)
+      if (v.form !== "treemap" && v.form !== "beeswarm") problems.push(`${where}: detail is for treemap and beeswarm views only`)
     }
   })
 

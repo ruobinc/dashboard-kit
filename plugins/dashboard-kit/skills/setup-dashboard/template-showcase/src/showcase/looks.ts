@@ -3,11 +3,11 @@
 // [data-look="<name>"]; its motion character lives here. Code refers to a look by name
 // and nothing else. Each look has a description (looks/<name>.md, read when dealing
 // candidates) and a sample image (looks/<name>.png).
-export const LOOKS = ["editorial-paper", "tactile-pop", "obsidian-stage", "precision-glass"] as const
+export const LOOKS = ["editorial-paper", "tactile-pop", "obsidian-stage", "precision-glass", "swiss-poster", "blueprint"] as const
 export type LookName = (typeof LOOKS)[number]
 
 /** How the main chart moves when the view changes: 600–900 ms, the look's own easing. */
-export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" }
+export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" | "snap" }
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.
@@ -18,6 +18,10 @@ export const LOOK_MOTION: Record<LookName, LookMotion> = {
   "obsidian-stage": { ms: 900, ease: "heavy" },
   // Quick out, exact stop.
   "precision-glass": { ms: 650, ease: "crisp" },
+  // Fast off the mark, a firm stop: a poster has no wobble.
+  "swiss-poster": { ms: 600, ease: "snap" },
+  // Even and unhurried, like a line drawn with a ruler.
+  blueprint: { ms: 800, ease: "calm" },
 }
 
 /** Tailwind classes per product position, written out so Tailwind finds them. */

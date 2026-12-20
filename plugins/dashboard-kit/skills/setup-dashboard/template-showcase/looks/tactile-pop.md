@@ -2,7 +2,7 @@
 name: tactile-pop
 title: Tactile Pop
 tone: light
-summary: Bright stage, navy with coral pink, aqua and greens; round lifted panels; a small bounce.
+summary: Bright stage, navy with coral pink, aqua and greens; round panels on a pressable lip; a small bounce.
 keywords: workshop, training, retail, store, consumer, marketing, campaign, event, hands-on, fun, playful, ワークショップ, 研修, 小売, 店舗, 消費者, マーケ, キャンペーン, イベント, 体験, 楽しい
 ---
 
@@ -28,4 +28,4 @@ keywords: workshop, training, retail, store, consumer, marketing, campaign, even
 ## Avoid when
 
 - A formal board review (pick Editorial Paper).
-- A dark room (pick Obsidian Stage).
+- A dark room (pick Obsidian Stage or Blueprint).

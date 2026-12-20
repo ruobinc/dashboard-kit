@@ -6,7 +6,7 @@ import type { Bucket } from "../data/model"
 import { bucketTitle } from "../format"
 import type { ViewSpec } from "../recipe.types"
 import { ON_SERIES_FILL, SERIES_FILL, type LookMotion } from "../looks"
-import type { ChartLayout, Label, Mark, Rect } from "./layout"
+import { markGroup, type ChartLayout, type Label, type Mark, type Rect, type Rule } from "./layout"
 import { buildTransition, frameAt, labelOpacity, switchMs, type TransitionItem } from "./morph"
 import { Tooltip } from "./Tooltip"
 import { layoutView } from "./views"
@@ -24,6 +24,20 @@ function labelClass(label: Label) {
   const tone =
     label.tone.kind === "series" ? ON_SERIES_FILL[label.tone.product] : label.tone.kind === "muted" ? "fill-ink-muted" : "fill-ink"
   return `${size} ${weight} ${tone} tabular-nums`
+}
+
+/** A mark's fill: its series color, or a dumbbell dot's tone. */
+function markClass(m: { product: number; tone?: Mark["tone"] }) {
+  if (m.tone === "now") return "fill-ink"
+  if (m.tone === "was") return "fill-stage stroke-ink-muted"
+  return SERIES_FILL[m.product] ?? ""
+}
+
+function ruleClass(r: Rule) {
+  if (r.tone === "good") return "stroke-positive"
+  if (r.tone === "bad") return "stroke-negative"
+  if (r.tone === "flat") return "stroke-ink-muted"
+  return "stroke-grid"
 }
 
 type Switch = { id: number; items: TransitionItem[]; old: ChartLayout }
@@ -45,8 +59,11 @@ function Annotations({
       {part === "under" ? (
         <>
           <g aria-hidden="true">
+            {layout.frames?.map((f) => (
+              <rect key={f.key} x={f.x} y={f.y} width={f.w} height={f.h} rx={f.rx} className="fill-ink/5" />
+            ))}
             {layout.rules.map((r) => (
-              <line key={r.key} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} className="stroke-grid" />
+              <line key={r.key} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} className={ruleClass(r)} strokeWidth={r.tone ? 3 : undefined} strokeLinecap="round" />
             ))}
           </g>
           {layout.rings.map((r) => (
@@ -82,7 +99,7 @@ export function MainChart({
 }) {
   const [hovered, setHovered] = React.useState<string | null>(null)
   const reduced = useReducedMotion()
-  const layout = React.useMemo(() => layoutView(view, buckets, plot), [view, buckets, plot])
+  const layout = React.useMemo(() => layoutView(view, buckets, plot, series), [view, buckets, plot, series])
 
   // What is on screen now, so a switch during a switch starts from where marks are.
   const drawn = React.useRef<Mark[]>(layout.marks)
@@ -147,7 +164,8 @@ export function MainChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
-  const hoveredMark = hovered ? layout.marks.find((m) => m.key === hovered && m.w * m.h > 0) : undefined
+  // `hovered` is a hover group (layout.ts markGroup): all squares of one waffle cell light up together.
+  const hoveredMark = hovered ? layout.marks.find((m) => markGroup(m) === hovered && m.w * m.h > 0) : undefined
 
   const setRect = (key: string) => (el: SVGRectElement | null) => {
     if (el) rects.current.set(key, el)
@@ -170,25 +188,30 @@ export function MainChart({
                 height={it.from.h}
                 rx={it.from.rx}
                 opacity={it.kind === "enter" ? 0 : 1}
-                className={SERIES_FILL[it.product]}
+                className={markClass(it)}
+                strokeWidth={it.tone === "was" ? 2 : undefined}
               />
             ))
-          : layout.marks.map((m) => (
-              <rect
-                key={m.key}
-                ref={setRect(m.key)}
-                data-key={m.key}
-                x={m.x}
-                y={m.y}
-                width={m.w}
-                height={m.h}
-                rx={m.rx}
-                className={`${SERIES_FILL[m.product]} ${hovered === m.key ? "stroke-ink" : ""}`}
-                strokeWidth={hovered === m.key ? 2 : undefined}
-                onPointerEnter={() => setHovered(m.key)}
-                onPointerLeave={() => setHovered((k) => (k === m.key ? null : k))}
-              />
-            ))}
+          : layout.marks.map((m) => {
+              const group = markGroup(m)
+              const lit = hovered === group
+              return (
+                <rect
+                  key={m.key}
+                  ref={setRect(m.key)}
+                  data-key={m.key}
+                  x={m.x}
+                  y={m.y}
+                  width={m.w}
+                  height={m.h}
+                  rx={m.rx}
+                  className={`${markClass(m)} ${lit && m.tone !== "was" ? "stroke-ink" : ""}`}
+                  strokeWidth={lit || m.tone === "was" ? 2 : undefined}
+                  onPointerEnter={() => setHovered(group)}
+                  onPointerLeave={() => setHovered((k) => (k === group ? null : k))}
+                />
+              )
+            })}
       </g>
       {active && <Annotations key={`old-o-${active.id}`} part="over" layout={active.old} layer="old" />}
       <Annotations key={active ? `new-o-${active.id}` : "rest-o"} part="over" layout={layout} layer="new" hidden={active != null} />

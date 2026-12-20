@@ -345,6 +345,74 @@
     radial-gradient(circle at 88% 82%, color-mix(in oklab, var(--series-4) 18%, transparent), transparent 40%);
 }
 
+[data-look="swiss-poster"] {
+  /* Swiss Poster: white paper, black type and one loud red, square corners, a red band
+     across the top and a black rule on every panel. Bold figures, a quick snap. */
+  --stage: #f6f5f1;
+  --grid: #dedcd6;
+  --panel: #ffffff;
+  --panel-border: #1a1a1a;
+  --ink: #111111;
+  --ink-muted: #555555;
+  --accent: #d7261e;
+  --on-accent: #ffffff;
+  --positive: #1f5fbf;
+  --negative: #b04a00;
+  --series-1: #d7261e;
+  --series-2: #1d1d1b;
+  --series-3: #f2b705;
+  --series-4: #2a6fdb;
+  --series-5: #a3a29c;
+  --series-6: #7d1a16;
+  --on-series-1: #ffffff;
+  --on-series-2: #ffffff;
+  --on-series-3: #111111;
+  --on-series-4: #ffffff;
+  --on-series-5: #111111;
+  --on-series-6: #ffffff;
+  --panel-alpha: 1;
+  --panel-blur: 0px;
+  --panel-radius: 0;
+  --panel-shadow: inset 0 4px 0 var(--ink);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 700;
+  --backdrop: linear-gradient(to bottom, var(--accent) 0 8px, transparent 8px);
+}
+
+[data-look="blueprint"] {
+  /* Blueprint: a deep drafting blue with pale line-drawn panels and chalk-bright marks.
+     Thin panel edges like inked lines, square-ish corners, a calm move. */
+  --stage: #0b2545;
+  --grid: #24456e;
+  --panel: #0e2c52;
+  --panel-border: #4f78a8;
+  --ink: #eef4ff;
+  --ink-muted: #a9bfdc;
+  --accent: #f4f8ff;
+  --on-accent: #0b2545;
+  --positive: #8fd0ff;
+  --negative: #ffb36b;
+  --series-1: #f2f6fc;
+  --series-2: #ffc857;
+  --series-3: #5fd8b9;
+  --series-4: #ff7a8f;
+  --series-5: #b9a4ff;
+  --series-6: #4f8fd9;
+  --on-series-1: #0b2545;
+  --on-series-2: #0b2545;
+  --on-series-3: #0b2545;
+  --on-series-4: #0b2545;
+  --on-series-5: #0b2545;
+  --on-series-6: #0b2545;
+  --panel-alpha: 0.72;
+  --panel-blur: 6px;
+  --panel-radius: 0.25rem;
+  --panel-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 45%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 300;
+  --backdrop: radial-gradient(ellipse 75% 65% at 50% 45%, color-mix(in oklab, var(--series-6) 16%, transparent), transparent 72%);
+}
+
 /* The look's surface, used by the Stage and FloatingPanel only. */
 @layer components {
   .look-backdrop {

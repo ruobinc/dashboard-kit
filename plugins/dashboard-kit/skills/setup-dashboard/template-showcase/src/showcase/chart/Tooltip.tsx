@@ -1,8 +1,9 @@
-import { formatPercent, t } from "@/i18n"
+import { formatDelta, formatPercent, t } from "@/i18n"
 
 import { sum, type Bucket } from "../data/model"
-import { measure, seriesName } from "../format"
+import { measure, seriesName, withPeriod } from "../format"
 import { SERIES_FILL } from "../looks"
+import { recipe } from "../recipe"
 import type { Mark, Rect } from "./layout"
 import { placeTooltip } from "./tooltipPlace"
 
@@ -36,11 +37,19 @@ export function Tooltip({
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
-  const share = t.showcase.tooltipShare
-    .replace("{share}", formatPercent(total ? value / total : 0))
-    .replace("{total}", measure.figure(total))
-  const head = `${seriesName(series)}  ${measure.figure(value, total)}`
-  const width = Math.ceil(Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + 16, textWidth(share, 12)) + PAD * 2)
+  // A dumbbell dot stands for the bucket's total: now, with the change, and before.
+  const was = sum(bucket.previous ?? [])
+  const change = mark.tone && was > 0 ? formatDelta(total / was - 1, { minimumFractionDigits: 1 }) : null
+  const good = recipe.data.measure.good ?? "up"
+  const changeTone = !change || change.direction === "flat" ? "fill-ink-muted" : change.direction === good ? "fill-positive" : "fill-negative"
+  const share = mark.tone
+    ? withPeriod(t.showcase.tooltipPrevious).replace("{value}", measure.figure(was, Math.max(was, total)))
+    : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", measure.figure(total))
+  const head = mark.tone ? measure.figure(total, Math.max(was, total)) : `${seriesName(series)}  ${measure.figure(value, total)}`
+  const changeText = change ? `  ${change.text}` : ""
+  const width = Math.ceil(
+    Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + textWidth(changeText, 12) + 16, textWidth(share, 12)) + PAD * 2
+  )
   const height = PAD * 2 + LINE * 3 - 4
   const { x, y } = placeTooltip(mark, { width, height }, plot)
 
@@ -50,9 +59,10 @@ export function Tooltip({
       <text x={x + PAD} y={y + PAD + 12} className="fill-ink-muted text-caption">
         {bucketTitle}
       </text>
-      <circle cx={x + PAD + 5} cy={y + PAD + LINE + 10} r={5} className={SERIES_FILL[mark.product]} />
+      <circle cx={x + PAD + 5} cy={y + PAD + LINE + 10} r={5} className={mark.tone ? "fill-ink" : SERIES_FILL[mark.product]} />
       <text x={x + PAD + 16} y={y + PAD + LINE + 15} className="fill-ink text-body font-medium tabular-nums">
         {head}
+        {change && <tspan className={`text-caption ${changeTone}`}>{changeText}</tspan>}
       </text>
       <text x={x + PAD} y={y + PAD + LINE * 2 + 14} className="fill-ink-muted text-caption tabular-nums">
         {share}

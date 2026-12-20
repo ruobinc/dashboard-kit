@@ -2,7 +2,22 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Bucket } from "../data/model.ts"
-import { bubbleCircles, layoutBars, layoutBubbles, layoutTreemap, type Rect } from "./layout.ts"
+import {
+  bubbleCircles,
+  dodge,
+  layoutBars,
+  layoutBeeswarm,
+  layoutBubbles,
+  layoutCalendar,
+  layoutDumbbell,
+  layoutTreemap,
+  layoutWaffle,
+  markKey,
+  niceUnit,
+  WAFFLE_MAX_SQUARES,
+  waffleCounts,
+  type Rect,
+} from "./layout.ts"
 
 const rect: Rect = { x: 304, y: 96, width: 832, height: 716 }
 const fmt = { bucket: (b: Bucket) => b.id, value: (v: number) => String(Math.round(v)) }
@@ -70,5 +85,108 @@ test("hidden products collapse to zero size without NaN", () => {
   const empty = seeded(5).map((b) => ({ ...b, values: b.values.map(() => 0) }))
   for (const layout of [layoutBars, layoutTreemap, layoutBubbles]) {
     for (const m of layout(empty, rect, fmt).marks) assert.ok([m.x, m.y, m.w, m.h].every(Number.isFinite))
+  }
+})
+
+// New forms (stop F) --------------------------------------------------------------
+
+const days = (n: number, from = "2026-11-23") =>
+  seeded(n).map((b, i) => {
+    const d = new Date(`${from}T00:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + i)
+    return { ...b, id: d.toISOString().slice(0, 10) }
+  })
+
+test("calendar: one mark per product × day, inside the plot, days in Monday-first columns", () => {
+  for (const n of [7, 28, 31]) {
+    const buckets = days(n, "2026-11-25") // a Wednesday
+    const { marks, frames } = layoutCalendar(buckets, rect, fmt)
+    assert.equal(marks.length, n * 6)
+    for (const m of marks) assert.ok(inside(rect, m.x, m.y, m.w, m.h), `${m.key} outside`)
+    assert.equal(frames?.length, n)
+    // The first day is a Wednesday: two empty columns before it; the sixth day (Monday) starts row 2.
+    const f = frames!
+    assert.ok(f[0].x > f[5].x && f[5].y > f[0].y)
+    assert.ok(Math.abs(f[5].x - (f[0].x - 2 * (f[1].x - f[0].x))) < 1e-6)
+  }
+})
+
+test("calendar: fill heights are proportional to values", () => {
+  const buckets = days(28)
+  const { marks } = layoutCalendar(buckets, rect, fmt)
+  const ratios = marks.filter((m) => m.h > 2).map((m) => (m.h + 1) / buckets[m.slot].values[m.product])
+  assert.ok(Math.max(...ratios) / Math.min(...ratios) < 1 + 1e-9)
+})
+
+test("waffle: nice units, whole squares that add up, plain key on the first square", () => {
+  assert.equal(niceUnit(1234), 2000)
+  assert.equal(niceUnit(2000), 2000)
+  assert.equal(niceUnit(0.3), 0.5)
+  assert.deepEqual(waffleCounts([2.4, 2.6, 5], 1), [2, 3, 5])
+  assert.deepEqual(waffleCounts([1.5, 1.5], 1), [2, 1])
+  const buckets = seeded(5)
+  const unit = niceUnit(Math.max(...buckets.map((b) => b.values.reduce((a, v) => a + v, 0))) / WAFFLE_MAX_SQUARES)
+  const { marks, labels } = layoutWaffle(buckets, rect, { ...fmt, unit: (v) => `= ${v}` })
+  assert.equal(new Set(marks.map((m) => m.key)).size, marks.length)
+  for (const m of marks) assert.ok(inside(rect, m.x, m.y, m.w, m.h), `${m.key} outside`)
+  buckets.forEach((b, slot) => {
+    const squares = marks.filter((m) => m.slot === slot && m.w > 0).length
+    assert.equal(squares, Math.round(b.values.reduce((a, v) => a + v, 0) / unit))
+    for (let p = 0; p < 6; p++) assert.ok(marks.some((m) => m.key === markKey(p, slot)), `missing ${markKey(p, slot)}`)
+  })
+  assert.ok(labels.some((l) => l.text === `= ${unit}`))
+})
+
+test("beeswarm: dots never overlap, x follows the value, dots stay in the plot", () => {
+  assert.deepEqual(dodge([0, 0, 0], 5, 100), [0, 11.5, -11.5])
+  assert.equal(dodge([0, 0, 0], 5, 10), null)
+  for (const n of [12, 45, 200]) {
+    const buckets = seeded(n)
+    const { marks } = layoutBeeswarm(buckets, rect, { ...fmt, series: (i) => `s${i}` })
+    assert.equal(marks.length, n * 6)
+    for (const m of marks) assert.ok(inside(rect, m.x, m.y, m.w, m.h), `${m.key} outside (n = ${n})`)
+    for (let p = 0; p < 6; p++) {
+      const lane = marks.filter((m) => m.product === p)
+      // x is linear in the value: the slope between any two dots is the same.
+      const slope = (a: (typeof lane)[number], b: (typeof lane)[number]) =>
+        (a.x - b.x) / (buckets[a.slot].values[p] - buckets[b.slot].values[p])
+      const s0 = slope(lane[0], lane[1])
+      for (let i = 2; i < lane.length; i++) assert.ok(Math.abs(slope(lane[0], lane[i]) - s0) < 1e-6 * Math.abs(s0) + 1e-9)
+      if (n <= 45)
+        for (let i = 0; i < lane.length; i++)
+          for (let j = i + 1; j < lane.length; j++) {
+            const a = lane[i]
+            const b = lane[j]
+            const d = Math.hypot(a.x - b.x, a.y - b.y)
+            assert.ok(d >= a.w - 1e-6, `${a.key} overlaps ${b.key}`)
+          }
+    }
+  }
+})
+
+test("beeswarm: lanes of unchecked series are left out", () => {
+  const buckets = seeded(20).map((b) => ({ ...b, values: b.values.map((v, i) => (i === 2 ? 0 : v)) }))
+  const { marks, labels } = layoutBeeswarm(buckets, rect, { ...fmt, series: (i) => `s${i}` })
+  assert.ok(!marks.some((m) => m.product === 2))
+  assert.ok(!labels.some((l) => l.text === "s2"))
+})
+
+test("dumbbell: two dots per row at the totals, links colored by good news", () => {
+  const buckets = seeded(8).map((b, i) => ({ ...b, previous: b.values.map((v) => v * (i % 2 ? 0.8 : 1.2)) }))
+  for (const good of ["up", "down"] as const) {
+    const { marks, rules } = layoutDumbbell(buckets, rect, { ...fmt, good })
+    assert.equal(marks.length, 16)
+    for (const m of marks) assert.ok(inside(rect, m.x, m.y, m.w, m.h), `${m.key} outside`)
+    buckets.forEach((_, slot) => {
+      const now = marks.find((m) => m.key === `now:${slot}`)!
+      const was = marks.find((m) => m.key === `was:${slot}`)!
+      assert.equal(now.tone, "now")
+      assert.equal(was.tone, "was")
+      assert.equal(now.y, was.y)
+      const grew = slot % 2 === 1
+      assert.equal(now.x > was.x, grew)
+      const link = rules.find((r) => r.key === `link-${slot}`)!
+      assert.equal(link.tone, grew === (good === "up") ? "good" : "bad")
+    })
   }
 })

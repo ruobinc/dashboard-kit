@@ -81,3 +81,20 @@ test("every look moves for 600–900 ms and lands exactly where it goes", () => 
     for (let t = 0; t <= 1; t += 0.01) assert.ok(ease(t) <= 1.08 && ease(t) >= -0.01, `${name} at ${t}`)
   }
 })
+
+test("a mark whose series has no survivor moves to or from the nearest mark of any series", () => {
+  // Bars to a dumbbell: no key survives, and the dumbbell dots have no series.
+  const bars = [mark(0, 0, 0, 0), mark(1, 0, 0, 10), mark(0, 1, 200, 0)]
+  const dots: Mark[] = [
+    { key: "now:0", product: -1, slot: 0, x: 10, y: 50, w: 8, h: 8, rx: 4, tone: "now" },
+    { key: "now:1", product: -1, slot: 1, x: 190, y: 50, w: 8, h: 8, rx: 4, tone: "now" },
+  ]
+  const items = buildTransition(bars, dots)
+  assert.equal(items.find((i) => i.key === "now:0")!.from.x, 0)
+  assert.equal(items.find((i) => i.key === "now:1")!.from.x, 200)
+  assert.equal(items.find((i) => i.key === "0:1")!.to.x, 190)
+  assert.equal(items.find((i) => i.key === "now:0")!.tone, "now")
+  // A series with a survivor still pairs within its series.
+  const mixed = buildTransition(bars, [mark(0, 0, 500, 0), ...dots])
+  assert.equal(mixed.find((i) => i.key === "0:1")!.to.x, 500)
+})

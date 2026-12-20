@@ -88,19 +88,28 @@ be confirmed before publishing.
 
 ## 4. Choose the views (`recipe.views`)
 
-Every view splits the measure into buckets, and each bucket into the series colors. Pick **3–5 views** (2 is
-allowed); the first one opens the screen, so make it the one that tells the most (usually the date view).
+Every view splits the measure into buckets, and each bucket into the series colors. Pick **3–6 views** (2 is
+allowed); the first one opens the screen, so make it the one that tells the most (usually the date view). Give the
+screen **different forms**, so each switch shows the data from a new side: one date view, one view of the things
+(treemap or beeswarm), one of a few categories (bubbles or waffle), and a dumbbell when the change matters.
 
-| Your data has | Form | `by` |
-|---|---|---|
-| The date (always), daily | `bars` | `{ date: "day" }`: every day of the period (needs `periodDays`) |
-| The date (always), monthly | `bars` | `{ date: "month" }`: every month of the period (needs `periodMonths`) |
-| A weekly rhythm (work, shopping), daily data only | `bars` | `{ date: "weekday" }`: Monday to Sunday (needs `periodDays` 7, 14, 21 or 28) |
-| Hours 0–23 | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
-| Another ordered column (steps, size bands) | `bars` | `{ field, order: "number" }` or `order: "name"`; up to 31 buckets (bars are never folded, so more draws thin) |
-| An unordered column with 9–15 values (departments, categories) | `bars` | `{ field, order: "size" }`: largest first, every value kept (bubbles would fold past 8) |
-| Many things to compare by size (stores, pages, agents; best 10–24) | `treemap` | `{ field }`, with `detail` (one value per bucket) for the hover line. Past about 25 buckets the small cells lose their names (hover still works); past 60, the smallest fold into Other |
-| A few categories (channels, methods, types, 3–8) | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
+| Your data has | What the viewer should see | Form | `by` |
+|---|---|---|---|
+| The date (always), daily | the days in order | `bars` | `{ date: "day" }`: every day of the period (needs `periodDays`) |
+| The date (always), monthly | the months in order | `bars` | `{ date: "month" }`: every month (needs `periodMonths`) |
+| Daily data, 14–31 days | the weekly rhythm as a month page: weekends, a busy Friday | `calendar` | `{ date: "day" }` (needs `periodDays`); each day filled to its size, the largest day full |
+| A weekly rhythm, daily data, when a calendar is not shown | Monday to Sunday summed | `bars` | `{ date: "weekday" }` (needs `periodDays` 7, 14, 21 or 28) |
+| Hours 0–23 | the hours in order | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
+| Another ordered column (steps, size bands) | the steps in order | `bars` | `{ field, order: "number" }` or `order: "name"`; up to 31 buckets (never folded, so more draws thin) |
+| An unordered column with 9–15 values (departments, categories) | the largest first | `bars` | `{ field, order: "size" }`: every value kept |
+| Many things compared by size (stores, pages, agents; best 10–24) | who is big | `treemap` | `{ field }`, with `detail` (one value per bucket) for the hover line. Past about 25 the small cells lose their names; past 60, the smallest fold into Other |
+| Many things, 12–200 (stores, agents, pages) | the spread: clusters, gaps, the one far out | `beeswarm` | `{ field }`, `detail` allowed; one dot per thing in a lane per series, placed by value. Never folded; past 200, check:showcase fails. Pair it with a treemap of the same field: the cells fold into dots |
+| A few categories (channels, methods, types, 3–8) | parts at a glance | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
+| A few categories (3–8), when counting matters | how many of a fixed amount each one is | `waffle` | `{ field }`; each square is one round amount (the key at the top left says how much), at most about 150 squares for the largest; past 8, the smallest fold into Other |
+| Up to 12 categories (countries, teams, departments) | what grew and what shrank since the previous period | `dumbbell` | `{ field }`; previous total (outlined) and current total (filled), the line in good- or bad-news color (`measure.good`); past 12, the smallest fold into Other. Shows totals, so the series colors rest here |
+
+Pie, donut, radar, gauge, 3D and Sankey charts are never used. A `calendar` is not a color heatmap: it keeps the
+series colors and fills each day, so the bars of the day view fold into weeks when the user switches.
 
 Do not group a view by the series field (every bucket would be one color) or by the filter field (one bucket per
 tab). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`, `page`, `channel`).
@@ -127,8 +136,8 @@ Pick KPIs that explain the headline: what it is made of (transactions, sessions)
 `look` is a name, nothing else, and the user chooses it: never pick it on your own. `npm run deal -- --purpose
 "<purpose>" --show "<what to show most>"` deals three candidates (always one dark look) with their sample images
 in `looks/`; the user picks one, and that name goes into the recipe. Each look is described in
-`looks/<name>.md` (read only the chosen one): `editorial-paper`, `tactile-pop`, `obsidian-stage` and
-`precision-glass` today. A look sets the colors, the panels, the heading font, the figures and the motion; the
+`looks/<name>.md` (read only the chosen one): `editorial-paper`, `tactile-pop`, `obsidian-stage`,
+`precision-glass`, `swiss-poster` and `blueprint` today (two dark: `obsidian-stage` and `blueprint`). A look sets the colors, the panels, the heading font, the figures and the motion; the
 series colors follow the order of the series by size, so you never choose a color for a value. To show the user
 their own data in a candidate, run `npm run dev` and open http://localhost:3000/?look=<name>.
 
@@ -140,7 +149,7 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 |---|---|---|
 | `title` | About 24 characters (en), 12 (ja) | "Store performance" / "店舗パフォーマンス" |
 | `period`, `deltaNote` | The period pill (about 27 / 13 with the number) and the note under the headline. Use `{days}` with `periodDays` and `{months}` with `periodMonths`; the number is filled from the recipe | "Last {days} days vs previous {days}", "{months} months vs previous {months}" / "直近{months}か月（前{months}か月比）" |
-| `views.<id>` | About 10 / 5 characters (5 views share 560 px) | "Store" / "店舗" |
+| `views.<id>` | About 9 / 5 characters (up to 6 views share 560 px) | "Store" / "店舗" |
 | `kpis.<id>` | About 14 / 7 characters (longer names are cut with "…") | "Avg. ticket" / "平均客単価"; with a unit, "Resolve (min)" / "解決（分）" |
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters | "Sales", "Product mix", "Top stores" |
 | `filterLabel`, `allFilter` | The tabs' label and the first tab. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
@@ -184,5 +193,5 @@ At most two rounds of fixes. What still scores under 4 is reported, never rounde
 
 One large chart fills the screen; panels float over it in fixed places. Shape and color carry the message at first
 glance; numbers are one hover away, never printed on the chart. Changing views moves the same marks to their new
-places in 0.65–0.9 s, with the motion of the chosen look. Every part follows the same filter at once. Nothing else is added: no annotations, no
+places in 0.6–0.9 s, with the motion of the chosen look. Every part follows the same filter at once. Nothing else is added: no annotations, no
 explanations, no extra panels.

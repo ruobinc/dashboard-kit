@@ -24,7 +24,7 @@ export const recipe: ShowcaseRecipe = {
   ],
   views: [
     { id: "month", form: "bars", by: { date: "month" } },
-    { id: "department", form: "bars", by: { field: "department", order: "size" } },
+    { id: "department", form: "dumbbell", by: { field: "department" } },
     { id: "office", form: "treemap", by: { field: "officeCountry" }, detail: "region" },
   ],
 }
