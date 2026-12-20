@@ -328,3 +328,8 @@ eight friction points. The owner chose to fix the two bugs and six of the points
 
 - A unit for the measure (kWh, hours), beyond putting it in the title.
 - Choosing the palette after the series count is known.
+
+Stop D passed Gemini's review (0 Critical, 0 High). Revision 1 fixed both Medium and all five Low findings: quarter
+axis ticks keep two decimals; columns drop the decimal from 100 units and the series figure column grows, with a
+fit note; the headline is shortened from a billion; ">-0.1万" for tiny negatives; the English-name note also
+catches untranslated names and values shown only under a tab; a note for a weekday view over missing dates.

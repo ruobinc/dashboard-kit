@@ -99,6 +99,8 @@ export class ShowcaseModel {
     errors.push(...this.dateProblems(unit, n, span))
     if (this.series.includes(OTHER)) notes.push(`series "${data.series}" has more than ${LIMITS.series} values: the smallest are shown as Other`)
     if (this.filterValues.includes(OTHER)) notes.push(`filter "${data.filter}" has more than ${LIMITS.filterValues} values: the smallest share an Other tab`)
+    const uneven = this.unevenWeekdays()
+    if (uneven) notes.push(uneven)
     for (const v of views) {
       const n = this.buckets(v, all).length
       if (v.form === "bars" && n > LIMITS.buckets.bars) notes.push(`view "${v.id}": ${n} bars (more than ${LIMITS.buckets.bars} draw thin)`)
@@ -135,6 +137,24 @@ export class ShowcaseModel {
         errors.push(`the data ends on ${asOf}, inside its month: the last month is partial and would be compared with whole months`)
     }
     return errors
+  }
+
+  /**
+   * With a weekday view, a note when the weekdays that have rows have different numbers of
+   * dates in the period (dates missing from the data): those weekdays sum fewer days. Weekdays
+   * with no rows at all (a business closed on weekends) are fine.
+   */
+  private unevenWeekdays(): string | null {
+    if (!this.recipe.views.some((v) => "date" in v.by && v.by.date === "weekday")) return null
+    const dates = new Set(this.data.rows.base.map((r) => str(r[this.recipe.data.date]).slice(0, 10)))
+    const counts = new Map<number, number>()
+    for (const d of dates) {
+      const w = new Date(`${d}T00:00:00Z`).getUTCDay()
+      counts.set(w, (counts.get(w) ?? 0) + 1)
+    }
+    const values = [...counts.values()]
+    if (values.length === 0 || Math.min(...values) === Math.max(...values)) return null
+    return `the weekday view sums ${Math.min(...values)} to ${Math.max(...values)} dates per weekday: some dates have no rows, so those weekdays look smaller`
   }
 
   private get measure() {

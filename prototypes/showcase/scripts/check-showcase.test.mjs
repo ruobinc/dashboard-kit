@@ -117,6 +117,10 @@ test("a KPI name and value that do not fit their row are noted", async () => {
   const after = { en: { headline: "212,052", kpis: { revenue: "¥12.7M" } }, ja: { headline: "212,052", kpis: { revenue: "￥1,268万" } } }
   assert.deepEqual(numberFitNotes(text, after), [])
   assert.match(numberFitNotes(text, { en: { headline: "$1,234,567,890,123", kpis: {} } }).join("\n"), /headline total/)
+  const series = { ja: { headline: "1", kpis: {}, series: { 普通充電: "￥2,500.0万" } } }
+  assert.deepEqual(numberFitNotes({ ja: { kpis: {}, values: {} } }, series), [])
+  const long = { ja: { headline: "1", kpis: {}, series: { 急速充電ステーション: "￥2,500万" } } }
+  assert.match(numberFitNotes({ ja: { kpis: {}, values: {} } }, long).join("\n"), /ja: series "急速充電ステーション" with its figure/)
 })
 
 test("Japanese values without an English name, and Japanese tabs without filterOrder, are noted", async () => {
@@ -128,4 +132,9 @@ test("Japanese values without an English name, and Japanese tabs without filterO
   assert.match(notes, /no filterOrder/)
   const named = { en: { values: { ...text.en.values, 梅田北: "Umeda North" } } }
   assert.deepEqual(valueNameNotes(named, values, { data: { filter: "region", filterOrder: ["関東", "関西"] } }), [])
+  // An "English" name that is empty or still Japanese counts as missing; an empty filterOrder as none.
+  const untranslated = { en: { values: { ...named.en.values, 梅田北: "梅田北", 関西: "" } } }
+  const again = valueNameNotes(untranslated, values, { data: { filter: "region", filterOrder: [] } }).join("\n")
+  assert.match(again, /2 value\(s\) in Japanese/)
+  assert.match(again, /no filterOrder/)
 })

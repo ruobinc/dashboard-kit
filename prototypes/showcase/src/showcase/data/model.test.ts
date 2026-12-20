@@ -347,6 +347,14 @@ test("with whole weeks, every weekday bucket sums the same number of days", () =
   assert.deepEqual([...new Set(counts.values())], [4])
 })
 
+test("a weekday view over missing dates is noted", async () => {
+  assert.doesNotMatch(model.dataProblems().notes.join("\n"), /dates per weekday/)
+  const missing = data.periods.current.from
+  const gap = records.filter((r) => r.date !== missing)
+  const d = await loadShowcase({ query: async (q) => runQuery(gap, q, RETAIL_FIELDS) }, recipe)
+  assert.match(new ShowcaseModel(d!, recipe).dataProblems().notes.join("\n"), /sums 3 to 4 dates per weekday/)
+})
+
 test("missing months fail rule 10", async () => {
   const gap = monthlyRecords.filter((r) => r.date !== "2026-06-01")
   const d = await loadShowcase({ query: async (q) => runQuery(gap, q, MONTHLY_FIELDS) }, monthly)

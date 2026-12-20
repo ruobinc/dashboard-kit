@@ -8,8 +8,8 @@ import type { Format } from "./recipe.types.ts"
 //   next to "9,913"; "12.0K" and "0.8K", never "12K" next to "812".
 // - Money is never shown with cents in a total: a sum has no decimals, and a currency's
 //   minor digits (2 for USD, 0 for JPY) appear only in per-thing averages.
-// - KPI values of a million or more are shortened to about three figures ("¥12.7M",
-//   "￥1,268万"), so they fit next to their name in the KPI panel.
+// - KPI values of a million or more, and headline totals of a billion (1億) or more, are
+//   shortened to about three figures ("¥12.7M", "￥1,268万"), so they fit their panel.
 
 export type NumberContext = {
   /** A locale code: "en" or "ja". */
@@ -51,35 +51,61 @@ function plain(value: number, ctx: NumberContext, money: boolean, options: Intl.
   return new Intl.NumberFormat(locale, money ? { style: "currency", currency: ctx.currency, ...options } : options).format(value)
 }
 
+/** Decimals for values in `unit` when the largest is `max`: one, or none from 100 units ("￥1,268万", "$127M"). */
+const digitsFor = (max: number, unit: Unit) => (Math.abs(max / unit.div) >= 100 ? 0 : 1)
+
 /**
- * A value in a unit: one decimal ("1.2万", "$12.7M"), "<0.1万" for a value that would
- * round to zero. Without a unit, the whole number with grouping ("9,913", "$812").
+ * A value in a unit, with `digits` decimals ("1.2万", "$12.7M", "￥1,268万"); "<0.1万" (or
+ * ">−0.1万") for a value that would round to zero. Without a unit, the whole number with
+ * grouping ("9,913", "$812").
  */
-export function inUnit(value: number, unit: Unit | null, ctx: NumberContext, money: boolean) {
+export function inUnit(value: number, unit: Unit | null, ctx: NumberContext, money: boolean, digits = 1) {
   if (!unit) return plain(value, ctx, money, { maximumFractionDigits: 0, minimumFractionDigits: 0 })
   const scaled = value / unit.div
-  const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 }
-  if (value > 0 && Math.round(scaled * 10) === 0) return `<${plain(0.1, ctx, money, one)}${unit.suffix}`
-  return `${plain(scaled, ctx, money, one)}${unit.suffix}`
+  const fixed = { minimumFractionDigits: digits, maximumFractionDigits: digits }
+  if (value !== 0 && Math.round(scaled * 10 ** digits) === 0) {
+    const step = 10 ** -digits
+    return value > 0 ? `<${plain(step, ctx, money, fixed)}${unit.suffix}` : `>${plain(-step, ctx, money, fixed)}${unit.suffix}`
+  }
+  return `${plain(scaled, ctx, money, fixed)}${unit.suffix}`
 }
 
-/** A column formatter: every value in the unit of the column's largest value. */
+/**
+ * A column formatter: every value in the unit of the column's largest value, with the
+ * same decimals (one, or none from 100 units), so a column reads "￥1,268万", "￥430万".
+ */
 export function columnFormat(max: number, ctx: NumberContext, money: boolean) {
   const unit = unitFor(max, ctx, money)
-  return (value: number) => inUnit(value, unit, ctx, money)
+  const digits = unit ? digitsFor(max, unit) : 0
+  return (value: number) => inUnit(value, unit, ctx, money, digits)
 }
 
-/** Axis ticks: like a column, but a whole unit stays whole ("10K", "1万", "0.5万"); zero is "0". */
+/**
+ * Axis ticks: like a column, but a whole unit stays whole ("10K", "1万", "0.5万") and a
+ * quarter step keeps both decimals ("0.25万", "0.75万"); zero is "0".
+ */
 export function axisFormat(max: number, ctx: NumberContext, money: boolean) {
   const unit = unitFor(max, ctx, money)
   return (value: number) => {
     if (!unit || value === 0) return plain(value, ctx, money, { maximumFractionDigits: 0, minimumFractionDigits: 0 })
-    return `${plain(value / unit.div, ctx, money, { minimumFractionDigits: 0, maximumFractionDigits: 1 })}${unit.suffix}`
+    return `${plain(value / unit.div, ctx, money, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}${unit.suffix}`
   }
 }
 
-/** The headline total: the whole number, no decimals ("$1,234,567", "￥12,684,064"). */
+/** A total in about three figures: "$12.7M", "$127M", "￥1,268万". */
+function short(value: number, ctx: NumberContext, money: boolean) {
+  const unit = unitFor(value, ctx, money)!
+  return inUnit(value, unit, ctx, money, digitsFor(value, unit))
+}
+
+/**
+ * The headline total: the whole number, no decimals ("$1,234,567", "￥12,684,064"). From a
+ * billion (en units) or 1億 (ja units) it is shortened like a KPI ("$1.3B", "￥12.7億"),
+ * so it always fits its panel.
+ */
 export function fullFormat(value: number, ctx: NumberContext, money: boolean) {
+  const unit = unitFor(value, ctx, money)
+  if (unit && unit.div >= 1e8) return short(value, ctx, money)
   return plain(value, ctx, money, { maximumFractionDigits: 0, minimumFractionDigits: 0 })
 }
 
@@ -95,12 +121,7 @@ export function kpiFormat(value: number | null, format: Format, sum: boolean, ct
     return new Intl.NumberFormat(ctx.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)
   if (format === "decimal") return new Intl.NumberFormat(ctx.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
   const money = format === "currency"
-  if (Math.abs(value) >= LONG) {
-    // Three figures are enough for a total: "$12.7M", "$127M", "￥1,268万".
-    const unit = unitFor(value, ctx, money)!
-    const digits = Math.abs(value / unit.div) >= 100 ? 0 : 1
-    return `${plain(value / unit.div, ctx, money, { minimumFractionDigits: digits, maximumFractionDigits: digits })}${unit.suffix}`
-  }
+  if (Math.abs(value) >= LONG) return short(value, ctx, money)
   if (money && !sum) return plain(value, ctx, true)
   return fullFormat(value, ctx, money)
 }

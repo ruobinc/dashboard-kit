@@ -366,9 +366,10 @@ export function textWidth(text, size = 14) {
 
 /**
  * Room in the KPI panel at its narrowest (264 px band): 230 px inside the padding; a KPI
- * row gives its name and value what the 64 px change column and two gaps leave.
+ * row gives its name and value what the 64 px change column and two gaps leave. A series row
+ * gives its name and figure what the checkbox, the 48 px share column and three gaps leave.
  */
-export const KPI_ROOM = { headline: 230, row: 150 }
+export const KPI_ROOM = { headline: 230, row: 150, series: 142 }
 
 /**
  * The texts the KPI panel shows on this data, per locale, as numbers.ts formats them: the
@@ -376,7 +377,7 @@ export const KPI_ROOM = { headline: 230, row: 150 }
  */
 async function numberTexts(recipe, model) {
   const load = (p) => import(pathToFileURL(join(root, p)).href)
-  const { kpiFormat, fullFormat } = await load("src/showcase/numbers.ts")
+  const { kpiFormat, fullFormat, columnFormat } = await load("src/showcase/numbers.ts")
   const { kpiValue } = await load("src/showcase/data/model.ts")
   const { locales } = await load("src/i18n/locales.ts")
   const { dashboardConfig } = await load("src/dashboard.config.ts")
@@ -392,6 +393,18 @@ async function numberTexts(recipe, model) {
     out[locale] = {
       headline: widest(totals.map((t) => fullFormat(t[recipe.data.measure.field] ?? 0, ctx, money))),
       kpis: Object.fromEntries(recipe.kpis.map((k) => [k.id, widest(totals.map((t) => kpiFormat(kpiValue(k, t), k.format, "sum" in k.formula, ctx)))])),
+      // The series panel's figure column, in its unit under each tab.
+      series: Object.fromEntries(
+        model.series.map((s, i) => [
+          s,
+          widest(
+            filters.map((f) => {
+              const items = model.seriesItems(f)
+              return columnFormat(Math.max(0, ...items.map((x) => x.value)), ctx, money)(items[i].value)
+            })
+          ),
+        ])
+      ),
     }
   }
   return out
@@ -400,9 +413,15 @@ async function numberTexts(recipe, model) {
 /** Notes for a KPI name and value that do not fit their row together, or a headline wider than the panel. */
 export function numberFitNotes(text, texts) {
   const notes = []
-  for (const [locale, { headline, kpis }] of Object.entries(texts)) {
+  for (const [locale, { headline, kpis, series = {} }] of Object.entries(texts)) {
     if (textWidth(headline, 32) > KPI_ROOM.headline)
       notes.push(`${locale}: the headline total "${headline}" is wider than the KPI panel; it will be cut`)
+    for (const [value, figure] of Object.entries(series)) {
+      const name = value === "__other__" ? (text[locale]?.other ?? "Other") : (text[locale]?.values?.[value] ?? value)
+      const width = Math.round(textWidth(name) + textWidth(figure))
+      if (width > KPI_ROOM.series)
+        notes.push(`${locale}: series "${name}" with its figure "${figure}" needs about ${width} px of ${KPI_ROOM.series}; the name will be cut. Give it a shorter name`)
+    }
     for (const [id, value] of Object.entries(kpis)) {
       const name = text[locale]?.kpis?.[id] ?? id
       const width = Math.round(textWidth(name) + textWidth(value))
@@ -415,17 +434,20 @@ export function numberFitNotes(text, texts) {
 
 /** Every data value the screen names, by role: series, tabs, ranking and its detail, view buckets and details. */
 function shownValues(recipe, model) {
-  const all = { value: null, series: new Set(model.series) }
   const out = { series: model.series, tabs: model.filterValues, ranking: [], "ranking detail": [] }
-  for (const item of model.ranking(all, Infinity)) {
-    out.ranking.push(item.id)
-    if (item.detail) out["ranking detail"].push(item.detail)
-  }
-  for (const v of recipe.views) {
-    if ("date" in v.by || v.by.label === "hour") continue
-    const buckets = model.buckets(v, all)
-    out[`view ${v.id}`] = buckets.map((b) => b.id)
-    if (v.detail) out[`view ${v.id} detail`] = buckets.map((b) => b.detail).filter(Boolean)
+  const add = (role, values) => (out[role] = [...(out[role] ?? []), ...values])
+  // Under "All" and every tab: a bucket folded into Other under "All" can show under a tab.
+  for (const value of [null, ...model.filterValues]) {
+    const filter = { value, series: new Set(model.series) }
+    const ranked = model.ranking(filter, 8)
+    add("ranking", ranked.map((item) => item.id))
+    add("ranking detail", ranked.map((item) => item.detail).filter(Boolean))
+    for (const v of recipe.views) {
+      if ("date" in v.by || v.by.label === "hour") continue
+      const buckets = model.buckets(v, filter)
+      add(`view ${v.id}`, buckets.map((b) => b.id))
+      if (v.detail) add(`view ${v.id} detail`, buckets.map((b) => b.detail).filter(Boolean))
+    }
   }
   return out
 }
@@ -443,7 +465,9 @@ export function valueNameNotes(text, values, recipe) {
   const roles = new Map()
   for (const [role, list] of Object.entries(values))
     for (const v of list)
-      if (v !== "__other__" && JAPANESE.test(v) && !(v in (text.en?.values ?? {}))) roles.set(v, new Set([...(roles.get(v) ?? []), role]))
+      // Missing, empty, or still Japanese ("渋谷店": "渋谷店") all leave Japanese on the English screen.
+      if (v !== "__other__" && JAPANESE.test(v) && (!text.en?.values?.[v] || JAPANESE.test(text.en.values[v])))
+        roles.set(v, new Set([...(roles.get(v) ?? []), role]))
   if (roles.size) {
     const missing = [...roles.keys()]
     const where = [...new Set([...roles.values()].flatMap((r) => [...r]))].join(", ")
@@ -451,7 +475,7 @@ export function valueNameNotes(text, values, recipe) {
       `en: ${missing.length} value(s) in Japanese have no English name (${missing.slice(0, 3).map((v) => `"${v}"`).join(", ")}${missing.length > 3 ? ", …" : ""}; shown in ${where}); add them to en.values, proper names romanized (SHOWCASE.md section 7)`
     )
   }
-  if (recipe.data.filter && !recipe.data.filterOrder && (values.tabs ?? []).some((v) => JAPANESE.test(v)))
+  if (recipe.data.filter && !recipe.data.filterOrder?.length && (values.tabs ?? []).some((v) => JAPANESE.test(v)))
     notes.push(`the filter tabs are Japanese and have no filterOrder: give them an order people know (east to west, small to large) (SHOWCASE.md section 3)`)
   return notes
 }

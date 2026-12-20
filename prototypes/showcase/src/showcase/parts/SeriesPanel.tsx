@@ -36,7 +36,7 @@ export function SeriesPanel() {
               <span className="w-12 text-right text-caption text-ink-muted tabular-nums">
                 {item.share == null ? "–" : formatPercent(item.share, { maximumFractionDigits: 0 })}
               </span>
-              <span className="w-14 text-right text-body font-medium tabular-nums">{measure.figure(item.value, max)}</span>
+              <span className="min-w-14 shrink-0 text-right text-body font-medium tabular-nums">{measure.figure(item.value, max)}</span>
             </label>
           </li>
         ))}

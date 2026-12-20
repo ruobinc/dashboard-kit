@@ -77,6 +77,7 @@ Japanese font is bundled. `README.ja.md` and `docs/publish-trial.md` name the ex
 | `ev-weekday-28-days-1440.png` | After: the weekday view on 28 days (each weekday four times); the weekend peak is real |
 | `ev-filtered-ja-1440.png` | After, ja, 関東 tab, AC unchecked: ranking and series all in 万, "￥360万" |
 | `ev-station-hover-ja-1440.png`, `ev-station-hover-en-1440.png` | Treemap hover in both languages (now in `npm run shots`) |
+| `ev-morph-frames-1440.png` | Every view switch at 190, 375 and 560 ms (added in revision 1, for Transitions) |
 
 The trial data and its four files are in the project files (`trials/ev-charging-2026-12-20/`); the replay used
 them with `periodDays` 28, revenue as `currency`, the KPI names "Revenue" / "売上" and English station names
@@ -88,3 +89,23 @@ added after the note. They are not committed.
 check:showcase ✓, build ✓, check:package ✓. `check:showcase` with each example's data: OK, no KPI-fit notes.
 `starter`: typecheck ✓, lint ✓, lint:design ✓, check:theme ✓, test ✓ (48/48), build ✓, check:package ✓.
 `node scripts/sync-template.mjs --check` ✓.
+
+## Revision 1 (Gemini review: pass, 0 Critical, 0 High, 2 Medium, 5 Low)
+
+| Finding | Severity | Decision | Done |
+|---|---|---|---|
+| Quarter-step axis ticks read 0.3万 / 0.8万 | Medium | Fix | `axisFormat` keeps up to two decimals: "0", "0.25万", "0.5万", "0.75万", "1万" (test) |
+| Series figure column (w-14) too narrow for "￥2,500.0万"; no check | Medium | Fix | Columns drop the decimal from 100 units, like KPI totals ("￥2,500万", "￥430万"); the figure column is `min-w-14 shrink-0`, so it grows and the name gives way; `check:showcase` notes a series name and figure that do not fit their row (142 px), under every tab |
+| SHOWCASE.md section 9 still lists "weekday view on monthly data" under rule 10 | Low | Fix | Removed; section 9 lists the new notes |
+| English-name note passes `渋谷店: "渋谷店"` or `""`; misses buckets that show only under a tab; empty `filterOrder` | Low | Fix | A name that is empty or still Japanese counts as missing; values are collected under "All" and every tab; `filterOrder: []` counts as none (tests) |
+| A tiny negative value reads "-0.0万" | Low | Fix | ">-0.1万" (test) |
+| Weekday view over dates missing from the data | Low | Fix (note) | Rule 10 notes when the weekdays that have rows have different numbers of dates ("sums 3 to 4 dates per weekday"); weekdays with no rows (closed on weekends) are fine (test) |
+| Headline-width note has no permitted fix | Low | Fix | The headline is shortened from a billion (1億 in ja units): "$1.3B", "￥12.7億"; below that it fits (test) |
+| Transitions not scored (no morph image) | — | Fix | `images/ev-morph-frames-1440.png` added |
+
+The gallery images are retaken again (the retail series panel now reads "$383K"), and the EV images are retaken
+on the revised code.
+
+Checks after revision 1: `prototypes/showcase`: typecheck ✓, lint ✓, lint:design ✓, check:theme ✓, test ✓ (72/72),
+check:showcase ✓ (also with each example's data and with the EV data), build ✓, check:package ✓. `starter`:
+unchanged since Stop D. `node scripts/sync-template.mjs --check` ✓.

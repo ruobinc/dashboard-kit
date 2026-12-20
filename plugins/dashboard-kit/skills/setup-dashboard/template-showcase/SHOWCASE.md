@@ -153,12 +153,12 @@ source named `tableauDataSourceName`. The Tableau build runs the same recipe on 
 
 1. Every command in the Checks table of `CLAUDE.md`. `check:showcase` validates the recipe (rule 8) and, with
    `data/showcase.csv` present, runs it on the data (rule 10): a detail with several values per bucket, a
-   missing previous period, dates that do not fit the period, or a weekday view on monthly data fails. It also
-   prints notes: folds into Other, display names and titles longer than the lengths in section 7, summed
-   fields that look like averages or point-in-time counts (section 2), a KPI name and value that do not fit
-   their row (section 5), Japanese values without an English name (section 7) and Japanese filter tabs without
-   `filterOrder` (section 3). Act on every note, or say in the report
-   why it stays.
+   missing previous period, or dates that do not fit the period fails. It also prints notes: folds into Other, a
+   weekday view over dates missing from the data, display names and titles longer than the lengths in section 7,
+   summed fields that look like averages or point-in-time counts (section 2), a KPI name and value (or a series
+   name and its figure) that do not fit their row (section 5), Japanese values without an English name (section
+   7) and Japanese filter tabs without `filterOrder` (section 3). Act on every note, or say in the report why it
+   stays.
 2. Start `npm run dev` **in the background** (it keeps running), then run
    `npm run shots -- --out qa-screenshots/showcase` and stop the server afterwards. It shoots every view, its
    hover and the filtered screen in both languages (`-ja-` in the name). The shots need Playwright
