@@ -270,3 +270,7 @@ Revision 1 (Gemini): `locale` and `currency` in `dashboard.config.ts` are part o
 gallery images; series names about 11 / 6 characters, and `check:showcase` notes names longer than their slot
 fits; treemap best with 10–24 buckets; the guide describes rule 10; the showcase path covers sample data;
 check:showcase says when rule 10 was skipped.
+
+Stop B passed (2026-12-20): Gemini re-check of revision 1 (85fd89a) found F1–F7 resolved, no new Critical or High,
+and every RUBRIC item at 4 or above for web-traffic and support-desk. The showcase is now part of the kit on this
+branch; a pull request to master waits for the owner.
