@@ -14,6 +14,10 @@ A data set is four files. You write these and nothing else:
 | `src/showcase/recipe.ts` | The recipe: palette, roles of the fields, KPIs, views |
 | `src/i18n/messages/showcase.ts` | The screen's text in en and ja: title, view names, KPI names, panel titles, value names |
 
+And two settings in `src/dashboard.config.ts`: `locale` (the language shown first, `"en"` or `"ja"`) and
+`currency` (the ISO 4217 code of the money in the data, such as `"JPY"` or `"EUR"`; ask the user when the data has
+money and the currency is not obvious). Leave `mode` as it is.
+
 Never change the Stage (`src/showcase/stage/`), the parts, the chart, `globals.css`, `DESIGN.md` or the checks to
 fit a data set. Never add colors, sizes, inline styles or new components. If the data does not fit the recipe,
 choose different roles or views (this file shows how), or tell the user what does not fit.
@@ -72,7 +76,7 @@ allowed); the first one opens the screen, so make it the one that tells the most
 | A weekly rhythm (work, shopping) | `bars` | `{ date: "weekday" }`: Monday to Sunday |
 | Hours 0–23 | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
 | Another ordered column (steps, size bands) | `bars` | `{ field, order: "number" }` or `order: "name"`; up to 31 buckets (bars are never folded, so more draws thin) |
-| Many things to compare by size (stores, pages, agents, 10–60) | `treemap` | `{ field }`, with `detail` (one value per bucket) for the hover line; past 60, the smallest fold into Other |
+| Many things to compare by size (stores, pages, agents; best 10–24) | `treemap` | `{ field }`, with `detail` (one value per bucket) for the hover line. Past about 25 buckets the small cells lose their names (hover still works); past 60, the smallest fold into Other |
 | A few categories (channels, methods, types, 3–8) | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
 
 Do not group a view by the series field (every bucket would be one color) or by the filter field (one bucket per
@@ -108,7 +112,7 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters | "Sales", "Product mix", "Top stores" |
 | `filterLabel`, `allFilter` | The tabs' label and the first tab | "Region", "All" |
 | `period`, `deltaNote` | Keep `{days}`; it is filled from the recipe | |
-| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). Translate them for ja; leave proper names (stores, people, page titles) as they are. Series names also sit in a narrow column: about 14 / 7 characters, so give a long value a shorter en name too | `Urgent: "緊急"`, `"Feature request": "Requests"` |
+| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). Translate them for ja; leave proper names (stores, people, page titles) as they are. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter en name too | `Urgent: "緊急"`, `"Feature request": "Requests"` |
 
 No numbers, claims or explanations in the text: the screen shows shape and color first, and exact numbers on hover.
 
@@ -119,7 +123,10 @@ source named `tableauDataSourceName`. The Tableau build runs the same recipe on 
 
 ## 9. Check it
 
-1. Every command in the Checks table of `CLAUDE.md`. `check:showcase` validates the recipe (rule 8).
+1. Every command in the Checks table of `CLAUDE.md`. `check:showcase` validates the recipe (rule 8) and, with
+   `data/showcase.csv` present, runs it on the data (rule 10): a detail with several values per bucket or a
+   missing previous period fails. It also prints notes: folds into Other, and display names longer than the
+   lengths in section 7. Act on every note, or say in the report why it stays.
 2. `npm run dev`, then `npm run shots -- --out qa-screenshots/showcase` (Playwright). Open the images.
 3. Score them with `review/RUBRIC.md` (every item 4 or higher), next to the gallery images in `docs/gallery/`
    (the three examples). Look especially for:

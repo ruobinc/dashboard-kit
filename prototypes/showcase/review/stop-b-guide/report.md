@@ -126,3 +126,19 @@ Tableau captions in both examples are placeholders the guide tells the user to c
   in inside this container; the Sonnet runs were agents following the guide).
 - Moving the showcase source out of `prototypes/` (it now feeds a template; a rename is a separate change).
 - Reading Excel directly; a week grain for periods over 31 days.
+
+## Revision 1 (Gemini review, 2026-12-20)
+
+| # | Severity | Finding | Decision | What changed |
+|---|---|---|---|---|
+| F1 | High | `locale` / `currency` in `dashboard.config.ts` missing from the guide; the showcase path contradicted "four files only" | Fix | `SHOWCASE.md` section 1 names the two settings (ask for the currency when the data has money); `references/showcase.md` asks the currency in the interview and lists the settings in Build |
+| F2 | High | No Coast image in the gallery | Fix | `docs/gallery/coast-support-desk-hour.png` and `coast-support-desk-agent-hover-ja.png` (support desk with `?palette=coast`); the interview names them |
+| F3 | High | "Organic search" cut; the guide's 14 characters too generous; no check | Fix | Guide: series names about 11 / 6. Example gives "Organic search" the en name "Organic" (`web-traffic/view-1-1440`). `check:showcase` prints a note for view, KPI, series and tab names longer than their slot fits (tabs by how many share the bar); test in `check-showcase.test.mjs` |
+| F4 | Medium | Treemap 10–60 too wide; small cells lose names | Fix (guide) | Best 10–24; past about 25 the small cells lose names (hover still works). The label-size rule in the layout is unchanged, so the retail screen stays identical |
+| F5 | Medium | Guide silent on rule 10; sample-data branch unclear | Fix | Section 9 describes rule 10 and the notes; `references/showcase.md` step 2 runs `npm run example -- <name>` when the user chose sample data |
+| F6 | Medium | build-dashboard description does not name SHOWCASE.md | Fix | Description mentions showcase projects and SHOWCASE.md |
+| F7 | Low | "rules 1–3 and 5–10" also when rule 10 did not run | Fix | Without `data/showcase.csv`: "rules 1–3 and 5–9 (rule 10 skipped: no data/showcase.csv)" |
+| F8 | Low | Two decimals for minutes; 101 % from rounding | Later | Recorded in decisions.md (a decimals option for KPIs) |
+
+`web-traffic/` was shot again after F3 (the other images are unchanged apart from the "Organic" name). All eight
+checks pass (tests 51 / 51) and both templates match their sources.

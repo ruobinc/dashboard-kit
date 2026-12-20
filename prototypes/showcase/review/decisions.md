@@ -264,3 +264,9 @@ Review package: `review/stop-b-guide/`.
 - Running `build-dashboard` end to end with Sonnet in Claude Code (not possible in this container).
 - Moving the showcase source out of `prototypes/`.
 - Reading Excel directly; a week grain for periods over 31 days.
+- A decimals option for KPIs (minutes show two decimals today) (Gemini F8).
+
+Revision 1 (Gemini): `locale` and `currency` in `dashboard.config.ts` are part of a data set's settings; Coast
+gallery images; series names about 11 / 6 characters, and `check:showcase` notes names longer than their slot
+fits; treemap best with 10–24 buckets; the guide describes rule 10; the showcase path covers sample data;
+check:showcase says when rule 10 was skipped.

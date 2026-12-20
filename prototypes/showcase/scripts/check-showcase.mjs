@@ -19,6 +19,7 @@
 //      recipeProblems() (fields from fields.ts, view and KPI limits; see SHOWCASE.md).
 //  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
 //      values per bucket or a missing previous period fails; folds are printed as notes.
+// Notes (never failures): display names longer than their slot fits (SHOWCASE.md section 7).
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
 // Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/.
@@ -314,7 +315,8 @@ async function main() {
     console.error(`check:showcase found ${problems.length} problem(s):\n- ${problems.join("\n- ")}`)
     process.exit(1)
   }
-  console.log(`check:showcase OK — rules 1–3 and 5–10; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
+  const rule10 = existsSync(join(root, "data/showcase.csv")) ? "rules 1–3 and 5–10" : "rules 1–3 and 5–9 (rule 10 skipped: no data/showcase.csv)"
+  console.log(`check:showcase OK — ${rule10}; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
 }
 
 /** Rule 8: the recipe's palette and data choices. */
@@ -329,15 +331,53 @@ export async function recipeFileProblems(paletteNames) {
   if (csv.join() !== tableau.join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")
   const fromRecipe = recipeProblems(recipe, csv)
   problems.push(...fromRecipe.map((p) => `recipe.ts: ${p}`))
-  if (fromRecipe.length === 0) problems.push(...(await dataFileProblems(recipe, showcaseCsvFields)))
+  const { showcaseText } = await import(pathToFileURL(join(root, "src/i18n/messages/showcase.ts")).href)
+  const shown = { views: recipe.views.map((v) => v.id), kpis: recipe.kpis.map((k) => k.id), series: [], tabs: [] }
+  if (fromRecipe.length === 0) problems.push(...(await dataFileProblems(recipe, showcaseCsvFields, shown)))
+  for (const note of lengthNotes(showcaseText, shown)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
   return problems
+}
+
+/**
+ * Display-name lengths that fit their slots (SHOWCASE.md section 7): [en characters, ja width].
+ * Tabs share the 440 px bar with "All", so their room depends on how many there are
+ * (about 8 px per en character, 14 px per ja character, 16 px padding).
+ */
+export const NAME_FITS = { views: [10, 5], kpis: [14, 7], series: [11, 6] }
+function tabFits(count) {
+  const room = 432 / (count + 1) - 16
+  return [Math.floor(room / 8), Math.floor(room / 14)]
+}
+
+/** Width of a name: one per character; in ja, half for ASCII characters. */
+function nameWidth(text, locale) {
+  let w = 0
+  for (const ch of text) w += locale === "ja" && ch.charCodeAt(0) < 128 ? 0.5 : 1
+  return w
+}
+
+/** Notes for display names longer than their slot fits; they would be cut with "…". */
+export function lengthNotes(text, shown) {
+  const notes = []
+  for (const [i, locale] of ["en", "ja"].entries()) {
+    const t = text[locale]
+    const check = (kind, name, label) => {
+      const max = (kind === "tabs" ? tabFits(shown.tabs.length) : NAME_FITS[kind])[i]
+      if (nameWidth(label, locale) > max) notes.push(`${locale}: ${kind} name "${label}" (${name}) is longer than about ${max}; it may be cut`)
+    }
+    for (const id of shown.views) check("views", id, t.views[id] ?? id)
+    for (const id of shown.kpis) check("kpis", id, t.kpis[id] ?? id)
+    for (const v of shown.series) check("series", v, v === "__other__" ? t.other : (t.values[v] ?? v))
+    for (const v of shown.tabs) check("tabs", v, v === "__other__" ? t.other : (t.values[v] ?? v))
+  }
+  return notes
 }
 
 /**
  * Rule 10: when data/showcase.csv exists, the recipe runs on it. Problems that would
  * mislead a viewer fail; folds into Other are printed as notes.
  */
-async function dataFileProblems(recipe, fields) {
+async function dataFileProblems(recipe, fields, shown) {
   const path = join(root, "data/showcase.csv")
   if (!existsSync(path)) return []
   const load = (p) => import(pathToFileURL(join(root, p)).href)
@@ -352,7 +392,10 @@ async function dataFileProblems(recipe, fields) {
     return [`data/showcase.csv: ${error.message}`]
   }
   if (!data) return ["data/showcase.csv: no rows with a date"]
-  const { errors, notes } = new ShowcaseModel(data, recipe).dataProblems()
+  const model = new ShowcaseModel(data, recipe)
+  shown.series = model.series
+  shown.tabs = model.filterValues
+  const { errors, notes } = model.dataProblems()
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }

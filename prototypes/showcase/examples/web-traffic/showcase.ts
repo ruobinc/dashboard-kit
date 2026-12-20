@@ -20,6 +20,7 @@ const en = {
   error: "Couldn't load this data. Reload the page.",
   /** Display names of data values. Values not listed are shown as they are. */
   values: {
+    "Organic search": "Organic",
     Desktop: "Desktop",
     Mobile: "Mobile",
     Tablet: "Tablet",
@@ -45,6 +46,7 @@ const ja: typeof en = {
   empty: "この期間のデータはありません。",
   error: "データを読み込めませんでした。ページを再読み込みしてください。",
   values: {
+    "Organic search": "Organic",
     Desktop: "デスクトップ",
     Mobile: "モバイル",
     Tablet: "タブレット",

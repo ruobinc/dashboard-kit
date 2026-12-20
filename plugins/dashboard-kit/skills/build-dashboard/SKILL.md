@@ -1,6 +1,6 @@
 ---
 name: build-dashboard
-description: The workflow for building a dashboard screen in a dashboard-kit project, from interview to spec, build, quality checks with a scored self-review, and handover for publishing as a Tableau Data App. Also puts a new data set on a showcase project. Use when the user asks to make, add, redesign or finish a dashboard or a dashboard screen, or to show their data on the showcase, in a project that has DESIGN.md and docs/dashboard-spec.md.
+description: The workflow for building a dashboard screen in a dashboard-kit project, from interview to spec, build, quality checks with a scored self-review, and handover for publishing as a Tableau Data App. Also puts a new data set on a showcase project. Use when the user asks to make, add, redesign or finish a dashboard or a dashboard screen, or to show their data on the showcase, in a project that has DESIGN.md and docs/dashboard-spec.md (a showcase project also has SHOWCASE.md).
 ---
 
 # Build a dashboard

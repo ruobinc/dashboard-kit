@@ -66,3 +66,16 @@ test("rule 9: SVG geometry only in chart/ and ShareBar", () => {
   assert.deepEqual(rules(CHART, `<rect x={0} width={w} />; node.setAttribute("width", "10")`), [])
   assert.deepEqual(rules("src/showcase/parts/internal.tsx", `<rect x={0} width={w} />`), [])
 })
+
+test("names longer than their slot fits are noted", async () => {
+  const { lengthNotes } = await import("./check-showcase.mjs")
+  const text = {
+    en: { views: { day: "Day" }, kpis: { rev: "Revenue / session" }, values: {}, other: "Other" },
+    ja: { views: { day: "日別" }, kpis: { rev: "セッション単価" }, values: { "Organic search": "自然検索" }, other: "その他" },
+  }
+  const notes = lengthNotes(text, { views: ["day"], kpis: ["rev"], series: ["Organic search"], tabs: [] }).join("\n")
+  assert.match(notes, /en: kpis name "Revenue \/ session"/)
+  assert.match(notes, /en: series name "Organic search"/)
+  assert.doesNotMatch(notes, /ja:/)
+  assert.doesNotMatch(notes, /views/)
+})
