@@ -6,13 +6,6 @@ import type { Recipe } from "./recipe.types.ts"
 
 export const recipe: Recipe = {
   palette: "dusk",
-  slots: {
-    top: "topBar",
-    leftTop: "kpi",
-    leftBottom: "series",
-    right: "ranking",
-    bottom: "viewSwitcher",
-  },
   data: {
     date: "date",
     periodDays: 30,

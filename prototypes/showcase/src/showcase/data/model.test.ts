@@ -117,7 +117,10 @@ const other: Recipe = {
     series: "payment",
     ranking: { field: "country", detail: "region" },
   },
-  kpis: [{ id: "unitsPerSale", formula: { divide: ["units", "transactions"] }, format: "decimal", good: "down" }],
+  kpis: [
+    { id: "unitsPerSale", formula: { divide: ["units", "transactions"] }, format: "decimal", good: "down" },
+    { id: "transactions", formula: { sum: "units" }, format: "count" },
+  ],
   views: [
     { id: "day", form: "bars", by: { date: "day" } },
     { id: "store", form: "treemap", by: { field: "store" }, detail: "region" },
@@ -155,6 +158,52 @@ test("past the limits, series and buckets fold into Other and totals still agree
   assertTotalsAgree(m, { value: "Asia", series: new Set(m.series.slice(1)) })
 })
 
+test("past 4 filter values, the top 3 get tabs and Other selects the rest; tabs add up to All", async () => {
+  const byCountry: Recipe = { ...recipe, data: { ...recipe.data, filter: "country" } }
+  assert.deepEqual(recipeProblems(byCountry, fields), [])
+  const m = await modelFor(byCountry)
+  assert.equal(m.filterValues.length, LIMITS.filterValues)
+  assert.equal(m.filterValues.at(-1), OTHER)
+  const field = byCountry.data.measure.field
+  const total = (value: string | null) => m.kpis({ value, series: new Set(m.series) }).current[field]
+  close(sum(m.filterValues.map(total)), total(null))
+  const rows = m.data.rows.base
+  const countries = new Set(rows.map((r) => String(r.country)))
+  assert.equal(countries.size, 12)
+  for (const value of m.filterValues) assertTotalsAgree(m, { value, series: new Set(m.series) })
+})
+
+test("bars keep every bucket in order, past the limit too", async () => {
+  const many: Recipe = {
+    ...recipe,
+    views: [
+      { id: "day", form: "bars", by: { date: "day" } },
+      { id: "store", form: "bars", by: { field: "store" } },
+    ],
+  }
+  const m = await modelFor(many)
+  const bars = m.buckets(many.views[1], { value: null, series: new Set(m.series) })
+  assert.equal(bars.length, 45)
+  assert.ok(bars.length > LIMITS.buckets.bars)
+  assert.ok(!bars.some((b) => b.id === OTHER))
+  assert.deepEqual(bars.map((b) => b.id), [...bars.map((b) => b.id)].sort((a, b) => a.localeCompare(b)))
+})
+
+test("folded buckets do not change when series are unchecked", async () => {
+  const wide: Recipe = { ...recipe, views: [recipe.views[0], { id: "store", form: "bubbles", by: { field: "store" } }] }
+  const m = await modelFor(wide)
+  const ids = (series: Set<string>) => m.buckets(wide.views[1], { value: null, series }).map((b) => b.id).sort()
+  assert.deepEqual(ids(new Set(m.series)), ids(new Set([m.series[3]])))
+})
+
+test("a field used twice in a query is asked for once", () => {
+  const twice: Recipe = { ...recipe, data: { ...recipe.data, ranking: { field: "store", detail: "region" } } }
+  for (const q of Object.values(buildQueries(twice, data.periods))) {
+    const names = (q.dimensions ?? []).map((d) => d.field)
+    assert.equal(new Set(names).size, names.length, q.name)
+  }
+})
+
 test("recipe problems are found", () => {
   const bad: Recipe = {
     ...recipe,
@@ -164,6 +213,7 @@ test("recipe problems are found", () => {
       { id: "day", form: "treemap", by: { date: "day" } },
       { id: "hour", form: "bars", by: { field: "hour", label: "hour" } },
       { id: "store", form: "bars", by: { field: "product" }, detail: "country" },
+      { id: "weekday", form: "bubbles", by: { field: "product" } },
       { id: "payment", form: "bubbles", by: { field: "nope" as never } },
     ],
   }
@@ -172,12 +222,13 @@ test("recipe problems are found", () => {
     "periodDays",
     "data.filter and data.series",
     "data.ranking must not be the series",
-    "kpis: at most 3",
+    "kpis: 2 to 3 KPIs",
     "kpis: each id once",
     'needs form "bars"',
     'label "hour" needs order "number"',
     "grouping by the series field",
     "detail is for treemap views only",
+    "grouping by the filter field",
     '"nope" is not a field',
   ])
     assert.ok(problems.includes(expected), `missing: ${expected}\n${problems}`)

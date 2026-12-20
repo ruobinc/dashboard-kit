@@ -18,7 +18,14 @@ export const withDays = (text: string) => text.replaceAll("{days}", String(recip
 const money = (v: number) => formatCurrency(v, { maximumFractionDigits: 0 })
 const moneyExact = (v: number) => formatCurrency(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const count = (v: number) => formatNumber(v, { maximumFractionDigits: 0 })
-const countShort = (v: number) => formatNumber(v, { notation: "compact", maximumFractionDigits: 1 })
+/**
+ * A short count: compact when the locale abbreviates it ("12K", "1.9万"), else the
+ * whole number with grouping ("9,927"), never "9927.0".
+ */
+function countShort(v: number) {
+  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 })
+  return compact.formatToParts(v).some((p) => p.type === "compact") ? compact.format(v) : count(v)
+}
 
 /**
  * The main measure's formats: `full` for the headline, `figure` for panel and

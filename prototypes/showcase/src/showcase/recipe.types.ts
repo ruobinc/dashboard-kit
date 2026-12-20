@@ -1,14 +1,11 @@
 import type { ShowcaseField } from "../lib/data/fields.ts"
 import type { Messages } from "../i18n/messages/en.ts"
 import type { PaletteName } from "./palettes.ts"
-import type { PartName } from "./parts/registry.tsx"
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. The look (placement, sizes, type, colors, motion) is fixed by the
 // skeleton and the palettes; a recipe only says which data goes where.
 // SHOWCASE.md explains how to pick each value for a new data set.
-
-export type SlotName = "top" | "leftTop" | "leftBottom" | "right" | "bottom"
 
 /** A view's display name lives in the locale files under showcase.views. */
 export type ViewKey = keyof Messages["showcase"]["views"]
@@ -56,30 +53,38 @@ export type KpiSpec = {
 
 export type Recipe = {
   palette: PaletteName
-  slots: Record<SlotName, PartName>
   data: {
     /** The date field; the screen compares the last `periodDays` days with the ones before. */
     date: ShowcaseField
     periodDays: number
-    /** The main number: summed, shown in the headline KPI, the chart, the series and the ranking. */
-    measure: { field: ShowcaseField; format: "currency" | "count" }
-    /** The colors: one per value (up to 5, the rest as Other). The series panel filters them. */
+    /**
+     * The main number: summed, shown in the headline KPI, the chart, the series and the ranking.
+     * `good`: which direction is good news (default "up"); decides the headline delta's color.
+     */
+    measure: { field: ShowcaseField; format: "currency" | "count"; good?: "up" | "down" }
+    /** The colors: one per value, up to 6; past 6, the top 5 plus Other. The series panel filters them. */
     series: ShowcaseField
-    /** The tabs in the top bar (up to 4 values, the largest), or none. */
+    /** The tabs in the top bar: up to 4 values; past 4, the top 3 plus an Other tab. Or none. */
     filter?: ShowcaseField
     /** The ranking panel: the field ranked by the measure, and an optional detail line. */
     ranking: { field: ShowcaseField; detail?: ShowcaseField }
   }
-  /** Up to three KPIs under the headline. */
+  /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec[]
   /** Two to five views; the first one shows first. */
   views: ViewSpec[]
 }
 
-// Limits the screen is designed for. Data past them is folded into Other at run time.
+// Limits the screen is designed for.
+// - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
+//   are folded into Other at run time, so totals still agree. The ranking of
+//   values is taken across all series (checkboxes do not reshuffle Other).
+// - bars: never folded or cut, because their order carries meaning (days, hours,
+//   steps). More than `bars` buckets still draws, just thin; group by a coarser field
+//   or use a treemap instead (SHOWCASE.md).
 export const LIMITS = {
   views: [2, 5],
-  kpis: 3,
+  kpis: [2, 3],
   periodDays: [7, 31],
   series: 6,
   filterValues: 4,
@@ -117,6 +122,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     } else {
       known(v.by.field, where)
       if (v.by.field === data.series) problems.push(`${where}: grouping by the series field leaves one color per bucket`)
+      if (v.by.field === data.filter) problems.push(`${where}: grouping by the filter field leaves one bucket per tab`)
       if (v.by.label === "hour" && v.by.order !== "number") problems.push(`${where}: label "hour" needs order "number"`)
     }
     if (v.detail !== undefined) {
@@ -125,7 +131,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     }
   })
 
-  if (kpis.length > LIMITS.kpis) problems.push(`kpis: at most ${LIMITS.kpis}, found ${kpis.length}`)
+  const [minKpis, maxKpis] = LIMITS.kpis
+  if (kpis.length < minKpis || kpis.length > maxKpis) problems.push(`kpis: ${minKpis} to ${maxKpis} KPIs, found ${kpis.length}`)
   if (new Set(kpis.map((k) => k.id)).size !== kpis.length) problems.push("kpis: each id once")
   kpis.forEach((k, i) => {
     const where = `kpis[${i}] (${k.id})`

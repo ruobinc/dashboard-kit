@@ -17,7 +17,6 @@ reproduce the same design sense beats a fixed box).
 ```ts
 export const recipe: Recipe = {
   palette: "dusk",
-  slots: { top: "topBar", leftTop: "kpi", leftBottom: "series", right: "ranking", bottom: "viewSwitcher" },
   data: {
     date: "date",
     periodDays: 30,
@@ -44,17 +43,19 @@ export const recipe: Recipe = {
 - **Every view is "bucket × series → value"**, so marks keep their keys (series × slot) and the morph works for any
   data. Three forms: `bars` (ordered buckets: days, weekdays, hours, steps), `treemap` (many things by size),
   `bubbles` (a few categories).
-- **Limits** (`LIMITS` in `recipe.types.ts`): 2–5 views, up to 3 KPIs, period 7–31 days, 6 colors (the 6th is
-  Other), 4 filter tabs (the largest values), buckets per view 31 / 60 / 8 (bars / treemap / bubbles). Data past a
-  limit is folded into **Other** at run time, so totals still agree.
+- **Limits** (`LIMITS` in `recipe.types.ts`): 2–5 views, 2–3 KPIs, period 7–31 days; 6 colors (past 6: top 5
+  plus Other); 4 filter tabs (past 4: top 3 plus an Other tab); treemap 60 and bubbles 8 buckets (past them: the
+  largest plus Other, ranked across all series so checkboxes never reshuffle Other). Bars are never folded or
+  cut, because their order carries meaning; past 31 they draw thin. Totals always agree.
 - **Validation**: `recipeProblems()` is run by `check:showcase` rule 8 and by the tests: fields must exist in
-  `fields.ts`, a date grouping needs bars, `label: "hour"` needs numeric order, no grouping by the series field,
-  detail only on treemaps, KPI and view ids once each. Display names are typed: a view or KPI id that is not in
+  `fields.ts`, a date grouping needs bars, `label: "hour"` needs numeric order, no grouping by the series or the
+  filter field, detail only on treemaps, KPI and view ids once each. Display names are typed: a view or KPI id that is not in
   the locale files fails `typecheck`.
 - **Queries** are built from the recipe: a base query (date × filter × series), the previous period, and one query
   per grouping field shared by views and the ranking. Retail: 5 queries, the same as before.
-- Parts got generic names: `series` (was product mix) and `ranking` (was store ranking). KPI rows, their formats
-  and "good direction" come from the recipe; the period text takes `{days}` from the recipe.
+- Parts got generic names: `series` (was product mix) and `ranking` (was store ranking). Which part fills which
+  slot is fixed in `parts/registry.tsx`, not in the recipe. KPI rows, their formats and the good direction (also
+  for the headline measure) come from the recipe; the period text takes `{days}` from the recipe.
 
 ## Images
 
@@ -68,8 +69,9 @@ or Sonnet can take the same set). View numbers follow the recipe: 1 Day, 2 Hour,
 | `view-1-en-1280x720.png`, `view-1-ja-1280x720.png` | The narrow band at the minimum size |
 | `view-1-ja-1920.png`, `view-2-ja-1920.png` | The wide band, ja |
 | `filtered-1440.png` | Americas tab, Snacks unchecked: chart, KPIs, series panel and ranking follow |
-| `morph-frames-1440.png` | Each switch Day → Hour → Weekday → Store → Payment → Day at 190, 375 and 560 ms |
-| `second-recipe-day-ja-1440.png`, `second-recipe-treemap-ja-1440.png` | A second recipe on the same rows (see below) |
+| `morph-frames-1440.png` | Each switch Day → Hour → Weekday → Store → Payment → Day at 190, 375 and 560 ms, each frame labelled |
+| `second-recipe-day-ja-1440.png`, `second-recipe-treemap-ja-1440.png`, `second-recipe-bubbles-hover-ja-1440.png` | A second recipe on the same rows (see below), with hover on a bubble |
+| `filter-other-tab-ja-1440.png` | The retail recipe with countries as the filter (12 values): 日本 / 英国 / 米国 tabs plus その他, selected |
 
 ### Retail reproduction
 
@@ -81,8 +83,8 @@ timing under `page.clock` is not exact), so it was compared by eye: the same mov
 ### Second recipe (proof of generality)
 
 A throwaway recipe on the same synthetic rows, not committed as the screen: payment methods as the colors, a count
-(transactions) as the measure, countries ranked with their region, **no filter tabs**, 14 days, one KPI whose good
-direction is down, three views (day bars, store treemap with region, product bubbles). It is the `other` recipe in
+(transactions) as the measure, countries ranked with their region, **no filter tabs**, 14 days, two KPIs (one whose
+good direction is down), three views (day bars, store treemap with region, product bubbles). It is the `other` recipe in
 `model.test.ts`. The locale texts were not changed for it, so titles such as 売上 and the view names still say
 retail: only the data layout is under test here. No console errors; the top bar shows no tabs; counts use 万 in ja.
 
@@ -98,10 +100,10 @@ fold into Other with totals intact; a bad recipe produces each expected problem.
 | `npm run lint` | pass |
 | `npm run lint:design` | pass (0 errors, 0 warnings) |
 | `npm run check:theme` | pass (68 tokens) |
-| `npm test` | 43 / 43 pass (was 38) |
+| `npm test` | 47 / 47 pass (was 38 at stop 3) |
 | `npm run check:showcase` | pass (rules 1–3, 5–9; 3 palettes; recipe.ts valid) |
-| `npm run build` | pass; `app.js` 327.1 kB (gzip 109.7 kB), was 325.0 kB |
-| `npm run check:package` | pass; package 382.4 KB, no synthetic data |
+| `npm run build` | pass; `app.js` 327.5 kB (gzip 109.9 kB), was 325.0 kB |
+| `npm run check:package` | pass; package 382.9 KB, no synthetic data |
 
 ## Self-review
 
@@ -128,3 +130,24 @@ Every item is 4 or higher.
 - Two more synthetic data sets of a different nature, each with its own recipe, built from SHOWCASE.md alone.
 - Wiring into `setup-dashboard` (a showcase choice) and `build-dashboard` (a short path: read the data → recipe →
   stop → build → shots and rubric).
+
+## Revision 1 (Gemini review, 2026-12-20)
+
+| # | Severity | Finding | Decision | What changed |
+|---|---|---|---|---|
+| F1 | Critical | Past 4 filter values, the rest were cut; tabs did not add up to All | Fix | Past 4: the 3 largest values get tabs plus an **Other** tab that selects every other value. Test: the tabs' totals add up to All, and every tab's numbers agree (`filter-other-tab-ja-1440`) |
+| F2 | High | `9927.0` for counts in ja | Fix | A count is compact only when the locale abbreviates it (`1.9万`, `12K`); otherwise a whole number with grouping (`9,927`) (`second-recipe-*`) |
+| F3 | High | No good direction for the headline measure | Fix | `data.measure.good` ("up" by default) colors the headline delta |
+| F4 | High | Bars folded into Other broke their order; Other changed with checkboxes | Fix | Bars are never folded or cut (test with 45 store bars in order). Treemap and bubble folding ranks buckets across all series under the tab, so checkboxes never change Other (test) |
+| F5 | Medium | A field could be asked for twice in one query | Fix | Query dimensions are de-duplicated (test); grouping a view by the filter field is a recipe problem |
+| F6 | Medium | `slots` is boilerplate; one KPI leaves the panel half empty | Fix | Slots left the recipe (fixed in `parts/registry.tsx`); the recipe needs 2–3 KPIs |
+| F7 | Medium | No visual evidence of other data with bubbles, hover and Other | Partly now, rest at stop B | Added `second-recipe-bubbles-hover-ja-1440` and `filter-other-tab-ja-1440`; stop B shoots and scores two real data sets |
+| F8 | Low | Series comment did not match the code | Fix | "up to 6; past 6, the top 5 plus Other" |
+| F9 | Low | Morph frames lost their labels | Fix | Each frame is labelled with its switch and time (`morph-frames-1440`) |
+
+The retail shots after revision 1 are again identical to stop 3 (15 of 16 images, 0 pixels different; the morph
+sheet now has labels, so its size changed).
+
+Self-review after revision 1: items 1–6 stay 4; item 3 holds with two KPIs and grouped counts on the second recipe
+(`second-recipe-day-ja-1440`); item 7 stays 5 now that every fold, the Other tab included, keeps totals equal
+(tests); item 8 stays 5.

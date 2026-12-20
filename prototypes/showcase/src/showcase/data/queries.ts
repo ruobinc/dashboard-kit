@@ -1,4 +1,4 @@
-import type { DataSource, Measure, Query, Row } from "../../lib/data/types.ts"
+import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
 import { summedFields, type Recipe } from "../recipe.types.ts"
 
 // The showcase's queries, built from the recipe. Every query sums the measure and
@@ -48,6 +48,8 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
   const { date, filter, series } = recipe.data
   const measures: Measure[] = summedFields(recipe).map((field) => ({ field, aggregation: "sum" }))
   const split = [...(filter ? [{ field: filter }] : []), { field: series }]
+  // A field used twice (a detail that is also the filter) is asked for once.
+  const unique = (dims: Dimension[]) => dims.filter((d, i) => dims.findIndex((e) => e.field === d.field) === i)
   const current = [{ field: date, ...periods.current }]
   const queries: Record<string, Query> = {
     base: { name: "base", dimensions: [{ field: date, grain: "day" }, ...split], measures, filters: current },
@@ -57,7 +59,7 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
     const key = groupKey(g.field, g.detail)
     queries[`group:${key}`] = {
       name: key,
-      dimensions: [{ field: g.field }, ...(g.detail ? [{ field: g.detail }] : []), ...split],
+      dimensions: unique([{ field: g.field }, ...(g.detail ? [{ field: g.detail }] : []), ...split]),
       measures,
       filters: current,
     }

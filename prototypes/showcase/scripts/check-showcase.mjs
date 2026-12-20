@@ -15,7 +15,7 @@
 //   7  Palette quality: same tokens in every palette; contrast thresholds; series
 //      distance (OKLab, also under simulated color blindness); no backdrop-blur
 //      outside FloatingPanel.
-//   8  recipe.ts names a known palette and known parts, each slot once, and passes
+//   8  recipe.ts names a known palette and passes
 //      recipeProblems() (fields from fields.ts, view and KPI limits; see SHOWCASE.md).
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
@@ -315,24 +315,13 @@ async function main() {
   console.log(`check:showcase OK — rules 1–3 and 5–9; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
 }
 
-/** Rule 8: the recipe's palette, slots and data choices. */
+/** Rule 8: the recipe's palette and data choices. */
 export async function recipeFileProblems(paletteNames) {
   const problems = []
   const { recipe } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
   const { recipeProblems } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
   const { showcaseCsvFields, showcaseTableauFields } = await import(pathToFileURL(join(root, "src/lib/data/fields.ts")).href)
-  const registry = read("src/showcase/parts/registry.tsx")
-  const partNames = [...(registry.match(/parts = \{([\s\S]*?)\}/)?.[1] ?? "").matchAll(/(\w+):/g)].map((m) => m[1])
   if (!paletteNames.includes(recipe.palette)) problems.push(`recipe.ts: unknown palette "${recipe.palette}"`)
-  const expected = ["top", "leftTop", "leftBottom", "right", "bottom"]
-  const slots = Object.entries(recipe.slots)
-  for (const slot of expected) if (!(slot in recipe.slots)) problems.push(`recipe.ts: slot "${slot}" is empty`)
-  for (const [slot, part] of slots) {
-    if (!expected.includes(slot)) problems.push(`recipe.ts: unknown slot "${slot}"`)
-    if (!partNames.includes(part)) problems.push(`recipe.ts: unknown part "${part}"`)
-  }
-  const parts = slots.map(([, part]) => part)
-  if (new Set(parts).size !== parts.length) problems.push("recipe.ts: each part in one slot only")
   const csv = Object.keys(showcaseCsvFields)
   const tableau = Object.keys(showcaseTableauFields)
   if (csv.join() !== tableau.join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")

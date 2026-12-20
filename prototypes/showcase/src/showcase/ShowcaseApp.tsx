@@ -7,9 +7,9 @@ import { MainChart } from "./chart/MainChart"
 import { ShowcaseModel, type Filter } from "./data/model"
 import { loadShowcase } from "./data/queries"
 import { PALETTES, type PaletteName } from "./palettes"
-import { parts } from "./parts/registry"
+import { parts, slotParts, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
-import type { SlotName, ViewKey } from "./recipe.types"
+import type { ViewKey } from "./recipe.types"
 import { Stage } from "./stage/Stage"
 import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
 
@@ -78,8 +78,8 @@ export function ShowcaseApp() {
   }
 
   const slots = Object.fromEntries(
-    (Object.keys(recipe.slots) as SlotName[]).map((slot) => {
-      const Part = parts[recipe.slots[slot]]
+    (Object.keys(slotParts) as SlotName[]).map((slot) => {
+      const Part = parts[slotParts[slot]]
       return [slot, <Part key={slot} />]
     })
   ) as Record<SlotName, React.ReactNode>

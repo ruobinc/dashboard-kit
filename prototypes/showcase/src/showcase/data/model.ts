@@ -51,9 +51,14 @@ export class ShowcaseModel {
   readonly data: ShowcaseData
   /** Series in color order: by current measure across all filter values, largest first; past the limit, OTHER. */
   readonly series: string[]
-  /** The filter tabs: the largest values of the filter field, in alphabetical order. */
+  /**
+   * The filter tabs, in alphabetical order. Up to 4 values as they are; past 4, the
+   * 3 largest plus OTHER (last), which selects every other value.
+   */
   readonly filterValues: string[]
   private readonly index: Map<string, number>
+  /** The values that have their own tab; the OTHER tab selects the rest. */
+  private readonly ownTabs: ReadonlySet<string>
 
   constructor(data: ShowcaseData, recipe: Recipe) {
     this.data = data
@@ -62,11 +67,12 @@ export class ShowcaseModel {
     const sorted = bySize(data.rows.base, series, measure.field)
     this.series = sorted.length <= LIMITS.series ? sorted : [...sorted.slice(0, LIMITS.series - 1), OTHER]
     this.index = new Map(this.series.map((s, i) => [s, i]))
-    this.filterValues = filter
-      ? bySize(data.rows.base, filter, measure.field)
-          .slice(0, LIMITS.filterValues)
-          .sort((a, b) => a.localeCompare(b))
-      : []
+    const values = filter ? bySize(data.rows.base, filter, measure.field) : []
+    const own = (values.length <= LIMITS.filterValues ? values : values.slice(0, LIMITS.filterValues - 1)).sort((a, b) =>
+      a.localeCompare(b)
+    )
+    this.ownTabs = new Set(own)
+    this.filterValues = values.length <= LIMITS.filterValues ? own : [...own, OTHER]
   }
 
   private get measure() {
@@ -80,7 +86,9 @@ export class ShowcaseModel {
 
   private inFilter(row: Row, filter: Filter) {
     const field = this.recipe.data.filter
-    return filter.value == null || field === undefined || str(row[field]) === filter.value
+    if (filter.value == null || field === undefined) return true
+    const value = str(row[field])
+    return filter.value === OTHER ? !this.ownTabs.has(value) : value === filter.value
   }
 
   private passes(row: Row, filter: Filter) {
@@ -131,7 +139,9 @@ export class ShowcaseModel {
   buckets(view: ViewSpec, filter: Filter): Bucket[] {
     if ("date" in view.by) return this.dateBuckets(view.by.date, filter)
     const order = view.by.order ?? (view.form === "bars" ? "name" : "size")
-    return this.fieldBuckets(view.by.field, view.detail, order, filter, LIMITS.buckets[view.form])
+    // Bars keep every bucket: folding would break their order (see LIMITS).
+    const max = view.form === "bars" ? Infinity : LIMITS.buckets[view.form]
+    return this.fieldBuckets(view.by.field, view.detail, order, filter, max)
   }
 
   private emptyBucket(id: string): Bucket {
@@ -159,11 +169,14 @@ export class ShowcaseModel {
   /**
    * Buckets of a field. A value with no rows under the filter tab is left out (a
    * store of another region); one whose series are all unchecked stays at 0.
-   * Past `max` buckets, the smallest are combined as OTHER at the end.
+   * Past `max` buckets, the smallest are combined as OTHER at the end. "Smallest"
+   * is measured across all series under the tab, so checkboxes never change which
+   * buckets are folded.
    */
   private fieldBuckets(field: string, detail: string | undefined, order: "size" | "number" | "name", filter: Filter, max: number): Bucket[] {
     const rows = this.data.rows.groups[groupKey(field, detail)] ?? []
     const map = new Map<string, Bucket>()
+    const size = new Map<Bucket, number>()
     for (const row of rows) {
       if (!this.inFilter(row, filter)) continue
       const id = str(row[field])
@@ -173,12 +186,14 @@ export class ShowcaseModel {
         if (detail) b.detail = str(row[detail])
         map.set(id, b)
       }
+      size.set(b, (size.get(b) ?? 0) + num(row[this.measure]))
       if (this.passes(row, filter)) b.values[this.seriesIndex(row)] += num(row[this.measure])
     }
     const total = (b: Bucket) => sum(b.values)
     let list = [...map.values()]
     if (list.length > max) {
-      const keep = new Set([...list].sort((a, b) => total(b) - total(a) || a.id.localeCompare(b.id)).slice(0, max - 1))
+      const bySizeAll = [...list].sort((a, b) => (size.get(b) ?? 0) - (size.get(a) ?? 0) || a.id.localeCompare(b.id))
+      const keep = new Set(bySizeAll.slice(0, max - 1))
       const other = this.emptyBucket(OTHER)
       for (const b of list) if (!keep.has(b)) b.values.forEach((v, i) => (other.values[i] += v))
       list = [...list.filter((b) => keep.has(b)), other]

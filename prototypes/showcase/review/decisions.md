@@ -224,6 +224,11 @@ Review package: `review/stop-a-recipe/`.
 - Stops for the integration: A (recipe-driven engine, retail reproduced), B (SHOWCASE.md guide, two more data sets,
   wiring into setup-dashboard and build-dashboard).
 
+- Revision 1 (Gemini): past 4 filter values, the top 3 get tabs plus an Other tab; counts compact only when the
+  locale abbreviates them; `data.measure.good`; bars are never folded or cut; treemap and bubble folding ranks
+  across all series; query dimensions de-duplicated; no view grouped by the filter field; slots left the recipe
+  (fixed in `parts/registry.tsx`); 2–3 KPIs required; morph frames labelled.
+
 **Later**
 
 - More chart forms (line, area); periods longer than 31 days (needs a week grain); free layouts; data without a

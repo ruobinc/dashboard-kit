@@ -19,7 +19,7 @@ export function KpiPanel() {
       <div className="flex flex-col gap-1">
         <p className="text-figure font-semibold tabular-nums">{measure.full(current[field] ?? 0)}</p>
         <p className="flex items-baseline gap-2">
-          <Delta current={current[field] ?? 0} previous={previous[field] ?? 0} />
+          <Delta current={current[field] ?? 0} previous={previous[field] ?? 0} good={recipe.data.measure.good} />
           <span className="text-caption text-ink-muted">{withDays(t.showcase.deltaNote)}</span>
         </p>
       </div>

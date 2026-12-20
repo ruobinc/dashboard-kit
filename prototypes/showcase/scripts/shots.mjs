@@ -129,25 +129,34 @@ for (const locale of ["en", "ja"]) {
   await page.waitForSelector("svg rect[data-key]")
   const buttons = await switcher(page)
   const count = await buttons.count()
+  const names = await buttons.allTextContents()
   const order = [...Array.from({ length: count - 1 }, (_, i) => i + 1), 0]
   const frames = []
+  let from = 0
   for (const target of order) {
     await buttons.nth(target).click()
     let t = 0
     for (const at of [190, 375, 560]) {
       await page.clock.runFor(at - t)
       t = at
-      frames.push(await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } }))
+      const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } })
+      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of 750` })
     }
+    from = target
     await page.clock.runFor(1200 - t)
   }
-  // Contact sheet: one row per switch, three frames each, scaled to a third.
+  // Contact sheet: one row per switch, three frames each, scaled to a third, each
+  // with its switch and time above it.
   const sheet = await context.newPage()
-  await sheet.setViewportSize({ width: 1440, height: 300 * order.length })
-  const imgs = frames.map((b) => `data:image/png;base64,${b.toString("base64")}`)
+  await sheet.setViewportSize({ width: 1440, height: 324 * order.length })
+  const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
   await sheet.setContent(
-    `<body style="margin:0;display:grid;grid-template-columns:repeat(3,480px);gap:0">${imgs
-      .map((src) => `<img src="${src}" width="480" height="300">`)
+    `<body style="margin:0;font:12px/24px sans-serif;display:grid;grid-template-columns:repeat(3,480px)">${frames
+      .map(
+        (f) =>
+          `<figure style="margin:0"><figcaption style="height:24px;padding-left:8px;background:#fff">${escape(f.label)}</figcaption>` +
+          `<img src="data:image/png;base64,${f.png.toString("base64")}" width="480" height="300" style="display:block"></figure>`
+      )
       .join("")}</body>`
   )
   await sheet.screenshot({ path: join(out, "morph-frames-1440.png"), fullPage: true })
