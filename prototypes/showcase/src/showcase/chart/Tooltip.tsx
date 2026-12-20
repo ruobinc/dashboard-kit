@@ -2,7 +2,7 @@ import { formatPercent, t } from "@/i18n"
 
 import { sum, type Bucket } from "../data/model"
 import { measure, seriesName } from "../format"
-import { SERIES_FILL } from "../palettes"
+import { SERIES_FILL } from "../looks"
 import type { Mark, Rect } from "./layout"
 
 // The hover details of one mark, drawn in the chart's SVG so it needs no

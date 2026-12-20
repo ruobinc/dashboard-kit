@@ -8,7 +8,7 @@ import type { ShowcaseRecipe } from "./recipe.types.ts"
 // person-months). avg_tenure_years is an average and is left out.
 
 export const recipe: ShowcaseRecipe = {
-  palette: "coast",
+  look: "tactile-pop",
   data: {
     date: "date",
     periodMonths: 12,

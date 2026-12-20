@@ -3,7 +3,7 @@ import type { ShowcaseRecipe } from "./recipe.types.ts"
 // Web traffic: sessions made of channels, split into device tabs, ranked by page.
 
 export const recipe: ShowcaseRecipe = {
-  palette: "harbor",
+  look: "precision-glass",
   data: {
     date: "date",
     periodDays: 28,

@@ -1,7 +1,7 @@
 import * as React from "react"
 
 import type { Rect } from "../chart/layout"
-import type { PaletteName } from "../palettes"
+import type { LookName } from "../looks"
 import type { SlotName } from "../parts/registry"
 
 // The skeleton: the only place that decides placement. Slot positions and sizes
@@ -13,13 +13,13 @@ import type { SlotName } from "../parts/registry"
 //   top bar 56 high · bottom bar 48 high (switcher 560 wide, centered)
 
 type StageProps = {
-  palette: PaletteName
+  look: LookName
   slots: Record<SlotName, React.ReactNode>
   /** Draws the main chart for the plot safe area (in stage coordinates). */
   chart: (plot: Rect) => React.ReactNode
 }
 
-export function Stage({ palette, slots, chart }: StageProps) {
+export function Stage({ look, slots, chart }: StageProps) {
   const stageRef = React.useRef<HTMLDivElement>(null)
   const plotRef = React.useRef<HTMLDivElement>(null)
   const [plot, setPlot] = React.useState<Rect | null>(null)
@@ -43,9 +43,10 @@ export function Stage({ palette, slots, chart }: StageProps) {
   return (
     <div
       ref={stageRef}
-      data-palette={palette}
+      data-look={look}
       className="relative h-screen min-h-180 w-screen min-w-320 overflow-hidden bg-stage font-sans text-body text-ink"
     >
+      <div className="look-backdrop pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="absolute inset-0">{plot && chart(plot)}</div>
       <div className="pointer-events-none absolute inset-0 flex flex-col gap-4 p-6">
         <header className="pointer-events-auto flex h-14 shrink-0 items-center">{slots.top}</header>

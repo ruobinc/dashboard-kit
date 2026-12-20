@@ -1,10 +1,10 @@
 import type { ShowcaseField } from "../lib/data/fields.ts"
 import type { Messages } from "../i18n/messages/en.ts"
-import type { PaletteName } from "./palettes.ts"
+import type { LookName } from "./looks.ts"
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
-// choices. The look (placement, sizes, type, colors, motion) is fixed by the
-// skeleton and the palettes; a recipe only says which data goes where.
+// choices. Placement and sizes are fixed by the skeleton; colors, surface and
+// motion by the looks. A recipe names one look and says which data goes where.
 // SHOWCASE.md explains how to pick each value for a new data set.
 
 /** A view's display name lives in the locale files under showcase.views. */
@@ -63,7 +63,8 @@ export type KpiSpec<F extends string = string, K extends string = string> = {
 }
 
 export type Recipe<F extends string = string, V extends string = string, K extends string = string> = {
-  palette: PaletteName
+  /** The look, chosen by the user from the dealt candidates (looks/<name>.md). */
+  look: LookName
   data: {
     /** The date field. */
     date: F

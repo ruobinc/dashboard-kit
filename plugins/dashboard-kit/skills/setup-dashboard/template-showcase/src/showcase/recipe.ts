@@ -5,7 +5,7 @@ import type { ShowcaseRecipe } from "./recipe.types.ts"
 // choose each value. `npm run check:showcase` validates it.
 
 export const recipe: ShowcaseRecipe = {
-  palette: "dusk",
+  look: "editorial-paper",
   data: {
     date: "date",
     periodDays: 28,

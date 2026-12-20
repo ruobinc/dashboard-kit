@@ -25,7 +25,12 @@ import { gzipSync } from "node:zlib"
 const DIST = process.argv[2]
   ? resolve(process.argv[2])
   : fileURLToPath(new URL("../dist/", import.meta.url))
-const ALLOWED_FONT = "geist-latin-wght-normal.woff2"
+// The bundled fonts and their licenses: Geist, and Geist Serif for Latin headings in the
+// Editorial Paper look (owner's decision, 2026-12-20). Japanese uses the viewer's system fonts.
+const ALLOWED_FONTS = {
+  "geist-latin-wght-normal.woff2": "licenses/geist-font.OFL.txt",
+  "geist-serif-wght-normal.woff2": "licenses/geist-serif.OFL.txt",
+}
 const ALLOWED_EXTENSIONS = /\.(html|js|css|woff2)$|^licenses\/[\w.-]+\.txt$/
 const API_SCRIPT = "./src/tableau.extensions.1.latest.min.js"
 /** public/boot-error.js: the localized message shown when the app fails to load. */
@@ -91,11 +96,16 @@ for (const { rel } of files) {
   if (/(^|\/)qa[./-]/i.test(rel)) fail(`${rel}: QA page files must not be in the package`)
   if (/(^|\/)samples?[./-]/i.test(rel)) fail(`${rel}: samples page files must not be in the package`)
   if (!ALLOWED_EXTENSIONS.test(rel)) fail(`${rel}: unexpected file type`)
-  if (/\.(woff2?|ttf|otf)$/.test(rel) && !rel.endsWith(ALLOWED_FONT)) {
-    fail(`${rel}: only Geist (${ALLOWED_FONT}) is bundled; Japanese uses the viewer's system fonts`)
+  if (/\.(woff2?|ttf|otf)$/.test(rel) && !Object.keys(ALLOWED_FONTS).some((font) => rel.endsWith(font))) {
+    fail(`${rel}: only Geist and Geist Serif (${Object.keys(ALLOWED_FONTS).join(", ")}) are bundled; Japanese uses the viewer's system fonts`)
   }
 }
 
+for (const [font, license] of Object.entries(ALLOWED_FONTS)) {
+  if (files.some((f) => f.rel.endsWith(font)) && !files.some((f) => f.rel === license)) {
+    fail(`${license} is missing: the OFL requires the license next to ${font}`)
+  }
+}
 if (!files.some((f) => f.rel === "licenses/geist-font.OFL.txt")) {
   fail("licenses/geist-font.OFL.txt is missing: the OFL requires the license next to the font")
 }

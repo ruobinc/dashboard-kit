@@ -6,18 +6,18 @@ import { t } from "@/i18n"
 import { MainChart } from "./chart/MainChart"
 import { ShowcaseModel, type Filter } from "./data/model"
 import { loadShowcase } from "./data/queries"
-import { PALETTES, type PaletteName } from "./palettes"
+import { LOOK_MOTION, LOOKS, type LookName } from "./looks"
 import { parts, slotParts, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import type { ViewKey } from "./recipe.types"
 import { Stage } from "./stage/Stage"
 import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
 
-/** Dev only: ?palette=<name> overrides recipe.ts, for side-by-side previews. */
-function paletteFromUrl(): PaletteName | null {
+/** Dev only: ?look=<name> overrides recipe.ts, to preview the dealt candidates on the user's data. */
+function lookFromUrl(): LookName | null {
   if (!import.meta.env.DEV) return null
-  const value = new URLSearchParams(window.location.search).get("palette")
-  return PALETTES.find((p) => p === value) ?? null
+  const value = new URLSearchParams(window.location.search).get("look")
+  return LOOKS.find((l) => l === value) ?? null
 }
 
 /** Dev only: ?view=<id> opens the chart on that view, for previews. */
@@ -27,7 +27,7 @@ function viewFromUrl(): ViewKey | null {
   return recipe.views.find((v) => v.id === value)?.id ?? null
 }
 
-const palette = paletteFromUrl() ?? recipe.palette
+const look = lookFromUrl() ?? recipe.look
 
 export function ShowcaseApp() {
   const [status, setStatus] = React.useState<LoadState>("loading")
@@ -87,9 +87,9 @@ export function ShowcaseApp() {
   return (
     <ShowcaseContext.Provider value={state}>
       <Stage
-        palette={palette}
+        look={look}
         slots={slots}
-        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} />}
+        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} motion={LOOK_MOTION[look]} />}
       />
     </ShowcaseContext.Provider>
   )

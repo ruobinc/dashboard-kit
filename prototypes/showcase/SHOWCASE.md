@@ -11,7 +11,7 @@ A data set is four files. You write these and nothing else:
 |---|---|
 | `data/showcase.csv` | The rows for the dev server (one row per date × the other columns, with numbers to sum) |
 | `src/lib/data/fields.ts` | Logical field names → CSV column names (`showcaseCsvFields`) and Tableau captions (`showcaseTableauFields`, same keys), and `tableauDataSourceName` |
-| `src/showcase/recipe.ts` | The recipe: palette, roles of the fields, KPIs, views |
+| `src/showcase/recipe.ts` | The recipe: the look, roles of the fields, KPIs, views |
 | `src/i18n/messages/showcase.ts` | The screen's text in en and ja: title, view names, KPI names, panel titles, value names |
 
 And two settings in `src/dashboard.config.ts`: `locale` (the language shown first, `"en"` or `"ja"`) and
@@ -122,11 +122,15 @@ row: `check:showcase` notes when they do not fit together on this data, and then
 
 Pick KPIs that explain the headline: what it is made of (transactions, sessions) and how well (average, rate).
 
-## 6. Pick the palette
+## 6. The look
 
-`palette` is a name, nothing else: `dusk` (the default: slate blues with rose and mauve), `harbor` (cool and
-calm: navy, teal, sky, violet, sand, coral) or `coast` (navy, coral pink, aqua and greens). The series colors follow the order of the series by size; you never
-choose a color for a value.
+`look` is a name, nothing else, and the user chooses it: never pick it on your own. `npm run deal -- --purpose
+"<purpose>" --show "<what to show most>"` deals three candidates (always one dark look) with their sample images
+in `looks/`; the user picks one, and that name goes into the recipe. Each look is described in
+`looks/<name>.md` (read only the chosen one): `editorial-paper`, `tactile-pop`, `obsidian-stage` and
+`precision-glass` today. A look sets the colors, the panels, the heading font, the figures and the motion; the
+series colors follow the order of the series by size, so you never choose a color for a value. To show the user
+their own data in a candidate, run `npm run dev` and open http://localhost:3000/?look=<name>.
 
 ## 7. Write the text (`src/i18n/messages/showcase.ts`)
 
@@ -165,7 +169,7 @@ source named `tableauDataSourceName`. The Tableau build runs the same recipe on 
    (resolved from the project or a global install, `NODE_PATH=$(npm root -g)`). If it is missing, take the
    screenshots another way, in this order: a built-in browser, `agent-browser`, then ask the user to open
    http://localhost:3000 and look. Open every image.
-3. Score them with `review/RUBRIC.md` (every item 4 or higher), next to the gallery images in `docs/gallery/`
+3. Score them with `review/RUBRIC.md` (every item 4 or higher), next to the chosen look's sample image (`looks/<look>.png`) and the gallery images in `docs/gallery/`
    (the worked examples). Look especially for:
    - a series or tab name cut off or wrapping (shorten the text);
    - a view whose shape says nothing (pick another grouping);
@@ -179,5 +183,5 @@ At most two rounds of fixes. What still scores under 4 is reported, never rounde
 
 One large chart fills the screen; panels float over it in fixed places. Shape and color carry the message at first
 glance; numbers are one hover away, never printed on the chart. Changing views moves the same marks to their new
-places in 0.75 s. Every part follows the same filter at once. Nothing else is added: no annotations, no
+places in 0.65–0.9 s, with the motion of the chosen look. Every part follows the same filter at once. Nothing else is added: no annotations, no
 explanations, no extra panels.

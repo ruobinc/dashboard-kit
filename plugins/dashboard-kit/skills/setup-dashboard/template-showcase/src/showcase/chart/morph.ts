@@ -1,3 +1,4 @@
+import type { LookMotion } from "../looks.ts"
 import type { Mark } from "./layout.ts"
 
 // The keyed morph between two views (review/stop-1-plan/report.md, section 4).
@@ -8,10 +9,15 @@ import type { Mark } from "./layout.ts"
 // (Stop 1 planned 250 ms fades; the frames showed a near-empty plot mid-switch.
 // Stop 3 review: 500 ms fades overlapping by 250 ms looked hazy, so the overlap is now 100 ms.)
 
+// Each look sets its own length (600–900 ms) and easing (looks.ts); the fades keep
+// their place in the move: exits over the first 8/15, entries from 2/5 to the end.
+
+/** The length used when no look is given (tests, and the default look's neighbor). */
 export const MORPH_MS = 750
-/** Unmatched marks fade: exits in 0–400 ms, entries in 300–750 ms. */
+/** Unmatched marks fade: exits in 0–400 ms, entries in 300–750 ms (at 750 ms). */
 export const EXIT_MS = 400
 export const ENTER_START_MS = 300
+const DEFAULT_MOTION: LookMotion = { ms: MORPH_MS, ease: "calm" }
 /** Labels, axis rules and rings fade out at the start and back in after the move. */
 export const LABEL_FADE_MS = 150
 
@@ -79,12 +85,32 @@ export function buildTransition(from: Mark[], to: Mark[]): TransitionItem[] {
 }
 
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+const easeInOutQuint = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2)
+const easeOutQuart = (t: number) => 1 - (1 - t) ** 4
+/** easeOutBack with a small overshoot (about 4%). */
+const easeOutBack = (t: number) => {
+  const c1 = 0.9
+  const c3 = c1 + 1
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2
+}
+
+/** The easing curve of each motion character. */
+export const EASES: Record<LookMotion["ease"], (t: number) => number> = {
+  calm: easeInOut,
+  bouncy: easeOutBack,
+  heavy: easeInOutQuint,
+  crisp: easeOutQuart,
+}
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 /** Geometry and opacity of one item `elapsed` ms into the morph. */
-export function frameAt(item: TransitionItem, elapsed: number) {
-  const e = easeInOut(clamp01(elapsed / MORPH_MS))
+export function frameAt(item: TransitionItem, elapsed: number, motion: LookMotion = DEFAULT_MOTION) {
+  const t = clamp01(elapsed / motion.ms)
+  // Exact at both ends, whatever rounding the curve has.
+  const e = t === 0 ? 0 : t === 1 ? 1 : EASES[motion.ease](t)
+  const exitMs = (EXIT_MS / MORPH_MS) * motion.ms
+  const enterStart = (ENTER_START_MS / MORPH_MS) * motion.ms
   const lerp = (a: number, b: number) => a + (b - a) * e
   const g: Geometry = {
     x: lerp(item.from.x, item.to.x),
@@ -95,20 +121,21 @@ export function frameAt(item: TransitionItem, elapsed: number) {
   }
   const opacity =
     item.kind === "exit"
-      ? 1 - clamp01(elapsed / EXIT_MS)
+      ? 1 - clamp01(elapsed / exitMs)
       : item.kind === "enter"
-        ? clamp01((elapsed - ENTER_START_MS) / (MORPH_MS - ENTER_START_MS))
+        ? clamp01((elapsed - enterStart) / (motion.ms - enterStart))
         : 1
   return { ...g, opacity }
 }
 
 /** Opacity of the old and new label layers `elapsed` ms into the morph. */
-export function labelOpacity(elapsed: number) {
+export function labelOpacity(elapsed: number, motion: LookMotion = DEFAULT_MOTION) {
   return {
     old: 1 - clamp01(elapsed / LABEL_FADE_MS),
-    next: clamp01((elapsed - MORPH_MS) / LABEL_FADE_MS),
+    next: clamp01((elapsed - motion.ms) / LABEL_FADE_MS),
   }
 }
 
 /** Total length of a switch: the move, then the new labels fading in. */
-export const SWITCH_MS = MORPH_MS + LABEL_FADE_MS
+export const switchMs = (motion: LookMotion = DEFAULT_MOTION) => motion.ms + LABEL_FADE_MS
+export const SWITCH_MS = switchMs()

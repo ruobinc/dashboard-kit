@@ -18,7 +18,7 @@ const source: DataSource = { query: async (q) => runQuery(records, q, RETAIL_FIE
 const fields = Object.keys(RETAIL_FIELDS)
 
 const recipe: Recipe = {
-  palette: "dusk",
+  look: "editorial-paper",
   data: {
     date: "date",
     periodDays: 28,
@@ -274,7 +274,7 @@ const monthlyRecords = Array.from({ length: 24 }, (_, i) => {
 }).flat()
 const monthlySource: DataSource = { query: async (q) => runQuery(monthlyRecords, q, MONTHLY_FIELDS) }
 const monthly: Recipe = {
-  palette: "dusk",
+  look: "editorial-paper",
   data: { date: "date", periodMonths: 12, measure: { field: "hires", format: "count" }, series: "level", ranking: { field: "team" } },
   kpis: [
     { id: "hires", formula: { sum: "hires" }, format: "count" },

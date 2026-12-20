@@ -5,9 +5,9 @@ import { useReducedMotion } from "@/lib/motion"
 import type { Bucket } from "../data/model"
 import { bucketTitle } from "../format"
 import type { ViewSpec } from "../recipe.types"
-import { ON_SERIES_FILL, SERIES_FILL } from "../palettes"
+import { ON_SERIES_FILL, SERIES_FILL, type LookMotion } from "../looks"
 import type { ChartLayout, Label, Mark, Rect } from "./layout"
-import { buildTransition, frameAt, labelOpacity, SWITCH_MS, type TransitionItem } from "./morph"
+import { buildTransition, frameAt, labelOpacity, switchMs, type TransitionItem } from "./morph"
 import { Tooltip } from "./Tooltip"
 import { layoutView } from "./views"
 
@@ -71,12 +71,15 @@ export function MainChart({
   series,
   plot,
   title,
+  motion,
 }: {
   view: ViewSpec
   buckets: Bucket[]
   series: string[]
   plot: Rect
   title: string
+  /** The look's motion character (looks.ts). */
+  motion: LookMotion
 }) {
   const [hovered, setHovered] = React.useState<string | null>(null)
   const reduced = useReducedMotion()
@@ -125,7 +128,7 @@ export function MainChart({
       const elapsed = now - start
       const current: Mark[] = []
       for (const item of active.items) {
-        const f = frameAt(item, elapsed)
+        const f = frameAt(item, elapsed, motion)
         const el = rects.current.get(item.key)
         if (el) {
           el.setAttribute("x", String(f.x))
@@ -138,10 +141,10 @@ export function MainChart({
         if (item.kind !== "exit") current.push({ key: item.key, product: item.product, slot: 0, ...f })
       }
       drawn.current = current
-      const o = labelOpacity(elapsed)
+      const o = labelOpacity(elapsed, motion)
       for (const g of oldLayer) g.setAttribute("opacity", String(o.old))
       for (const g of newLayer) g.setAttribute("opacity", String(o.next))
-      if (elapsed < SWITCH_MS) handle = requestAnimationFrame(tick)
+      if (elapsed < switchMs(motion)) handle = requestAnimationFrame(tick)
       else {
         drawn.current = layout.marks
         setActive(null)

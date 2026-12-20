@@ -337,3 +337,27 @@ catches untranslated names and values shown only under a tab; a note for a weekd
 Stop D passed (2026-12-20): Gemini re-check of revision 1 (7c76f25) found all seven findings resolved, no new
 Critical or High, templates in sync, and Transitions at 5 from the morph frames; every RUBRIC item for the EV
 images is 4 or above (5, 5, 4, 4, 5, 5, 4, 4). A pull request to master waits for the owner.
+
+## Stop E — One entry command and four looks (2026-12-20)
+
+The owner set the kit's new core by interview: one command, two stops (pick a look, finished screen); a template is
+a layout × a look; three candidates dealt with images, always one dark; 8 layouts × 20+ looks within a year, grown
+gradually. This stop builds the entry and the first four looks on the Stage. Review package:
+`review/stop-e-entry-looks/`.
+
+**Decided**
+
+- Palettes become looks (`recipe.look`): colors plus surface tokens (panel alpha, blur, radius, shadow, heading
+  font, figure weight, backdrop) in `globals.css`, motion in `looks.ts`, a description of at most 8 KB and a sample
+  image in `looks/`. Editorial Paper, Tactile Pop, Obsidian Stage (dark), Precision Glass.
+- `npm run deal` deals three looks: always one dark, ranked by keywords in the purpose; fixed sample images; the
+  live preview is `?look=` on the dev server. The user always picks; the AI never does.
+- New skill `dashboard-kit:showcase` is the one entry; `build-dashboard` sends showcase projects to it.
+- Dark is allowed in the showcase (owner). Geist Serif for Latin headings in Editorial Paper only (owner);
+  `DESIGN.md` and `check:package` name this exception.
+- Sound is not used (owner and Gemini agree).
+
+**Later**
+
+- The experience foundation (springs, unified select and highlight, number roll), then chart forms
+  (slope/dumbbell, calendar heatmap, waffle, beeswarm), then more looks and layouts (plan in the strategy doc).

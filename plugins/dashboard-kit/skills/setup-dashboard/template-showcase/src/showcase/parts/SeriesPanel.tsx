@@ -4,7 +4,7 @@ import { Check } from "lucide-react"
 import { formatPercent, t } from "@/i18n"
 
 import { measure, seriesName } from "../format"
-import { ON_SERIES_TEXT, SERIES_BG } from "../palettes"
+import { ON_SERIES_TEXT, SERIES_BG } from "../looks"
 import { FloatingPanel } from "../stage/FloatingPanel"
 import { useShowcase } from "../state"
 import { PanelMessage } from "./PanelMessage"

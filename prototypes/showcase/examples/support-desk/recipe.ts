@@ -3,7 +3,7 @@ import type { ShowcaseRecipe } from "./recipe.types.ts"
 // The recipe of this screen: support tickets by day, hour, weekday, agent and channel.
 
 export const recipe: ShowcaseRecipe = {
-  palette: "harbor",
+  look: "precision-glass",
   data: {
     date: "date",
     periodDays: 28,

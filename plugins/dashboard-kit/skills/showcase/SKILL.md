@@ -1,0 +1,91 @@
+---
+name: showcase
+description: The one command for a demo dashboard. The user gives their data, says what the screen is for and what to show most, picks one of three looks by their images, and gets a finished full-screen showcase that is fun to touch. Use when the user asks for a demo, showcase or presentation dashboard, or runs /dashboard-kit:showcase, with or without a data file.
+argument-hint: "[path to a CSV file] [what the demo is for]"
+---
+
+# Showcase: data in, demo screen out
+
+One command, **two stops**: when the user picks a look, and when the screen is finished. Ask nothing else unless
+this file says so. Talk in the user's language; write every file in English.
+
+Paths below: `PLUGIN` is `${CLAUDE_PLUGIN_ROOT}`; `PROJECT` is the showcase project folder.
+
+## 1. Read the request
+
+From the arguments and the message, take:
+
+- **Data**: a CSV path (an Excel file: ask the user to save it as CSV, UTF-8). No data given → use the sample data
+  and say so in one line; do not ask.
+- **Purpose** and **what to show most**. If either is missing, ask both in **one** AskUserQuestion call:
+
+  | Header | Question | Options |
+  |---|---|---|
+  | Purpose | What is the screen for? | Customer demo for executives · Product or technical demo · Workshop or training · Event or keynote |
+  | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · Let Claude decide from the data |
+
+- **Language**: the user's language (`ja` or `en`). **Currency**: from the data's column names or values; ask only
+  when the data has money and the currency is not clear.
+
+## 2. Project
+
+If the current folder has `SHOWCASE.md`, it is `PROJECT`. Otherwise set one up in a new subfolder named
+`showcase` (or the next free name), without asking:
+
+```
+node "PLUGIN/skills/setup-dashboard/scripts/setup.mjs" --target "<folder>" --template=showcase --apply
+```
+
+Then `npm ci` in it. Node.js 22.18 or later is required: if `node --version` is older, tell the user and stop.
+
+## 3. Recipe
+
+Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
+
+1. Copy the CSV to `data/showcase.csv` and run `npm run profile -- data/showcase.csv`. Sample data:
+   `npm run example -- <name>` with the example closest to the purpose (`retail`, `web-traffic`, `support-desk`,
+   `hr-monthly`). Weekly or quarterly dates do not fit: say so and stop.
+2. Write the four files (SHOWCASE.md section 1) and `locale` and `currency` in `src/dashboard.config.ts`. Let
+   **what to show most** decide the first view: change over time → the date view; what the total is made of → a
+   treemap; which items lead → the ranking field's view. Leave `look` as it is for now.
+3. Run `npm run check:showcase` and fix the four files until it passes.
+
+## 4. Deal three looks → stop 1
+
+```
+npm run deal -- --purpose "<purpose>" --show "<what to show most>"
+```
+
+It prints three looks (always one dark), the recommended one first, each with a fixed sample image
+(`looks/<name>.png`) and a one-line summary. Start `npm run dev` in the background so the user can also see their
+own data in each look at `http://localhost:3000/?look=<name>`.
+
+Show the three: give each image as a path the user can open (or show it, if this app can show images), with its
+title and summary, and the live link. Then **stop** and ask with AskUserQuestion: one question, the three looks as
+options in the deal's order, the first marked "(Recommended)". Never pick for the user, never add a fourth.
+
+Read only the chosen look's `looks/<name>.md`, then set `look` in `src/showcase/recipe.ts` to its name.
+
+## 5. Finish
+
+1. Every command in the Checks table of `PROJECT/CLAUDE.md`. All must pass. Act on the notes `check:showcase`
+   prints (shorten a name; choose a field with fewer values).
+2. With the dev server running: `npm run shots -- --out qa-screenshots/showcase`. If Playwright is missing,
+   take the screenshots another way (built-in browser, agent-browser), or ask the user to open the page. Open
+   every image.
+3. Open the chosen look's sample image next to yours and score with `PROJECT/review/RUBRIC.md`. Pass: every item 4
+   or higher. Otherwise change the four files (shorter text, other roles or views) and score again, **at most two
+   rounds**. Never change the look's files, the Stage, the parts, the chart or `globals.css` for a data set.
+
+## 6. Completion report → stop 2
+
+In the user's language: the live link (`http://localhost:3000`), the screenshots (attach them), what each view
+shows in one line, the check results, the score table with evidence, the notes from `check:showcase`, and
+anything under 4 after two rounds as a remaining issue. Then **stop**.
+
+After the report, take change requests directly ("bigger title", "another view", "the dark look after all"): make
+the change, run the checks again, and show the new screenshots. To change the look, deal again only if the user
+asks for other candidates; otherwise set the look they name.
+
+Publishing as a Tableau Data App is optional: when the user asks, hand over to the `tableau-data-app-authoring`
+skill (tableau-plugin) with `npm run build` into `dist/` and `tableauDataSourceName` in `src/lib/data/fields.ts`.

@@ -9,8 +9,8 @@ Follow these steps in order. The project's rules (design, language, checks) are 
 this skill is only the procedure. The skills named below are bundled in the dashboard-kit plugin; their full names
 start with `dashboard-kit:` (for example `dashboard-kit:shadcn`).
 
-**Showcase project?** If the project has `SHOWCASE.md` at its root, follow
-[references/showcase.md](references/showcase.md) instead of steps 1–6 below; step 7 (publish) is the same.
+**Showcase project?** If the project has `SHOWCASE.md` at its root, use the `dashboard-kit:showcase` skill
+instead of this one ([references/showcase.md](references/showcase.md)).
 
 **Stop and wait for the user three times**: after the interview, when the spec is written, and at the
 completion report. Do not go past a stop without their answer.

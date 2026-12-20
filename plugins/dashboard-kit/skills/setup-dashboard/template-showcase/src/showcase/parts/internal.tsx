@@ -1,6 +1,6 @@
 import { formatDelta } from "@/i18n"
 
-import { SERIES_BG } from "../palettes"
+import { SERIES_BG } from "../looks"
 
 /**
  * Change vs the previous period, with ▲▼ and a sign. Always one decimal ("+13.0%", "+10.2%"),

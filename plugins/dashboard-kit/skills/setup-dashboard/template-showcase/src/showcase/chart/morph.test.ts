@@ -2,7 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Mark } from "./layout.ts"
-import { buildTransition, frameAt, labelOpacity, MORPH_MS, SWITCH_MS } from "./morph.ts"
+import { LOOK_MOTION } from "../looks.ts"
+import { buildTransition, EASES, frameAt, labelOpacity, MORPH_MS, SWITCH_MS, switchMs } from "./morph.ts"
 
 const mark = (product: number, slot: number, x: number, y: number, w = 10, h = 10): Mark => ({
   key: `${product}:${slot}`,
@@ -63,4 +64,20 @@ test("frames start at the old geometry, end at the new one, and fade on schedule
   assert.deepEqual(labelOpacity(0), { old: 1, next: 0 })
   assert.deepEqual(labelOpacity(SWITCH_MS), { old: 0, next: 1 })
   assert.ok(MORPH_MS >= 600 && MORPH_MS <= 900)
+})
+
+test("every look moves for 600–900 ms and lands exactly where it goes", () => {
+  const item = { key: "0:0", product: 0, kind: "stay" as const, from: { x: 0, y: 0, w: 10, h: 10, rx: 2 }, to: { x: 100, y: 50, w: 30, h: 30, rx: 2 } }
+  for (const [look, motion] of Object.entries(LOOK_MOTION)) {
+    assert.ok(motion.ms >= 600 && motion.ms <= 900, look)
+    assert.deepEqual(frameAt(item, 0, motion), { x: 0, y: 0, w: 10, h: 10, rx: 2, opacity: 1 }, look)
+    assert.deepEqual(frameAt(item, motion.ms, motion), { x: 100, y: 50, w: 30, h: 30, rx: 2, opacity: 1 }, look)
+    assert.deepEqual(labelOpacity(switchMs(motion), motion), { old: 0, next: 1 }, look)
+  }
+  for (const [name, ease] of Object.entries(EASES)) {
+    assert.equal(Math.round(ease(0) * 1e9) / 1e9, 0, name)
+    assert.equal(Math.round(ease(1) * 1e9) / 1e9, 1, name)
+    // An overshoot stays small: never more than 8% past the target.
+    for (let t = 0; t <= 1; t += 0.01) assert.ok(ease(t) <= 1.08 && ease(t) >= -0.01, `${name} at ${t}`)
+  }
 })

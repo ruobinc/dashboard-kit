@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Takes the review screenshots of the showcase with Playwright.
 //
-//   npm run shots -- --out review/stop-a-recipe [--url http://localhost:3000]
+//   npm run shots -- --out review/stop-a-recipe [--url http://localhost:3000] [--look <name>]
 //
 // Start `npm run dev` first. Writes, at deviceScaleFactor 1:
 //   <view>-1440.png            every view in the recipe, 1440 × 900, en (<view>-ja-1440.png in ja)
@@ -25,6 +25,8 @@ const { values } = parseArgs({
   options: {
     out: { type: "string" },
     url: { type: "string", default: "http://localhost:3000" },
+    // Shows another look than the recipe's (dev only), to compare looks on the same data.
+    look: { type: "string" },
   },
 })
 if (!values.out) {
@@ -39,7 +41,7 @@ const browser = await chromium.launch()
 
 async function open(width, height, params = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
-  const query = new URLSearchParams(params).toString()
+  const query = new URLSearchParams(values.look ? { ...params, look: values.look } : params).toString()
   await page.goto(`${base}/${query ? `?${query}` : ""}`)
   await page.waitForSelector("svg rect[data-key]")
   await page.waitForTimeout(300)
