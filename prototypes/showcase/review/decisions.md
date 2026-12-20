@@ -193,6 +193,9 @@ Review package: `review/stop-3-screen/`.
   (owner, 2026-12-20); exits fade 0–400 ms and entries 300–750 ms; panel and tooltip money always has one decimal;
   treemap name strips need an 80 px wide store.
 
+Gemini re-checked revision 1 (2026-12-20): F1–F7 resolved, no new Critical or High; every item 4 or higher
+(six at 5). **Stop 3 passed; the showcase prototype is complete.**
+
 **Later**
 
 - Keyboard access to chart details (focusable marks with the same tooltip).
