@@ -32,3 +32,34 @@ export const tableauFields = {
 } as const satisfies Record<keyof typeof csvFields, string>
 
 export type Field = keyof typeof csvFields
+
+// Showcase prototype (src/showcase/). Its own fields, so the starter screens above
+// keep working until the copy drops them.
+
+export const showcaseCsvFields = {
+  date: "date",
+  hour: "hour",
+  store: "store",
+  country: "country",
+  region: "region",
+  product: "product",
+  payment: "payment",
+  sales: "sales",
+  transactions: "transactions",
+  units: "units",
+} as const satisfies FieldMap
+
+export const showcaseTableauFields = {
+  date: "Order Date",
+  hour: "Hour",
+  store: "Store",
+  country: "Country",
+  region: "Region",
+  product: "Product",
+  payment: "Payment Method",
+  sales: "Sales",
+  transactions: "Transactions",
+  units: "Units",
+} as const satisfies Record<keyof typeof showcaseCsvFields, string>
+
+export type ShowcaseField = keyof typeof showcaseCsvFields

@@ -31,7 +31,8 @@ function dataAppHtml(mode: string): Plugin {
       handler(html, ctx) {
         // Language, title and the boot-failure message (public/boot-error.js) from
         // dashboard.config.ts, so they are right before any script runs.
-        const { title, loadFailed } = locales[locale].messages.app
+        const { loadFailed } = locales[locale].messages.app
+        const { title } = locales[locale].messages.showcase
         html = html
           .replace(/<html lang="[^"]*"/, `<html lang="${locale}" data-boot-error="${escapeAttr(loadFailed)}"`)
           .replace(/<title>[^<]*<\/title>/, `<title>${escapeAttr(title)}</title>`)
@@ -60,6 +61,9 @@ export default defineConfig(({ mode }) => ({
       // One data source per build, so the Tableau build carries no sample data.
       "@data-source": src(
         mode === "tableau" ? "lib/data/source-tableau.ts" : "lib/data/source-sample.ts"
+      ),
+      "@showcase-source": src(
+        mode === "tableau" ? "showcase/data/source-tableau.ts" : "showcase/data/source-sample.ts"
       ),
       "@": src(""),
     },

@@ -18,7 +18,8 @@
     "noFallthroughCasesInSwitch": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@data-source": ["./src/lib/data/source-sample.ts"]
+      "@data-source": ["./src/lib/data/source-sample.ts"],
+      "@showcase-source": ["./src/showcase/data/source-sample.ts"]
     }
   },
   "include": ["src", "scripts", "vite.config.ts"],

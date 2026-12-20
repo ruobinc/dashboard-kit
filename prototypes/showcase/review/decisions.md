@@ -129,3 +129,32 @@ owner approved the triage and the answers below.
 - Hover tooltips on the main chart's marks (not in the required experiences).
 - Confirming the Tableau field mapping (`Hour`, `Country`, `Payment method`) against a real data source.
 - Wiring the showcase into `setup-dashboard` or `build-dashboard`.
+
+Gemini re-checked the revision (2026-12-20): F1–F7 resolved, no new Critical or High. Stop 1 passed; the owner
+approved moving to stop 2.
+
+### 2026-12-20 — Stop 2 (palettes)
+
+Review package: `review/stop-2-palettes/`.
+
+**Decided**
+
+- Three palettes in `globals.css`: Harbor (cool, calm), Orchard (warm, earthy), Studio (vivid). Each has the same
+  22 tokens; positive is a blue and negative an orange in all three. Waiting for the owner to pick the one in
+  `screen.config.ts` (Harbor recommended and set for now).
+- Palette thresholds in `check:showcase`: ink on panel ≥ 7; other text ≥ 4.5; series on stage ≥ 1.6; closest
+  series pair ≥ 0.10 OKLab, and ≥ 0.04 under simulated deuteranopia and protanopia. The panel is measured as
+  drawn (`bg-panel/88` over the stage).
+- The static screen is built now so palettes are judged on the real screen: Stage, parts, five views (instant
+  switch), synthetic data, five queries and linking. `src/main.tsx` renders the showcase only.
+- Region tabs are in alphabetical order of the data values; product colors follow total sales across all regions,
+  so a product keeps its color under every filter.
+- Treemap stores are re-weighted over three passes so the gaps do not shrink small stores (area / sales within
+  2 %, 0.3 % measured).
+- Pills (region tabs, period, switcher) are solid `bg-panel`, not glass: only `FloatingPanel` may blur.
+- KPI panel height 240 confirmed with real en and ja copy (234 used).
+- `check:package` fails if the synthetic-data marker is in the build.
+
+**Later**
+
+- Treemap store names for small cells (stop 3 must fix the store view's labels; see the report's item 4).

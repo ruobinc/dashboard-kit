@@ -146,6 +146,127 @@
   --sidebar-ring: #737373;
 }
 
+/* Showcase prototype (src/showcase/): type steps, the 1600 px band and radii. */
+@theme {
+  --breakpoint-wide: 100rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 1rem;
+  --text-title--line-height: 1.5rem;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.75rem;
+  --text-figure: 2rem;
+  --text-figure--line-height: 2.5rem;
+  --radius-panel: 1rem;
+  --radius-control: 0.5rem;
+}
+
+/* Showcase palette tokens, as Tailwind colors (bg-stage, fill-series-3, ...). */
+@theme inline {
+  --color-stage: var(--stage);
+  --color-grid: var(--grid);
+  --color-panel: var(--panel);
+  --color-panel-border: var(--panel-border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-accent: var(--on-accent);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
+  --color-series-6: var(--series-6);
+  --color-on-series-1: var(--on-series-1);
+  --color-on-series-2: var(--on-series-2);
+  --color-on-series-3: var(--on-series-3);
+  --color-on-series-4: var(--on-series-4);
+  --color-on-series-5: var(--on-series-5);
+  --color-on-series-6: var(--on-series-6);
+}
+
+/* Showcase palettes. Code picks one by name (src/showcase/screen.config.ts); no other
+   color is used in the showcase. --accent, --positive and --negative override the
+   starter's values inside the showcase only. Checked by `npm run check:showcase`. */
+[data-palette="harbor"] {
+  /* Harbor: cool and calm (navy, teal, sky, violet, sand, coral). */
+  --stage: #eef2f5;
+  --grid: #dde4ea;
+  --panel: #ffffff;
+  --panel-border: #d5dde5;
+  --ink: #14202b;
+  --ink-muted: #4f5d6b;
+  --accent: #1d4e89;
+  --on-accent: #ffffff;
+  --positive: #1d63b8;
+  --negative: #b35400;
+  --series-1: #1f4e79;
+  --series-2: #237878;
+  --series-3: #7fb2d9;
+  --series-4: #6b5ca5;
+  --series-5: #d9a441;
+  --series-6: #e07a5f;
+  --on-series-1: #ffffff;
+  --on-series-2: #ffffff;
+  --on-series-3: #14202b;
+  --on-series-4: #ffffff;
+  --on-series-5: #14202b;
+  --on-series-6: #14202b;
+}
+
+[data-palette="orchard"] {
+  /* Orchard: warm and earthy (terracotta, olive, mustard, plum, sage, slate teal). */
+  --stage: #f4f0ea;
+  --grid: #e6dfd4;
+  --panel: #fffdf9;
+  --panel-border: #e3dbcf;
+  --ink: #2a211a;
+  --ink-muted: #6a5d52;
+  --accent: #8a3b12;
+  --on-accent: #ffffff;
+  --positive: #2a5d9f;
+  --negative: #a84e00;
+  --series-1: #9c3d1f;
+  --series-2: #5e7a3a;
+  --series-3: #d6a02b;
+  --series-4: #6e3b5e;
+  --series-5: #8fb3a0;
+  --series-6: #3f6a7a;
+  --on-series-1: #ffffff;
+  --on-series-2: #ffffff;
+  --on-series-3: #2a211a;
+  --on-series-4: #ffffff;
+  --on-series-5: #2a211a;
+  --on-series-6: #ffffff;
+}
+
+[data-palette="studio"] {
+  /* Studio: vivid and modern (indigo, magenta, tangerine, emerald, cyan, gold). */
+  --stage: #f2f2f7;
+  --grid: #e2e2ec;
+  --panel: #ffffff;
+  --panel-border: #dcdce6;
+  --ink: #16161f;
+  --ink-muted: #555566;
+  --accent: #4338ca;
+  --on-accent: #ffffff;
+  --positive: #1d5fd1;
+  --negative: #c2410c;
+  --series-1: #4338ca;
+  --series-2: #db2777;
+  --series-3: #f97316;
+  --series-4: #047857;
+  --series-5: #0ea5e9;
+  --series-6: #eab308;
+  --on-series-1: #ffffff;
+  --on-series-2: #ffffff;
+  --on-series-3: #16161f;
+  --on-series-4: #ffffff;
+  --on-series-5: #16161f;
+  --on-series-6: #16161f;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

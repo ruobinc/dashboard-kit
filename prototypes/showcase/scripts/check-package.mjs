@@ -34,6 +34,8 @@ const BOOT_SCRIPT = "./boot-error.js"
 const SAMPLES_MARKER = "Chart samples"
 /** The header of data/sample.csv: present only if sample data was bundled. */
 const SAMPLE_MARKER = "date,region,revenue,orders"
+/** The showcase's synthetic data (src/showcase/data/synthetic.ts): dev and build:sample only. */
+const SYNTHETIC_MARKER = "showcase-synthetic-data-v1"
 /** The break-ui skill's toggle and fixtures ("Demo data / Worst case"): dev only. */
 const WORST_CASE_MARKER = /worst[\s_-]?case/i
 
@@ -146,6 +148,7 @@ for (const { path, rel } of files) {
 
   // 6. Sample data and secrets.
   if (text.includes(SAMPLE_MARKER)) fail(`${rel}: contains the sample CSV`)
+  if (text.includes(SYNTHETIC_MARKER)) fail(`${rel}: contains the showcase's synthetic data`)
   if (text.includes(SAMPLES_MARKER)) fail(`${rel}: contains the samples page`)
   if (WORST_CASE_MARKER.test(text)) fail(`${rel}: contains break-ui worst-case data or its toggle (dev only)`)
   for (const [match, value] of text.matchAll(SECRET_KEY)) {
