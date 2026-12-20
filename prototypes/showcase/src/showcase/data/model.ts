@@ -110,7 +110,8 @@ export class ShowcaseModel {
   /**
    * Whether the dates fit the period: daily data for periodDays (else a 30-day window
    * catches one monthly date or two, and totals jump), every month present for
-   * periodMonths, a last month that is whole, and no weekday view on monthly data.
+   * periodMonths, and a last month that is whole. (A weekday view needs periodDays in whole
+   * weeks; recipeProblems checks that.)
    */
   private dateProblems(unit: "day" | "month", n: number, span: string): string[] {
     const errors: string[] = []
@@ -132,9 +133,6 @@ export class ShowcaseModel {
       const lastMonthDates = asOf ? [...dates].filter((d) => d.slice(0, 7) === asOf.slice(0, 7)).length : 0
       if (asOf && lastMonthDates > 1 && asOf !== monthEnd(asOf))
         errors.push(`the data ends on ${asOf}, inside its month: the last month is partial and would be compared with whole months`)
-      const monthly = dates.size <= months.size
-      if (monthly && this.recipe.views.some((v) => "date" in v.by && v.by.date === "weekday"))
-        errors.push(`a weekday view on monthly data: every date falls on the same day of the month, so the weekdays say nothing`)
     }
     return errors
   }

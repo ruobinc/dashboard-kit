@@ -122,7 +122,7 @@ node scripts/sync-template.mjs --check  # どちらかのテンプレートが�
 | # | 確認すること | 方法 | 期待する結果 |
 |---|---|---|---|
 | 1 | **Geist が読み込まれている**（代わりの字体になっていない） | Console: `[...document.fonts].map(f => f.family + ": " + f.status)` | `Geist: loaded`。`error` のときは、Console に `.woff2` についての CORS のメッセージがないか見る |
-| 2 | **日本語がゴシック体で出る**（ja 版） | Elements で日本語の文字を選ぶ → Computed → Rendered Fonts | Mac はヒラギノ角ゴ、Windows は Yu Gothic UI / メイリオ。明朝や serif が出ないこと |
+| 2 | **日本語がゴシック体で出る**（ja 版） | Elements で日本語の文字を選ぶ → Computed → Rendered Fonts | Mac はヒラギノ角ゴ、Windows はメイリオ。明朝や serif が出ないこと |
 | 3 | **ライト/ダークが Tableau の設定に従う** | Tableau のテーマ設定を切り替えてから、ビューを再読み込み（Tableau にはテーマ変更のイベントがないため、開いたときに読みます） | アプリのテーマが Tableau と同じ。Console: `tableau.extensions.environment.theme` |
 | 4 | **データソースが名前で見つかる** | 画面を見る | 上部に「データソースに接続できませんでした。」が出ない。Console に `[data]` のエラーがない |
 | 5 | **`queryAsync` が数値を返す** | KPI と表に値が出る。Console で下のコードを実行（名前は自分のものに置き換え） | `typeof row.revenue` が `"number"` |

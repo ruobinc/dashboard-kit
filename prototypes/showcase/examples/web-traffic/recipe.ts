@@ -6,7 +6,7 @@ export const recipe: ShowcaseRecipe = {
   palette: "harbor",
   data: {
     date: "date",
-    periodDays: 30,
+    periodDays: 28,
     measure: { field: "sessions", format: "count" },
     series: "channel",
     filter: "device",

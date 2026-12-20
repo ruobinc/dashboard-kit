@@ -107,3 +107,25 @@ test("recipe.ts data values are not read as classes", () => {
   assert.deepEqual(rules("src/showcase/recipe.ts", recipe), [])
   assert.deepEqual(rules("src/showcase/recipe.ts", `const c = "#ff0000"`), [6])
 })
+
+test("a KPI name and value that do not fit their row are noted", async () => {
+  const { numberFitNotes } = await import("./check-showcase.mjs")
+  const text = { en: { kpis: { revenue: "Revenue" } }, ja: { kpis: { revenue: "売上" } } }
+  // The EV trial's round 0: the yen total with two decimals cut "Revenue" to "Reve…".
+  const before = numberFitNotes(text, { en: { headline: "212,052", kpis: { revenue: "¥12,684,064.00" } } }).join("\n")
+  assert.match(before, /en: KPI "Revenue" \(revenue\) with its value "¥12,684,064.00"/)
+  const after = { en: { headline: "212,052", kpis: { revenue: "¥12.7M" } }, ja: { headline: "212,052", kpis: { revenue: "￥1,268万" } } }
+  assert.deepEqual(numberFitNotes(text, after), [])
+  assert.match(numberFitNotes(text, { en: { headline: "$1,234,567,890,123", kpis: {} } }).join("\n"), /headline total/)
+})
+
+test("Japanese values without an English name, and Japanese tabs without filterOrder, are noted", async () => {
+  const { valueNameNotes } = await import("./check-showcase.mjs")
+  const text = { en: { values: { 関東: "Kanto", 関西: "Kansai" } } }
+  const values = { tabs: ["関東", "関西"], ranking: ["梅田北", "Shop A"], "view station": ["梅田北"] }
+  const notes = valueNameNotes(text, values, { data: { filter: "region" } }).join("\n")
+  assert.match(notes, /en: 1 value\(s\) in Japanese have no English name \("梅田北"; shown in ranking, view station\)/)
+  assert.match(notes, /no filterOrder/)
+  const named = { en: { values: { ...text.en.values, 梅田北: "Umeda North" } } }
+  assert.deepEqual(valueNameNotes(named, values, { data: { filter: "region", filterOrder: ["関東", "関西"] } }), [])
+})

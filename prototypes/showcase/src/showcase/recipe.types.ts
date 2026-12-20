@@ -24,7 +24,10 @@ export type BucketBy<F extends string = string> =
   | { date: "day" }
   /** Every month of the current period, in order (a `periodMonths` recipe). */
   | { date: "month" }
-  /** Monday to Sunday (daily data only). */
+  /**
+   * Monday to Sunday: daily data with `periodDays` 7, 14, 21 or 28 only, so every weekday
+   * is counted the same number of times (30 days hold five Fridays and four Mondays).
+   */
   | { date: "weekday" }
   /**
    * The values of a field. `order`: "size" (largest first, the default for
@@ -82,8 +85,9 @@ export type Recipe<F extends string = string, V extends string = string, K exten
     /** The tabs in the top bar: up to 4 values; past 4, the top 3 plus an Other tab. Or none. */
     filter?: F
     /**
-     * The tabs' order when the values have one (Low, Normal, High, Urgent). Values not
-     * listed follow in alphabetical order. Without it, tabs are alphabetical.
+     * The tabs' order when the values have one (Low, Normal, High, Urgent; east to west). Values not
+     * listed follow in alphabetical order. Without it, tabs are alphabetical; give it for Japanese
+     * values, whose default order is by character code.
      */
     filterOrder?: string[]
     /**
@@ -154,6 +158,12 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
       if (v.form !== "bars") problems.push(`${where}: a date grouping needs form "bars"`)
       if (v.by.date === "day" && unit === "month") problems.push(`${where}: { date: "day" } needs periodDays (use { date: "month" })`)
       if (v.by.date === "month" && unit === "day") problems.push(`${where}: { date: "month" } needs periodMonths (use { date: "day" })`)
+      if (v.by.date === "weekday" && unit === "month")
+        problems.push(`${where}: { date: "weekday" } needs periodDays: months hold different numbers of each weekday`)
+      if (v.by.date === "weekday" && unit === "day" && data.periodDays! % 7 !== 0)
+        problems.push(
+          `${where}: { date: "weekday" } needs periodDays 7, 14, 21 or 28: in ${data.periodDays} days some weekdays come one more time than others and look larger`
+        )
     } else {
       known(v.by.field, where)
       if (v.by.field === data.series) problems.push(`${where}: grouping by the series field leaves one color per bucket`)

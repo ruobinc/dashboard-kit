@@ -30,7 +30,7 @@ export function KpiPanel() {
             return (
               <div key={k.id} className="flex items-baseline gap-2">
                 <dt className="min-w-0 flex-1 truncate text-body text-ink-muted">{t.showcase.kpis[k.id]}</dt>
-                <dd className="text-body font-medium tabular-nums">{formatKpi(now, k.format)}</dd>
+                <dd className="text-body font-medium tabular-nums">{formatKpi(now, k)}</dd>
                 <dd className="w-16 text-right">
                   <Delta current={now} previous={kpiValue(k, previous)} good={k.good} />
                 </dd>

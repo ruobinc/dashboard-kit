@@ -1,8 +1,9 @@
-import { formatCurrency, formatCurrencyAxis, formatNumber, formatPercent, locale, t } from "@/i18n"
+import { currency, locale, locales, t } from "@/i18n"
 
 import { OTHER, type Bucket } from "./data/model"
 import { recipe } from "./recipe"
-import type { Format, ViewSpec } from "./recipe.types"
+import { axisFormat, columnFormat, fullFormat, kpiFormat, type NumberContext } from "./numbers"
+import type { KpiSpec, ViewSpec } from "./recipe.types"
 
 /** A data value's display name in the active locale; OTHER is "Other". Values not listed stay as they are. */
 export function displayValue(value: string) {
@@ -16,35 +17,27 @@ export const seriesName = displayValue
 export const withPeriod = (text: string) =>
   text.replaceAll("{days}", String(recipe.data.periodDays ?? "")).replaceAll("{months}", String(recipe.data.periodMonths ?? ""))
 
-const money = (v: number) => formatCurrency(v, { maximumFractionDigits: 0 })
-const moneyExact = (v: number) => formatCurrency(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const count = (v: number) => formatNumber(v, { maximumFractionDigits: 0 })
+const ctx: NumberContext = {
+  locale,
+  currency,
+  compactMoney: locales[locale].compactCurrencies === "all" || (locales[locale].compactCurrencies as readonly string[]).includes(currency),
+}
+const money = recipe.data.measure.format === "currency"
+
 /**
- * A short count: compact when the locale abbreviates it ("12K", "1.9万"), else the
- * whole number with grouping ("9,927"), never "9927.0".
+ * The main measure's formats (numbers.ts): `full` for the headline; `figure` for panel and
+ * tooltip columns, in one unit chosen from the column's largest value (`max`), so a
+ * column never mixes "1.2万" and "9,913"; `axis` for chart ticks, from the top tick.
  */
-function countShort(v: number, figure = false) {
-  const options = { notation: "compact", maximumFractionDigits: 1, minimumFractionDigits: figure ? 1 : 0 } as const
-  const compact = new Intl.NumberFormat(locale, options)
-  return compact.formatToParts(v).some((p) => p.type === "compact") ? compact.format(v) : count(v)
+export const measure = {
+  full: (v: number) => fullFormat(v, ctx, money),
+  figure: (v: number, max: number = v) => columnFormat(max, ctx, money)(v),
+  axis: (v: number, max: number = v) => axisFormat(max, ctx, money)(v),
 }
 
-/**
- * The main measure's formats: `full` for the headline, `figure` for panel and
- * tooltip columns (compact figures always have one decimal, so columns line up), `axis` for chart ticks.
- */
-export const measure =
-  recipe.data.measure.format === "currency"
-    ? { full: money, figure: (v: number) => formatCurrencyAxis(v, undefined, { minimumFractionDigits: 1 }), axis: (v: number) => formatCurrencyAxis(v) }
-    : { full: count, figure: (v: number) => countShort(v, true), axis: (v: number) => countShort(v) }
-
-/** A KPI value in its format. */
-export function formatKpi(value: number | null, format: Format) {
-  if (value == null) return "–"
-  if (format === "currency") return moneyExact(value)
-  if (format === "count") return count(value)
-  if (format === "percent") return formatPercent(value, { minimumFractionDigits: 1 })
-  return formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** A KPI value in its format: totals without decimals, averages with the currency's own digits. */
+export function formatKpi(value: number | null, kpi: KpiSpec) {
+  return kpiFormat(value, kpi.format, "sum" in kpi.formula, ctx)
 }
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`)

@@ -4,11 +4,11 @@
 //   npm run shots -- --out review/stop-a-recipe [--url http://localhost:3000]
 //
 // Start `npm run dev` first. Writes, at deviceScaleFactor 1:
-//   <view>-1440.png            every view in the recipe, 1440 × 900, en
+//   <view>-1440.png            every view in the recipe, 1440 × 900, en (<view>-ja-1440.png in ja)
 //   <first view>-1280x720.png  the narrow band at its minimum size, en and ja
 //   <view>-ja-1920.png         the wide band, ja, the first two views
-//   filtered-1440.png          the second filter tab and the last series unchecked
-//   hover-<view>-1440.png      the hover detail on a mark of each view
+//   filtered-1440.png          the second filter tab and the last series unchecked, en (filtered-ja-1440.png in ja)
+//   hover-<view>-1440.png      the hover detail on a mark of each view, en (hover-<view>-ja-1440.png in ja)
 //   morph-frames-1440.png      every switch at 190, 375 and 560 ms (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
 
@@ -58,16 +58,17 @@ async function shot(page, name) {
   saved.push(name)
 }
 
-// Every view at 1440, en; hover on each.
-{
-  const page = await open(1440, 900, { locale: "en" })
+// Every view at 1440, in both languages; hover on each.
+for (const locale of ["en", "ja"]) {
+  const suffix = locale === "en" ? "" : `-${locale}`
+  const page = await open(1440, 900, { locale })
   const buttons = await switcher(page)
   const count = await buttons.count()
   for (let i = 0; i < count; i++) {
     await buttons.nth(i).click()
     await page.waitForTimeout(1100)
     const name = `view-${i + 1}`
-    await shot(page, `${name}-1440.png`)
+    await shot(page, `${name}${suffix}-1440.png`)
     // Hover the largest mark inside the plot.
     const box = await page.$$eval("svg rect[data-key]", (rects) => {
       let best = null
@@ -80,8 +81,8 @@ async function shot(page, name) {
     if (box) {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       await page.waitForTimeout(150)
-      await page.screenshot({ path: join(out, `hover-${name}-1440.png`) })
-      saved.push(`hover-${name}-1440.png`)
+      await page.screenshot({ path: join(out, `hover-${name}${suffix}-1440.png`) })
+      saved.push(`hover-${name}${suffix}-1440.png`)
     }
   }
   await page.close()
@@ -106,16 +107,16 @@ for (const locale of ["en", "ja"]) {
   await page.close()
 }
 
-// Linked filtering: second filter tab, last series unchecked.
-{
-  const page = await open(1440, 900, { locale: "en" })
+// Linked filtering: second filter tab, last series unchecked, in both languages.
+for (const locale of ["en", "ja"]) {
+  const page = await open(1440, 900, { locale })
   const tabs = page.locator("header button")
   if ((await tabs.count()) > 1) await tabs.nth(1).click()
   const boxes = page.locator('[role="checkbox"]')
   const n = await boxes.count()
   if (n > 1) await boxes.nth(n - 1).click()
   await page.waitForTimeout(300)
-  await shot(page, "filtered-1440.png")
+  await shot(page, locale === "en" ? "filtered-1440.png" : `filtered-${locale}-1440.png`)
   await page.close()
 }
 

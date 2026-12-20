@@ -64,16 +64,16 @@ must never be the measure or a `{ sum }` KPI:
 | Role | Pick | Limits and what happens past them |
 |---|---|---|
 | `date` | The date column | — |
-| `periodDays` | Daily data: the days shown, compared with the same number before. 30 by default; 14 or 7 for short data | 7–31 |
+| `periodDays` | Daily data: the days shown, compared with the same number before. **28 by default** (four whole weeks); 14 or 7 for short data. With a weekday view only 7, 14, 21 or 28, so every weekday is counted the same number of times (30 days hold five Fridays and four Mondays, and Friday would look larger). 30 or 31 only without a weekday view | 7–31 |
 | `periodMonths` | Monthly data (instead of `periodDays`): the calendar months shown, compared with the same number before. 12 by default; whole months only, so a month of 28 or 31 days never holds two dates | 3–12 |
 | `measure` | The number the screen is about: sales, sessions, tickets. `format`: `currency` for money, `count` otherwise. `good`: `"down"` when less is better (tickets, cost, errors) | — |
 | `series` | The colors: a text column with **3–6 values** that answers "made of what?" (product, channel, category) | Past 6: the top 5 plus Other |
 | `filter` | The top-bar tabs: a text column with **2–4 values** that people compare as separate worlds (region, device, priority). Leave it out if none fits | Past 4: the top 3 plus an Other tab |
-| `filterOrder` | Only when the tab values have a natural order (Low, Normal, High, Urgent): list them in that order | Otherwise tabs are alphabetical |
+| `filterOrder` | When the tab values have an order people know: Low, Normal, High, Urgent; small to large; regions east to west (関東, 中部, 関西). **Always for Japanese values**: without it they are sorted by character code, which means nothing to a reader | Otherwise tabs are in alphabetical order (A–Z) |
 | `ranking` | The right panel: a text column with **many values** worth naming (store, page, agent), and an optional `detail` column with **one value per ranked thing** (a store's country, a page's section, an agent's team). A column that varies within one thing (a page's visitors' countries) is not a detail | Top 8 shown |
 
-Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; `filter` and `series`
-differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
+Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; a weekday view only with
+`periodDays` 7, 14, 21 or 28; `filter` and `series` differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
 a detail must have one value per bucket, the data must cover the whole previous period, and the dates must fit the
 period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`).
 Folds into Other are printed as notes.
@@ -95,7 +95,7 @@ allowed); the first one opens the screen, so make it the one that tells the most
 |---|---|---|
 | The date (always), daily | `bars` | `{ date: "day" }`: every day of the period (needs `periodDays`) |
 | The date (always), monthly | `bars` | `{ date: "month" }`: every month of the period (needs `periodMonths`) |
-| A weekly rhythm (work, shopping), daily data only | `bars` | `{ date: "weekday" }`: Monday to Sunday |
+| A weekly rhythm (work, shopping), daily data only | `bars` | `{ date: "weekday" }`: Monday to Sunday (needs `periodDays` 7, 14, 21 or 28) |
 | Hours 0–23 | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
 | Another ordered column (steps, size bands) | `bars` | `{ field, order: "number" }` or `order: "name"`; up to 31 buckets (bars are never folded, so more draws thin) |
 | An unordered column with 9–15 values (departments, categories) | `bars` | `{ field, order: "size" }`: largest first, every value kept (bubbles would fold past 8) |
@@ -114,6 +114,11 @@ Two or three rows under the headline (the headline is the measure's total and it
   things per thing (two decimals, no unit: put the unit in the name, "Resolve (min)"), `"percent"` for a
   share (conversions / sessions).
 - `good: "down"` when less is better (resolution time, reopen rate).
+
+Numbers are formatted for you: a `currency` total has no decimals and from a million is shortened ("¥12.7M",
+"￥1,268万"); a `currency` average keeps the currency's own decimals ($8.42, ¥662). Set `currency` in
+`src/dashboard.config.ts`; never switch a money KPI to `count` to hide decimals. A KPI name and its value share one
+row: `check:showcase` notes when they do not fit together on this data, and then the name must be shorter.
 
 Pick KPIs that explain the headline: what it is made of (transactions, sessions) and how well (average, rate).
 
@@ -135,7 +140,7 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 | `kpis.<id>` | About 14 / 7 characters (longer names are cut with "…") | "Avg. ticket" / "平均客単価"; with a unit, "Resolve (min)" / "解決（分）" |
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters | "Sales", "Product mix", "Top stores" |
 | `filterLabel`, `allFilter` | The tabs' label and the first tab. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
-| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). Leave proper names (stores, people, page titles) as they are. When the CSV values are English, translate them in `ja`; when they are Japanese, give `en` names in `en.values` (and leave `ja.values` out for them), so both locales read naturally. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
+| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). When the CSV values are English, translate them in `ja`, but leave proper names (stores, people, page titles) as they are. When they are Japanese, give **every** value the screen shows an `en` name in `en.values`, proper names too, romanized (渋谷店 → "Shibuya", 大阪市 → "Osaka"), and leave `ja.values` out for them, so the English screen has no Japanese in it. `check:showcase` notes Japanese values without an English name. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
 
 No numbers, claims or explanations in the text: the screen shows shape and color first, and exact numbers on hover.
 
@@ -149,11 +154,14 @@ source named `tableauDataSourceName`. The Tableau build runs the same recipe on 
 1. Every command in the Checks table of `CLAUDE.md`. `check:showcase` validates the recipe (rule 8) and, with
    `data/showcase.csv` present, runs it on the data (rule 10): a detail with several values per bucket, a
    missing previous period, dates that do not fit the period, or a weekday view on monthly data fails. It also
-   prints notes: folds into Other, display names and titles longer than the lengths in section 7, and summed
-   fields that look like averages or point-in-time counts (section 2). Act on every note, or say in the report
+   prints notes: folds into Other, display names and titles longer than the lengths in section 7, summed
+   fields that look like averages or point-in-time counts (section 2), a KPI name and value that do not fit
+   their row (section 5), Japanese values without an English name (section 7) and Japanese filter tabs without
+   `filterOrder` (section 3). Act on every note, or say in the report
    why it stays.
 2. Start `npm run dev` **in the background** (it keeps running), then run
-   `npm run shots -- --out qa-screenshots/showcase` and stop the server afterwards. The shots need Playwright
+   `npm run shots -- --out qa-screenshots/showcase` and stop the server afterwards. It shoots every view, its
+   hover and the filtered screen in both languages (`-ja-` in the name). The shots need Playwright
    (resolved from the project or a global install, `NODE_PATH=$(npm root -g)`). If it is missing, take the
    screenshots another way, in this order: a built-in browser, `agent-browser`, then ask the user to open
    http://localhost:3000 and look. Open every image.

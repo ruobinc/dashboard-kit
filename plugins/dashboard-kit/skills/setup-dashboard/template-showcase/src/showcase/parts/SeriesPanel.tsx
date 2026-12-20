@@ -14,6 +14,7 @@ export function SeriesPanel() {
   const { model, filter, toggleSeries, status } = useShowcase()
   if (!model) return <PanelMessage title={t.showcase.seriesTitle} status={status} />
   const items = model.seriesItems(filter)
+  const max = Math.max(0, ...items.map((item) => item.value))
   return (
     <FloatingPanel title={t.showcase.seriesTitle}>
       <ul className="flex flex-col">
@@ -35,7 +36,7 @@ export function SeriesPanel() {
               <span className="w-12 text-right text-caption text-ink-muted tabular-nums">
                 {item.share == null ? "–" : formatPercent(item.share, { maximumFractionDigits: 0 })}
               </span>
-              <span className="w-14 text-right text-body font-medium tabular-nums">{measure.figure(item.value)}</span>
+              <span className="w-14 text-right text-body font-medium tabular-nums">{measure.figure(item.value, max)}</span>
             </label>
           </li>
         ))}

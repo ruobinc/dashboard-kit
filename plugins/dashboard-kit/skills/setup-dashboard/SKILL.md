@@ -71,7 +71,8 @@ Tell the user, in their language:
 - Where the project is, and that the checks passed.
 - Standard: `npm run dev` shows the sample dashboard at `http://localhost:3000` (also `/samples.html` and
   `/qa.html`). Showcase: `npm run dev` shows the showcase on synthetic retail data at `http://localhost:3000`;
-  `npm run example -- web-traffic` or `support-desk` shows the other worked examples.
+  `npm run example -- web-traffic`, `support-desk` or `hr-monthly` (monthly data) shows the other worked
+  examples.
 - Open Claude Code again **in the project folder** so it reads the project's `CLAUDE.md`; then ask for the
   dashboard they want. The `dashboard-kit:build-dashboard` skill runs that work.
 - Publishing to Tableau needs tableau-plugin (the `tableau-data-app-authoring` skill) and a connected Tableau MCP.
