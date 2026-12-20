@@ -47,13 +47,14 @@ function canCompact(currencyCode: string) {
  * Japanese. When the locale's compact units don't suit the currency, K/M are
  * used instead ("$60K" in Japanese too), so labels never mix like "$6万".
  */
-export function formatCurrencyAxis(value: number, currencyCode: string = currency) {
+export function formatCurrencyAxis(value: number, currencyCode: string = currency, options?: Intl.NumberFormatOptions) {
   return new Intl.NumberFormat(canCompact(currencyCode) ? locale : "en", {
     style: "currency",
     currency: currencyCode,
     notation: "compact",
     minimumFractionDigits: 0,
     maximumFractionDigits: 1,
+    ...options,
   }).format(value)
 }
 

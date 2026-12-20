@@ -15,6 +15,8 @@ export function displayValue(value: string) {
 export const money = (v: number) => formatCurrency(v, { maximumFractionDigits: 0 })
 export const moneyExact = (v: number) => formatCurrency(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const moneyShort = (v: number) => formatCurrencyAxis(v)
+/** Short money with one decimal always ("$310.0K"), so figures in a column line up. */
+export const moneyFigure = (v: number) => formatCurrencyAxis(v, undefined, { minimumFractionDigits: 1 })
 export const count = (v: number) => formatNumber(v, { maximumFractionDigits: 0 })
 export const decimal = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 

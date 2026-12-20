@@ -1,7 +1,7 @@
 import { formatPercent, t } from "@/i18n"
 
 import { sum, type Bucket } from "../data/model"
-import { moneyShort, productName } from "../format"
+import { moneyFigure, productName } from "../format"
 import { SERIES_FILL } from "../palettes"
 import type { Mark, Rect } from "./layout"
 
@@ -36,8 +36,8 @@ export function Tooltip({
   const total = sum(bucket.values)
   const share = t.showcase.tooltipShare
     .replace("{share}", formatPercent(total ? value / total : 0))
-    .replace("{total}", moneyShort(total))
-  const head = `${productName(product)}  ${moneyShort(value)}`
+    .replace("{total}", moneyFigure(total))
+  const head = `${productName(product)}  ${moneyFigure(value)}`
   const width = Math.ceil(Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + 16, textWidth(share, 12)) + PAD * 2)
   const height = PAD * 2 + LINE * 3 - 4
   // To the right of the mark, or to the left when there is no room; kept on the stage.

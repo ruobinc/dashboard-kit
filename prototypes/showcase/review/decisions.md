@@ -180,7 +180,7 @@ Review package: `review/stop-3-screen/`.
 - **Values on hover, not on the chart** (owner, 2026-12-20). Shape and color carry the message at first glance;
   exact numbers appear when a mark is hovered (bucket, product, value, share). Value labels and bar totals are
   removed; axes, the legend and bucket names stay. `RUBRIC.md` item 4 now scores this approach.
-- Morph timing: 750 ms move; exits fade over 0–500 ms and entries over 250–750 ms. The stop 1 plan said 250 ms
+- Morph timing: 750 ms move; exits fade over 0–500 ms and entries over 250–750 ms (tightened in revision 1). The stop 1 plan said 250 ms
   fades; those left mid-switch frames nearly empty, so the fades were lengthened.
 - Unpaired marks leave toward, and arrive from, the nearest same-product survivor; ties go to the lower slot.
 - Treemap name strips are chosen once per layout from the first pass, and cells are sorted by raw sales, so
@@ -188,6 +188,10 @@ Review package: `review/stop-3-screen/`.
 - Starter screens, Recharts and TanStack Table are removed from the prototype (F7).
 - check:showcase rules 1–3, 5, 6 and 9 are in force, with fixture tests. Opacity modifiers on tokens
   (`bg-panel/88`, `fill-panel/60`) are not arbitrary values.
+
+- Revision 1 (Gemini): product mix rows show real checkboxes; Dusk `--positive` is the kit's blue `#0072b2`
+  (owner, 2026-12-20); exits fade 0–400 ms and entries 300–750 ms; panel and tooltip money always has one decimal;
+  treemap name strips need an 80 px wide store.
 
 **Later**
 

@@ -54,11 +54,11 @@ test("frames start at the old geometry, end at the new one, and fade on schedule
   assert.deepEqual(frameAt(item, MORPH_MS), { x: 100, y: 50, w: 30, h: 30, rx: 2, opacity: 1 })
   const exit = buildTransition([mark(0, 0, 0, 0), mark(0, 1, 50, 0)], [mark(0, 0, 0, 0)]).find((i) => i.kind === "exit")!
   assert.equal(frameAt(exit, 0).opacity, 1)
-  assert.equal(frameAt(exit, 250).opacity, 0.5)
-  assert.equal(frameAt(exit, 500).opacity, 0)
+  assert.equal(frameAt(exit, 200).opacity, 0.5)
+  assert.equal(frameAt(exit, 400).opacity, 0)
   const enter = buildTransition([mark(0, 0, 0, 0)], [mark(0, 0, 0, 0), mark(0, 1, 50, 0)]).find((i) => i.kind === "enter")!
-  assert.equal(frameAt(enter, 250).opacity, 0)
-  assert.equal(frameAt(enter, 500).opacity, 0.5)
+  assert.equal(frameAt(enter, 300).opacity, 0)
+  assert.equal(frameAt(enter, 525).opacity, 0.5)
   assert.equal(frameAt(enter, MORPH_MS).opacity, 1)
   assert.deepEqual(labelOpacity(0), { old: 1, next: 0 })
   assert.deepEqual(labelOpacity(SWITCH_MS), { old: 0, next: 1 })

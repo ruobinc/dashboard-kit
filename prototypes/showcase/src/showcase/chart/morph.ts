@@ -5,11 +5,13 @@ import type { Mark } from "./layout.ts"
 // same-product survivor whose new position is nearest, fading out in 0–500 ms; a
 // key only in the new view grows out of the same-product survivor whose old
 // position is nearest, fading in at 250–750 ms. Ties go to the lower slot.
-// (Stop 1 planned 250 ms fades; the frames showed a near-empty plot mid-switch.)
+// (Stop 1 planned 250 ms fades; the frames showed a near-empty plot mid-switch.
+// Stop 3 review: 500 ms fades overlapping by 250 ms looked hazy, so the overlap is now 100 ms.)
 
 export const MORPH_MS = 750
-/** Unmatched marks fade over 500 ms: exits in 0–500 ms, entries in 250–750 ms. */
-export const FADE_MS = 500
+/** Unmatched marks fade: exits in 0–400 ms, entries in 300–750 ms. */
+export const EXIT_MS = 400
+export const ENTER_START_MS = 300
 /** Labels, axis rules and rings fade out at the start and back in after the move. */
 export const LABEL_FADE_MS = 150
 
@@ -93,9 +95,9 @@ export function frameAt(item: TransitionItem, elapsed: number) {
   }
   const opacity =
     item.kind === "exit"
-      ? 1 - clamp01(elapsed / FADE_MS)
+      ? 1 - clamp01(elapsed / EXIT_MS)
       : item.kind === "enter"
-        ? clamp01((elapsed - (MORPH_MS - FADE_MS)) / FADE_MS)
+        ? clamp01((elapsed - ENTER_START_MS) / (MORPH_MS - ENTER_START_MS))
         : 1
   return { ...g, opacity }
 }

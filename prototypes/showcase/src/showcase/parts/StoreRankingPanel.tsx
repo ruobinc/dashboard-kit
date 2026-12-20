@@ -1,6 +1,6 @@
 import { formatPercent, t } from "@/i18n"
 
-import { displayValue, moneyShort } from "../format"
+import { displayValue, moneyFigure } from "../format"
 import { FloatingPanel } from "../stage/FloatingPanel"
 import { useShowcase } from "../state"
 import { ShareBar } from "./internal"
@@ -21,7 +21,7 @@ export function StoreRankingPanel() {
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate text-body font-medium">{item.store}</span>
-                <span className="text-body tabular-nums">{moneyShort(item.sales)}</span>
+                <span className="text-body tabular-nums">{moneyFigure(item.sales)}</span>
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate text-caption text-ink-muted">{displayValue(item.country)}</span>

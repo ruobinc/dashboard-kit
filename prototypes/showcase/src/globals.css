@@ -246,7 +246,8 @@
 [data-palette="dusk"] {
   /* Dusk: slate blues with rose and mauve. Series and stage from Color Hunt palettes f1f6f9394867212a3e9ba4b5 + f67280c06c846c5b7b355c7d
      (colorhunt.co/palette/<code>). grid, panel-border and ink-muted are mixed from the
-     stage and ink; negative is the kit's orange, darkened to pass contrast. */
+     stage and ink; positive is the kit's blue (DESIGN.md) and negative the kit's orange,
+     darkened to pass contrast. */
   --stage: #f1f6f9;
   --grid: #e0e6ea;
   --panel: #ffffff;
@@ -255,7 +256,7 @@
   --ink-muted: #5f6776;
   --accent: #394867;
   --on-accent: #ffffff;
-  --positive: #394867;
+  --positive: #0072b2;
   --negative: #bb5300;
   --series-1: #394867;
   --series-2: #f67280;

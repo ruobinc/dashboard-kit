@@ -135,7 +135,9 @@ const CELL_GAP = 1
 /** Height of the name strip above a store (caption line plus a small gap). */
 const STORE_LABEL = 16
 /** A store gets a name strip when its block is at least this big. */
-const STRIP_MIN_W = 56
+const STRIP_MIN_W = 80
+/** Room kept free at the end of a store name, so it does not touch the next store's name. */
+const STRIP_END_PAD = 8
 const STRIP_MIN_H = 48
 /** Rough width of one caption character (12 px, medium), to keep a store name inside its cell. */
 const CAPTION_CHAR = 6.4
@@ -197,7 +199,7 @@ export function layoutTreemap(buckets: Bucket[], rect: Rect, _fmt: Formatters): 
     // A store with a label strip has its cells pushed down by STORE_LABEL.
     if (!first || first.y0 - store.y0 < STORE_LABEL - 1) continue
     const slot = store.data.slot ?? 0
-    const width = store.x1 - store.x0
+    const width = store.x1 - store.x0 - STRIP_END_PAD
     const name = store.data.id ?? ""
     const text = name.length * CAPTION_CHAR <= width ? name : truncate(name, width)
     if (!text) continue
@@ -238,7 +240,7 @@ function buildTreemap(buckets: Bucket[], rect: Rect, weights: number[], strips: 
 
 function truncate(text: string, width: number) {
   const n = Math.floor(width / CAPTION_CHAR) - 1
-  return n >= 4 ? `${text.slice(0, n).trimEnd()}…` : ""
+  return n >= 6 ? `${text.slice(0, n).trimEnd()}…` : ""
 }
 
 function collapsed(product: number, slot: number, rect: Rect): Mark {
