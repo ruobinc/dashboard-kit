@@ -362,5 +362,7 @@ gradually. This stop builds the entry and the first four looks on the Stage. Rev
 
 **Later**
 
+- Grid (owner, 2026-12-20): remove the full-bleed background lines (every 48 px) in every look; keep only the
+  value rules of bar views. Done in the next stop, with the look images retaken.
 - The experience foundation (springs, unified select and highlight, number roll), then chart forms
   (slope/dumbbell, calendar heatmap, waffle, beeswarm), then more looks and layouts (plan in the strategy doc).
