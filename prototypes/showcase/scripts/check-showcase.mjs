@@ -4,12 +4,21 @@
 //   npm run check:showcase            pass / fail
 //   npm run check:showcase -- --report   also prints the palette numbers as a Markdown table
 //
-// Rules in this version (stop 2):
+// Rules (review/stop-1-plan/report.md section 6):
+//   1  No inline styles: JSX style=, DOM .style writes, setAttribute("style"). All of src/.
+//   2  No Tailwind arbitrary values or variants (text-[13px], w-(--x), [&_svg]:...).
+//   3  Type sizes only from the type steps (no text-xs, text-sm, ...); no font-size in CSS.
+//   4  Dropped for the prototype (decisions.md, Later F8).
+//   5  Positioning (absolute, fixed, inset-*, top-*, right-*, bottom-*, left-*, z-*) only in stage/.
+//   6  Colors only as palette tokens: no hex/rgb/hsl/oklch in code, no other color classes;
+//      color values in globals.css only inside :root, .dark and the palette blocks.
 //   7  Palette quality: same tokens in every palette; contrast thresholds; series
 //      distance (OKLab, also under simulated color blindness); no backdrop-blur
 //      outside FloatingPanel.
 //   8  screen.config.ts names a known palette and known parts, each slot once.
-// Rules 1-3, 5, 6 and 9 (review/stop-1-plan/report.md section 6) are added at stop 3.
+//   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
+//      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
+// Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/.
 
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
@@ -150,6 +159,118 @@ export function paletteProblems(name, p) {
   return problems
 }
 
+
+// --- source rules (1, 2, 3, 5, 6, 9) -------------------------------------------
+const GEOMETRY = ["x", "y", "x1", "x2", "y1", "y2", "width", "height", "rx", "ry", "r", "cx", "cy"]
+const GEOMETRY_HOMES = [/^src\/showcase\/chart\//, /^src\/showcase\/parts\/internal\.tsx$/]
+const POSITION_HOME = /^src\/showcase\/stage\//
+const TYPE_STEPS = ["caption", "body", "title", "heading", "figure"]
+const COLOR_PREFIXES = ["bg", "text", "fill", "stroke", "border", "ring", "outline", "divide", "decoration", "from", "via", "to", "shadow", "caret", "placeholder", "accent"]
+/** Suffixes of the color prefixes that are not colors. */
+const NOT_COLOR = new Set([
+  ...TYPE_STEPS, "left", "center", "right", "start", "end", "justify", "nowrap", "wrap", "balance", "pretty", "ellipsis", "clip",
+  "none", "transparent", "current", "inherit", "t", "b", "l", "r", "x", "y", "s", "e", "solid", "dashed", "dotted", "collapse", "separate",
+  "inset", "offset", "hidden", "auto", "sm", "md", "lg", "xl", "2xl", "clone", "slice", "contain", "cover", "fixed", "local", "scroll",
+  "top", "bottom", "no-repeat", "repeat", "underline", "line-through", "no-underline",
+])
+
+/** Text of the string literals in a source file (quotes and template literals, without ${…}). */
+export function stringLiterals(text) {
+  const out = []
+  for (const m of text.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) {
+    out.push((m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, " "))
+  }
+  return out
+}
+
+/** Class-like tokens: every whitespace-separated word of every string literal. */
+export function classTokens(text) {
+  return stringLiterals(text).flatMap((s) => s.split(/\s+/)).filter(Boolean)
+}
+
+const stripVariants = (token) => token.replace(/^!/, "").split(":").pop().replace(/^!/, "").replace(/^-/, "")
+
+export function sourceProblems(rel, text) {
+  const problems = []
+  const add = (rule, what) => problems.push(`${rel}: rule ${rule}: ${what}`)
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1")
+
+  if (/\.(tsx?|jsx?)$/.test(rel)) {
+    // Rule 1
+    if (/\bstyle\s*=\s*\{/.test(code)) add(1, "JSX style= (use classes or SVG attributes)")
+    if (/\.style\b\s*(\.|\[|=[^=])/.test(code)) add(1, ".style write")
+    if (/setAttribute(NS)?\(\s*(null\s*,\s*)?["'`]style["'`]/.test(code)) add(1, 'setAttribute("style")')
+  }
+  if (!rel.startsWith("src/showcase/")) return problems
+
+  if (/\.css$/.test(rel)) {
+    if (/font-size\s*:/.test(code)) add(3, "font-size in CSS (use the type steps)")
+    if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i.test(code)) add(6, "color value outside globals.css")
+    return problems
+  }
+  if (!/\.(tsx?|jsx?)$/.test(rel)) return problems
+
+  const tokens = classTokens(code)
+  for (const token of tokens) {
+    // Rule 2
+    if (/^!?[\w!:/.-]*-[[(]/.test(token) || /(^|:)\[[^\]]*\]:/.test(token) || /^\[[\w-]+:/.test(token)) {
+      add(2, `arbitrary value "${token}"`)
+      continue
+    }
+    const base = stripVariants(token)
+    // Rule 3
+    if (/^text-(xs|sm|base|lg|[2-9]?xl)$/.test(base)) add(3, `type size "${token}" (use ${TYPE_STEPS.map((s) => "text-" + s).join(", ")})`)
+    // Rule 5
+    if (!POSITION_HOME.test(rel) && /^(absolute|fixed|sticky|inset(-[xy])?-.+|(top|right|bottom|left|start|end)-.+|z-.+)$/.test(base)) {
+      add(5, `positioning "${token}" outside the Stage`)
+    }
+    // Rule 6
+    const color = base.match(new RegExp(`^(${COLOR_PREFIXES.join("|")})-([a-z][a-z0-9-]*?)(\\/\\d+)?$`))
+    if (color && !TOKENS.includes(color[2]) && !NOT_COLOR.has(color[2]) && !/^\d/.test(color[2]) && !/^(opacity|width|offset|inset)/.test(color[2])) {
+      add(6, `color class "${token}" (palette tokens only: ${TOKENS.slice(0, 10).join(", ")}, series-n, on-series-n)`)
+    }
+  }
+  // Rule 6: color literals in code
+  for (const s of stringLiterals(code)) {
+    if (/^#[0-9a-f]{3,8}$/i.test(s.trim()) || /\b(rgb|rgba|hsl|hsla|oklch|oklab)\(/i.test(s)) add(6, `color value "${s.trim()}"`)
+  }
+  // Rule 9
+  if (!GEOMETRY_HOMES.some((home) => home.test(rel))) {
+    const attr = new RegExp(`<[a-z][\\w.]*\\b[^>]*?\\s(${GEOMETRY.join("|")})=(\\{|"[\\d.-]+")`, "s")
+    const m = code.match(attr)
+    if (m) add(9, `SVG geometry attribute ${m[1]}= outside chart/ and ShareBar`)
+    const set = code.match(new RegExp(`setAttribute\\(\\s*["'\`](${GEOMETRY.join("|")})["'\`]`))
+    if (set) add(9, `setAttribute("${set[1]}") outside chart/ and ShareBar`)
+  }
+  return problems
+}
+
+/** Color values in globals.css outside :root, .dark and the palette blocks. */
+export function cssColorProblems(css) {
+  const problems = []
+  const allowed = /^(:root|\.dark|\[data-palette="[\w-]+"\])$/
+  let depth = 0
+  let owner = []
+  const lines = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).split("\n")
+  lines.forEach((line, i) => {
+    const open = line.match(/^\s*([^{}]+?)\s*\{\s*$/)
+    if (open) {
+      owner.push(open[1])
+      depth++
+      return
+    }
+    if (/^\s*\}/.test(line)) {
+      owner.pop()
+      depth--
+      return
+    }
+    if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab)\(/i.test(line) && !(depth === 1 && allowed.test(owner[0]))) {
+      problems.push(`src/globals.css:${i + 1}: rule 6: color value outside :root, .dark and the palette blocks`)
+    }
+  })
+  return problems
+}
+
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name)
@@ -174,6 +295,14 @@ function main() {
     if (/backdrop-blur/.test(readFileSync(file, "utf8"))) problems.push(`${rel}: backdrop-blur is only allowed in FloatingPanel`)
   }
 
+  // Rules 1, 2, 3, 5, 6, 9
+  for (const file of walk(join(root, "src"))) {
+    const rel = relative(root, file).split("\\").join("/")
+    if (/\.test\.ts$/.test(rel)) continue
+    problems.push(...sourceProblems(rel, readFileSync(file, "utf8")))
+  }
+  problems.push(...cssColorProblems(read("src/globals.css")))
+
   // Rule 8: screen.config.ts
   const config = read("src/showcase/screen.config.ts")
   const registry = read("src/showcase/parts/registry.tsx")
@@ -197,7 +326,7 @@ function main() {
     console.error(`check:showcase found ${problems.length} problem(s):\n- ${problems.join("\n- ")}`)
     process.exit(1)
   }
-  console.log(`check:showcase OK — ${names.length} palettes (${names.join(", ")}), screen.config.ts valid.`)
+  console.log(`check:showcase OK — rules 1–3 and 5–9; ${names.length} palettes (${names.join(", ")}), screen.config.ts valid.`)
 }
 
 function report(palettes) {

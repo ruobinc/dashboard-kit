@@ -25,8 +25,8 @@ The skeleton decides placement; nothing else does.
 
 ### 2. Color
 
-- 4–5: only the chosen palette's tokens; the six product colors are told apart with the help of value labels and
-  the legend; no muddy mixes (no transparency stacking of series colors, glass on panel backgrounds only);
+- 4–5: only the chosen palette's tokens; the six product colors are told apart with the help of the legend and the
+  hover detail; no muddy mixes (no transparency stacking of series colors, glass on panel backgrounds only);
   gains and losses in `positive` / `negative` with ▲▼ and a sign; text contrast meets the thresholds in
   `check:showcase`.
 - 3 or lower: a color that is not a palette token; two series a viewer confuses where no label helps; glass on
@@ -42,10 +42,15 @@ The skeleton decides placement; nothing else does.
 
 ### 4. Information priority
 
-- 4–5: the total and its change read first (top-left), then the main chart, then the ranking; each chart view
-  answers its question without hovering (axis labels, value labels, legend); nothing decorative competes.
-- 3 or lower: the eye lands on decoration or empty space; a view with no readable values; a label colliding with
-  another label or a mark.
+Shape and color carry the message at first glance; exact numbers are one hover away (decisions.md, Stop 3).
+
+- 4–5: the total and its change read first (top-left), then the main chart, then the ranking; each view's shape
+  answers its question from the axes and legend alone (which bucket is biggest, which product leads); no value
+  labels or explanations on the chart; hovering any mark shows its bucket, product, value and share without
+  covering the mark; nothing decorative competes.
+- 3 or lower: the eye lands on decoration or empty space; a view whose question cannot be answered from its
+  shape, axes and legend; numbers or notes crowding the chart; a mark with no hover detail, or a tooltip that
+  covers its mark or leaves the stage; a label colliding with another label or a mark.
 
 ### 5. Transitions
 

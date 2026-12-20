@@ -2,7 +2,8 @@ import { hierarchy, packEnclose, packSiblings, treemap, treemapSquarify } from "
 
 import type { Bucket } from "../data/model.ts"
 
-// Pure layout of the main chart's marks inside the plot safe area. Every mark is a
+// Pure layout of the main chart's marks inside the plot safe area. Labels are
+// kept to axes, store and method names; values show on hover (MainChart). Every mark is a
 // rounded rect keyed by product × slot; a circle is a rect with width = height and
 // rx = r, so a later tween can move any mark between views (stop 3).
 
@@ -65,7 +66,6 @@ const AXIS_LEFT = 56
 const AXIS_BOTTOM = 28
 const TOP_ROOM = 24
 const MIN_LABEL_GAP = 64
-const MIN_TOTAL_BAND = 40
 
 export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
   const plot = {
@@ -123,18 +123,6 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
         tone: { kind: "muted" },
       })
     }
-    if (band >= MIN_TOTAL_BAND && total(b) > 0) {
-      labels.push({
-        key: `total-${slot}`,
-        x: x + barWidth / 2,
-        y: y - 8,
-        text: fmt.value(total(b)),
-        anchor: "middle",
-        size: "caption",
-        tone: { kind: "ink" },
-        weight: "medium",
-      })
-    }
   })
   return { marks, labels, rules, rings: [] }
 }
@@ -142,16 +130,22 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
 // Treemap ----------------------------------------------------------------------
 
 const STORE_GAP = 6
+const TREEMAP_PASSES = 24
 const CELL_GAP = 1
-const LABEL_MIN_W = 64
-const LABEL_MIN_H = 40
-const VALUE_MIN_H = 56
+/** Height of the name strip above a store (caption line plus a small gap). */
+const STORE_LABEL = 16
+/** A store gets a name strip when its block is at least this big. */
+const STRIP_MIN_W = 56
+const STRIP_MIN_H = 48
 /** Rough width of one caption character (12 px, medium), to keep a store name inside its cell. */
 const CAPTION_CHAR = 6.4
 
-type TreeDatum = { id?: string; slot?: number; product?: number; value?: number; children?: TreeDatum[] }
+type TreeDatum = { id?: string; slot?: number; product?: number; value?: number; raw?: number; children?: TreeDatum[] }
 
-export function layoutTreemap(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+const rawValue = (d: TreeDatum, buckets: Bucket[]) => d.raw ?? (d.slot != null ? total(buckets[d.slot]) : 0)
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- same signature as the other layouts
+export function layoutTreemap(buckets: Bucket[], rect: Rect, _fmt: Formatters): ChartLayout {
   const products = buckets[0]?.values.length ?? 0
   const marks: Mark[] = []
   const labels: Label[] = []
@@ -163,20 +157,34 @@ export function layoutTreemap(buckets: Bucket[], rect: Rect, fmt: Formatters): C
     return { marks, labels, rules: [], rings: [] }
   }
   // The gaps between stores and cells take more of a small store's area than of a
-  // big one's. Re-weight each store until its drawn area matches its share (3 passes).
+  // big one's. Re-weight each store until its drawn area matches its share.
   const weights = buckets.map(() => 1)
-  let laid = buildTreemap(buckets, rect, weights)
-  for (let pass = 0; pass < 3; pass++) {
+  let laid = buildTreemap(buckets, rect, weights, null)
+  // Which stores get a name strip is decided once, so the passes converge.
+  const strips = new Set((laid.children ?? []).filter((c) => c.y1 - c.y0 >= STRIP_MIN_H && c.x1 - c.x0 >= STRIP_MIN_W).map((c) => c.data.slot ?? 0))
+  // Squarify reflows rows as weights change, so the passes are damped and the
+  // most proportional layout is kept.
+  const spread = (t: typeof laid) => {
     const drawn = buckets.map(() => 0)
-    for (const leaf of laid.leaves()) drawn[leaf.data.slot ?? 0] += (leaf.x1 - leaf.x0) * (leaf.y1 - leaf.y0)
+    for (const leaf of t.leaves()) drawn[leaf.data.slot ?? 0] += (leaf.x1 - leaf.x0) * (leaf.y1 - leaf.y0)
     const drawnAll = drawn.reduce((a, v) => a + v, 0)
+    const ratios = buckets.map((b, slot) => (total(b) > 0 ? drawn[slot] / drawnAll / (total(b) / sumAll) : 1))
+    return { drawn, drawnAll, worst: Math.max(...ratios) / Math.min(...ratios) }
+  }
+  laid = buildTreemap(buckets, rect, weights, strips)
+  let best = { laid, worst: spread(laid).worst }
+  for (let pass = 0; pass < TREEMAP_PASSES && best.worst > 1.005; pass++) {
+    const { drawn, drawnAll } = spread(laid)
     buckets.forEach((b, slot) => {
       const want = total(b) / sumAll
       const got = drawn[slot] / drawnAll
-      if (want > 0 && got > 0) weights[slot] *= want / got
+      if (want > 0 && got > 0) weights[slot] *= (want / got) ** 0.7
     })
-    laid = buildTreemap(buckets, rect, weights)
+    laid = buildTreemap(buckets, rect, weights, strips)
+    const worst = spread(laid).worst
+    if (worst < best.worst) best = { laid, worst }
   }
+  laid = best.laid
 
   for (const leaf of laid.leaves()) {
     const { product = 0, slot = 0 } = leaf.data
@@ -185,56 +193,52 @@ export function layoutTreemap(buckets: Bucket[], rect: Rect, fmt: Formatters): C
     marks.push({ key: markKey(product, slot), product, slot, x: rect.x + leaf.x0, y: rect.y + leaf.y0, w, h, rx: Math.min(3, w / 2, h / 2) })
   }
   for (const store of laid.children ?? []) {
-    const w = store.x1 - store.x0
-    const h = store.y1 - store.y0
-    if (w < LABEL_MIN_W || h < LABEL_MIN_H) continue
-    // The label sits in the store's largest cell (its top-left after sorting).
     const first = store.children?.[0]
-    const tone: LabelTone = { kind: "series", product: first?.data.product ?? 0 }
-    const cellW = first ? first.x1 - first.x0 : 0
-    const cellH = first ? first.y1 - first.y0 : 0
+    // A store with a label strip has its cells pushed down by STORE_LABEL.
+    if (!first || first.y0 - store.y0 < STORE_LABEL - 1) continue
+    const slot = store.data.slot ?? 0
+    const width = store.x1 - store.x0
     const name = store.data.id ?? ""
-    if (cellW < LABEL_MIN_W || cellH < LABEL_MIN_H || name.length * CAPTION_CHAR > cellW - 12) continue
+    const text = name.length * CAPTION_CHAR <= width ? name : truncate(name, width)
+    if (!text) continue
     labels.push({
-      key: `store-${store.data.slot}`,
-      x: rect.x + store.x0 + 8,
-      y: rect.y + store.y0 + 18,
-      text: name,
+      key: `store-${slot}`,
+      x: rect.x + store.x0,
+      y: rect.y + store.y0 + 12,
+      text,
       anchor: "start",
       size: "caption",
-      tone,
+      tone: { kind: "ink" },
       weight: "medium",
     })
-    if (cellH >= VALUE_MIN_H) {
-      labels.push({
-        key: `store-value-${store.data.slot}`,
-        x: rect.x + store.x0 + 8,
-        y: rect.y + store.y0 + 34,
-        text: fmt.value(total(buckets[store.data.slot ?? 0])),
-        anchor: "start",
-        size: "caption",
-        tone,
-      })
-    }
   }
   return { marks, labels, rules: [], rings: [] }
 }
 
-function buildTreemap(buckets: Bucket[], rect: Rect, weights: number[]) {
+function buildTreemap(buckets: Bucket[], rect: Rect, weights: number[], strips: ReadonlySet<number> | null) {
   const root = hierarchy<TreeDatum>({
     children: buckets.map((b, slot) => ({
       id: b.id,
       slot,
-      children: b.values.map((value, product) => ({ product, value: value * weights[slot], slot })),
+      children: b.values.map((value, product) => ({ product, value: value * weights[slot], raw: value, slot })),
     })),
   })
     .sum((d) => d.value ?? 0)
-    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+    // Order by the real values, so re-weighting never reorders stores or cells.
+    .sort((a, b) => rawValue(b.data, buckets) - rawValue(a.data, buckets) || (a.data.slot ?? 0) - (b.data.slot ?? 0))
   return treemap<TreeDatum>()
     .tile(treemapSquarify)
     .size([rect.width, rect.height])
     .paddingInner((node) => (node.depth === 0 ? STORE_GAP : CELL_GAP))
+    // A name strip on the stage above each store that has room. The weights above
+    // keep cell areas proportional to sales despite the strip.
+    .paddingTop((node) => (node.depth === 1 && strips?.has(node.data.slot ?? -1) ? STORE_LABEL : 0))
     .round(false)(root)
+}
+
+function truncate(text: string, width: number) {
+  const n = Math.floor(width / CAPTION_CHAR) - 1
+  return n >= 4 ? `${text.slice(0, n).trimEnd()}…` : ""
 }
 
 function collapsed(product: number, slot: number, rect: Rect): Mark {
@@ -243,8 +247,8 @@ function collapsed(product: number, slot: number, rect: Rect): Mark {
 
 // Bubbles ------------------------------------------------------------------------
 
-/** Room under each method circle for its two label lines, in px. */
-const BUBBLE_LABEL = 40
+/** Room under each method circle for its name, in px. */
+const BUBBLE_LABEL = 24
 /** Inner padding between a method circle and its product circles, as a fraction of its radius. */
 const BUBBLE_PADDING = 0.08
 /** Gap between method circles, as a fraction of the largest radius. */
@@ -327,7 +331,6 @@ export function layoutBubbles(buckets: Bucket[], rect: Rect, fmt: Formatters): C
     if (c.r <= 0) continue
     rings.push({ key: `ring-${c.slot}`, cx: c.cx, cy: c.cy, r: c.r })
     labels.push({ key: `method-${c.slot}`, x: c.cx, y: c.cy + c.r + 18, text: fmt.bucket(buckets[c.slot], c.slot), anchor: "middle", size: "body", tone: { kind: "ink" }, weight: "medium" })
-    labels.push({ key: `method-value-${c.slot}`, x: c.cx, y: c.cy + c.r + 34, text: fmt.value(c.total), anchor: "middle", size: "caption", tone: { kind: "muted" } })
   }
   return { marks, labels, rules: [], rings }
 }

@@ -113,6 +113,7 @@ export const en = {
     transactions: "Transactions",
     averageTicket: "Avg. ticket",
     unitsPerSale: "Units per sale",
+    tooltipShare: "{share} of {total}",
     mixTitle: "Product mix",
     rankingTitle: "Top stores",
     other: "Other",

@@ -10,7 +10,7 @@ import { locales } from "./src/i18n/locales.ts"
 // Two kinds of build:
 // - `npm run build` (mode "tableau"): the Data App. Copy dist/ into the
 //   package's content/ folder (see docs/publish-trial.md). Data comes from Tableau.
-// - `npm run build:sample`: the same app on the sample CSV, to preview dist/ locally.
+// - `npm run build:sample`: the same app on the synthetic data, to preview dist/ locally.
 //
 // A Data App page has a null origin, so the output must work without CORS:
 // relative paths, one classic (non-module) script, no crossorigin attributes,
@@ -58,10 +58,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), dataAppHtml(mode)],
   resolve: {
     alias: {
-      // One data source per build, so the Tableau build carries no sample data.
-      "@data-source": src(
-        mode === "tableau" ? "lib/data/source-tableau.ts" : "lib/data/source-sample.ts"
-      ),
+      // One data source per build, so the Tableau build carries no synthetic data.
       "@showcase-source": src(
         mode === "tableau" ? "showcase/data/source-tableau.ts" : "showcase/data/source-sample.ts"
       ),
@@ -82,7 +79,6 @@ export default defineConfig(({ mode }) => ({
     // The app is one script by design (no chunks to load), so it is large.
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
-      // index.html only: qa.html and samples.html are dev-server pages and are never built.
       input: fileURLToPath(new URL("./index.html", import.meta.url)),
       output: {
         format: "iife",

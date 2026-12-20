@@ -87,7 +87,7 @@ export function ShowcaseApp() {
       <Stage
         palette={palette}
         slots={slots}
-        chart={(plot) => <MainChart view={view} buckets={buckets} plot={plot} title={t.showcase.views[view]} />}
+        chart={(plot) => <MainChart view={view} buckets={buckets} products={model?.products ?? []} plot={plot} title={t.showcase.views[view]} />}
       />
     </ShowcaseContext.Provider>
   )

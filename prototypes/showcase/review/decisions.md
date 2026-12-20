@@ -170,3 +170,26 @@ Review package: `review/stop-2-palettes/`.
 - The owner picked **Dusk** (2026-12-20); `screen.config.ts` now names it. The owner kept midnight (series 5)
   as is, so Dusk stays all Color Hunt colors. It looks close to slate (series 1) in small treemap cells; the
   legend and value labels carry it (series 5 is a small product).
+
+### 2026-12-20 — Stop 3 (final screen)
+
+Review package: `review/stop-3-screen/`.
+
+**Decided**
+
+- **Values on hover, not on the chart** (owner, 2026-12-20). Shape and color carry the message at first glance;
+  exact numbers appear when a mark is hovered (bucket, product, value, share). Value labels and bar totals are
+  removed; axes, the legend and bucket names stay. `RUBRIC.md` item 4 now scores this approach.
+- Morph timing: 750 ms move; exits fade over 0–500 ms and entries over 250–750 ms. The stop 1 plan said 250 ms
+  fades; those left mid-switch frames nearly empty, so the fades were lengthened.
+- Unpaired marks leave toward, and arrive from, the nearest same-product survivor; ties go to the lower slot.
+- Treemap name strips are chosen once per layout from the first pass, and cells are sorted by raw sales, so
+  re-weighting never reorders cells.
+- Starter screens, Recharts and TanStack Table are removed from the prototype (F7).
+- check:showcase rules 1–3, 5, 6 and 9 are in force, with fixture tests. Opacity modifiers on tokens
+  (`bg-panel/88`, `fill-panel/60`) are not arbitrary values.
+
+**Later**
+
+- Keyboard access to chart details (focusable marks with the same tooltip).
+- A hover outline that shows on the darkest series too.

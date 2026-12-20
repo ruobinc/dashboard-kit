@@ -97,6 +97,7 @@ export const ja: Messages = {
     transactions: "取引数",
     averageTicket: "平均客単価",
     unitsPerSale: "1取引の点数",
+    tooltipShare: "{total} のうち {share}",
     mixTitle: "商品構成",
     rankingTitle: "上位店舗",
     other: "その他",

@@ -1,13 +1,19 @@
 import * as React from "react"
 
+import { useReducedMotion } from "@/lib/motion"
+
 import type { Bucket, ViewId } from "../data/model"
 import { ON_SERIES_FILL, SERIES_FILL } from "../palettes"
-import type { Label, Rect } from "./layout"
-import { layoutView } from "./views"
+import type { ChartLayout, Label, Mark, Rect } from "./layout"
+import { buildTransition, frameAt, labelOpacity, SWITCH_MS, type TransitionItem } from "./morph"
+import { Tooltip } from "./Tooltip"
+import { bucketLabel, layoutView } from "./views"
 
 // The main chart: one SVG over the whole stage. Resting marks are laid out inside
-// the plot safe area; the background grid runs full-bleed. Views switch instantly
-// at this stop; the keyed morph comes at stop 3.
+// the plot safe area; the background grid runs full-bleed. Switching views morphs
+// the same keyed rects (morph.ts). Each frame writes SVG attributes on refs inside
+// requestAnimationFrame; React state changes only at the start and end of a switch.
+// Filter changes and reduced motion show the new state at once.
 
 const GRID_STEP = 48
 
@@ -19,48 +25,192 @@ function labelClass(label: Label) {
   return `${size} ${weight} ${tone} tabular-nums`
 }
 
-export function MainChart({ view, buckets, plot, title }: { view: ViewId; buckets: Bucket[]; plot: Rect; title: string }) {
+type Switch = { id: number; items: TransitionItem[]; old: ChartLayout }
+
+/** Rules and rings sit under the marks, labels over them; both fade as one layer. */
+function Annotations({
+  layout,
+  part,
+  layer,
+  hidden,
+}: {
+  layout: ChartLayout
+  part: "under" | "over"
+  layer: "old" | "new"
+  hidden?: boolean
+}) {
+  return (
+    <g data-layer={layer} opacity={hidden ? 0 : undefined}>
+      {part === "under" ? (
+        <>
+          <g aria-hidden="true">
+            {layout.rules.map((r) => (
+              <line key={r.key} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} className="stroke-grid" />
+            ))}
+          </g>
+          {layout.rings.map((r) => (
+            <circle key={r.key} cx={r.cx} cy={r.cy} r={r.r} className="fill-panel/60 stroke-ink-muted/40" strokeDasharray="4 4" />
+          ))}
+        </>
+      ) : (
+        layout.labels.map((l) => (
+          <text key={l.key} x={l.x} y={l.y} textAnchor={l.anchor} className={labelClass(l)}>
+            {l.text}
+          </text>
+        ))
+      )}
+    </g>
+  )
+}
+
+export function MainChart({
+  view,
+  buckets,
+  products,
+  plot,
+  title,
+}: {
+  view: ViewId
+  buckets: Bucket[]
+  products: string[]
+  plot: Rect
+  title: string
+}) {
+  const [hovered, setHovered] = React.useState<string | null>(null)
+  const reduced = useReducedMotion()
   const layout = React.useMemo(() => layoutView(view, buckets, plot), [view, buckets, plot])
+
+  // What is on screen now, so a switch during a switch starts from where marks are.
+  const drawn = React.useRef<Mark[]>(layout.marks)
+  const shownLayout = React.useRef<ChartLayout>(layout)
+  const lastView = React.useRef(view)
+  const [active, setActive] = React.useState<Switch | null>(null)
+
+  const rects = React.useRef(new Map<string, SVGRectElement>())
   const [size, setSize] = React.useState({ width: 0, height: 0 })
-  const ref = React.useRef<SVGSVGElement>(null)
+  const svgRef = React.useRef<SVGSVGElement>(null)
   React.useLayoutEffect(() => {
-    const el = ref.current
+    const el = svgRef.current
     if (!el) return
     const observer = new ResizeObserver(() => setSize({ width: el.clientWidth, height: el.clientHeight }))
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+
+  React.useLayoutEffect(() => {
+    const viewChanged = lastView.current !== view
+    lastView.current = view
+    if (!viewChanged || reduced) {
+      drawn.current = layout.marks
+      shownLayout.current = layout
+      setActive(null)
+      return
+    }
+    const old = shownLayout.current
+    setActive((prev) => ({ id: (prev?.id ?? 0) + 1, items: buildTransition(drawn.current, layout.marks), old }))
+    shownLayout.current = layout
+  }, [layout, view, reduced])
+
+  React.useEffect(() => {
+    if (!active) return
+    const svg = svgRef.current
+    const oldLayer = svg ? [...svg.querySelectorAll('[data-layer="old"]')] : []
+    const newLayer = svg ? [...svg.querySelectorAll('[data-layer="new"]')] : []
+    let start: number | null = null
+    let handle = 0
+    const tick = (now: number) => {
+      start ??= now
+      const elapsed = now - start
+      const current: Mark[] = []
+      for (const item of active.items) {
+        const f = frameAt(item, elapsed)
+        const el = rects.current.get(item.key)
+        if (el) {
+          el.setAttribute("x", String(f.x))
+          el.setAttribute("y", String(f.y))
+          el.setAttribute("width", String(f.w))
+          el.setAttribute("height", String(f.h))
+          el.setAttribute("rx", String(f.rx))
+          el.setAttribute("opacity", String(f.opacity))
+        }
+        if (item.kind !== "exit") current.push({ key: item.key, product: item.product, slot: 0, ...f })
+      }
+      drawn.current = current
+      const o = labelOpacity(elapsed)
+      for (const g of oldLayer) g.setAttribute("opacity", String(o.old))
+      for (const g of newLayer) g.setAttribute("opacity", String(o.next))
+      if (elapsed < SWITCH_MS) handle = requestAnimationFrame(tick)
+      else {
+        drawn.current = layout.marks
+        setActive(null)
+      }
+    }
+    handle = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(handle)
+    // The layout is read only at the end; a new layout starts a new switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
+
   const lines = Math.ceil(size.height / GRID_STEP)
+  const hoveredMark = hovered ? layout.marks.find((m) => m.key === hovered && m.w * m.h > 0) : undefined
+
+  const setRect = (key: string) => (el: SVGRectElement | null) => {
+    if (el) rects.current.set(key, el)
+    else rects.current.delete(key)
+  }
 
   return (
-    <svg ref={ref} className="size-full" role="img" aria-label={title}>
+    <svg ref={svgRef} className="size-full" role="img" aria-label={title} data-switching={active ? "true" : undefined}>
       <g aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => (
           <line key={i} x1={0} x2={size.width} y1={(i + 1) * GRID_STEP} y2={(i + 1) * GRID_STEP} className="stroke-grid" />
         ))}
       </g>
-      <g aria-hidden="true">
-        {layout.rules.map((r) => (
-          <line key={r.key} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} className="stroke-grid" />
-        ))}
-      </g>
+      {active && <Annotations key={`old-u-${active.id}`} part="under" layout={active.old} layer="old" />}
+      <Annotations key={active ? `new-u-${active.id}` : "rest-u"} part="under" layout={layout} layer="new" hidden={active != null} />
       <g>
-        {layout.rings.map((r) => (
-          <circle key={r.key} cx={r.cx} cy={r.cy} r={r.r} className="fill-panel/60 stroke-ink-muted/40" strokeDasharray="4 4" />
-        ))}
+        {active
+          ? active.items.map((it) => (
+              <rect
+                key={it.key}
+                ref={setRect(it.key)}
+                x={it.from.x}
+                y={it.from.y}
+                width={it.from.w}
+                height={it.from.h}
+                rx={it.from.rx}
+                opacity={it.kind === "enter" ? 0 : 1}
+                className={SERIES_FILL[it.product]}
+              />
+            ))
+          : layout.marks.map((m) => (
+              <rect
+                key={m.key}
+                ref={setRect(m.key)}
+                data-key={m.key}
+                x={m.x}
+                y={m.y}
+                width={m.w}
+                height={m.h}
+                rx={m.rx}
+                className={`${SERIES_FILL[m.product]} ${hovered === m.key ? "stroke-ink" : ""}`}
+                strokeWidth={hovered === m.key ? 2 : undefined}
+                onPointerEnter={() => setHovered(m.key)}
+                onPointerLeave={() => setHovered((k) => (k === m.key ? null : k))}
+              />
+            ))}
       </g>
-      <g>
-        {layout.marks.map((m) => (
-          <rect key={m.key} x={m.x} y={m.y} width={m.w} height={m.h} rx={m.rx} className={SERIES_FILL[m.product]} />
-        ))}
-      </g>
-      <g>
-        {layout.labels.map((l) => (
-          <text key={l.key} x={l.x} y={l.y} textAnchor={l.anchor} className={labelClass(l)}>
-            {l.text}
-          </text>
-        ))}
-      </g>
+      {active && <Annotations key={`old-o-${active.id}`} part="over" layout={active.old} layer="old" />}
+      <Annotations key={active ? `new-o-${active.id}` : "rest-o"} part="over" layout={layout} layer="new" hidden={active != null} />
+      {!active && hoveredMark && buckets[hoveredMark.slot] && (
+        <Tooltip
+          mark={hoveredMark}
+          bucket={buckets[hoveredMark.slot]}
+          bucketTitle={bucketLabel[view](buckets[hoveredMark.slot])}
+          product={products[hoveredMark.product] ?? ""}
+          stage={{ x: 0, y: 0, width: size.width, height: size.height }}
+        />
+      )}
     </svg>
   )
 }
