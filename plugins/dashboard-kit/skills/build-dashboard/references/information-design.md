@@ -1,0 +1,40 @@
+# Information design
+
+Turn the interview into `docs/dashboard-spec.md`. Fill every section of the template; write "None" where a
+section does not apply, never leave a placeholder.
+
+## Read first
+
+1. The `dashboard-design` skill, loaded whole with the Skill tool (`dashboard-kit:dashboard-design`): "Build or
+   redesign" steps 1–3 (name the question, pick a form for each number, pick a layout) and the closest playbook in
+   its `references/playbooks.md` (full path in step 2 of the build-dashboard SKILL.md). Its colour values never apply;
+   DESIGN.md decides.
+2. DESIGN.md: Chart Selection, Headlines and Annotations, Linking, Motion & Micro-interaction, Data Presentation.
+3. The gallery ([gallery/gallery.md](gallery/gallery.md)): pick the one to three examples closest to the planned
+   screen by their "When to use" lines, then open those PNG files (next to `gallery.md`) and look at them. Name
+   the files in the spec.
+
+## Decide, in this order
+
+1. **Screens**: one question per screen. Most dashboards need one or two screens.
+2. **KPIs** (at most four per screen): metric, kind (`currency` / `count` / `ratio`), good direction (`up` /
+   `down`), comparison period, target if any. They map to `src/lib/data/metrics.ts`.
+3. **Charts**: for each chart, the question it answers and the type from the Chart Selection table, naming the
+   row it came from ("Change over time → Line"). Pie, donut, radar, gauge, 3D and Sankey are never options.
+4. **Headline** for each chart: the sentence pattern the data will fill ("Revenue is up {change} on the previous
+   30 days, led by {leaders}"), following Headlines and Annotations.
+5. **Annotations and events**: high, low, target, dated events (`src/lib/data/events.ts`). At most three kinds
+   per chart.
+6. **Linking**: what selecting filters, and which charts share the hovered date.
+7. **States**: what each section shows when loading, empty, failed, and when the whole source fails.
+8. **Mode and showpiece**: in demo mode, the one showpiece per screen (count-up, line drawing or staggered reveal)
+   and why that one. In standard mode, "None".
+9. **Language**: the display language, and the currency (a data setting, not a language setting).
+10. **Data**: the Tableau data source name and each logical field → CSV column and Tableau field caption, as they
+    will go into `src/lib/data/fields.ts`.
+11. **Gallery examples**: the numbers of the closest examples. The self-review compares against these.
+
+## Stop
+
+Show the user, in their language, a short summary: screens and their questions, KPIs, chart types, the showpiece,
+the data source. Ask for approval. **Stop** until they approve; change the spec when they ask.

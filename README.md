@@ -1,0 +1,86 @@
+# dashboard-kit
+
+A Claude Code plugin and a starter app that let anyone in the company build high-quality dashboards, published as Tableau Data Apps.
+
+日本語: [README.ja.md](README.ja.md)
+
+- `starter/` — dashboard starter built with Vite, React, Tailwind v4 and shadcn/ui (Base UI). It runs inside Tableau as a Data App and queries Tableau data with `queryAsync()`. See [starter/README.md](starter/README.md); third-party notices in [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md).
+- `plugins/dashboard-kit/` — the Claude Code plugin: the `setup-dashboard` skill (copies the starter into a new project), the `build-dashboard` workflow skill and the bundled skills it uses (licenses in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
+- `.claude-plugin/marketplace.json` — makes this repository a plugin marketplace, so the plugin installs from it.
+- `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
+
+## Recommended model
+
+Use **Sonnet 5.5 with effort high** in Claude Code. The workflow is written so this model follows it step by step. The starter's project settings (`starter/.claude/settings.json`, copied into every new project) set `"effortLevel": "high"`, so the effort is already high. They do not set the model: choose Sonnet 5.5 yourself in `/model`.
+
+## Prerequisites
+
+- Node.js 22.18 or later (tests run TypeScript with Node's built-in type stripping)
+- Network access to ui.shadcn.com (required by `shadcn init` / `shadcn add`)
+- Claude Code v2.1.281 or later (`.claude/settings.json` uses `"attribution": false`)
+- To publish to Tableau:
+  - Tableau Cloud 2026.3.1 or later, with Data Apps (extension packages) allowed on the site, and publishing rights
+  - **tableau-plugin** for Claude Code (the `tableau-data-app-authoring` skill). It is a separate install; dashboard-kit does not bundle it.
+  - **Tableau MCP** connected, with the `scaffold-data-app`, `publish-workbook` and `request-workbook-upload` tools
+  - The `dashboard-kit:build-dashboard` skill hands publishing over to these two; it does not repeat their steps.
+
+## Install the plugin
+
+In Claude Code v2.1.275 or later:
+
+```
+/plugin install dashboard-kit --marketplace ruobinc/dashboard-kit
+```
+
+On older versions, in two steps:
+
+```
+/plugin marketplace add ruobinc/dashboard-kit
+/plugin install dashboard-kit@dashboard-kit
+```
+
+Claude Code fetches the plugin with your own Git access to this repository.
+
+## Starting a project
+
+Open Claude Code in an empty folder and ask it to set up a dashboard project (or run `/dashboard-kit:setup-dashboard`). It copies the starter into the folder, runs `npm ci` and the checks in the project's `CLAUDE.md`, and reports. If the folder already has files that would be replaced, it asks first and recommends a new subfolder. Then open Claude Code again in the project folder, so it reads the project's `CLAUDE.md`.
+
+## Building a dashboard
+
+In the project, ask Claude Code for the dashboard you want. The `/dashboard-kit:build-dashboard` skill runs the work and stops for you three times:
+
+1. **Interview**: multiple-choice questions on the purpose, audience, questions to answer, data, mode and display language. You confirm the answers.
+2. **Spec**: it writes `docs/dashboard-spec.md` (screens, KPIs, chart types, annotations, linking, states, showpiece, data fields). You approve it.
+3. **Build and checks**: it builds the screens, runs the checks in `CLAUDE.md`, reviews the code, takes screenshots and scores them with a rubric (every item 4 of 5 or higher to pass, at most two rounds of fixes). It reports the screenshots, results, scores and any remaining issues.
+
+Publishing comes after, when you ask for it.
+
+## Display language
+
+Set `locale` in `starter/src/dashboard.config.ts` to `"en"` (default) or `"ja"`. The currency is a separate setting (`currency`, default `"USD"`).
+To add a language, add `starter/src/i18n/messages/<code>.ts` and one entry in `starter/src/i18n/locales.ts`.
+
+## Mode and chart samples
+
+Set `mode` in `starter/src/dashboard.config.ts` to `"standard"` (default: only quick hover and focus feedback) or `"demo"` (adds one showpiece per screen, such as KPIs counting up). Reduced-motion settings stop all motion in both modes.
+
+With `npm run dev`, `http://localhost:3000/samples.html` shows one sample per chart type (bars, stacked bar, difference bar, ranking list, bullet, small multiples, heatmaps, annotated lines, demo-mode motion), with theme, language and mode switches. The rules for choosing a chart, writing headlines and annotations, and linking charts are in `starter/DESIGN.md`. The page is for development only and is never built.
+
+## Data source
+
+`npm run dev` uses the bundled sample data (`starter/data/sample.csv`). The Tableau build (`npm run build`) queries the data source wired into the Data App workbook, found by the name in `tableauDataSourceName` (`starter/src/lib/data/fields.ts`). Map Tableau field captions in the same file. Queries run in Tableau as the viewing user, so the app holds no credentials, secrets or environment variables.
+
+## For maintainers
+
+`starter/` is the source of truth. The setup-dashboard skill carries a copy of it in `plugins/dashboard-kit/skills/setup-dashboard/template/`; never edit that copy. After changing the starter, commit (or `git add`) the change, then run from the repository root:
+
+```bash
+node scripts/sync-template.mjs          # copy the starter's Git-tracked files into the template
+node scripts/sync-template.mjs --check  # exit 1 if the template is out of date
+```
+
+Raise `version` in `plugins/dashboard-kit/.claude-plugin/plugin.json` for each release: installed copies update only when the version changes. Check the plugin with `claude plugin validate plugins/dashboard-kit` and the marketplace with `claude plugin validate .`.
+
+## Trial publish
+
+See [docs/publish-trial.md](docs/publish-trial.md): build, scaffold the Data App, put the build in `content/`, set the data source name, package as `.twbx`, publish, then run the checks and record the results.

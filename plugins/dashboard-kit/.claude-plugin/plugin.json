@@ -1,0 +1,11 @@
+{
+  "name": "dashboard-kit",
+  "version": "0.1.0",
+  "description": "Build high-quality dashboards and publish them as Tableau Data Apps: project setup, an interview-to-checks workflow, and bundled design and UI review skills.",
+  "author": {
+    "name": "dashboard-kit maintainers"
+  },
+  "repository": "https://github.com/ruobinc/dashboard-kit",
+  "license": "MIT",
+  "keywords": ["dashboard", "tableau", "data-app", "data-visualization", "design"]
+}
