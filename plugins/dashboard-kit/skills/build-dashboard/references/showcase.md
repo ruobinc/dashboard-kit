@@ -17,8 +17,11 @@ Ask with AskUserQuestion, in the user's language, only what the request has not 
 | Palette | Which look? | Dusk (slate blues with rose and mauve) (Recommended) · Harbor (cool and calm) · Coast (navy, coral and greens) |
 | Currency | (only when the data has money) Which currency are the amounts in? | JPY · USD · EUR |
 
-For the palette, show the images in `docs/gallery/` before asking (Dusk: `retail-*`; Harbor: `web-traffic-*`,
-`support-desk-*`; Coast: `coast-*`). For an Excel file, ask the user to save it as CSV (UTF-8). For a Tableau data source, ask for its
+For the palette, point the user to the images in `docs/gallery/` before asking: the terminal cannot show images,
+so give each palette's files as paths the user can open (Dusk: `docs/gallery/retail-*.png`; Harbor:
+`docs/gallery/web-traffic-*.png` and `docs/gallery/support-desk-*.png`; Coast: `docs/gallery/coast-*.png`) with
+the one-line description from the table. If the user would rather see it live, start `npm run dev` in the
+background and give http://localhost:3000/?palette=dusk (or `harbor`, `coast`). For an Excel file, ask the user to save it as CSV (UTF-8). For a Tableau data source, ask for its
 name and, if the Tableau MCP is connected, read its fields with it; the dev server still needs a CSV extract of
 the same columns in `data/showcase.csv`.
 
@@ -27,8 +30,10 @@ Summarize the answers in a short table and **stop**: ask whether to look at the 
 ## 2. Spec → stop
 
 1. Copy the CSV to `data/showcase.csv` and run `npm run profile -- data/showcase.csv`. If the user chose the
-   sample data, run `npm run example -- <name>` instead (`retail`, `web-traffic` or `support-desk`, whichever is
-   closest to their work), then go on from step 3 with that example's choices.
+   sample data, run `npm run example -- <name>` instead (`retail`, `web-traffic`, `support-desk` or `hr-monthly`,
+   whichever is closest to their work), then go on from step 3 with that example's choices.
+   The profile says whether the dates are daily or monthly: that decides `periodDays` or `periodMonths`
+   (`SHOWCASE.md` sections 2–3). Weekly or quarterly dates do not fit: say so and stop.
 2. Choose the roles, views, KPIs and palette by `SHOWCASE.md` sections 2–6.
 3. Fill in `docs/dashboard-spec.md` (the showcase spec template) with the choices and one reason each.
 
@@ -46,7 +51,9 @@ or the checks.
 1. Every command in the Checks table of `CLAUDE.md`. All must pass. Act on the notes `check:showcase` prints
    (shorten a long name; choose a field with fewer values) and copy the ones that stay into the spec's last
    section.
-2. `npm run dev`, then `npm run shots -- --out qa-screenshots/showcase`. Open every image.
+2. Start `npm run dev` in the background (it keeps running), run `npm run shots -- --out qa-screenshots/showcase`,
+   then stop the server. If Playwright is missing, take the screenshots another way (built-in browser →
+   agent-browser → ask the user to open http://localhost:3000 and look). Open every image.
 3. Open the images in `docs/gallery/` next to yours and score with `review/RUBRIC.md`. Pass: every item 4 or
    higher. Otherwise change the four files (shorter text, other roles or views) and score again, **at most two
    rounds**.

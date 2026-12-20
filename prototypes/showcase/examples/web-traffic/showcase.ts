@@ -46,7 +46,6 @@ const ja: typeof en = {
   empty: "この期間のデータはありません。",
   error: "データを読み込めませんでした。ページを再読み込みしてください。",
   values: {
-    "Organic search": "Organic",
     Desktop: "デスクトップ",
     Mobile: "モバイル",
     Tablet: "タブレット",

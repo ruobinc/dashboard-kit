@@ -1,5 +1,5 @@
 import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
-import { summedFields, type Recipe } from "../recipe.types.ts"
+import { periodLength, periodUnit, summedFields, type Recipe } from "../recipe.types.ts"
 
 // The showcase's queries, built from the recipe. Every query sums the measure and
 // the KPI fields; ratios are computed later from the sums.
@@ -17,7 +17,8 @@ export type ShowcaseRows = {
   groups: Record<string, Row[]>
 }
 
-export type ShowcaseData = { periods: Periods; rows: ShowcaseRows }
+/** `asOf`: the latest date in the data. */
+export type ShowcaseData = { periods: Periods; rows: ShowcaseRows; asOf?: string }
 
 export function shiftDays(day: string, days: number) {
   const d = new Date(`${day}T00:00:00Z`)
@@ -30,6 +31,27 @@ export function periodsFrom(asOf: string, days: number): Periods {
   return {
     current: { from: shiftDays(asOf, -(days - 1)), to: asOf },
     previous: { from: shiftDays(asOf, -(2 * days - 1)), to: shiftDays(asOf, -days) },
+  }
+}
+
+/** The first day of the month `months` away from `day`'s month. */
+export function monthStart(day: string, months = 0) {
+  const d = new Date(`${day.slice(0, 7)}-01T00:00:00Z`)
+  d.setUTCMonth(d.getUTCMonth() + months)
+  return d.toISOString().slice(0, 10)
+}
+
+/** The last day of `day`'s month. */
+export const monthEnd = (day: string) => shiftDays(monthStart(day, 1), -1)
+
+/**
+ * Current = the last `months` calendar months, up to the month of `asOf`; previous =
+ * the same number of months before. Whole months, so every month holds its own dates.
+ */
+export function monthPeriodsFrom(asOf: string, months: number): Periods {
+  return {
+    current: { from: monthStart(asOf, -(months - 1)), to: monthEnd(asOf) },
+    previous: { from: monthStart(asOf, -(2 * months - 1)), to: shiftDays(monthStart(asOf, -(months - 1)), -1) },
   }
 }
 
@@ -69,10 +91,11 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
 
 /** Runs the period query, then the data queries in parallel. Null when there is no data. */
 export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<ShowcaseData | null> {
-  const { date, periodDays } = recipe.data
+  const { date } = recipe.data
   const [row] = await source.query({ name: "periods", measures: [{ field: date, aggregation: "max" }] })
   if (row?.[date] == null) return null
-  const periods = periodsFrom(String(row[date]).slice(0, 10), periodDays)
+  const asOf = String(row[date]).slice(0, 10)
+  const periods = periodUnit(recipe) === "month" ? monthPeriodsFrom(asOf, periodLength(recipe)) : periodsFrom(asOf, periodLength(recipe))
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))
@@ -82,5 +105,5 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
     else if (k === "previous") rows.previous = results[i]
     else rows.groups[k.slice("group:".length)] = results[i]
   })
-  return { periods, rows }
+  return { periods, rows, asOf }
 }

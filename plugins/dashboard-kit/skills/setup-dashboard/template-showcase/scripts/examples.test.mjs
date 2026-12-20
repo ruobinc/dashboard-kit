@@ -11,7 +11,8 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const load = (path) => import(pathToFileURL(join(root, path)).href)
 const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
-const { recipeProblems } = await load("src/showcase/recipe.types.ts")
+const { recipeProblems, summingNotes, periodUnit } = await load("src/showcase/recipe.types.ts")
+const { periodTextProblems } = await load("scripts/check-showcase.mjs")
 const { ShowcaseModel, sum } = await load("src/showcase/data/model.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
 const { buildSyntheticRecords } = await load("src/showcase/data/synthetic.ts")
@@ -30,6 +31,8 @@ for (const name of names) {
     const { showcaseText } = await load(`${dir}/showcase.ts`)
     assert.deepEqual(recipeProblems(recipe, Object.keys(showcaseCsvFields)), [])
     assert.deepEqual(Object.keys(showcaseTableauFields), Object.keys(showcaseCsvFields))
+    assert.deepEqual(summingNotes(recipe), [])
+    assert.deepEqual(periodTextProblems(showcaseText, periodUnit(recipe)), [])
     for (const locale of ["en", "ja"]) {
       for (const v of recipe.views) assert.ok(showcaseText[locale].views[v.id], `${locale}: views.${v.id}`)
       for (const k of recipe.kpis) assert.ok(showcaseText[locale].kpis[k.id], `${locale}: kpis.${k.id}`)

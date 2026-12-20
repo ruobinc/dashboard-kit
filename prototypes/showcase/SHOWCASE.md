@@ -22,8 +22,9 @@ Never change the Stage (`src/showcase/stage/`), the parts, the chart, `globals.c
 fit a data set. Never add colors, sizes, inline styles or new components. If the data does not fit the recipe,
 choose different roles or views (this file shows how), or tell the user what does not fit.
 
-Worked examples are in `examples/<name>/` (`retail`, `web-traffic`, `support-desk`): `recipe.ts`, `fields.ts`,
-`showcase.ts` and `data.csv` (retail has no CSV: it uses the synthetic rows). `npm run example -- <name>` copies
+Worked examples are in `examples/<name>/` (`retail`, `web-traffic`, `support-desk` with daily data; `hr-monthly`
+with monthly data): `recipe.ts`, `fields.ts`, `showcase.ts` and `data.csv` (retail has no CSV: it uses the
+synthetic rows). `npm run example -- <name>` copies
 them into the four places above. Read at least one example before writing your own. For your own data, write the
 four files in place (keep each file's imports and export names as in the examples).
 
@@ -34,31 +35,51 @@ npm run profile -- data/showcase.csv
 ```
 
 It prints every column: date, number or text; how many distinct values; ranges, or every text value up to 30
-(the list you need for display names). Decide from that output, not from guesses. The data needs:
+(the list you need for display names). For the date it says whether the data is **daily or monthly**. Decide from
+that output, not from guesses. The data needs:
 
 - **one date column** (`YYYY-MM-DD`, or a date-time whose first 10 characters are that) covering at least twice the
-  period you show, so the screen can compare with the period before;
+  period you show, so the screen can compare with the period before. Daily data (many dates a month) uses
+  `periodDays`; monthly data (one date a month, such as an HR or finance export) uses `periodMonths`. Weekly or
+  quarterly data does not fit: tell the user;
 - **at least one number to sum** (the measure);
 - **text columns** to split by: one with 2–6 values for colors, one with many values to rank.
 
-The CSV holds aggregated or raw rows; the screen only sums. Averages and rates are always sum / sum (an average
-ticket is sales / transactions), so keep the parts of a rate as their own columns.
+**The screen only sums.** Every number it shows is a sum over the rows of the period, or a sum divided by a sum.
+So only **flows** can be summed: things that happen (sales, sessions, tickets, hires, exits). Two kinds of column
+must never be the measure or a `{ sum }` KPI:
+
+- **Averages, rates and shares** (`avg_tenure_years`, `conversion_rate`): their sum means nothing. Use them only
+  when the CSV also has their parts, and divide the parts (an average ticket is sales / transactions). Otherwise
+  leave the column out and tell the user.
+- **Counts at a point in time** (`headcount`, `balance`, `inventory`, `open_tickets`): summed over 12 monthly
+  rows they count the same people 12 times. Show the flows instead (hires, exits). A point-in-time count may
+  still be the **denominator** of a rate: `exits / headcount` over 12 months is exits per person-month, an
+  honest average monthly rate (name it so: "Exit rate / mo").
+
+`check:showcase` prints a note when a summed field's name looks like either kind.
 
 ## 3. Choose the roles (`recipe.data`)
 
 | Role | Pick | Limits and what happens past them |
 |---|---|---|
 | `date` | The date column | — |
-| `periodDays` | The days shown, compared with the same number before. 30 by default; 14 or 7 for short data | 7–31 |
+| `periodDays` | Daily data: the days shown, compared with the same number before. 30 by default; 14 or 7 for short data | 7–31 |
+| `periodMonths` | Monthly data (instead of `periodDays`): the calendar months shown, compared with the same number before. 12 by default; whole months only, so a month of 28 or 31 days never holds two dates | 3–12 |
 | `measure` | The number the screen is about: sales, sessions, tickets. `format`: `currency` for money, `count` otherwise. `good`: `"down"` when less is better (tickets, cost, errors) | — |
 | `series` | The colors: a text column with **3–6 values** that answers "made of what?" (product, channel, category) | Past 6: the top 5 plus Other |
 | `filter` | The top-bar tabs: a text column with **2–4 values** that people compare as separate worlds (region, device, priority). Leave it out if none fits | Past 4: the top 3 plus an Other tab |
 | `filterOrder` | Only when the tab values have a natural order (Low, Normal, High, Urgent): list them in that order | Otherwise tabs are alphabetical |
 | `ranking` | The right panel: a text column with **many values** worth naming (store, page, agent), and an optional `detail` column with **one value per ranked thing** (a store's country, a page's section, an agent's team). A column that varies within one thing (a page's visitors' countries) is not a detail | Top 8 shown |
 
-Rules (`check:showcase` enforces them): `filter` and `series` differ; `ranking` is not the series; every name is a
-key of `showcaseCsvFields`; with `data/showcase.csv` present, a detail must have one value per bucket and the data
-must cover the previous period. Folds into Other are printed as notes.
+Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; `filter` and `series`
+differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
+a detail must have one value per bucket, the data must cover the previous period, and the dates must fit the
+period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`).
+Folds into Other are printed as notes.
+
+The ranking should stay full under every tab: if a tab leaves fewer than 8 values to rank (a region with only 3
+offices), rank a field that every tab has (departments) instead.
 
 `fields.ts`: the keys are your logical names (use the column names, in camelCase when they have underscores).
 List only the fields the recipe uses. `showcaseTableauFields` has the same keys with the Tableau field captions:
@@ -68,14 +89,16 @@ be confirmed before publishing.
 ## 4. Choose the views (`recipe.views`)
 
 Every view splits the measure into buckets, and each bucket into the series colors. Pick **3–5 views** (2 is
-allowed); the first one opens the screen, so make it the one that tells the most (usually the days).
+allowed); the first one opens the screen, so make it the one that tells the most (usually the date view).
 
 | Your data has | Form | `by` |
 |---|---|---|
-| The date (always) | `bars` | `{ date: "day" }`: every day of the period |
-| A weekly rhythm (work, shopping) | `bars` | `{ date: "weekday" }`: Monday to Sunday |
+| The date (always), daily | `bars` | `{ date: "day" }`: every day of the period (needs `periodDays`) |
+| The date (always), monthly | `bars` | `{ date: "month" }`: every month of the period (needs `periodMonths`) |
+| A weekly rhythm (work, shopping), daily data only | `bars` | `{ date: "weekday" }`: Monday to Sunday |
 | Hours 0–23 | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
 | Another ordered column (steps, size bands) | `bars` | `{ field, order: "number" }` or `order: "name"`; up to 31 buckets (bars are never folded, so more draws thin) |
+| An unordered column with 9–15 values (departments, categories) | `bars` | `{ field, order: "size" }`: largest first, every value kept (bubbles would fold past 8) |
 | Many things to compare by size (stores, pages, agents; best 10–24) | `treemap` | `{ field }`, with `detail` (one value per bucket) for the hover line. Past about 25 buckets the small cells lose their names (hover still works); past 60, the smallest fold into Other |
 | A few categories (channels, methods, types, 3–8) | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
 
@@ -107,12 +130,12 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 | Key | Fits in | Example |
 |---|---|---|
 | `title` | About 24 characters (en), 12 (ja) | "Store performance" / "店舗パフォーマンス" |
+| `period`, `deltaNote` | The period pill (about 27 / 13 with the number) and the note under the headline. Use `{days}` with `periodDays` and `{months}` with `periodMonths`; the number is filled from the recipe | "Last {days} days vs previous {days}", "{months} months vs previous {months}" / "直近{months}か月（前{months}か月比）" |
 | `views.<id>` | About 10 / 5 characters (5 views share 560 px) | "Store" / "店舗" |
 | `kpis.<id>` | About 14 / 7 characters (longer names are cut with "…") | "Avg. ticket" / "平均客単価"; with a unit, "Resolve (min)" / "解決（分）" |
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters | "Sales", "Product mix", "Top stores" |
-| `filterLabel`, `allFilter` | The tabs' label and the first tab | "Region", "All" |
-| `period`, `deltaNote` | Keep `{days}`; it is filled from the recipe | |
-| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). Translate them for ja; leave proper names (stores, people, page titles) as they are. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter en name too | `Urgent: "緊急"`, `"Feature request": "Requests"` |
+| `filterLabel`, `allFilter` | The tabs' label and the first tab. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
+| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). Leave proper names (stores, people, page titles) as they are. When the CSV values are English, translate them in `ja`; when they are Japanese, give `en` names in `en.values` (and leave `ja.values` out for them), so both locales read naturally. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
 
 No numbers, claims or explanations in the text: the screen shows shape and color first, and exact numbers on hover.
 
@@ -124,16 +147,23 @@ source named `tableauDataSourceName`. The Tableau build runs the same recipe on 
 ## 9. Check it
 
 1. Every command in the Checks table of `CLAUDE.md`. `check:showcase` validates the recipe (rule 8) and, with
-   `data/showcase.csv` present, runs it on the data (rule 10): a detail with several values per bucket or a
-   missing previous period fails. It also prints notes: folds into Other, and display names longer than the
-   lengths in section 7. Act on every note, or say in the report why it stays.
-2. `npm run dev`, then `npm run shots -- --out qa-screenshots/showcase` (Playwright). Open the images.
+   `data/showcase.csv` present, runs it on the data (rule 10): a detail with several values per bucket, a
+   missing previous period, dates that do not fit the period, or a weekday view on monthly data fails. It also
+   prints notes: folds into Other, display names and titles longer than the lengths in section 7, and summed
+   fields that look like averages or point-in-time counts (section 2). Act on every note, or say in the report
+   why it stays.
+2. Start `npm run dev` **in the background** (it keeps running), then run
+   `npm run shots -- --out qa-screenshots/showcase` and stop the server afterwards. The shots need Playwright
+   (resolved from the project or a global install, `NODE_PATH=$(npm root -g)`). If it is missing, take the
+   screenshots another way, in this order: a built-in browser, `agent-browser`, then ask the user to open
+   http://localhost:3000 and look. Open every image.
 3. Score them with `review/RUBRIC.md` (every item 4 or higher), next to the gallery images in `docs/gallery/`
-   (the three examples). Look especially for:
+   (the worked examples). Look especially for:
    - a series or tab name cut off or wrapping (shorten the text);
    - a view whose shape says nothing (pick another grouping);
    - an Other bucket or series that dominates (choose a field with fewer values);
-   - a KPI panel or ranking with empty rows (data too small for the role).
+   - a KPI panel or ranking with empty rows, also under each filter tab (data too small for the role);
+   - a period text or headline that does not match the data's grain (days on monthly data).
 
 At most two rounds of fixes. What still scores under 4 is reported, never rounded up.
 

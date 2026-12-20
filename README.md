@@ -5,7 +5,8 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 日本語: [README.ja.md](README.ja.md)
 
 - `starter/` — dashboard starter built with Vite, React, Tailwind v4 and shadcn/ui (Base UI). It runs inside Tableau as a Data App and queries Tableau data with `queryAsync()`. See [starter/README.md](starter/README.md); third-party notices in [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md).
-- `plugins/dashboard-kit/` — the Claude Code plugin: the `setup-dashboard` skill (copies the starter into a new project), the `build-dashboard` workflow skill and the bundled skills it uses (licenses in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
+- `prototypes/showcase/` — the showcase template: one full-screen demo screen (a large morphing chart, floating panels, values on hover) whose look is fixed and whose data is chosen by a short recipe. See [prototypes/showcase/README.md](prototypes/showcase/README.md) and [SHOWCASE.md](prototypes/showcase/SHOWCASE.md).
+- `plugins/dashboard-kit/` — the Claude Code plugin: the `setup-dashboard` skill (copies the starter or the showcase template into a new project), the `build-dashboard` workflow skill and the bundled skills it uses (licenses in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
 - `.claude-plugin/marketplace.json` — makes this repository a plugin marketplace, so the plugin installs from it.
 - `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
 
@@ -43,7 +44,7 @@ Claude Code fetches the plugin with your own Git access to this repository.
 
 ## Starting a project
 
-Open Claude Code in an empty folder and ask it to set up a dashboard project (or run `/dashboard-kit:setup-dashboard`). It copies the starter into the folder, runs `npm ci` and the checks in the project's `CLAUDE.md`, and reports. If the folder already has files that would be replaced, it asks first and recommends a new subfolder. Then open Claude Code again in the project folder, so it reads the project's `CLAUDE.md`.
+Open Claude Code in an empty folder and ask it to set up a dashboard project (or run `/dashboard-kit:setup-dashboard`). It asks for the template: **Standard** (the starter: several screens, light and dark, charts chosen per question) or **Showcase** (one demo screen with a fixed look; light only, 1280 px and wider; daily or monthly data). It copies the template into the folder, runs `npm ci` and the checks in the project's `CLAUDE.md`, and reports. If the folder already has files that would be replaced, it asks first and recommends a new subfolder. Then open Claude Code again in the project folder, so it reads the project's `CLAUDE.md`.
 
 ## Building a dashboard
 
@@ -52,6 +53,8 @@ In the project, ask Claude Code for the dashboard you want. The `/dashboard-kit:
 1. **Interview**: multiple-choice questions on the purpose, audience, questions to answer, data, mode and display language. You confirm the answers.
 2. **Spec**: it writes `docs/dashboard-spec.md` (screens, KPIs, chart types, annotations, linking, states, showpiece, data fields). You approve it.
 3. **Build and checks**: it builds the screens, runs the checks in `CLAUDE.md`, reviews the code, takes screenshots and scores them with a rubric (every item 4 of 5 or higher to pass, at most two rounds of fixes). It reports the screenshots, results, scores and any remaining issues.
+
+In a showcase project (it has `SHOWCASE.md`), the same skill follows the showcase path instead: it asks for the data, purpose, language, palette and currency, profiles your CSV, chooses a recipe (which columns are the measure, colors, tabs, ranking and views), writes the four files of a data set, and scores the screenshots with the showcase rubric. Worked examples: retail, web traffic and support desk (daily), HR (monthly).
 
 Publishing comes after, when you ask for it.
 
@@ -72,11 +75,11 @@ With `npm run dev`, `http://localhost:3000/samples.html` shows one sample per ch
 
 ## For maintainers
 
-`starter/` is the source of truth. The setup-dashboard skill carries a copy of it in `plugins/dashboard-kit/skills/setup-dashboard/template/`; never edit that copy. After changing the starter, commit (or `git add`) the change, then run from the repository root:
+`starter/` is the source of truth. The setup-dashboard skill carries a copy of it in `plugins/dashboard-kit/skills/setup-dashboard/template/`, and a copy of `prototypes/showcase/` (without `review/`, except `RUBRIC.md`) in `template-showcase/`; never edit those copies. After changing the starter or the showcase, commit (or `git add`) the change, then run from the repository root:
 
 ```bash
-node scripts/sync-template.mjs          # copy the starter's Git-tracked files into the template
-node scripts/sync-template.mjs --check  # exit 1 if the template is out of date
+node scripts/sync-template.mjs          # copy the Git-tracked files into both templates
+node scripts/sync-template.mjs --check  # exit 1 if a template is out of date
 ```
 
 Raise `version` in `plugins/dashboard-kit/.claude-plugin/plugin.json` for each release: installed copies update only when the version changes. Check the plugin with `claude plugin validate plugins/dashboard-kit` and the marketplace with `claude plugin validate .`.

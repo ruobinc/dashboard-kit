@@ -20,9 +20,11 @@ export type KpiKey = keyof Messages["showcase"]["kpis"]
 
 /** How a view groups the rows into buckets. */
 export type BucketBy<F extends string = string> =
-  /** Every day of the current period, in order. */
+  /** Every day of the current period, in order (a `periodDays` recipe). */
   | { date: "day" }
-  /** Monday to Sunday. */
+  /** Every month of the current period, in order (a `periodMonths` recipe). */
+  | { date: "month" }
+  /** Monday to Sunday (daily data only). */
   | { date: "weekday" }
   /**
    * The values of a field. `order`: "size" (largest first, the default for
@@ -60,9 +62,16 @@ export type KpiSpec<F extends string = string, K extends string = string> = {
 export type Recipe<F extends string = string, V extends string = string, K extends string = string> = {
   palette: PaletteName
   data: {
-    /** The date field; the screen compares the last `periodDays` days with the ones before. */
+    /** The date field. */
     date: F
-    periodDays: number
+    /**
+     * The period: exactly one of the two. `periodDays` compares the last n days with the n
+     * days before (daily data). `periodMonths` compares the last n calendar months with the n
+     * months before (monthly data, or daily data that ends on a month's last day); a month
+     * is always counted whole, so months of 28 and 31 days never mix two dates into one.
+     */
+    periodDays?: number
+    periodMonths?: number
     /**
      * The main number: summed, shown in the headline KPI, the chart, the series and the ranking.
      * `good`: which direction is good news (default "up"); decides the headline delta's color.
@@ -103,6 +112,7 @@ export const LIMITS = {
   views: [2, 5],
   kpis: [2, 3],
   periodDays: [7, 31],
+  periodMonths: [3, 12],
   series: 6,
   filterValues: 4,
   buckets: { bars: 31, treemap: 60, bubbles: 8 },
@@ -122,9 +132,14 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   known(data.filter, "data.filter")
   known(data.ranking.field, "data.ranking")
   known(data.ranking.detail, "data.ranking.detail")
-  const [minDays, maxDays] = LIMITS.periodDays
-  if (!Number.isInteger(data.periodDays) || data.periodDays < minDays || data.periodDays > maxDays)
-    problems.push(`data.periodDays must be a whole number from ${minDays} to ${maxDays}`)
+  const unit = periodUnit(recipe)
+  const inRange = (n: number | undefined, [min, max]: readonly [number, number]) => Number.isInteger(n) && n! >= min && n! <= max
+  if ((data.periodDays === undefined) === (data.periodMonths === undefined))
+    problems.push("data: give exactly one of periodDays and periodMonths")
+  else if (unit === "day" && !inRange(data.periodDays, LIMITS.periodDays))
+    problems.push(`data.periodDays must be a whole number from ${LIMITS.periodDays[0]} to ${LIMITS.periodDays[1]}`)
+  else if (unit === "month" && !inRange(data.periodMonths, LIMITS.periodMonths))
+    problems.push(`data.periodMonths must be a whole number from ${LIMITS.periodMonths[0]} to ${LIMITS.periodMonths[1]}`)
   if (data.filter !== undefined && data.filter === data.series) problems.push("data.filter and data.series must be different fields")
   if (data.ranking.field === data.series) problems.push("data.ranking must not be the series field")
   if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
@@ -137,6 +152,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     const where = `views[${i}] (${v.id})`
     if ("date" in v.by) {
       if (v.form !== "bars") problems.push(`${where}: a date grouping needs form "bars"`)
+      if (v.by.date === "day" && unit === "month") problems.push(`${where}: { date: "day" } needs periodDays (use { date: "month" })`)
+      if (v.by.date === "month" && unit === "day") problems.push(`${where}: { date: "month" } needs periodMonths (use { date: "day" })`)
     } else {
       known(v.by.field, where)
       if (v.by.field === data.series) problems.push(`${where}: grouping by the series field leaves one color per bucket`)
@@ -158,6 +175,48 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     else k.formula.divide.forEach((f) => known(f, where))
   })
   return problems
+}
+
+/** The period's unit: "month" for a periodMonths recipe, else "day". */
+export function periodUnit(recipe: Recipe): "day" | "month" {
+  return recipe.data.periodMonths !== undefined ? "month" : "day"
+}
+
+/** The period's length in its unit. */
+export function periodLength(recipe: Recipe): number {
+  return recipe.data.periodMonths ?? recipe.data.periodDays ?? 0
+}
+
+/**
+ * Fields whose name says they must not be summed (SHOWCASE.md section 2): averages, rates
+ * and shares anywhere; stock counts (headcount, balance, inventory, backlog) as the measure
+ * or a `sum` KPI, where adding them across dates counts the same things again. As a
+ * denominator, a stock summed over dates is "person-months" and gives an honest average rate.
+ */
+const AVERAGE_NAME = /(^|[^a-z])(avg|average|mean|median|rate|ratio|pct|percent|share)([^a-z]|$)/i
+const STOCK_NAME = /(^|[^a-z])(headcount|balance|inventory|stock|backlog|open)([^a-z]|$)/i
+/** Splits camelCase so the patterns see words: "avgTenureYears" → "avg Tenure Years". */
+const words = (field: string) => field.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ")
+
+export function summingNotes(recipe: Recipe): string[] {
+  const notes: string[] = []
+  const average = (field: string, where: string) => {
+    if (AVERAGE_NAME.test(words(field)))
+      notes.push(`${where}: "${field}" looks like an average or rate; summing it is wrong. Sum its parts instead (SHOWCASE.md section 2)`)
+  }
+  const stock = (field: string, where: string) => {
+    if (STOCK_NAME.test(words(field)))
+      notes.push(`${where}: "${field}" looks like a count at a point in time; summing it over dates counts the same things again (SHOWCASE.md section 2)`)
+  }
+  average(recipe.data.measure.field, "data.measure")
+  stock(recipe.data.measure.field, "data.measure")
+  for (const k of recipe.kpis) {
+    if ("sum" in k.formula) {
+      average(k.formula.sum, `kpis (${k.id})`)
+      stock(k.formula.sum, `kpis (${k.id})`)
+    } else k.formula.divide.forEach((f) => average(f, `kpis (${k.id})`))
+  }
+  return notes
 }
 
 /** Every field the queries must sum: the measure and the KPI fields. */

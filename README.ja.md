@@ -5,7 +5,8 @@
 English: [README.md](README.md)
 
 - `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。第三者の素材は [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md)。
-- `plugins/dashboard-kit/` … Claude Code プラグイン。スターターを新しいプロジェクトにコピーするスキル `setup-dashboard`、作業手順のスキル `build-dashboard`、それが使う同梱スキル（ライセンスは [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
+- `prototypes/showcase/` … ショーケースのテンプレート。大きなチャートが形を変えて切り替わり、パネルが浮かび、数値はマウスを乗せたときに出る、デモ向けの1画面です。見た目は固定で、どのデータをどこに出すかを短いレシピで決めます。詳しくは [prototypes/showcase/README.md](prototypes/showcase/README.md) と [SHOWCASE.md](prototypes/showcase/SHOWCASE.md)（英語）。
+- `plugins/dashboard-kit/` … Claude Code プラグイン。スターターまたはショーケースのテンプレートを新しいプロジェクトにコピーするスキル `setup-dashboard`、作業手順のスキル `build-dashboard`、それが使う同梱スキル（ライセンスは [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
 - `.claude-plugin/marketplace.json` … このリポジトリをプラグインのマーケットプレイスにする設定。ここからプラグインをインストールします。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
 
@@ -43,7 +44,7 @@ Claude Code は、各自のこのリポジトリへの Git のアクセス権で
 
 ## プロジェクトの始め方
 
-空のフォルダで Claude Code を開き、ダッシュボードのプロジェクトを用意するよう頼みます（または `/dashboard-kit:setup-dashboard` を実行）。スターターをフォルダにコピーし、`npm ci` とプロジェクトの `CLAUDE.md` にあるチェックを実行して報告します。上書きされるファイルがすでにあるときは、先に確認を求め、新しいサブフォルダを勧めます。そのあと、プロジェクトのフォルダで Claude Code を開き直してください（プロジェクトの `CLAUDE.md` を読み込むため）。
+空のフォルダで Claude Code を開き、ダッシュボードのプロジェクトを用意するよう頼みます（または `/dashboard-kit:setup-dashboard` を実行）。テンプレートを聞かれます。**Standard**（スターター。複数画面、ライトとダーク、問いごとにチャートを選ぶ）か **Showcase**（見た目が固定のデモ用1画面。ライトのみ、幅 1280 px 以上、日次または月次のデータ）です。選んだテンプレートをフォルダにコピーし、`npm ci` とプロジェクトの `CLAUDE.md` にあるチェックを実行して報告します。上書きされるファイルがすでにあるときは、先に確認を求め、新しいサブフォルダを勧めます。そのあと、プロジェクトのフォルダで Claude Code を開き直してください（プロジェクトの `CLAUDE.md` を読み込むため）。
 
 ## ダッシュボードの作り方
 
@@ -52,6 +53,8 @@ Claude Code は、各自のこのリポジトリへの Git のアクセス権で
 1. **ヒアリング**：目的、見る人、答えたい問い、データ、モード、表示言語を、選択肢付きで質問します。答えの内容を確認します。
 2. **仕様書**：`docs/dashboard-spec.md`（画面、KPI、チャートの種類、注釈、連動、表示状態、見せ場、データの項目）を書きます。内容を承認します。
 3. **実装とチェック**：画面を作り、`CLAUDE.md` のチェックを通し、コードをレビューし、スクリーンショットを採点表で採点します（すべての項目が5点中4点以上で合格。直すのは最大2回）。スクリーンショット、チェック結果、採点、残った課題を報告します。
+
+ショーケースのプロジェクト（`SHOWCASE.md` があるもの）では、同じスキルがショーケース用の手順に切り替わります。データ、目的、言語、配色、通貨を聞き、CSV を調べてレシピ（どの列を主な数値・色・タブ・ランキング・ビューにするか）を選び、データ一式の4ファイルを書き、スクリーンショットをショーケース用の採点表で採点します。作例は小売・Web アクセス・サポート窓口（日次）と人事（月次）です。
 
 公開は、そのあと頼んだときに行います。
 
@@ -72,11 +75,11 @@ Claude Code は、各自のこのリポジトリへの Git のアクセス権で
 
 ## メンテナー向け
 
-`starter/` が正本です。setup-dashboard スキルは、その写しを `plugins/dashboard-kit/skills/setup-dashboard/template/` に持っています。写しは手で直さないでください。スターターを変えたら、変更をコミット（または `git add`）してから、リポジトリのルートで次を実行します。
+`starter/` が正本です。setup-dashboard スキルは、その写しを `plugins/dashboard-kit/skills/setup-dashboard/template/` に、`prototypes/showcase/` の写し（`review/` は `RUBRIC.md` だけ）を `template-showcase/` に持っています。写しは手で直さないでください。スターターかショーケースを変えたら、変更をコミット（または `git add`）してから、リポジトリのルートで次を実行します。
 
 ```bash
-node scripts/sync-template.mjs          # スターターの Git 管理下のファイルを template にコピー
-node scripts/sync-template.mjs --check  # template が古ければ終了コード 1
+node scripts/sync-template.mjs          # Git 管理下のファイルを両方のテンプレートにコピー
+node scripts/sync-template.mjs --check  # どちらかのテンプレートが古ければ終了コード 1
 ```
 
 リリースのたびに `plugins/dashboard-kit/.claude-plugin/plugin.json` の `version` を上げてください。インストール済みのプラグインは、バージョンが変わったときだけ更新されます。プラグインは `claude plugin validate plugins/dashboard-kit`、マーケットプレイスは `claude plugin validate .` で確かめます。

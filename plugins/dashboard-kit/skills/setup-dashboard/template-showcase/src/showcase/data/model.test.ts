@@ -3,9 +3,9 @@ import { test } from "node:test"
 
 import { runQuery } from "../../lib/data/csv.ts"
 import type { DataSource } from "../../lib/data/types.ts"
-import { LIMITS, recipeProblems, type Recipe } from "../recipe.types.ts"
+import { LIMITS, recipeProblems, summingNotes, type Recipe } from "../recipe.types.ts"
 import { kpiValue, OTHER, ShowcaseModel, sum, type Filter } from "./model.ts"
-import { buildQueries, loadShowcase } from "./queries.ts"
+import { buildQueries, loadShowcase, monthPeriodsFrom } from "./queries.ts"
 import { buildSyntheticRecords, RETAIL_FIELDS } from "./synthetic.ts"
 
 // These tests run the engine on the synthetic retail rows with their own copy of
@@ -259,4 +259,122 @@ test("recipe problems are found", () => {
     '"nope" is not a field',
   ])
     assert.ok(problems.includes(expected), `missing: ${expected}\n${problems}`)
+})
+
+// Monthly data ------------------------------------------------------------------
+
+// One snapshot row per month (on the 1st) × team × level, 24 months to 2026-12-01:
+// what an HR export looks like. Hires vary by month; headcount is a stock.
+const MONTHLY_FIELDS = { date: "date", team: "team", level: "level", hires: "hires", headcount: "headcount" }
+const monthlyRecords = Array.from({ length: 24 }, (_, i) => {
+  const d = new Date(Date.UTC(2025, i, 1)).toISOString().slice(0, 10)
+  return ["A", "B", "C"].flatMap((team, t) =>
+    ["Junior", "Senior"].map((level, l) => ({ date: d, team, level, hires: String(1 + ((i + t + l) % 4)), headcount: String(40 + t * 10 + l * 5) }))
+  )
+}).flat()
+const monthlySource: DataSource = { query: async (q) => runQuery(monthlyRecords, q, MONTHLY_FIELDS) }
+const monthly: Recipe = {
+  palette: "dusk",
+  data: { date: "date", periodMonths: 12, measure: { field: "hires", format: "count" }, series: "level", ranking: { field: "team" } },
+  kpis: [
+    { id: "hires", formula: { sum: "hires" }, format: "count" },
+    { id: "hireRate", formula: { divide: ["hires", "headcount"] }, format: "percent" },
+  ],
+  views: [
+    { id: "month", form: "bars", by: { date: "month" } },
+    { id: "team", form: "bars", by: { field: "team", order: "size" } },
+  ],
+}
+
+async function monthlyModel(r: Recipe) {
+  const d = await loadShowcase(monthlySource, r)
+  assert.ok(d)
+  return new ShowcaseModel(d, r)
+}
+
+test("month periods are whole calendar months", () => {
+  assert.deepEqual(monthPeriodsFrom("2026-03-01", 12), {
+    current: { from: "2025-04-01", to: "2026-03-31" },
+    previous: { from: "2024-04-01", to: "2025-03-31" },
+  })
+  // February and 31-day months never put two monthly dates in one month or none in another.
+  const p = monthPeriodsFrom("2026-02-28", 3)
+  assert.deepEqual(p.current, { from: "2025-12-01", to: "2026-02-28" })
+  assert.deepEqual(p.previous, { from: "2025-09-01", to: "2025-11-30" })
+})
+
+test("a monthly recipe shows one bar per month, and its totals agree", async () => {
+  assert.deepEqual(recipeProblems(monthly, Object.keys(MONTHLY_FIELDS)), [])
+  const m = await monthlyModel(monthly)
+  assert.deepEqual(m.dataProblems().errors, [])
+  const all: Filter = { value: null, series: new Set(m.series) }
+  const months = m.buckets(monthly.views[0], all)
+  assert.equal(months.length, 12)
+  assert.equal(months[0].id, "2026-01")
+  assert.equal(months.at(-1)!.id, "2026-12")
+  const kpis = m.kpis(all)
+  const hires = monthlyRecords.filter((r) => r.date >= "2026-01-01").reduce((a, r) => a + Number(r.hires), 0)
+  const before = monthlyRecords.filter((r) => r.date < "2026-01-01").reduce((a, r) => a + Number(r.hires), 0)
+  assert.equal(kpis.current.hires, hires)
+  assert.equal(kpis.previous.hires, before)
+  assert.equal(sum(months.map((b) => sum(b.values))), hires)
+})
+
+test("a day period on monthly data fails rule 10", async () => {
+  const daily: Recipe = { ...monthly, data: { ...monthly.data, periodMonths: undefined, periodDays: 30 }, views: [
+    { id: "day", form: "bars", by: { date: "day" } },
+    { id: "team", form: "bars", by: { field: "team" } },
+  ] }
+  assert.deepEqual(recipeProblems(daily, Object.keys(MONTHLY_FIELDS)), [])
+  const errors = (await monthlyModel(daily)).dataProblems().errors.join("\n")
+  assert.match(errors, /not daily/)
+})
+
+test("a weekday view on monthly data, and missing months, fail rule 10", async () => {
+  const weekday: Recipe = { ...monthly, views: [...monthly.views, { id: "weekday", form: "bars", by: { date: "weekday" } }] }
+  assert.match((await monthlyModel(weekday)).dataProblems().errors.join("\n"), /weekday view on monthly data/)
+  const gap = monthlyRecords.filter((r) => r.date !== "2026-06-01")
+  const d = await loadShowcase({ query: async (q) => runQuery(gap, q, MONTHLY_FIELDS) }, monthly)
+  assert.match(new ShowcaseModel(d!, monthly).dataProblems().errors.join("\n"), /only 11 of the current 12 months/)
+})
+
+test("a month period on daily data that ends mid-month fails rule 10", async () => {
+  const r: Recipe = { ...recipe, data: { ...recipe.data, periodDays: undefined, periodMonths: 3 }, views: [
+    { id: "day", form: "bars", by: { date: "month" } },
+    { id: "store", form: "treemap", by: { field: "store" }, detail: "country" },
+  ] }
+  const last = records.map((x) => x.date).sort().at(-1)!
+  const d = await loadShowcase(source, r)
+  const errors = new ShowcaseModel(d!, r).dataProblems().errors.join("\n")
+  if (last.slice(8, 10) !== "31" && last.slice(8, 10) !== "30") assert.match(errors, /last month is partial/)
+})
+
+test("periods and date groupings must match", () => {
+  const f = Object.keys(MONTHLY_FIELDS)
+  const both: Recipe = { ...monthly, data: { ...monthly.data, periodDays: 30 } }
+  assert.match(recipeProblems(both, f).join("\n"), /exactly one of periodDays and periodMonths/)
+  const long: Recipe = { ...monthly, data: { ...monthly.data, periodMonths: 24 } }
+  assert.match(recipeProblems(long, f).join("\n"), /periodMonths must be a whole number from 3 to 12/)
+  const day: Recipe = { ...monthly, views: [{ id: "day", form: "bars", by: { date: "day" } }, monthly.views[1]] }
+  assert.match(recipeProblems(day, f).join("\n"), /needs periodDays/)
+  const month: Recipe = { ...recipe, views: [{ id: "month", form: "bars", by: { date: "month" } }, ...recipe.views.slice(1)] }
+  assert.match(recipeProblems(month, fields).join("\n"), /needs periodMonths/)
+})
+
+test("summing notes catch averages and stock counts, not a stock as a denominator", () => {
+  assert.deepEqual(summingNotes(monthly), [])
+  const bad: Recipe = {
+    ...monthly,
+    data: { ...monthly.data, measure: { field: "headcount", format: "count" } },
+    kpis: [
+      { id: "tenure", formula: { sum: "avgTenureYears" }, format: "decimal" },
+      { id: "rate", formula: { divide: ["exits", "avg_salary"] }, format: "decimal" },
+    ],
+  }
+  const notes = summingNotes(bad).join("\n")
+  assert.match(notes, /data.measure: "headcount" looks like a count at a point in time/)
+  assert.match(notes, /"avgTenureYears" looks like an average/)
+  assert.match(notes, /"avg_salary" looks like an average/)
+  // Words inside other words do not count.
+  assert.deepEqual(summingNotes({ ...monthly, data: { ...monthly.data, measure: { field: "operations", format: "count" } } }), [])
 })

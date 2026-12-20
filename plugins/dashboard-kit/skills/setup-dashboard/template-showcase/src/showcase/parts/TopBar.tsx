@@ -3,7 +3,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group"
 
 import { t } from "@/i18n"
 
-import { displayValue, withDays } from "../format"
+import { displayValue, withPeriod } from "../format"
 import { useShowcase } from "../state"
 
 const ALL = "__all__"
@@ -39,7 +39,7 @@ export function TopBar() {
         <span />
       )}
       <p className="flex h-10 w-55 items-center justify-center justify-self-end rounded-full border border-panel-border bg-panel px-4 text-body text-ink-muted">
-        {withDays(t.showcase.period)}
+        {withPeriod(t.showcase.period)}
       </p>
     </div>
   )

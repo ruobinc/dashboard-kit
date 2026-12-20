@@ -1,8 +1,12 @@
 # Showcase rubric
 
-Used for the `Self-review` section at the end of every `review/stop-*/report.md`. Score each item from 1 to 5
-and give the evidence: what you see, where (image name and area). Score what the images show, not what the
-code intends. An item that the stop cannot show yet is scored `n/a`, with the reason and what will show it.
+Used to score the screenshots of a showcase screen (`npm run shots`), for any data set. Score each item from 1 to
+5 and give the evidence: what you see, where (image name and area). Score what the images show, not what the
+code intends. An item the screenshots cannot show is scored `n/a`, with the reason and what would show it.
+
+The words below follow the recipe (`SHOWCASE.md`): the **measure** (the main number), the **series** (the colors
+and the series panel's checkboxes), the **filter tabs** (the top bar, when the recipe has a filter), the
+**ranking** (the right panel) and the **views** (the bottom switcher).
 
 The scale for every item: **5** ready to show a customer · **4** right, with only small polish left ·
 **3** one clear problem a viewer would notice · **2** several problems, or one that misleads ·
@@ -25,7 +29,7 @@ The skeleton decides placement; nothing else does.
 
 ### 2. Color
 
-- 4–5: only the chosen palette's tokens; the six product colors are told apart with the help of the legend and the
+- 4–5: only the chosen palette's tokens; the series colors are told apart with the help of the legend and the
   hover detail; no muddy mixes (no transparency stacking of series colors, glass on panel backgrounds only);
   gains and losses in `positive` / `negative` with ▲▼ and a sign; text contrast meets the thresholds in
   `check:showcase`.
@@ -42,11 +46,11 @@ The skeleton decides placement; nothing else does.
 
 ### 4. Information priority
 
-Shape and color carry the message at first glance; exact numbers are one hover away (decisions.md, Stop 3).
+Shape and color carry the message at first glance; exact numbers are one hover away.
 
 - 4–5: the total and its change read first (top-left), then the main chart, then the ranking; each view's shape
-  answers its question from the axes and legend alone (which bucket is biggest, which product leads); no value
-  labels or explanations on the chart; hovering any mark shows its bucket, product, value and share without
+  answers its question from the axes and legend alone (which bucket is biggest, which series leads); no value
+  labels or explanations on the chart; hovering any mark shows its bucket, series, value and share without
   covering the mark; nothing decorative competes.
 - 3 or lower: the eye lands on decoration or empty space; a view whose question cannot be answered from its
   shape, axes and legend; numbers or notes crowding the chart; a mark with no hover detail, or a tooltip that
@@ -62,15 +66,19 @@ Shape and color carry the message at first glance; exact numbers are one hover a
 
 ### 6. Linking
 
-- 4–5: product checkboxes and region tabs change the main chart, the KPIs and the ranking together, at once; the
-  active filter is visible in the controls; everything works from the keyboard.
+- 4–5: the series checkboxes and the filter tabs change the main chart, the KPIs and the ranking together, at
+  once; the active filter is visible in the controls; everything works from the keyboard. A recipe without a
+  filter has no tabs: score the checkboxes alone, and say so in the evidence (no tabs is not a problem).
 - 3 or lower: a part that ignores a filter; a filter state that cannot be seen or undone.
 
 ### 7. Honesty
 
-- 4–5: the same total in the KPI, the sum of the main chart, the product mix and the ranking shares (for the same
-  filters); changes compare equal-length periods and say which; values come from the data, never typed in.
-- 3 or lower: any two numbers on screen that should agree and do not.
+- 4–5: the same total in the KPI, the sum of the main chart, the series panel and the ranking shares (for the same
+  filters); changes compare equal-length periods and say which, in the data's own grain (days for daily data, months for
+  monthly data); only flows are summed (never an average or a count at a point in time, `SHOWCASE.md` section 2);
+  values come from the data, never typed in.
+- 3 or lower: any two numbers on screen that should agree and do not; a period text that names the wrong grain;
+  a total built by summing averages or point-in-time counts.
 
 ### 8. Data App and language compliance
 
@@ -80,5 +88,5 @@ Shape and color carry the message at first glance; exact numbers are one hover a
 
 ## Pass
 
-A stop passes when every scored item is 4 or higher. Items under 4 are reported as remaining issues with what
+A screen passes when every scored item is 4 or higher. Items under 4 are reported as remaining issues with what
 would fix them; a 3 is never rounded up.

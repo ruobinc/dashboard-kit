@@ -10,7 +10,7 @@ a new data set on the screen. Decisions and reviews are in `review/`
 ```bash
 npm install
 npm run dev                       # http://localhost:3000 — data/showcase.csv, or synthetic retail data
-npm run example -- web-traffic    # switch to a worked example: retail, web-traffic, support-desk
+npm run example -- web-traffic    # switch to a worked example: retail, web-traffic, support-desk, hr-monthly
 npm run profile -- data/showcase.csv   # look at a CSV before writing its recipe
 ```
 
@@ -21,10 +21,10 @@ Builds ignore them.
 
 | Path | Purpose |
 |---|---|
-| `src/showcase/recipe.ts` | The recipe: palette name, which fields are the date, measure, series (colors), filter tabs and ranking; the KPIs; two to five views (bars, treemap or bubbles) |
+| `src/showcase/recipe.ts` | The recipe: palette name, which fields are the date (and its period, in days or months), measure, series (colors), filter tabs and ranking; the KPIs; two to five views (bars, treemap or bubbles) |
 | `src/lib/data/fields.ts`, `src/i18n/messages/showcase.ts`, `data/showcase.csv` | With the recipe, the four files of a data set: field names, the screen's text in en and ja, and the dev data |
-| `examples/` | Worked examples (retail, web traffic, support desk), each the four files; `npm run example -- <name>` copies one in |
-| `docs/gallery/` | Reference screenshots of the three examples, for the self-review |
+| `examples/` | Worked examples (retail, web traffic, support desk with daily data; HR with monthly data), each the four files; `npm run example -- <name>` copies one in |
+| `docs/gallery/` | Reference screenshots of the worked examples, for the self-review |
 | `src/showcase/recipe.types.ts` | The recipe's shape, its limits and `recipeProblems()` (used by `check:showcase` and the tests) |
 | `src/showcase/stage/` | The Stage skeleton: fixed slots and sizes in two width bands (1280–1599, 1600+), the plot safe area, `FloatingPanel` (the only glass) |
 | `src/showcase/parts/` | Top bar (filter tabs), view switcher, KPI, series (legend and checkboxes), ranking |

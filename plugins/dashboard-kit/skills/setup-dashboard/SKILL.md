@@ -23,7 +23,7 @@ If the request does not already say, ask with AskUserQuestion:
 | Option | What it is |
 | --- | --- |
 | Standard (Recommended for everyday use) | A dashboard for daily work: KPI cards, charts and tables built from a spec, light and dark, phone to wide screens. |
-| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. The look is fixed; your data goes into a short recipe. Light only, 1280 px and wider. |
+| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. The look is fixed; your data goes into a short recipe. Light only, 1280 px and wider; daily or monthly data. |
 
 Recommend Showcase when the request is about a demo, a presentation, or impressing customers. Pass
 `--template=showcase` for it in every command below (the default is standard).

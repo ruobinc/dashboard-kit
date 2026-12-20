@@ -1,7 +1,7 @@
 import { t } from "@/i18n"
 
 import { kpiValue } from "../data/model"
-import { formatKpi, measure, withDays } from "../format"
+import { formatKpi, measure, withPeriod } from "../format"
 import { recipe } from "../recipe"
 import { FloatingPanel } from "../stage/FloatingPanel"
 import { useShowcase } from "../state"
@@ -20,7 +20,7 @@ export function KpiPanel() {
         <p className="text-figure font-semibold tabular-nums">{measure.full(current[field] ?? 0)}</p>
         <p className="flex items-baseline gap-2">
           <Delta current={current[field] ?? 0} previous={previous[field] ?? 0} good={recipe.data.measure.good} />
-          <span className="text-caption text-ink-muted">{withDays(t.showcase.deltaNote)}</span>
+          <span className="text-caption text-ink-muted">{withPeriod(t.showcase.deltaNote)}</span>
         </p>
       </div>
       {recipe.kpis.length > 0 && (

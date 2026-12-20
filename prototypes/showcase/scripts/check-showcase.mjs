@@ -15,14 +15,19 @@
 //   7  Palette quality: same tokens in every palette; contrast thresholds; series
 //      distance (OKLab, also under simulated color blindness); no backdrop-blur
 //      outside FloatingPanel.
-//   8  recipe.ts names a known palette and passes
-//      recipeProblems() (fields from fields.ts, view and KPI limits; see SHOWCASE.md).
-//  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
-//      values per bucket or a missing previous period fails; folds are printed as notes.
-// Notes (never failures): display names longer than their slot fits (SHOWCASE.md section 7).
+//   8  recipe.ts names a known palette and passes recipeProblems() (fields from
+//      fields.ts, period, view and KPI limits; see SHOWCASE.md); fields.ts lists the same
+//      keys for CSV and Tableau; the period texts use {days} or {months} to match the recipe.
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
-// Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/.
+//  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
+//      values per bucket, a missing previous period, dates that do not fit the period
+//      (monthly dates with periodDays, a missing or partial month) or a weekday view on
+//      monthly data fail; folds are printed as notes.
+// Notes (never failures): display names longer than their slot fits (SHOWCASE.md section 7);
+// summed fields whose names look like averages or point-in-time counts (section 2).
+// Rules 2, 3, 5, 6 and 9 cover src/showcase/; rule 1 covers all of src/. recipe.ts holds
+// data names, not classes, so rules 2, 3, 5 and 6 read only its color literals.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
@@ -214,7 +219,8 @@ export function sourceProblems(rel, text) {
   }
   if (!/\.(tsx?|jsx?)$/.test(rel)) return problems
 
-  const tokens = classTokens(code)
+  // recipe.ts holds field names, ids and data values ("fixed", "to-do"), never classes.
+  const tokens = rel === "src/showcase/recipe.ts" ? [] : classTokens(code)
   for (const token of tokens) {
     // Rule 2
     if (/^!?[\w!:/.-]*-[[(]/.test(token) || /(^|:)\[[^\]]*\]:/.test(token) || /^\[[\w-]+:/.test(token)) {
@@ -323,18 +329,32 @@ async function main() {
 export async function recipeFileProblems(paletteNames) {
   const problems = []
   const { recipe } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
-  const { recipeProblems } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
+  const { recipeProblems, summingNotes, periodUnit } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
   const { showcaseCsvFields, showcaseTableauFields } = await import(pathToFileURL(join(root, "src/lib/data/fields.ts")).href)
   if (!paletteNames.includes(recipe.palette)) problems.push(`recipe.ts: unknown palette "${recipe.palette}"`)
   const csv = Object.keys(showcaseCsvFields)
   const tableau = Object.keys(showcaseTableauFields)
-  if (csv.join() !== tableau.join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")
+  if ([...csv].sort().join() !== [...tableau].sort().join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")
   const fromRecipe = recipeProblems(recipe, csv)
   problems.push(...fromRecipe.map((p) => `recipe.ts: ${p}`))
+  for (const note of summingNotes(recipe)) console.log(`note: src/showcase/recipe.ts: ${note}`)
   const { showcaseText } = await import(pathToFileURL(join(root, "src/i18n/messages/showcase.ts")).href)
+  problems.push(...periodTextProblems(showcaseText, periodUnit(recipe)).map((p) => `src/i18n/messages/showcase.ts: ${p}`))
   const shown = { views: recipe.views.map((v) => v.id), kpis: recipe.kpis.map((k) => k.id), series: [], tabs: [] }
   if (fromRecipe.length === 0) problems.push(...(await dataFileProblems(recipe, showcaseCsvFields, shown)))
   for (const note of lengthNotes(showcaseText, shown)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+  return problems
+}
+
+/** The period texts name the recipe's unit: {days} for periodDays, {months} for periodMonths. */
+export function periodTextProblems(text, unit) {
+  const problems = []
+  const [want, wrong] = unit === "month" ? ["{months}", "{days}"] : ["{days}", "{months}"]
+  for (const locale of ["en", "ja"])
+    for (const key of ["period", "deltaNote"]) {
+      const value = text[locale]?.[key] ?? ""
+      if (!value.includes(want) || value.includes(wrong)) problems.push(`${locale}.${key} must use ${want} (the recipe's period is in ${unit}s)`)
+    }
   return problems
 }
 
@@ -343,7 +363,7 @@ export async function recipeFileProblems(paletteNames) {
  * Tabs share the 440 px bar with "All", so their room depends on how many there are
  * (about 8 px per en character, 14 px per ja character, 16 px padding).
  */
-export const NAME_FITS = { views: [10, 5], kpis: [14, 7], series: [11, 6] }
+export const NAME_FITS = { views: [10, 5], kpis: [14, 7], series: [11, 6], title: [24, 12], panel: [20, 10], period: [27, 13] }
 function tabFits(count) {
   const room = 432 / (count + 1) - 16
   return [Math.floor(room / 8), Math.floor(room / 14)]
@@ -363,8 +383,13 @@ export function lengthNotes(text, shown) {
     const t = text[locale]
     const check = (kind, name, label) => {
       const max = (kind === "tabs" ? tabFits(shown.tabs.length) : NAME_FITS[kind])[i]
-      if (nameWidth(label, locale) > max) notes.push(`${locale}: ${kind} name "${label}" (${name}) is longer than about ${max}; it may be cut`)
+      const what = { title: "title", panel: "panel title", period: "period text" }[kind] ?? `${kind} name`
+      if (nameWidth(label, locale) > max) notes.push(`${locale}: ${what} "${label}" (${name}) is longer than about ${max}; it may be cut`)
     }
+    check("title", "title", t.title ?? "")
+    // The period pill, with its placeholder filled by a two-digit number.
+    check("period", "period", (t.period ?? "").replace(/\{(days|months)\}/g, "30"))
+    for (const key of ["measureTitle", "seriesTitle", "rankingTitle"]) check("panel", key, t[key] ?? "")
     for (const id of shown.views) check("views", id, t.views[id] ?? id)
     for (const id of shown.kpis) check("kpis", id, t.kpis[id] ?? id)
     for (const v of shown.series) check("series", v, v === "__other__" ? t.other : (t.values[v] ?? v))
