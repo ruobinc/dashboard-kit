@@ -70,3 +70,13 @@ test("the hover details move off the pin", () => {
   const p = placeTooltip({ x: 400, y: 300, w: 40, h: 30 }, size, plot, pinBox)
   assert.ok(p.y >= 330 || p.y + size.height <= 300, JSON.stringify(p))
 })
+
+test("a top row's pin below its bar: the details clear it too (Gemini H1)", () => {
+  // Row 1 at the top of the plot: no room above the mark, and the pin sits just below it.
+  const mark = { x: 504, y: 140, w: 160, h: 28 }
+  const pinBox = { x: 590, y: 176, width: 250, height: 32 }
+  const p = placeTooltip(mark, size, plot, pinBox)
+  assert.ok(inside(p), JSON.stringify(p))
+  const clear = p.x >= pinBox.x + pinBox.width || p.x + size.width <= pinBox.x || p.y >= pinBox.y + pinBox.height || p.y + size.height <= pinBox.y
+  assert.ok(clear, JSON.stringify(p))
+})

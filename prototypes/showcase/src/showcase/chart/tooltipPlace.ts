@@ -33,10 +33,21 @@ export function placeTooltip(
   // The pin of the selected thing stays readable: the details go below the mark, or above
   // it, when they would cover the pin.
   if (avoid && overlaps({ x, y, width: size.width, height: size.height }, avoid)) {
-    const below = mark.y + mark.h + GAP
-    const above = mark.y - GAP - size.height
-    const tries = [below, above].filter((t) => t >= plot.y && t + size.height <= plot.y + plot.height)
-    y = tries.find((t) => !overlaps({ x, y: t, width: size.width, height: size.height }, avoid)) ?? y
+    // Below or above the mark first; then below or above the pin (a top row's pin sits below
+    // its bar); then beside the pin at the same height. The first spot inside the plot that
+    // clears the pin wins.
+    const tries = [
+      { x, y: mark.y + mark.h + GAP },
+      { x, y: mark.y - GAP - size.height },
+      { x, y: avoid.y + avoid.height + GAP },
+      { x, y: avoid.y - GAP - size.height },
+      { x: avoid.x + avoid.width + GAP, y },
+      { x: avoid.x - GAP - size.width, y },
+    ]
+    const fits = (p: { x: number; y: number }) =>
+      p.x >= plot.x && p.x + size.width <= plotRight && p.y >= plot.y && p.y + size.height <= plot.y + plot.height
+    const spot = tries.find((p) => fits(p) && !overlaps({ ...p, width: size.width, height: size.height }, avoid))
+    if (spot) ({ x, y } = spot)
   }
   return { x, y }
 }

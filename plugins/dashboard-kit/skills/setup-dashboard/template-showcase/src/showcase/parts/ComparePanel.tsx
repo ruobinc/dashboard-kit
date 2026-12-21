@@ -45,16 +45,17 @@ function GoalRow() {
   let target: number | null
   if ("field" in goal) target = current[goal.field] ?? 0
   else {
-    const whole = filter.value == null && filter.series.size === model.series.length && adjust.without == null
-    target = whole ? (goal.total * (span.to + 1)) / timeline.steps.length : null
+    const everything = filter.value == null && filter.series.size === model.series.length
+    target = everything && adjust.without == null ? (goal.total * (span.to + 1)) / timeline.steps.length : null
+    // Say why the goal is hidden: a tab or series narrowing the screen first (bringing a thing
+    // back would not show it then), else the thing left out.
+    if (target === null)
+      return (
+        <p className="text-caption text-ink-muted">
+          {everything && adjust.without != null ? t.showcaseKit.goalWithout.replace("{name}", displayValue(adjust.without)) : t.showcaseKit.goalAllOnly}
+        </p>
+      )
   }
-  // Say why the goal is hidden: a thing left out, or a tab or series narrowing the screen.
-  if (target === null)
-    return (
-      <p className="text-caption text-ink-muted">
-        {adjust.without != null ? t.showcaseKit.goalWithout.replace("{name}", displayValue(adjust.without)) : t.showcaseKit.goalAllOnly}
-      </p>
-    )
   return (
     <div className="flex items-baseline gap-2">
       <span className="min-w-0 flex-1 truncate text-body text-ink-muted">{"field" in goal ? t.showcaseKit.goalToDate : t.showcaseKit.goalPace}</span>

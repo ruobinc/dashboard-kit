@@ -40,3 +40,16 @@ check:showcase, build, check:package: all pass. `node scripts/sync-template.mjs 
   KPI total between 1 and 10 million could show a third figure.
 - The fullwidth yen sign in ja (`￥`, from `Intl`), which Sonnet read as a wide gap: left as it is (not in the
   approved list).
+
+## 5. Revision 1 — Gemini review of d27a6da
+
+Verdict: Pass after fixes (rubric 5, 5, 3, 4, 4, 5, 5, 5). Fixed:
+
+| # | Finding | Fix | Images (`images/rev1/`) |
+|---|---|---|---|
+| H1 | Row 1's pin falls below its bar; the hover details then covered it (no spot below or above the mark cleared it) | `placeTooltip` with a pin to avoid tries, in order: below and above the mark, below and above the pin, then right and left of the pin; the first spot inside the plot that clears the pin wins. Test: a top row's pin below its bar | `select-hover-row1-*-1440.png`, `select-hover-row1-*-1280x720.png` |
+| L1 | A tab or series filter plus a thing left out said "bring it back to see the goal", which would not show it | The filter is checked first: "The goal shows with every tab and series" until every tab and series is on; only then the line names the thing left out | `without-and-tab-*-1440.png` |
+| L2 | No select + hover shot at 1280 × 720 | Taken for row 1 (pin below) and row 6 (pin right), en and ja | `select-hover-row*-*-1280x720.png` |
+
+Checks: typecheck, lint, lint:design, check:theme, test (130 passed, 0 failed), check:showcase, build,
+check:package: all pass; `sync-template.mjs --check`: both templates match.
