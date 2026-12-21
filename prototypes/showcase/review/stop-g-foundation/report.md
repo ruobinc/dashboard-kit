@@ -99,3 +99,8 @@ keeps 242 of 270 marks dim half way; no console errors. Selection shots (`sel-*`
 
 Checks after revision 1: typecheck, lint, lint:design (0 errors), check:theme (68), test (105 pass), check:showcase
 (8 looks), build, check:package all pass; `sync-template --check` passes.
+
+## Result
+
+Gemini re-check of revision 1: **Pass** (first impression 5, motion 5, selection and linking 5, look quality and
+difference 5, color and legibility 4, Japanese 5, consistency 5, robustness 5).

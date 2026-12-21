@@ -455,3 +455,6 @@ The owner chose the order with the least rework: the motion and selection founda
 
 **Revision 1 (Gemini: Pass after fixes)** — H1 (a hidden series or filtered-out store kept the panels dimmed), M1
 (selection lost its dimming during a switch), M2 (pointer cursor on dumbbell dots), L1, L2 fixed; L3 Later.
+
+**Passed** — Gemini re-check of revision 1 (73705ef), 2026-12-21: Pass, every rubric item 4 or 5 (color and
+legibility 4; the rest 5). Stop G is complete; the next step waits for the owner.
