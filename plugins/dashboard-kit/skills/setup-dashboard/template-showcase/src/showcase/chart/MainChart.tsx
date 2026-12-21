@@ -18,7 +18,9 @@ import { layoutView } from "./views"
 // own value rules (bars) are drawn. Switching views morphs
 // the same keyed rects (morph.ts). Each frame writes SVG attributes on refs inside
 // requestAnimationFrame; React state changes only at the start and end of a switch.
-// Filter changes and reduced motion show the new state at once.
+// A view switch moves at the look's pace; a data update (filter, series, resize) glides
+// at the fast UI pace (looks.ts UI_MOTION). Reduced motion shows the new state at once.
+// A selection dims the other marks (select.ts), also while they move.
 
 function labelClass(label: Label) {
   const size = label.size === "body" ? "text-body" : "text-caption"
@@ -43,7 +45,18 @@ function ruleClass(r: Rule) {
 }
 
 /** A running move: a view switch (the look's motion) or a data update (UI_MOTION). */
-type Switch = { id: number; items: TransitionItem[]; old: ChartLayout; motion: LookMotion }
+type Switch = {
+  id: number
+  items: TransitionItem[]
+  old: ChartLayout
+  motion: LookMotion
+  /** Each mark's selection dimming at the start and at the end of the switch (1 = full). */
+  dim: Map<string, [number, number]>
+}
+
+/** Opacity of a mark that does not show the selection. */
+const DIM_MARK = 0.22
+const dimOf = (bright: ((m: Mark) => boolean) | null, m: Mark) => (bright && !bright(m) ? DIM_MARK : 1)
 
 /** Rules and rings sit under the marks, labels over them; both fade as one layer. */
 function Annotations({
@@ -116,6 +129,17 @@ export function MainChart({
   const lastView = React.useRef(view.id)
   const [active, setActive] = React.useState<Switch | null>(null)
 
+  const bright = React.useMemo(
+    () => brightMarks(layout.marks, buckets, view, selection, series, recipe.data.ranking.field),
+    [layout, buckets, view, selection, series]
+  )
+  // Each resting mark's dimming, so a switch starts from what the viewer sees.
+  const restDim = React.useRef(new Map<string, number>())
+  React.useLayoutEffect(() => {
+    if (active) return
+    restDim.current = new Map(layout.marks.map((m) => [m.key, dimOf(bright, m)]))
+  })
+
   const rects = React.useRef(new Map<string, SVGRectElement>())
   const svgRef = React.useRef<SVGSVGElement>(null)
 
@@ -132,8 +156,13 @@ export function MainChart({
     }
     const old = shownLayout.current
     const pace = viewChanged ? motion : UI_MOTION
-    setActive((prev) => ({ id: (prev?.id ?? 0) + 1, items: buildTransition(drawn.current, layout.marks), old, motion: pace }))
+    const items = buildTransition(drawn.current, layout.marks)
+    const target = new Map(layout.marks.map((m) => [m.key, dimOf(bright, m)]))
+    const dim = new Map(items.map((it) => [it.key, [restDim.current.get(it.key) ?? 1, target.get(it.key) ?? 1] as [number, number]]))
+    setActive((prev) => ({ id: (prev?.id ?? 0) + 1, items, old, motion: pace, dim }))
     shownLayout.current = layout
+    // The selection's dimming is read when a switch starts; a selection change alone moves nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, view, reduced, motion])
 
   React.useEffect(() => {
@@ -146,6 +175,7 @@ export function MainChart({
     const tick = (now: number) => {
       start ??= now
       const elapsed = now - start
+      const p = Math.min(1, elapsed / active.motion.ms)
       const current: Mark[] = []
       for (const item of active.items) {
         const f = frameAt(item, elapsed, active.motion)
@@ -156,7 +186,8 @@ export function MainChart({
           el.setAttribute("width", String(f.w))
           el.setAttribute("height", String(f.h))
           el.setAttribute("rx", String(f.rx))
-          el.setAttribute("opacity", String(f.opacity))
+          const [d0, d1] = active.dim.get(item.key) ?? [1, 1]
+          el.setAttribute("opacity", String(f.opacity * (d0 + (d1 - d0) * p)))
         }
         if (item.kind !== "exit") current.push({ key: item.key, product: item.product, slot: 0, ...f })
       }
@@ -187,10 +218,6 @@ export function MainChart({
     return { ...hoveredMark, tone: "now" as const, x, y, w: Math.max(...row.map((m) => m.x + m.w)) - x, h: Math.max(...row.map((m) => m.y + m.h)) - y }
   }, [hoveredMark, layout])
 
-  const bright = React.useMemo(
-    () => brightMarks(layout.marks, buckets, view, selection, series, recipe.data.ranking.field),
-    [layout, buckets, view, selection, series]
-  )
 
   const setRect = (key: string) => (el: SVGRectElement | null) => {
     if (el) rects.current.set(key, el)
@@ -223,7 +250,7 @@ export function MainChart({
                 width={it.from.w}
                 height={it.from.h}
                 rx={it.from.rx}
-                opacity={it.kind === "enter" ? 0 : 1}
+                opacity={it.kind === "enter" ? 0 : (active.dim.get(it.key)?.[0] ?? 1)}
                 className={markClass(it)}
                 strokeWidth={it.tone === "was" ? 2 : undefined}
               />
@@ -241,9 +268,9 @@ export function MainChart({
                   width={m.w}
                   height={m.h}
                   rx={m.rx}
-                  className={`${markClass(m)} ${lit ? "stroke-ink" : ""} cursor-pointer transition-opacity duration-150`}
+                  className={`${markClass(m)} ${lit ? "stroke-ink" : ""} ${m.tone ? "" : "cursor-pointer"} transition-opacity duration-150`}
                   strokeWidth={lit ? (m.tone ? 3 : 2) : m.tone === "was" ? 2 : undefined}
-                  opacity={bright && !bright(m) ? 0.22 : undefined}
+                  opacity={bright && !bright(m) ? DIM_MARK : undefined}
                   data-dim={bright && !bright(m) ? "true" : undefined}
                   onClick={() => {
                     if (!m.tone && series[m.product]) onSelect({ kind: "series", series: series[m.product] })

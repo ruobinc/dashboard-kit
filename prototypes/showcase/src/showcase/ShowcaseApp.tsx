@@ -39,7 +39,9 @@ export function ShowcaseApp() {
   const [chosen, setChosen] = React.useState<Selection | null>(null)
   const [peeked, setPeeked] = React.useState<string | null>(null)
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
-  const selection: Selection | null = peeked != null ? { kind: "series", series: peeked } : chosen
+  // A series turned off is never selected: nothing on screen could show it.
+  const wanted: Selection | null = peeked != null && !hidden.has(peeked) ? { kind: "series", series: peeked } : chosen
+  const selection: Selection | null = wanted?.kind === "series" && hidden.has(wanted.series) ? null : wanted
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -84,13 +86,19 @@ export function ShowcaseApp() {
     selection,
     select: (next) => setChosen((current) => (next ? toggleSelection(current, next) : null)),
     peek: setPeeked,
-    toggleSeries: (series) =>
+    toggleSeries: (series) => {
+      // Turning a series off also ends its preview and its selection.
+      if (!hidden.has(series)) {
+        setPeeked((p) => (p === series ? null : p))
+        setChosen((c) => (c?.kind === "series" && c.series === series ? null : c))
+      }
       setHidden((prev) => {
         const next = new Set(prev)
         if (next.has(series)) next.delete(series)
         else next.add(series)
         return next
-      }),
+      })
+    },
   }
 
   const slots = Object.fromEntries(

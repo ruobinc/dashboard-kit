@@ -82,3 +82,20 @@ the old and new axis labels overlap for a moment (`filter-mid.png`); selecting a
 
 typecheck, lint, lint:design (0 errors), check:theme (68 tokens), test (105 pass), check:showcase (8 looks), build,
 check:package all pass; `sync-template --check` passes.
+
+## Revision 1 (Gemini review: 0 Critical, 1 High, 2 Medium, 3 Low — Pass after fixes)
+
+| # | Finding | Fix |
+|---|---|---|
+| H1 | A series turned off (or a store filtered out) stayed selected or previewed, so every panel row dimmed (`filtered-1440.png`) | Turning a series off ends its preview and its selection, and a hidden series is never the selection (`ShowcaseApp.tsx`). Like the chart, the panels dim other rows only while the selected item is one of their rows (`SeriesPanel.tsx`, `RankingPanel.tsx`). Images: `filtered-1440.png`, `filtered-ja-1440.png`, `look-risograph-filtered-1440.png`, `look-aurora-night-filtered-1440.png` (retaken), `h1-a-uncheck-while-peek.png` (series unchecked while the pointer stays on its row: no row dims), `h1-c-filter-out.png` (top store selected, then Americas: nothing dims) |
+| M1 | During a view switch with a selection the marks lit up to 100% and snapped back to 22% at the end | Each switch records every mark's dimming at its start and end and blends between them per frame (`MainChart.tsx`, `Switch.dim`). `m1-mid-switch.png`: Bakery selected, Day → Store at 350 ms, only Bakery bright |
+| M2 | Dumbbell dots had a pointer cursor but no click | `cursor-pointer` only on marks that select (no tone) |
+| L1 | Old comment said filter changes show at once | Rewritten: two speeds, reduced motion instant, selection dims while moving |
+| L2 | `RankingPanel.tsx` had semicolons | Formatted like the other files |
+| L3 | Risograph closest series pair 0.103 (threshold 0.10) | Later: passes today; widen with the next Risograph change (would retake its sample image) |
+
+Browser check (Playwright, retail): the three H1 cases now dim 0 rows and 0 marks; with a series selected, a switch
+keeps 242 of 270 marks dim half way; no console errors. Selection shots (`sel-*`, `peek-day.png`) retaken.
+
+Checks after revision 1: typecheck, lint, lint:design (0 errors), check:theme (68), test (105 pass), check:showcase
+(8 looks), build, check:package all pass; `sync-template --check` passes.

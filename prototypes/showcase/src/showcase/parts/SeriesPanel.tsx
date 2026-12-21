@@ -18,6 +18,10 @@ export function SeriesPanel() {
   if (!model) return <PanelMessage title={t.showcase.seriesTitle} status={status} />
   const items = model.seriesItems(filter)
   const max = Math.max(0, ...items.map((item) => item.value))
+  // Other rows dim only while the selected series is a row that is on (like the chart: a
+  // selection that cannot be shown dims nothing).
+  const lit = selection?.kind === "series" && items.some((item) => item.selected && item.series === selection.series) ? selection.series : null
+  const dim = (series: string) => lit != null && lit !== series
   return (
     <FloatingPanel title={t.showcase.seriesTitle}>
       <ul className="flex flex-col">
@@ -26,8 +30,8 @@ export function SeriesPanel() {
             key={item.series}
             onPointerEnter={() => item.selected && peek(item.series)}
             onPointerLeave={() => peek(null)}
-            data-dim={selection?.kind === "series" && selection.series !== item.series ? "true" : undefined}
-            className={`transition-opacity duration-150 ${selection?.kind === "series" && selection.series !== item.series ? "opacity-40" : ""}`}
+            data-dim={dim(item.series) ? "true" : undefined}
+            className={`transition-opacity duration-150 ${dim(item.series) ? "opacity-40" : ""}`}
           >
             <label className="flex h-8 cursor-pointer items-center gap-2">
               <Checkbox.Root

@@ -451,3 +451,7 @@ The owner chose the order with the least rework: the motion and selection founda
 - Waffle hover anchor (from Stop F).
 - Selecting a series from the keyboard (ranking rows are buttons with `aria-pressed`; chart marks and the series
   preview need a pointer).
+- Risograph's closest series pair (OKLab 0.103) has little room above 0.10: widen it with its next change (Gemini L3).
+
+**Revision 1 (Gemini: Pass after fixes)** — H1 (a hidden series or filtered-out store kept the panels dimmed), M1
+(selection lost its dimming during a switch), M2 (pointer cursor on dumbbell dots), L1, L2 fixed; L3 Later.
