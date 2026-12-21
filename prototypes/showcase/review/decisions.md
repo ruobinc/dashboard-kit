@@ -572,3 +572,29 @@ fixed right after; L2 Later.
 **Later**
 
 - Index mode: show the index value (e.g. 116) in the hover details next to the amounts (Gemini L2).
+
+## Trial — hotel bookings through the one-command entry (2026-12-21)
+
+Sonnet ran the showcase skill on new data (a hotel chain's bookings), both layouts and one change request
+(`review/trial-hotel-bookings/report.md`). The owner approved the sorting:
+
+- **Fix** (Stop K): goal figure cut in en; race pin over the key and details over the pin; wrong reason when a thing
+  is left out; headline figures (one three-figure rule in every language); deal arguments in English; a goal puts
+  the timeline first and the user is told only the timeline shows it; rubric item 5 on the timeline; setup creates
+  `data/`.
+- **Skip**: the race axis's nice top step leaving room on the right; Sonnet translating proper names when the user
+  asks (following the user is right).
+- **Later**: side panels half empty with few series or movers (panel height or rubric wording); map "how each item
+  moves" explicitly to a layout in the skill; the Index view shows only the top 10, so the biggest fall can be off
+  screen.
+
+## Stop K — Fixes from the hotel trial (2026-12-21)
+
+- Headline: whole below 100 million (1億), three figures from there, in every language ("¥125M", "￥1.25億"). KPI
+  totals from a million and the goal figure: three figures ("$1.55M", "¥180M", "￥1.80億").
+- Race pin: right of the selected row when it fits, else above, never above the first row (the key stays clear);
+  hover details never cover the pin.
+- Goal hidden while a thing is left out: the line names the thing to bring back.
+- `deal` with a goal in the recipe: timeline first, plus a note; the skill tells the user at stop 1 and on a switch
+  to the Stage.
+

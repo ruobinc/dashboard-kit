@@ -47,3 +47,10 @@ test("keywords match whole Latin words, Japanese anywhere, and count once", () =
   assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" })[0].look, "editorial-paper")
   assert.equal(deal(looks, { purpose: "exhibition booth" })[0].look, "obsidian-stage")
 })
+
+test("a goal puts the timeline first, whatever the words", () => {
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" })[0].layout, "stage")
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead", goal: true })[0].layout, "timeline")
+  // No timeline (too little data): the goal changes nothing.
+  assert.ok(deal(looks, { purpose: "x", goal: true, timeline: false }).every((c) => c.layout === "stage"))
+})

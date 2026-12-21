@@ -125,8 +125,8 @@ Two or three rows under the headline (the headline is the measure's total and it
   share (conversions / sessions).
 - `good: "down"` when less is better (resolution time, reopen rate).
 
-Numbers are formatted for you: a `currency` total has no decimals and from a million is shortened ("¥12.7M",
-"￥1,268万"); a `currency` average keeps the currency's own decimals ($8.42, ¥662). Set `currency` in
+Numbers are formatted for you: a `currency` total has no decimals and from a million is shortened to three
+figures ("¥12.7M", "$1.55M", "￥1,268万"; the headline from 100 million, "¥125M", "￥1.25億"); a `currency` average keeps the currency's own decimals ($8.42, ¥662). Set `currency` in
 `src/dashboard.config.ts`; never switch a money KPI to `count` to hide decimals. A KPI name and its value share one
 row: `check:showcase` notes when they do not fit together on this data, and then the name must be shorter.
 

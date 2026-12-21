@@ -5,7 +5,7 @@ import { measure, seriesName, withPeriod } from "../format"
 import { SERIES_FILL } from "../looks"
 import { recipe } from "../recipe"
 import { textWidth, type Mark, type Rect } from "./layout"
-import { placeTooltip } from "./tooltipPlace"
+import { placeTooltip, type Box } from "./tooltipPlace"
 
 // The hover details of one mark, drawn in the chart's SVG so it needs no
 // positioning outside the chart. Width is estimated from the text. They stay inside
@@ -22,6 +22,7 @@ export function Tooltip({
   series,
   plot,
   shares,
+  avoid,
 }: {
   mark: Mark
   bucket: Bucket
@@ -31,6 +32,8 @@ export function Tooltip({
   plot: Rect
   /** A dumbbell shown in shares: the same bucket in shares of each period's total (views.ts). */
   shares?: Bucket
+  /** The pin of the selected thing: the details never cover it. */
+  avoid?: Box | null
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
@@ -64,7 +67,7 @@ export function Tooltip({
     SLACK + Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + textWidth(changeText, 12) + 16, textWidth(share, 12)) + PAD * 2,
   )
   const height = PAD * 2 + LINE * 3 - 4
-  const { x, y } = placeTooltip(mark, { width, height }, plot)
+  const { x, y } = placeTooltip(mark, { width, height }, plot, avoid)
 
   return (
     <g pointerEvents="none" role="presentation">

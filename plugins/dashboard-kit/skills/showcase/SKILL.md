@@ -63,6 +63,11 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 npm run deal -- --purpose "<purpose>" --show "<what to show most>" --grain <daily|monthly>
 ```
 
+`--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, even when the
+user writes in another language; when the user answered in their own words, pass the closest option. When the
+recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
+the What-if.
+
 It prints three templates, the recommended one first: each is a layout (`stage`: one chart that morphs between
 views; `timeline`: the ranking races through the period with a time scrubber) and a look (always one dark), with
 a fixed sample image (`looks/<look>.png` or `looks/<look>.timeline.png`) and a one-line summary. The deal leaves
@@ -71,7 +76,8 @@ also see their own data in each template at `http://localhost:3000/?look=<look>&
 
 Show the three: give each image as a path the user can open from where they started (the deal prints paths inside
 `PROJECT`; prefix them with the subfolder when step 2 made one), or show it if this app can show images, with its
-layout, title and summary, and the live link. Then **stop** and ask with AskUserQuestion: one question, the three
+layout, title and summary, and the live link. When the deal printed the goal note, say in one line that a Stage
+template leaves out the goal (and the What-if). Then **stop** and ask with AskUserQuestion: one question, the three
 templates as options in the deal's order, the first marked "(Recommended)"; add the currency question here when
 step 1 left it open. Never pick for the user, never add a fourth.
 
@@ -100,7 +106,8 @@ anything under 4 after two rounds as a remaining issue. Then **stop**.
 
 After the report, take change requests directly ("bigger title", "another view", "the dark look after all"): make
 the change, run the checks again, and show the new screenshots. To change the template, deal again only if the
-user asks for other candidates; otherwise set the layout or look they name.
+user asks for other candidates; otherwise set the layout or look they name. When a change leaves the timeline for
+the Stage, tell the user that the goal and the What-if leave the screen (keep them in the recipe, for a way back).
 
 Publishing as a Tableau Data App is optional: when the user asks, hand over to the `tableau-data-app-authoring`
 skill (tableau-plugin) with `npm run build` into `dist/` and `tableauDataSourceName` in `src/lib/data/fields.ts`.

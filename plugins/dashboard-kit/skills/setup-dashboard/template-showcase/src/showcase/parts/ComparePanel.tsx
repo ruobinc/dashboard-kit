@@ -48,11 +48,18 @@ function GoalRow() {
     const whole = filter.value == null && filter.series.size === model.series.length && adjust.without == null
     target = whole ? (goal.total * (span.to + 1)) / timeline.steps.length : null
   }
-  if (target === null) return <p className="text-caption text-ink-muted">{t.showcaseKit.goalAllOnly}</p>
+  // Say why the goal is hidden: a thing left out, or a tab or series narrowing the screen.
+  if (target === null)
+    return (
+      <p className="text-caption text-ink-muted">
+        {adjust.without != null ? t.showcaseKit.goalWithout.replace("{name}", displayValue(adjust.without)) : t.showcaseKit.goalAllOnly}
+      </p>
+    )
   return (
     <div className="flex items-baseline gap-2">
       <span className="min-w-0 flex-1 truncate text-body text-ink-muted">{"field" in goal ? t.showcaseKit.goalToDate : t.showcaseKit.goalPace}</span>
-      <span className="text-body font-medium tabular-nums">{measure.full(target)}</span>
+      {/* Three figures from a million ("¥180M", "￥1.80億"), so the label keeps its room. */}
+      <span className="shrink-0 text-body font-medium tabular-nums">{measure.short(target)}</span>
       <span className="w-16 text-right">
         <Delta current={now} previous={target} good={recipe.data.measure.good} />
       </span>

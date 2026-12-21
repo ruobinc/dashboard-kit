@@ -131,6 +131,7 @@ export const en = {
     goalPace: "Goal pace",
     goalToDate: "Goal to date",
     goalAllOnly: "The goal shows with every tab and series",
+    goalWithout: "The goal is for the whole: bring {name} back to see it",
     leaveOut: "Leave out {name}",
     leaveOutHint: "Click a bar to leave it out",
     without: "Without {name}",

@@ -755,6 +755,8 @@ const RACE_RIGHT = 16
 const RACE_TOP = 8
 /** Room above the rows for the race's key. */
 const RACE_KEY = 20
+/** The top of the race's rows, below its key: a pin never goes higher (MainChart). */
+export const RACE_PIN_TOP = RACE_TOP + RACE_KEY
 const RACE_BOTTOM = 28
 /** The shadow band reaches this far above and below its bar. */
 const GHOST_PAD = 5

@@ -113,6 +113,7 @@ export const ja: Messages = {
     goalPace: "目標ペース",
     goalToDate: "目標（この時点まで）",
     goalAllOnly: "目標は全タブ・全系列のときに出ます",
+    goalWithout: "目標は全体の値です。{name}を戻すと出ます",
     leaveOut: "{name}を外す",
     leaveOutHint: "棒を選ぶと外して比べられます",
     without: "{name}を除く",

@@ -41,8 +41,8 @@ test("a wide mark that no side can clear gets the details below it, or above at 
 
 test("the pin sits centered above the thing, below it at the top edge, always inside the plot", () => {
   const pin = { width: 200, height: 32 }
-  assert.deepEqual(placePin({ x: 600, y: 400, w: 40, h: 40 }, pin, plot), { x: 520, y: 360, below: false })
-  assert.deepEqual(placePin({ x: 600, y: 100, w: 40, h: 40 }, pin, plot), { x: 520, y: 148, below: true })
+  assert.deepEqual(placePin({ x: 600, y: 400, w: 40, h: 40 }, pin, plot), { x: 520, y: 360, side: "above" })
+  assert.deepEqual(placePin({ x: 600, y: 100, w: 40, h: 40 }, pin, plot), { x: 520, y: 148, side: "below" })
   assert.equal(placePin({ x: 1100, y: 400, w: 20, h: 20 }, pin, plot).x, plot.x + plot.width - pin.width)
   assert.equal(placePin({ x: 312, y: 400, w: 20, h: 20 }, pin, plot).x, plot.x)
 })
@@ -52,4 +52,21 @@ test("the pin points at the topmost dot in a beeswarm, else at all lit marks", (
   assert.deepEqual(spotlightTarget([m(500, 300), m(400, 200), m(450, 0 + 600)], "beeswarm"), m(400, 200))
   assert.deepEqual(spotlightTarget([m(500, 300), m(400, 200)], "treemap"), { x: 400, y: 200, w: 110, h: 110 })
   assert.equal(spotlightTarget([], "treemap"), null)
+})
+
+test("a race pin sits right of the row when it fits, else above it, never over the key", () => {
+  const pin = { width: 200, height: 32 }
+  // Room on the right: beside the row, centered on it.
+  assert.deepEqual(placePin({ x: 400, y: 140, w: 300, h: 30 }, pin, plot, { beside: true, ceiling: plot.y + 28 }), { x: 712, y: 139, side: "right" })
+  // A full-width row (index view): above it, unless that crosses the key; then below.
+  assert.equal(placePin({ x: 400, y: 300, w: 720, h: 30 }, pin, plot, { beside: true, ceiling: plot.y + 28 }).side, "above")
+  const first = placePin({ x: 400, y: 134, w: 720, h: 30 }, pin, plot, { beside: true, ceiling: plot.y + 28 })
+  assert.equal(first.side, "below")
+  assert.ok(first.y >= 134 + 30)
+})
+
+test("the hover details move off the pin", () => {
+  const pinBox = { x: 452, y: 300, width: 200, height: 32 }
+  const p = placeTooltip({ x: 400, y: 300, w: 40, h: 30 }, size, plot, pinBox)
+  assert.ok(p.y >= 330 || p.y + size.height <= 300, JSON.stringify(p))
 })

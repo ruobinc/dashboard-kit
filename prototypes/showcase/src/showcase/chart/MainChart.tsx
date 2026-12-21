@@ -8,10 +8,10 @@ import type { ViewSpec } from "../recipe.types"
 import { ON_SERIES_FILL, SERIES_FILL, UI_MOTION, type LookMotion } from "../looks"
 import { recipe } from "../recipe"
 import { brightMarks, type Selection } from "../select"
-import { markGroup, toShares, type ChartLayout, type Formatters, type Label, type Mark, type Rect, type Rule } from "./layout"
+import { RACE_PIN_TOP, markGroup, toShares, type ChartLayout, type Formatters, type Label, type Mark, type Rect, type Rule } from "./layout"
 import { buildTransition, frameAt, labelOpacity, switchMs, type TransitionItem } from "./morph"
 import { Spotlight } from "./Spotlight"
-import { spotlightTarget } from "./tooltipPlace"
+import { spotlightBox, spotlightTarget } from "./tooltipPlace"
 import { Tooltip } from "./Tooltip"
 import { layoutView, type Scale } from "./views"
 
@@ -158,6 +158,14 @@ export function MainChart({
           )
         : null,
     [spotlight, selection, bright, layout, view.form],
+  )
+  // A race row runs sideways: its pin goes right of the bar, and never over the race's key.
+  const pinBox = React.useMemo(
+    () =>
+      pin && spotlight
+        ? spotlightBox(pin, spotlight.name, spotlight.text, plot, isRace ? { beside: true, ceiling: plot.y + RACE_PIN_TOP } : {})
+        : null,
+    [pin, spotlight, plot, isRace],
   )
   // Each resting mark's dimming, so a switch starts from what the viewer sees.
   const restDim = React.useRef(new Map<string, number>())
@@ -338,7 +346,7 @@ export function MainChart({
             </text>
           ))}
       </g>
-      {!active && pin && spotlight && <Spotlight target={pin} name={spotlight.name} text={spotlight.text} plot={plot} />}
+      {!active && pin && pinBox && spotlight && <Spotlight target={pin} box={pinBox} name={spotlight.name} text={spotlight.text} />}
       {!active && anchor && buckets[anchor.slot] && (
         <Tooltip
           mark={anchor}
@@ -346,6 +354,7 @@ export function MainChart({
           bucketTitle={bucketTitle(view, buckets[anchor.slot])}
           series={series[anchor.product] ?? ""}
           plot={plot}
+          avoid={pinBox}
           shares={anchor.tone && scale === "share" ? toShares("dumbbell", buckets)[anchor.slot] : undefined}
         />
       )}

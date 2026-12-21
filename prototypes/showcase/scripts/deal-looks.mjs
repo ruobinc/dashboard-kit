@@ -11,6 +11,8 @@
 //   - When the timeline fits, the three candidates spread over both layouts: Stage, Timeline,
 //     Stage; when the purpose speaks of change over time (looks/../layouts keywords below),
 //     Timeline, Stage, Timeline.
+//   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
+//     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
 //     for a dark room without being asked where the demo takes place.
 //   - Looks are ranked by how many of their keywords (looks/<name>.md front matter) appear
@@ -61,6 +63,13 @@ export async function timelineFits(dir = root) {
   return rows.length >= LIMITS.timeline.things
 }
 
+/** Whether recipe.ts has a goal (a number the user gave, or a goal column). */
+export async function hasGoal(dir = root) {
+  const { pathToFileURL } = await import("node:url")
+  const { recipe } = await import(pathToFileURL(join(dir, "src/showcase/recipe.ts")).href)
+  return recipe.data.goal != null
+}
+
 /** The looks, in looks.ts order, with their front matter. */
 export function readLooks(dir = root) {
   const names = readFileSync(join(dir, "src/showcase/looks.ts"), "utf8")
@@ -104,12 +113,14 @@ export function score(look, text) {
  * Three candidates: the best-scoring dark look and the two best-scoring light looks (ties
  * in looks.ts order), listed best first. Throws when the looks cannot make such a deal.
  */
-export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true } = {}) {
+export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false } = {}) {
   const layouts = LAYOUTS.filter((l) => l.grains.includes(grain) && (l.name !== "timeline" || timeline))
   if (layouts.length === 0) throw new Error(`no layout fits ${grain} data`)
   const text = `${purpose} ${show}`
-  // The layouts in turn; the timeline first when the purpose speaks of change over time.
-  const order = [...layouts].sort((a, b) => score(b, text) - score(a, text))
+  // The layouts in turn; the timeline first when the purpose speaks of change over time, or
+  // when the user gave a goal (only the timeline shows it).
+  const first = (l) => (goal && l.name === "timeline" ? 100 : 0) + score(l, text)
+  const order = [...layouts].sort((a, b) => first(b) - first(a))
   const ranked = looks
     .map((look, order) => ({ ...look, order, score: score(look, text) }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
@@ -142,7 +153,9 @@ async function main() {
       json: { type: "boolean", default: false },
     },
   })
-  const cards = deal(readLooks(), { ...values, timeline: await timelineFits() })
+  const timeline = await timelineFits()
+  const goal = timeline && (await hasGoal())
+  const cards = deal(readLooks(), { ...values, timeline, goal })
   for (const c of cards) if (!existsSync(join(root, c.image))) console.error(`warning: ${c.image} is missing`)
   if (values.json) {
     console.log(JSON.stringify(cards, null, 2))
@@ -155,6 +168,8 @@ async function main() {
       `| ${i + 1} | ${c.layoutTitle} | ${c.title}${c.recommended ? " (Recommended)" : ""} | ${c.tone} | ${c.summary} | \`${c.image}\` | http://localhost:3000/?look=${c.look}&layout=${c.layout} |`
     )
   )
+  if (goal && cards.some((c) => c.layout !== "timeline"))
+    console.log("\nNote: only the Timeline shows the goal and the What-if. Tell the user before they pick a Stage.")
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

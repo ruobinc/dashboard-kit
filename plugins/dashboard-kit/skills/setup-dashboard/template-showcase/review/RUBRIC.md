@@ -58,6 +58,10 @@ Shape and color carry the message at first glance; exact numbers are one hover a
 
 ### 5. Transitions
 
+On the Timeline there is no view switch: score playing instead (the play frames). 4–5: the bars grow and
+overtake smoothly step by step, the names ride with their bars, the play stops at "up to"; 3 or lower: bars that
+jump or swap places in one frame, or names left behind. Never leave this item out.
+
 - 4–5: switching views moves the same keyed marks to their new places and shapes in 0.6–0.9 s with no flash,
   jump or blank frame; labels leave before the move and return after it; with `prefers-reduced-motion: reduce`
   the new view shows at once; nothing moves on its own.

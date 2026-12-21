@@ -123,6 +123,8 @@ for (const path of write) {
   mkdirSync(dirname(destination), { recursive: true })
   writeFileSync(destination, templateContent(path, name))
 }
+// The showcase reads its rows from data/showcase.csv: make the folder, so the CSV can be copied in.
+if (args.template === "showcase") mkdirSync(join(target, "data"), { recursive: true })
 const skipped = args.onConflict === "skip" ? plan.conflict.length : 0
 const overwritten = args.onConflict === "overwrite" ? plan.conflict.length : 0
 console.log(`\n✓ copied ${write.length} files (${overwritten} overwritten, ${skipped} conflicts skipped)`)
