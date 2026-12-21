@@ -96,6 +96,7 @@ export const ja: Messages = {
     findPlaceholder: "名前で探す…",
     findClose: "検索を閉じる",
     findNone: "見つかりません",
+    shareUnavailable: "構成比は棒とダンベルで見られます",
     standing: "{count}件中{rank}位・上位{top}",
   },
   qa: {

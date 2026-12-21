@@ -481,3 +481,10 @@ legibility 4; the rest 5). Stop G is complete; the next step waits for the owner
   points and the previous share). Other forms keep amounts and the switch is disabled there, showing "Amount".
   Switching moves at the look's pace, like a view switch. Shares are kit code on the summed measure, never written in
   the recipe. The text of these controls is kit text (`showcaseKit` in the locale files), not per data set.
+
+**Passed** — Gemini review of 5058636 (2026-12-21): Pass, every rubric item 4 or 5. M1, M2 and L1–L4 fixed right
+after (report "Review" section).
+
+**Later**
+
+- When measure kinds arrive (Comparison Timeline stop), `canShare` also requires an additive (or stock) measure.

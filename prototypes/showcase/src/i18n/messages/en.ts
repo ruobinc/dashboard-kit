@@ -114,6 +114,7 @@ export const en = {
     findPlaceholder: "Find by name…",
     findClose: "Close search",
     findNone: "No match",
+    shareUnavailable: "Shares show on bars and the dumbbell",
     standing: "{rank} of {count} · top {top}",
   },
   qa: {

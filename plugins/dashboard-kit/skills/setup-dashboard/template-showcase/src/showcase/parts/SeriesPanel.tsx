@@ -76,6 +76,7 @@ function ScaleSwitch({ view, scale, setScale }: { view: ViewKey; scale: Scale; s
       aria-label={t.showcaseKit.scaleLabel}
       value={[shown]}
       disabled={!enabled}
+      title={enabled ? undefined : t.showcaseKit.shareUnavailable}
       onValueChange={(value) => {
         const next = value[0] as Scale | undefined
         if (next) setScale(next)

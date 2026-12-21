@@ -4,7 +4,7 @@ import { sum, type Bucket } from "../data/model"
 import { measure, seriesName, withPeriod } from "../format"
 import { SERIES_FILL } from "../looks"
 import { recipe } from "../recipe"
-import type { Mark, Rect } from "./layout"
+import { textWidth, type Mark, type Rect } from "./layout"
 import { placeTooltip } from "./tooltipPlace"
 
 // The hover details of one mark, drawn in the chart's SVG so it needs no
@@ -12,14 +12,8 @@ import { placeTooltip } from "./tooltipPlace"
 // the plot safe area: the floating panels sit over the chart (tooltipPlace.ts).
 
 const PAD = 12
+const SLACK = 8
 const LINE = 20
-
-/** Rough text width: CJK characters are about a full em, others about 0.55 em. */
-function textWidth(text: string, size: number) {
-  let w = 0
-  for (const ch of text) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? size : size * 0.58
-  return w
-}
 
 export function Tooltip({
   mark,
@@ -46,7 +40,8 @@ export function Tooltip({
   const nowShare = shares ? sum(shares.values) : 0
   const wasShare = shares ? sum(shares.previous ?? []) : 0
   const change =
-    mark.tone && shares
+    // No previous total: no change, in shares as in amounts.
+    mark.tone && shares && was > 0
       ? formatDelta(nowShare - wasShare, { kind: "points", minimumFractionDigits: 1 })
       : mark.tone && was > 0
         ? formatDelta(total / was - 1, { minimumFractionDigits: 1 })
@@ -56,10 +51,15 @@ export function Tooltip({
   const share = mark.tone
     ? withPeriod(t.showcase.tooltipPrevious).replace("{value}", shares ? formatPercent(wasShare) : measure.figure(was, Math.max(was, total)))
     : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", measure.figure(total))
-  const head = mark.tone ? (shares ? formatPercent(nowShare) : measure.figure(total, Math.max(was, total))) : `${seriesName(series)}  ${measure.figure(value, total)}`
+  const head = mark.tone
+    ? shares
+      ? formatPercent(nowShare)
+      : measure.figure(total, Math.max(was, total))
+    : `${seriesName(series)}  ${measure.figure(value, total)}`
   const changeText = change ? `  ${change.text}` : ""
+  // The shared estimate (layout.ts), with room for medium weight and mixed scripts.
   const width = Math.ceil(
-    Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + textWidth(changeText, 12) + 16, textWidth(share, 12)) + PAD * 2
+    SLACK + Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + textWidth(changeText, 12) + 16, textWidth(share, 12)) + PAD * 2,
   )
   const height = PAD * 2 + LINE * 3 - 4
   const { x, y } = placeTooltip(mark, { width, height }, plot)

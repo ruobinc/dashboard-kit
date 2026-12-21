@@ -51,3 +51,19 @@ shares, 100% top tick, pin placement and target), check:showcase (8 looks), buil
 
 Comparison Timeline layout with What-if, the number rules (measure kind, partial periods), previous-period shadow,
 compare-without-one, 100-based index and goal gap (only from a data column or the user's number).
+
+## Review (Gemini: Pass; Medium 2, Low 4 — fixed before the next stop)
+
+| # | Finding | Fix |
+|---|---|---|
+| M1 | In shares, a dumbbell row with no previous total still showed a points change | The change shows only when the row had a previous total, as in amounts (`Tooltip.tsx`) |
+| M2 | With the focus on a search result or the close button, Esc cleared the selection and left the search open | Esc anywhere in the ranking panel closes the search only while it is open (`RankingPanel.tsx`); checked in the browser: Tab to a result, Esc → search closed, selection kept |
+| L1 | The Japanese pin's right padding was tight | 8 px of slack in the pin width (`Spotlight.tsx`); `spot-*` retaken |
+| L2 | Closing the search dropped the focus | The focus returns to the magnifier |
+| L3 | `textWidth` was defined twice | `Tooltip.tsx` uses the one in `layout.ts`, plus 8 px slack |
+| L4 | No hint why the disabled switch is disabled | A `title`: "Shares show on bars and the dumbbell" / 「構成比は棒とダンベルで見られます」 |
+| Later | `canShare` must also require an additive measure once measure kinds arrive | Carried into the Comparison Timeline stop |
+
+Result: **Pass** (first impression 5, motion 5, selection and linking 4, analysis experience 5, number correctness 4,
+Japanese 4, consistency 5, robustness 4). Checks after the fixes: typecheck, lint, lint:design (0 errors),
+check:theme, test (112 pass), check:showcase, build, check:package; `sync-template --check` passes.

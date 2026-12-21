@@ -10,10 +10,12 @@ import { placePin } from "./tooltipPlace"
 const PAD_X = 12
 const HEIGHT = 32
 const POINTER = 6
+const SLACK = 8
 
 export function Spotlight({ target, name, text, plot }: { target: { x: number; y: number; w: number; h: number }; name: string; text: string; plot: Rect }) {
   const gap = 8
-  const width = Math.ceil(textWidth(name, 14) + gap + textWidth(text, 12) + PAD_X * 2)
+  // Room for the medium weight and mixed scripts beyond the estimate (layout.ts textWidth).
+  const width = Math.ceil(textWidth(name, 14) + gap + textWidth(text, 12) + PAD_X * 2 + SLACK)
   const { x, y, below } = placePin(target, { width, height: HEIGHT }, plot)
   const cx = Math.max(x + 12, Math.min(target.x + target.w / 2, x + width - 12))
   const tip = below ? `${cx - POINTER},${y} ${cx},${y - POINTER} ${cx + POINTER},${y}` : `${cx - POINTER},${y + HEIGHT} ${cx},${y + HEIGHT + POINTER} ${cx + POINTER},${y + HEIGHT}`
