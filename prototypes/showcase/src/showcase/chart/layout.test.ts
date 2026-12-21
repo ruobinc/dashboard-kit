@@ -7,6 +7,7 @@ import {
   dodge,
   layoutBars,
   layoutBeeswarm,
+  layoutBridge,
   layoutBubbles,
   layoutCalendar,
   layoutDumbbell,
@@ -259,4 +260,36 @@ test("the index race: every shadow ends at 100; goal marks sit at the goal and o
   // The goal's center is at 70 on the same scale as the shadow (50).
   assert.ok(Math.abs(goals[0].x + goals[0].w / 2 - shadow.x - (shadow.w * 70) / 50) < 0.5)
   assert.equal(layoutRace(race, rect, fmt).marks.filter((m) => m.tone === "goal").length, 0)
+})
+
+test("the bridge: steps float from where the one above ended, the net bar starts at zero, tones follow good news", () => {
+  const b = (id: string, now: number, was: number): Bucket => ({ id, values: [now], previous: [was] })
+  // +30, +10, −15, net +25.
+  const buckets = [b("a", 130, 100), b("b", 60, 50), b("c", 35, 50), b("__net__", 225, 200)]
+  const out = layoutBridge(buckets, rect, { ...fmt, bridgeKey: "key" })
+  const steps = out.marks
+  assert.equal(steps.length, 4)
+  const zero = out.rules.find((r) => r.tone === "zero")!
+  assert.ok(zero, "a zero rule")
+  const px = (steps[0].w) / 30
+  // Each step starts where the one above ended.
+  assert.ok(Math.abs(steps[0].x - zero.x1) < 1e-6)
+  assert.ok(Math.abs(steps[1].x - (steps[0].x + steps[0].w)) < 1e-6)
+  assert.ok(Math.abs(steps[2].x + steps[2].w - (steps[1].x + steps[1].w)) < 1e-6)
+  assert.ok(Math.abs(steps[2].w - 15 * px) < 1e-6)
+  // The net bar starts at zero and is as long as the sum of the steps.
+  assert.ok(Math.abs(steps[3].x - zero.x1) < 1e-6)
+  assert.ok(Math.abs(steps[3].w - 25 * px) < 1e-6)
+  assert.deepEqual(steps.map((m) => m.tone), ["good", "good", "bad", "net"])
+  // Fewer is better (tickets): a rise is bad news.
+  const down = layoutBridge(buckets, rect, { ...fmt, good: "down" })
+  assert.deepEqual(down.marks.map((m) => m.tone), ["bad", "bad", "good", "net"])
+  // Joins between steps, none into the net bar; the key sits above the rows.
+  assert.equal(out.rules.filter((r) => r.key.startsWith("join-")).length, 2)
+  const key = out.labels.find((l) => l.key === "bridge-key")!
+  assert.ok(key.y < steps[0].y)
+  // A change of zero still marks its row.
+  const flat = layoutBridge([b("a", 10, 10), b("__net__", 10, 10)], rect, fmt)
+  assert.ok(flat.marks.every((m) => m.w >= 2))
+  assert.equal(flat.marks[0].tone, "flat")
 })

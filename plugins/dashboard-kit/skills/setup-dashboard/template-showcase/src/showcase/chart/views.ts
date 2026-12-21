@@ -9,6 +9,7 @@ import {
   toShares,
   layoutBars,
   layoutBeeswarm,
+  layoutBridge,
   layoutBubbles,
   layoutCalendar,
   layoutDumbbell,
@@ -63,6 +64,8 @@ export function layoutView(
     weekday: (day) => weekdayLabel(String(day)),
     unit: (v) => t.showcase.waffleUnit.replace("{value}", measure.figure(v)),
     dumbbellKey: t.showcase.dumbbellKey,
+    bridgeKey: t.showcaseKit.bridgeKey,
+    unusualKey: t.showcaseKit.unusualKey,
     raceKey: index ? t.showcaseKit.raceKeyIndex : t.showcaseKit.raceKey,
     good: recipe.data.measure.good ?? "up",
   }
@@ -79,6 +82,8 @@ export function layoutView(
       return layoutBeeswarm(buckets, plot, fmt)
     case "dumbbell":
       return layoutDumbbell(buckets, plot, fmt)
+    case "bridge":
+      return layoutBridge(buckets, plot, fmt)
     case "race":
       return layoutRace(buckets, plot, { ...fmt, ...race })
     default:

@@ -26,8 +26,10 @@ export type Mark = {
    * Dumbbell dots: "now" (current total, filled) or "was" (previous total, outlined).
    * "ghost": a race row's shadow, the previous period's running total at the same step.
    * "goal": a race row's goal to date (a thin upright mark; only from a goal column).
+   * Bridge steps: "good" or "bad" news by the measure's direction, "flat" for no change, and
+   * "net" for the last bar, the net change of all.
    */
-  tone?: "now" | "was" | "ghost" | "goal"
+  tone?: "now" | "was" | "ghost" | "goal" | "good" | "bad" | "flat" | "net"
 }
 
 /** The hover group of a mark: every square of a waffle cell lights up together, and both dots of a dumbbell row. */
@@ -48,11 +50,11 @@ export type Label = {
   follow?: string
 }
 
-/** A line: a value rule, or a dumbbell's link colored by good or bad news. */
-export type Rule = { key: string; x1: number; y1: number; x2: number; y2: number; tone?: "good" | "bad" | "flat" }
+/** A line: a value rule, a bridge's zero rule, or a dumbbell's link colored by good or bad news. */
+export type Rule = { key: string; x1: number; y1: number; x2: number; y2: number; tone?: "good" | "bad" | "flat" | "zero" }
 
-/** A quiet tile under the marks (a calendar day). */
-export type Frame = { key: string; x: number; y: number; w: number; h: number; rx: number }
+/** A quiet tile under the marks (a calendar day), or an unusual day (stop L): a glow behind a bar, a ring on a calendar day. */
+export type Frame = { key: string; x: number; y: number; w: number; h: number; rx: number; tone?: "glow" | "ring" }
 
 /** An outline drawn around a group of marks (payment method circles). */
 export type Ring = { key: string; cx: number; cy: number; r: number }
@@ -80,6 +82,10 @@ export type Formatters = {
   rank?: (bucket: Bucket, index: number) => number
   /** The race's key: what the shadow behind each bar is. */
   raceKey?: string
+  /** The key of unusual days (a glow behind the day), shown only when a day glows. */
+  unusualKey?: string
+  /** The bridge's key: what the steps are changes from. */
+  bridgeKey?: string
   /** The race: a thing's goal to date (only from a goal column), drawn as a thin mark on its row. */
   goal?: (bucket: Bucket) => number | undefined
 }
@@ -166,8 +172,11 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
   }
 
   const every = Math.max(1, Math.ceil(MIN_LABEL_GAP / Math.max(band, 1)))
+  const frames: Frame[] = []
   buckets.forEach((b, slot) => {
     const x = plot.x + slot * band + (band - barWidth) / 2
+    // An unusual day glows: a soft band the plot's height behind its bar.
+    if (b.unusual) frames.push({ key: `glow-${b.id}`, x: plot.x + slot * band + band * 0.04, y: plot.y, w: band * 0.92, h: plot.height, rx: Math.min(6, band / 4), tone: "glow" })
     let y = baseline
     b.values.forEach((value, product) => {
       const h = scale(value)
@@ -188,7 +197,14 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
       })
     }
   })
-  return { marks, labels, rules, rings: [] }
+  if (frames.length && fmt.unusualKey) unusualKey(plot.x, rect.y, fmt.unusualKey, "glow", labels, frames)
+  return { marks, labels, rules, rings: [], frames }
+}
+
+/** The unusual-day key: a small swatch drawn like the days it names, and its text. */
+function unusualKey(x: number, top: number, text: string, tone: "glow" | "ring", labels: Label[], frames: Frame[]) {
+  frames.push({ key: "unusual-swatch", x, y: top + 4, w: 12, h: 12, rx: 3, tone })
+  labels.push({ key: "unusual-key", x: x + 18, y: top + 14, text, anchor: "start", size: "caption", tone: { kind: "muted" } })
 }
 
 // Treemap ----------------------------------------------------------------------
@@ -421,6 +437,8 @@ export function layoutBubbles(buckets: Bucket[], rect: Rect, fmt: Formatters): C
 /** Room above the grid for the weekday names. */
 const CAL_HEAD = 28
 const CAL_GAP = 8
+/** Room above the calendar for the unusual-day key. */
+const CAL_KEY = 24
 /** Room at the top of a day for its number. */
 const CAL_DAY = 24
 const CAL_PAD = 6
@@ -438,6 +456,12 @@ export function layoutCalendar(buckets: Bucket[], rect: Rect, fmt: Formatters): 
   const labels: Label[] = []
   const frames: Frame[] = []
   if (buckets.length === 0) return { marks, labels, rules: [], rings: [], frames }
+  // Room above the grid for the unusual-day key, only when a day glows.
+  const keyRoom = fmt.unusualKey && buckets.some((b) => b.unusual) ? CAL_KEY : 0
+  if (keyRoom) {
+    unusualKey(rect.x, rect.y, fmt.unusualKey!, "ring", labels, frames)
+    rect = { ...rect, y: rect.y + keyRoom, height: Math.max(0, rect.height - keyRoom) }
+  }
   const offset = mondayIndex(buckets[0].id)
   const weeks = Math.ceil((offset + buckets.length) / 7)
   const cellW0 = (rect.width - CAL_GAP * 6) / 7
@@ -462,6 +486,7 @@ export function layoutCalendar(buckets: Bucket[], rect: Rect, fmt: Formatters): 
     const x = x0 + (i % 7) * (cellW + CAL_GAP)
     const y = y0 + CAL_HEAD + Math.floor(i / 7) * (cellH + CAL_GAP)
     frames.push({ key: `day-${slot}`, x, y, w: cellW, h: cellH, rx: 8 })
+    if (b.unusual) frames.push({ key: `glow-${b.id}`, x, y, w: cellW, h: cellH, rx: 8, tone: "ring" })
     const dayOfMonth = Number(b.id.slice(8, 10))
     labels.push({
       key: `date-${slot}`,
@@ -747,6 +772,93 @@ export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): 
   if (fmt.dumbbellKey) labels.push({ key: "bell-key", x: x0, y: rect.y + 14, text: fmt.dumbbellKey, anchor: "start", size: "caption", tone: { kind: "muted" } })
   return { marks, labels, rules, rings: [] }
 }
+
+// Bridge -----------------------------------------------------------------------------
+
+/** Room above the rows for the bridge's key. */
+const BRIDGE_TOP = 28
+const BRIDGE_BOTTOM = 28
+const BRIDGE_RIGHT = 16
+/** The smallest drawn step, so a change that rounds to nothing still marks its row. */
+const BRIDGE_MIN_W = 2
+
+/**
+ * What drove the change (stop L): one row per category, each its change from the previous
+ * period as a floating step that starts where the one above ended, largest rise first; the
+ * last row (NET, model.ts) is the net change, a bar from zero. The axis is the change, so a
+ * 2% move of a large total is as readable as the total would hide it. Steps are good- or
+ * bad-news colored by the measure's direction; a thin rule joins each step to the next.
+ */
+export function layoutBridge(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const marks: Mark[] = []
+  const labels: Label[] = []
+  const rules: Rule[] = []
+  const n = buckets.length
+  if (n === 0) return { marks, labels, rules, rings: [] }
+  const change = buckets.map((b) => total(b) - sumOf(b.previous ?? []))
+  // Where each step starts and ends; the last bucket (NET) starts at zero.
+  const spans: [number, number][] = []
+  let run = 0
+  change.forEach((d, i) => {
+    if (i === n - 1) spans.push([0, d])
+    else {
+      spans.push([run, run + d])
+      run += d
+    }
+  })
+  const lo = Math.min(0, ...spans.flat())
+  const hi = Math.max(0, ...spans.flat())
+  const step = niceStep(Math.max(hi - lo, 1e-9))
+  const start = Math.floor(lo / step + 1e-9) * step
+  const end = Math.max(start + step, Math.ceil(hi / step - 1e-9) * step)
+  const labelW = Math.min(BELL_LABEL_MAX, rect.width * 0.24)
+  const x0 = rect.x + labelW
+  const width = Math.max(0, rect.width - labelW - BRIDGE_RIGHT)
+  const sx = (v: number) => x0 + ((v - start) / (end - start)) * width
+  const top = rect.y + BRIDGE_TOP
+  const bottom = rect.y + rect.height - BRIDGE_BOTTOM
+  const rowH = (bottom - top) / Math.max(n, LIMIT_BRIDGE_ROWS)
+  const barH = Math.max(6, Math.min(28, rowH * 0.56))
+  const rx = Math.min(4, barH / 4)
+  const unit = Math.max(Math.abs(start), Math.abs(end))
+  const good = fmt.good ?? "up"
+
+  for (let v = start; v <= end + 1e-9 * unit; v += step) {
+    const x = sx(v)
+    const zero = Math.abs(v) < step * 1e-6
+    rules.push({ key: `tick-${v}`, x1: x, y1: top, x2: x, y2: bottom, tone: zero ? "zero" : undefined })
+    const text = zero ? fmt.value(0, unit) : `${v > 0 ? "+" : "−"}${fmt.value(Math.abs(v), unit)}`
+    labels.push({ key: `tick-${v}`, x, y: bottom + 18, text, anchor: "middle", size: "caption", tone: { kind: "muted" } })
+  }
+  spans.forEach(([a, b], slot) => {
+    const cy = top + rowH * (slot + 0.5)
+    const y = cy - barH / 2
+    const left = sx(Math.min(a, b))
+    const w = Math.max(BRIDGE_MIN_W, sx(Math.max(a, b)) - left)
+    const d = change[slot]
+    const net = slot === n - 1
+    const flat = Math.abs(d) < 1e-9
+    const tone = net ? "net" : flat ? "flat" : (d > 0) === (good === "up") ? "good" : "bad"
+    marks.push({ key: `step:@${buckets[slot].id}`, product: -1, slot, x: flat ? sx(a) - BRIDGE_MIN_W / 2 : left, y, w, h: barH, rx: Math.min(rx, w / 2), tone })
+    // The step's end joins the next step's start (the net bar starts at zero, so the last join is skipped).
+    if (slot < n - 2) rules.push({ key: `join-${slot}`, x1: sx(b), y1: y + barH, x2: sx(b), y2: cy + rowH - barH / 2 })
+    labels.push({
+      key: `row-${slot}`,
+      x: rect.x,
+      y: cy + 4,
+      text: fitText(fmt.bucket(buckets[slot], slot), labelW - 16),
+      anchor: "start",
+      size: "caption",
+      tone: { kind: "ink" },
+      weight: net ? "medium" : undefined,
+    })
+  })
+  if (fmt.bridgeKey) labels.push({ key: "bridge-key", x: x0, y: rect.y + 14, text: fmt.bridgeKey, anchor: "start", size: "caption", tone: { kind: "muted" } })
+  return { marks, labels, rules, rings: [] }
+}
+
+/** Bridge rows keep their height with fewer categories, so a filter does not stretch the steps. */
+const LIMIT_BRIDGE_ROWS = 5
 
 // Race (the timeline layout) --------------------------------------------------------
 
