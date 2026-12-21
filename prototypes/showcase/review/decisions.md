@@ -600,3 +600,4 @@ Sonnet ran the showcase skill on new data (a hotel chain's bookings), both layou
 
 **Passed** — Gemini review of d27a6da (2026-12-21): Pass after fixes. H1 (hover details over a top row's pin),
 L1 (goal reason with a filter and a thing left out), L2 (1280 × 720 select shot) fixed in revision 1.
+Gemini re-check of 5c0a741 (2026-12-21): Pass, every rubric item 4 or 5, no findings. Stop K passed.
