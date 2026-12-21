@@ -4,10 +4,12 @@ import { source } from "@showcase-source"
 import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
+import { FaceoffChart } from "./chart/FaceoffChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import type { Scale } from "./chart/views"
 import { ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
+import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
@@ -171,23 +173,41 @@ export function ShowcaseApp() {
     const unit = dotAmount(sum(totals), small ? LIMITS.particles.smallDots : LIMITS.particles.dots)
     return { scenes, unit, counts: wholeParts(totals, Math.round(sum(totals) / unit)) }
   }, [model, small])
+  // The face-off: any two things, opening on the largest pair that makes a contest.
+  const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
+  const [pair, setPair] = React.useState<[string, string] | null>(null)
+  const opening = React.useMemo(() => versus && openingPair(versus, recipe.data.measure.good), [versus])
+  const sides = pair ?? opening
+  /** The right side meets the next thing by size, skipping the left one. */
+  const nextOpponent = React.useCallback(
+    (by: number) => {
+      if (!versus || !opening || versus.things.length < 3) return
+      setPair((prev) => {
+        const [a, b] = prev ?? opening
+        const ids = versus.things.map((x) => x.id).filter((id) => id !== a)
+        return [a, ids[(ids.indexOf(b) + by + ids.length) % ids.length]]
+      })
+    },
+    [versus, opening]
+  )
   const sceneCount = particles?.scenes.length ?? 0
   React.useEffect(() => {
-    if (!sceneCount) return
-    // The arrow keys step through the scenes; inside the scene bar they move its focus as usual.
+    if (!sceneCount && !versus) return
+    // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button")) return
+      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button, input")) return
       setPlaying(false)
+      if (versus) return nextOpponent(e.key === "ArrowRight" ? 1 : -1)
       setScene((s) => (s + (e.key === "ArrowRight" ? 1 : sceneCount - 1)) % sceneCount)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [sceneCount])
+  }, [sceneCount, versus, nextOpponent])
   React.useEffect(() => {
-    if (!playing || !sceneCount) return
-    const id = window.setInterval(() => setScene((s) => (s + 1) % sceneCount), SCENE_MS)
+    if (!playing || (!sceneCount && !versus)) return
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), SCENE_MS)
     return () => window.clearInterval(id)
-  }, [playing, sceneCount])
+  }, [playing, sceneCount, versus, nextOpponent])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
   // The ranking the pin reads: in the timeline, the ranks at "up to", as the bars and the movers show them.
   const pinRanks = React.useMemo(
@@ -236,6 +256,20 @@ export function ShowcaseApp() {
     setLift,
     adjust,
     particles,
+    versus:
+      versus && sides
+        ? {
+            data: versus,
+            sides,
+            // Choosing the thing on the other side swaps the two.
+            setSide: (side, id) => {
+              setPlaying(false)
+              const other = sides[1 - side] === id ? sides[side] : sides[1 - side]
+              setPair(side === 0 ? [id, other] : [other, id])
+            },
+            touch: () => setPlaying(false),
+          }
+        : null,
     scene,
     setScene: (next) => {
       setPlaying(false)
@@ -245,6 +279,7 @@ export function ShowcaseApp() {
       // Play from the end starts again at "compare from".
       if (next && timeline && shownSpan.to >= timeline.last) setSpan({ ...shownSpan, to: Math.min(shownSpan.from + 1, timeline.last) })
       // A scene bar moves at once, so pressing play shows something.
+      if (next && versus) nextOpponent(1)
       if (next && particles) setScene((s) => (s + 1) % particles.scenes.length)
       setPlaying(next)
     },
@@ -277,7 +312,19 @@ export function ShowcaseApp() {
         look={look}
         slots={slots}
         chart={(plot) =>
-          layout === "particles" ? (
+          layout === "faceoff" ? (
+            versus && sides && (
+              <FaceoffChart
+                versus={versus}
+                breakdown={versus.breakdowns[scene] ?? versus.breakdowns[0]}
+                sides={sides}
+                plot={plot}
+                motion={LOOK_MOTION[look]}
+                onStep={(by) => nextOpponent(by)}
+                onTouch={() => setPlaying(false)}
+              />
+            )
+          ) : layout === "particles" ? (
             particles && (
               <ParticleChart
                 scenes={particles.scenes}

@@ -9,9 +9,10 @@ import type { LookName } from "./looks.ts"
  * "particles": no panels; the total as dots of one amount that regroup scene by scene (by the
  * filter, the series, field views and the dates; the recipe adds nothing).
  * Chosen by the user from the dealt candidates, like the look.
+ * "faceoff": two things of one field (`versus`), one per half of the screen, with mirrored bars.
  */
-export type LayoutName = "stage" | "timeline" | "particles"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -136,6 +137,11 @@ export type Recipe<F extends string = string, V extends string = string, K exten
    * shows the assumption honestly (sales / transactions rises when only sales move).
    */
   whatIf?: { with: F[] }
+  /**
+   * Face-off layout: the field whose values meet, any two at a time (default: the ranking
+   * field). Best with 2 to about 20 values people compare by name: countries, teams, channels.
+   */
+  versus?: { field: F }
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
   /** Two to six views; the first one shows first. */
@@ -170,6 +176,8 @@ export const LIMITS = {
    * half as many on a small screen, groups per scene (then Other) and scenes.
    */
   particles: { dots: 1600, smallDots: 800, groups: 8, scenes: 5 },
+  /** Face-off: rows per breakdown (then Other) and breakdowns in the switch. */
+  faceoff: { rows: 8, breakdowns: 3 },
   /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */
   beeswarmMin: 12,
 } as const
@@ -206,6 +214,10 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     known(goal.field, "data.goal")
     if (goal.field === data.measure.field) problems.push("data.goal: the goal field must be its own column, not the measure")
   } else if (goal && !(Number.isFinite(goal.total) && goal.total > 0)) problems.push("data.goal.total must be a number above 0")
+  if (recipe.versus) {
+    known(recipe.versus.field, "versus")
+    if (recipe.versus.field === data.series || recipe.versus.field === data.date) problems.push("versus: the field must not be the series or the date")
+  }
   if (recipe.whatIf) {
     const kpiFields = summedFields(recipe)
     for (const f of recipe.whatIf.with) {
@@ -261,6 +273,9 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   })
   return problems
 }
+
+/** The face-off's field: `versus`, or the ranking field. */
+export const versusField = (recipe: Recipe) => recipe.versus?.field ?? recipe.data.ranking.field
 
 /** The period's unit: "month" for a periodMonths recipe, else "day". */
 export function periodUnit(recipe: Recipe): "day" | "month" {

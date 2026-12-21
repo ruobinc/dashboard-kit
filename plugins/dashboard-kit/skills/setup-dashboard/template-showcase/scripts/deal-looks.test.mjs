@@ -59,5 +59,10 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.deepEqual(deal(looks, { purpose: "Customer demo for executives" }).map((c) => c.layout), ["stage", "timeline", "particles"])
   assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" })[0].layout, "particles")
   assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Change over time" })[0].layout, "timeline")
-  assert.deepEqual(deal(looks, { purpose: "x", timeline: false }).map((c) => c.layout), ["stage", "particles", "stage"])
+  assert.deepEqual(deal(looks, { purpose: "x", timeline: false }).map((c) => c.layout), ["stage", "particles", "faceoff"])
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "How two of them compare" })[0].layout, "faceoff")
+  assert.equal(deal(looks, { purpose: "2つの国の比較" })[0].layout, "faceoff")
+  // A workshop leans to the face-off, but what to show decides.
+  assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time" })[0].layout, "timeline")
+  assert.equal(deal(looks, { purpose: "Workshop or training", show: "What the total is made of" })[0].layout, "particles")
 })

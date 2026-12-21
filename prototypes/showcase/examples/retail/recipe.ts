@@ -18,6 +18,8 @@ export const recipe: ShowcaseRecipe = {
   },
   // What-if (timeline layout): more of a product means more transactions and units with it.
   whatIf: { with: ["transactions", "units"] },
+  // The face-off layout compares countries, not single stores.
+  versus: { field: "country" },
   kpis: [
     { id: "transactions", formula: { sum: "transactions" }, format: "count" },
     { id: "averageTicket", formula: { divide: ["sales", "transactions"] }, format: "currency" },

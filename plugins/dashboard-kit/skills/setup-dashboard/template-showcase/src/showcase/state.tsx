@@ -3,6 +3,7 @@ import * as React from "react"
 import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
 import type { ParticleScene } from "./data/particles"
+import type { Versus } from "./data/versus"
 import type { Adjust, Timeline } from "./data/timeline"
 import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
@@ -38,7 +39,9 @@ export type ShowcaseState = {
   setPlaying: (playing: boolean) => void
   /** The particles layout: its scenes, the dots per series and the amount of one dot; null in other layouts. */
   particles: { scenes: ParticleScene[]; counts: number[]; unit: number } | null
-  /** Index of the shown scene (particles). */
+  /** The face-off layout: its data and the two things shown, left and right; `touch` stops playing. Null in other layouts. */
+  versus: { data: Versus; sides: [string, string]; setSide: (side: 0 | 1, id: string) => void; touch: () => void } | null
+  /** Index of the shown scene (particles) or breakdown (face-off). */
   scene: number
   setScene: (scene: number) => void
   /** Timeline (stop J): a ranked thing left out of every sum, or null. */

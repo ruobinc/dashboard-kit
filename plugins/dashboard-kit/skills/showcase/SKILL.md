@@ -22,7 +22,7 @@ From the arguments and the message, take:
   | Header | Question | Options |
   |---|---|---|
   | Purpose | What is the screen for? | Customer demo for executives · Product or technical demo · Workshop or training · Event or keynote |
-  | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · Let Claude decide from the data |
+  | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · How two of them compare |
 
 - **Goal**: only if the user mentions one (a number for the period, or a goal column in the data). Never ask
   for it and never invent it; it shows only in the timeline layout (`data.goal`, SHOWCASE.md section 6).
@@ -52,9 +52,11 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 2. Write the four files (SHOWCASE.md section 1) and `locale` and `currency` in `src/dashboard.config.ts`. Let
    **what to show most** decide the first view: change over time → the date view; what the total is made of → a
    treemap; which items lead → the ranking field's view; what grew or shrank → a dumbbell; what drove the change →
-   a bridge (it may group by the series field). Use different forms across the views (SHOWCASE.md section 4: bars,
+   a bridge (it may group by the series field); how two of them compare → the ranking field's view, and `versus` when
+   people compare a different field than the ranked one (SHOWCASE.md section 6). Use different forms across the views (SHOWCASE.md section 4: bars,
    calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge), so every switch shows something new (the timeline layout does not show the views, but the recipe still needs them;
-   the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one).
+   the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one; the
+   face-off splits both sides by such a view, so choose one whose values both sides can have).
    Leave `look` and `layout` as they are for now.
 3. Run `npm run check:showcase` and fix the four files until it passes.
 
@@ -70,8 +72,9 @@ recipe has a goal, the deal puts the timeline first and ends with a note that on
 the What-if.
 
 It prints three templates, the recommended one first: each is a layout (`stage`: one chart that morphs between
-views; `timeline`: the ranking races through the period with a time scrubber) and a look (always one dark), with
-a fixed sample image (`looks/<look>.png` or `looks/<look>.timeline.png`) and a one-line summary. The deal leaves
+views; `timeline`: the ranking races through the period with a time scrubber; `particles`: the total as dots that fly into
+new groups; `faceoff`: two halves, one thing against another) and a look (always one dark), with
+a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal leaves
 the timeline out when the data has too few things to rank. Start `npm run dev` in the background so the user can
 also see their own data in each template at `http://localhost:3000/?look=<look>&layout=<layout>`.
 

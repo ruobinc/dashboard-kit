@@ -629,3 +629,15 @@ Later:
 
 Later:
 - Pulse matrix, Rank ribbon (`review/plan-layouts/report.md` section 8). Mosaic and Split map wait for the owner's answer.
+
+## Stop N — Face-off, the fourth layout (2026-12-21)
+
+- `layout: "faceoff"`, one optional recipe entry `versus: { field }` (default: the ranking field; retail: `country`).
+- Opens on the largest two neighbors that make a contest, not blindly on the two largest.
+- Marks never morph between breakdowns: they close into the spine and reopen. Opponents glide.
+- Light looks fill the left half with the accent; dark looks tint the stage with 24% accent, to stay dark.
+- The skill's question offers "How two of them compare" instead of "Let Claude decide from the data" (four options at
+  most; the user can always answer in their own words).
+
+Later:
+- A fresh Sonnet run on data sets it has not seen, for Particles, Face-off and Scene deck together.

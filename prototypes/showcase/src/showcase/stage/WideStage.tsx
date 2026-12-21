@@ -1,7 +1,5 @@
-import * as React from "react"
-
-import type { Rect } from "../chart/layout"
 import type { StageProps } from "./Stage"
+import { usePlot } from "./usePlot"
 
 // The skeleton without panels: the chart owns the screen. The headline sits at the top left,
 // the series key at the top right, the scene bar at the bottom. Unlike the Stage it also
@@ -11,27 +9,7 @@ import type { StageProps } from "./Stage"
 //   edge 24 (12 on a phone) · chart from the header's bottom to the bar's top, edge to edge
 
 export function WideStage({ look, slots, chart }: StageProps) {
-  const stageRef = React.useRef<HTMLDivElement>(null)
-  const plotRef = React.useRef<HTMLDivElement>(null)
-  const [plot, setPlot] = React.useState<Rect | null>(null)
-
-  React.useLayoutEffect(() => {
-    const stage = stageRef.current
-    const area = plotRef.current
-    if (!stage || !area) return
-    const measure = () => {
-      const s = stage.getBoundingClientRect()
-      const a = area.getBoundingClientRect()
-      const next = { x: a.left - s.left, y: a.top - s.top, width: a.width, height: a.height }
-      setPlot((p) => (p && p.x === next.x && p.y === next.y && p.width === next.width && p.height === next.height ? p : next))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(stage)
-    observer.observe(area)
-    return () => observer.disconnect()
-  }, [])
-
+  const { stageRef, plotRef, plot } = usePlot()
   return (
     <div ref={stageRef} data-look={look} className="relative h-dvh w-screen overflow-hidden bg-stage font-sans text-body text-ink">
       <div className="look-backdrop pointer-events-none absolute inset-0" aria-hidden="true" />

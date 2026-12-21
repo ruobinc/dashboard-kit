@@ -52,7 +52,14 @@ export const TOKENS = [
 /** The other tokens of a look block: the surface, type and backdrop (no color values of their own). */
 export const SURFACE_TOKENS = ["panel-alpha", "panel-blur", "panel-radius", "panel-shadow", "heading-font", "figure-weight", "backdrop"]
 
+/** Tokens derived for the face-off's halves (globals.css, one rule for all looks). */
+export const SIDE_TOKENS = ["side-a", "on-side-a", "bar-a", "bar-b"]
+/** A dark look's left half: this share of its accent over its stage. */
+const DARK_SIDE = 0.24
+
 export const THRESHOLDS = {
+  /** A bar of the face-off on its half. */
+  barOnSide: 2.5,
   inkOnPanel: 7,
   text: 4.5,
   seriesDistance: 0.1,
@@ -183,6 +190,12 @@ export function paletteProblems(name, p) {
   need(m.mutedOnPanel, T.text, "ink-muted on panel contrast")
   need(m.mutedOnStage, T.text, "ink-muted on stage contrast")
   need(m.onAccent, T.text, "on-accent on accent contrast")
+  // The face-off's halves: a light look's bars are its accent and on-accent; a dark look's left half is tinted.
+  const dark = luminance(p.stage) < 0.2
+  const side = dark ? blend(p.accent, p.stage, DARK_SIDE) : p.accent
+  need(contrast(dark ? p.ink : p["on-accent"], side), T.text, "face-off text on the left half")
+  need(contrast(dark ? p.accent : p["on-accent"], side), T.barOnSide, "face-off bars on the left half")
+  need(contrast(dark ? p.ink : p.accent, p.stage), T.barOnSide, "face-off bars on the right half")
   need(m.positive, T.text, "positive on panel contrast")
   need(m.negative, T.text, "negative on panel contrast")
   m.onSeries.forEach((v, i) => need(v, T.text, `on-series-${i + 1} on series-${i + 1} contrast`))
@@ -261,7 +274,7 @@ export function sourceProblems(rel, text) {
     }
     // Rule 6
     const color = base.match(new RegExp(`^(${COLOR_PREFIXES.join("|")})-([a-z][a-z0-9-]*?)(\\/\\d+)?$`))
-    if (color && !TOKENS.includes(color[2]) && !NOT_COLOR.has(color[2]) && !/^\d/.test(color[2]) && !/^(opacity|width|offset|inset)/.test(color[2])) {
+    if (color && !TOKENS.includes(color[2]) && !SIDE_TOKENS.includes(color[2]) && !NOT_COLOR.has(color[2]) && !/^\d/.test(color[2]) && !/^(opacity|width|offset|inset)/.test(color[2])) {
       add(6, `color class "${token}" (look tokens only: ${TOKENS.slice(0, 10).join(", ")}, series-n, on-series-n)`)
     }
   }
@@ -323,6 +336,10 @@ async function main() {
   const declared = read("src/showcase/looks.ts").match(/LOOKS = \[([^\]]*)\]/)?.[1].match(/"([\w-]+)"/g)?.map((s) => s.slice(1, -1)) ?? []
   if (declared.join() !== names.join()) problems.push(`looks.ts lists [${declared}] but globals.css defines [${names}]`)
   problems.push(...lookFileProblems(names, palettes))
+  const darkSides = [...(read("src/globals.css").match(/^((?:\[data-look="[\w-]+"\],? ?)+)\{\n  --side-a: color-mix/m)?.[1] ?? "").matchAll(/"([\w-]+)"/g)].map((m) => m[1])
+  const darkLooks = names.filter((n) => /^#[0-9a-f]{6}$/.test(palettes[n].stage ?? "") && luminance(palettes[n].stage) < 0.2)
+  if ([...darkSides].sort().join() !== [...darkLooks].sort().join())
+    problems.push(`globals.css: the face-off's dark halves are set for [${darkSides}] but the dark looks are [${darkLooks}]`)
 
   for (const file of walk(join(root, "src"))) {
     const rel = relative(root, file).split("\\").join("/")

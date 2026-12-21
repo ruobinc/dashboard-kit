@@ -1,5 +1,5 @@
 import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
-import { periodLength, periodUnit, summedFields, type Recipe } from "../recipe.types.ts"
+import { periodLength, periodUnit, summedFields, versusField, type Recipe } from "../recipe.types.ts"
 
 // The showcase's queries, built from the recipe. Every query sums the measure and
 // the KPI fields; ratios are computed later from the sums.
@@ -8,6 +8,7 @@ import { periodLength, periodUnit, summedFields, type Recipe } from "../recipe.t
 // - one per grouping field (field views and the ranking): field × detail × filter × series
 // - one per dumbbell or bridge grouping: the same, previous period
 // - unusual days: date (day) × filter × series, previous period, when a view shows days
+// - face-off layout: date (day) × versus field × series over both periods, and versus field × each view's field
 // - timeline layout: date (day) × ranking field × filter × series, over both periods
 
 export type Period = { from: string; to: string }
@@ -24,6 +25,10 @@ export type ShowcaseRows = {
   previousDays?: Row[]
   /** The timeline layout's rows: date × ranking field × filter × series, both periods. */
   timeline?: Row[]
+  /** The face-off's rows: date × versus field × series, both periods. */
+  versus?: Row[]
+  /** The face-off's other breakdowns: versus field × a view's field, current period, keyed by that field. */
+  versusGroups?: Record<string, Row[]>
 }
 
 /** `asOf`: the latest date in the data; `since`: the earliest. */
@@ -123,6 +128,19 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
   }
+  if (recipe.layout === "faceoff") {
+    const versus = versusField(recipe)
+    const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
+    queries.versus = {
+      name: "versus",
+      dimensions: [{ field: date, grain: "day" }, { field: versus }, { field: series }],
+      measures: only,
+      filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
+    }
+    for (const v of recipe.views)
+      if ("field" in v.by && v.by.field !== versus && v.by.field !== series)
+        queries[`versus:${v.by.field}`] = { name: `versus ${v.by.field}`, dimensions: [{ field: versus }, { field: v.by.field }], measures: only, filters: current }
+  }
   return queries
 }
 
@@ -138,10 +156,12 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))
-  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {} }
+  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {}, ...(recipe.layout === "faceoff" && { versusGroups: {} }) }
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
     else if (k === "timeline") rows.timeline = results[i]
+    else if (k === "versus") rows.versus = results[i]
+    else if (k.startsWith("versus:")) (rows.versusGroups ??= {})[k.slice("versus:".length)] = results[i]
     else if (k === "previousDays") rows.previousDays = results[i]
     else if (k === "previous") rows.previous = results[i]
     else if (k.startsWith("prevgroup:")) rows.previousGroups[k.slice("prevgroup:".length)] = results[i]

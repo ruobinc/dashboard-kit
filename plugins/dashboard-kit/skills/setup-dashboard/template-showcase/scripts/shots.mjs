@@ -13,7 +13,8 @@
 //   morph-frames-1440.png      every switch at a quarter, half and three quarters of the look's
 //                              motion length (looks.ts), e.g. 213, 425 and 638 ms of 850 (needs page.clock)
 //                              (the particles layout: its scenes; also phone-<n>-ja.png, every scene on a phone held
-//                              sideways, and phone-upright-ja.png)
+//                              sideways, and phone-upright-ja.png; the faceoff layout: its breakdowns, then two
+//                              changes of opponent; the same phone images)
 //   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
 //                              period, nine frames 500 ms apart (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
@@ -52,8 +53,10 @@ const layout = values.layout ?? recipe.layout ?? "stage"
 /** The dev-only overrides this run asked for, added to every page's query. */
 const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
 
-/** Something is drawn: marks, or the particles' canvas. */
-const READY = "svg rect[data-key], canvas[data-dots]"
+/** Something is drawn: marks, the particles' canvas or the face-off's halves. */
+const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff]"
+/** The layouts that also fit a phone. */
+const fitsPhone = layout === "particles" || layout === "faceoff"
 
 const browser = await chromium.launch()
 
@@ -62,7 +65,7 @@ async function open(width, height, params = {}) {
   const query = new URLSearchParams({ ...params, ...overrides }).toString()
   await page.goto(`${base}/${query ? `?${query}` : ""}`)
   await page.waitForSelector(READY)
-  await page.waitForTimeout(layout === "particles" ? 1800 : 300)
+  await page.waitForTimeout(fitsPhone ? 1800 : 300)
   return page
 }
 
@@ -70,6 +73,8 @@ async function switcher(page) {
   // The view switcher is the toggle group in the footer (the timeline layout has no views:
   // its footer holds the scrubber, so it counts as one view that is never clicked).
   if (layout === "timeline") return { count: async () => 1, nth: () => ({ click: async () => {} }) }
+  // The face-off's breakdown switch stands in the header (at the bottom on an upright phone).
+  if (layout === "faceoff") return page.locator('[role="group"] button[aria-pressed]:visible')
   return page.locator("footer button[aria-pressed]")
 }
 
@@ -92,7 +97,7 @@ for (const locale of ["en", "ja"]) {
     const name = `view-${i + 1}`
     await shot(page, `${name}${suffix}-1440.png`)
     // Hover the largest mark inside the plot.
-    const box = await page.$$eval("svg rect[data-key]", (rects) => {
+    const box = await page.$$eval("svg rect[data-key], svg rect[data-row]", (rects) => {
       let best = null
       for (const r of rects) {
         const b = r.getBoundingClientRect()
@@ -139,8 +144,8 @@ for (const locale of ["en", "ja"]) {
   await page.close()
 }
 
-// The particles layout also fits a phone: every scene held sideways, the first one upright.
-if (layout === "particles") {
+// Particles and the face-off also fit a phone: every scene held sideways, the first one upright.
+if (fitsPhone) {
   const page = await open(844, 390, { locale: "ja" })
   const buttons = await switcher(page)
   for (let i = 0; i < (await buttons.count()); i++) {
@@ -155,15 +160,16 @@ if (layout === "particles") {
 }
 
 // Linked filtering: second filter tab, last series unchecked, in both languages.
-// (The particles layout has no tabs or checkboxes: its first series is lit instead.)
+// (The particles layout has no tabs or checkboxes: its first series is lit instead. The face-off has neither: it meets the next opponent.)
 for (const locale of ["en", "ja"]) {
   const page = await open(1440, 900, { locale })
   const tabs = page.locator("header button")
-  if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : 1).click()
+  if (layout === "faceoff") await page.keyboard.press("ArrowRight")
+  else if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : 1).click()
   const boxes = page.locator('[role="checkbox"]')
   const n = await boxes.count()
   if (n > 1) await boxes.nth(n - 1).click()
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(layout === "faceoff" ? 1300 : 300)
   await shot(page, locale === "en" ? "filtered-1440.png" : `filtered-${locale}-1440.png`)
   await page.close()
 }
@@ -240,6 +246,19 @@ if (layout !== "timeline") {
       frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of ${ms} (${look})` })
     }
     from = target
+    await page.clock.runFor(ms + 450 - t)
+  }
+  // The face-off's main move is another opponent, not another breakdown.
+  // (On a focused button the arrow keys keep their usual meaning.)
+  await page.evaluate(() => document.activeElement?.blur())
+  for (let i = 0; layout === "faceoff" && i < 2; i++) {
+    await page.keyboard.press("ArrowRight")
+    let t = 0
+    for (const at of times) {
+      await page.clock.runFor(at - t)
+      t = at
+      frames.push({ png: await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } }), label: `next opponent · ${at} ms of ${ms} (${look})` })
+    }
     await page.clock.runFor(ms + 450 - t)
   }
   await contactSheet(context, frames, "morph-frames-1440.png")

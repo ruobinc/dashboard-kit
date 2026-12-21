@@ -15,6 +15,7 @@ const { recipeProblems, summingNotes, periodUnit } = await load("src/showcase/re
 const { periodTextProblems } = await load("scripts/check-showcase.mjs")
 const { ShowcaseModel, NET, sum } = await load("src/showcase/data/model.ts")
 const { particleScenes, dotAmount, wholeParts, splitDots } = await load("src/showcase/data/particles.ts")
+const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
 const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
 const { buildSyntheticRecords } = await load("src/showcase/data/synthetic.ts")
@@ -76,5 +77,21 @@ for (const name of names) {
       const cells = splitDots(scene.buckets, counts)
       counts.forEach((n, s) => assert.equal(sum(cells.map((row) => row[s])), n))
     }
+
+    // The face-off: every breakdown and the days add up to each thing's total.
+    const faceoff = { ...recipe, layout: "faceoff" }
+    assert.deepEqual(recipeProblems(faceoff, Object.keys(showcaseCsvFields)), [])
+    const versusModel = new ShowcaseModel(await loadShowcase(source, faceoff), faceoff)
+    assert.deepEqual(versusModel.dataProblems().errors, [])
+    const versus = versusData(versusModel)
+    assert.ok(versus, "no two things")
+    close(sum(versus.things.map((x) => x.total)), total)
+    assert.ok(versus.breakdowns.length <= LIMITS.faceoff.breakdowns)
+    for (const thing of versus.things) {
+      for (const b of versus.breakdowns) close(sum(b.values.get(thing.id)), thing.total)
+      close(sum(versus.bySteps.get(thing.id)), thing.total)
+    }
+    const [a, b] = openingPair(versus, recipe.data.measure.good)
+    assert.ok(a !== b && winsBetween(versus, a, b).length <= versus.steps.length)
   })
 }

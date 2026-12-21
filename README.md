@@ -12,9 +12,9 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: three layouts (**Stage**, one chart that morphs between views,
-**Timeline**, the ranking racing through the period with a time scrubber, and **Particles**, the total as dots that
-fly into new groups) and eight looks. `/dashboard-kit:showcase`
+A showcase template is a layout × a look: four layouts (**Stage**, one chart that morphs between views,
+**Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
+fly into new groups, and **Face-off**, two things side by side on two halves) and eight looks. `/dashboard-kit:showcase`
 deals three templates (always one dark look) for the user to pick. These are the same images the user picks from
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
@@ -41,6 +41,12 @@ Particles, in two of them (every look has one: `looks/<look>.particles.png`); it
 | Risograph | Aurora Night (dark) |
 |---|---|
 | ![Risograph particles](prototypes/showcase/looks/risograph.particles.png) | ![Aurora Night particles](prototypes/showcase/looks/aurora-night.particles.png) |
+
+Face-off, in two of them (every look has one: `looks/<look>.faceoff.png`); it also fits a phone:
+
+| Tactile Pop | Obsidian Stage (dark) |
+|---|---|
+| ![Tactile Pop face-off](prototypes/showcase/looks/tactile-pop.faceoff.png) | ![Obsidian Stage face-off](prototypes/showcase/looks/obsidian-stage.faceoff.png) |
 
 ## Recommended model
 

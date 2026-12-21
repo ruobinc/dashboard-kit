@@ -1,5 +1,5 @@
 import type { Row } from "../../lib/data/types.ts"
-import { LIMITS, periodLength, periodUnit, summedFields, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { LIMITS, periodLength, periodUnit, summedFields, versusField, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
 import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
 import { Timeline } from "./timeline.ts"
 
@@ -127,6 +127,11 @@ export class ShowcaseModel {
       const things = new Set(rows.map((r) => str(r[data.ranking.field]))).size
       if (things < LIMITS.timeline.things)
         errors.push(`layout "timeline": only ${things} values of "${data.ranking.field}" (${LIMITS.timeline.things} or more make a race); use layout "stage"`)
+    }
+    if (this.recipe.layout === "faceoff") {
+      const field = versusField(this.recipe)
+      const things = new Set((this.data.rows.versus ?? []).filter((r) => str(r[data.date]).slice(0, 10) >= this.data.periods.current.from).map((r) => str(r[field]))).size
+      if (things < 2) errors.push(`layout "faceoff": "${field}" has fewer than 2 values in the current ${span}; there is nobody to compare`)
     }
     const uneven = this.unevenWeekdays()
     if (uneven) notes.push(uneven)

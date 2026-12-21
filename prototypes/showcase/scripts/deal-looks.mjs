@@ -9,8 +9,8 @@
 //     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
 //     exists, data/showcase.csv; without it, the synthetic sample, which fits).
 //   - The three candidates show different layouts, as many as fit: the ones whose keywords (LAYOUTS
-//     below) the purpose names come first, else Stage, Timeline, Particles. Without the timeline,
-//     Stage, Particles, Stage.
+//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off). Without
+//     the timeline, Stage, Particles, Face-off.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -18,8 +18,8 @@
 //   - Looks are ranked by how many of their keywords (looks/<name>.md front matter) appear
 //     in the purpose and what to show; ties keep the order of looks.ts. The best-ranked
 //     candidate is marked as recommended.
-// The images are fixed samples: looks/<name>.png (Stage) and looks/<name>.timeline.png
-// (Timeline), looks/<name>.particles.png. To see the user's own data, open the dev server with ?look=<name>&layout=<layout>.
+// The images are fixed samples: looks/<name>.png (Stage) and looks/<name>.<layout>.png
+// for the other layouts. To see the user's own data, open the dev server with ?look=<name>&layout=<layout>.
 
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -44,6 +44,12 @@ export const LAYOUTS = [
     title: "Particles",
     grains: ["daily", "monthly"],
     keywords: ["made of", "breakdown", "composition", "mix", "share", "split", "whole", "touch", "event", "exhibition", "内訳", "構成", "割合", "全体", "触", "展示会", "イベント"],
+  },
+  {
+    name: "faceoff",
+    title: "Face-off",
+    grains: ["daily", "monthly"],
+    keywords: ["compare", "comparison", "versus", "vs", "difference", "between", "head to head", "against", "workshop", "比較", "比べ", "対決", "違い", "差", "ワークショップ"],
   },
 ]
 

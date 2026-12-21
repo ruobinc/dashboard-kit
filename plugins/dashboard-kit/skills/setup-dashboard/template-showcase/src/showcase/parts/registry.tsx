@@ -1,6 +1,7 @@
 import type * as React from "react"
 
 import type { LayoutName } from "../recipe.types"
+import { BreakdownSwitch } from "./BreakdownSwitch"
 import { Headline } from "./Headline"
 import { KpiPanel } from "./KpiPanel"
 import { RankingPanel } from "./RankingPanel"
@@ -10,10 +11,12 @@ import { SeriesKey } from "./SeriesKey"
 import { TimelineSide } from "./TimelineSide"
 import { SeriesPanel } from "./SeriesPanel"
 import { TopBar } from "./TopBar"
+import { VersusBar, VersusTitle } from "./VersusBar"
+import { VersusLeft, VersusRight } from "./VersusSide"
 import { ViewSwitcher } from "./ViewSwitcher"
 
-/** The slots of Stage.tsx (panels), then those of WideStage.tsx (no panels). */
-export type SlotName = "top" | "leftTop" | "leftBottom" | "right" | "bottom" | "headline" | "key" | "bar"
+/** The slots of Stage.tsx (panels), then those of WideStage.tsx (no panels) and SplitStage.tsx (two halves). */
+export type SlotName = "top" | "leftTop" | "leftBottom" | "right" | "bottom" | "headline" | "key" | "bar" | "sideA" | "sideB" | "breakdown" | "title"
 
 /** The parts a Stage slot can hold. */
 export const parts = {
@@ -27,6 +30,11 @@ export const parts = {
   headline: Headline,
   seriesKey: SeriesKey,
   sceneBar: SceneBar,
+  versusLeft: VersusLeft,
+  versusRight: VersusRight,
+  breakdownSwitch: BreakdownSwitch,
+  versusTitle: VersusTitle,
+  versusBar: VersusBar,
 } satisfies Record<string, () => React.ReactNode>
 
 export type PartName = keyof typeof parts
@@ -40,4 +48,5 @@ export const SLOT_PARTS: Record<LayoutName, Partial<Record<SlotName, PartName>>>
   stage: { top: "topBar", leftTop: "kpi", leftBottom: "series", right: "ranking", bottom: "viewSwitcher" },
   timeline: { top: "topBar", leftTop: "kpi", leftBottom: "series", right: "timelineSide", bottom: "scrubber" },
   particles: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
+  faceoff: { sideA: "versusLeft", sideB: "versusRight", breakdown: "breakdownSwitch", title: "versusTitle", bar: "versusBar" },
 }
