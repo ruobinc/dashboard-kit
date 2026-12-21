@@ -478,3 +478,18 @@ test("summing notes catch averages and stock counts, not a stock as a denominato
   // Words inside other words do not count.
   assert.deepEqual(summingNotes({ ...monthly, data: { ...monthly.data, measure: { field: "operations", format: "count" } } }), [])
 })
+
+test("the timeline layout needs a long enough period and enough things to race", async () => {
+  const timeline: Recipe = { ...recipe, layout: "timeline" }
+  assert.deepEqual(recipeProblems(timeline, fields), [])
+  const short = recipeProblems({ ...timeline, data: { ...recipe.data, periodDays: 5 } }, fields).join("\n")
+  assert.ok(short.includes(`needs a period of at least ${LIMITS.timeline.steps} days`), short)
+  const race = recipeProblems({ ...recipe, views: [{ id: "race", form: "race", by: { field: "store" } }, ...recipe.views] }, fields)
+  assert.ok(race.some((p) => p.includes('form "race" is the timeline layout')))
+
+  const good = await modelFor(timeline)
+  assert.deepEqual(good.dataProblems().errors, [])
+  const fewThings: Recipe = { ...timeline, data: { ...timeline.data, ranking: { field: "region" } } }
+  const few = await modelFor(fewThings)
+  assert.ok(few.dataProblems().errors.some((e) => e.includes('only 3 values of "region"')))
+})

@@ -9,11 +9,14 @@ import { Delta } from "./internal"
 import { PanelMessage } from "./PanelMessage"
 import { useRoll } from "./useRoll"
 
-/** The measure's total and change, then the recipe's KPIs. */
+/**
+ * The measure's total and change, then the recipe's KPIs. In the timeline layout they run up
+ * to the scrubber's "up to" step, against the previous period up to the same step.
+ */
 export function KpiPanel() {
-  const { model, filter, status } = useShowcase()
+  const { model, filter, status, timeline, span } = useShowcase()
   if (!model) return <PanelMessage title={t.showcase.measureTitle} status={status} />
-  const { current, previous } = model.kpis(filter)
+  const { current, previous } = timeline ? timeline.kpis(span.to) : model.kpis(filter)
   const field = recipe.data.measure.field
   return (
     <FloatingPanel title={t.showcase.measureTitle}>
@@ -23,7 +26,7 @@ export function KpiPanel() {
         </p>
         <p className="flex items-baseline gap-2">
           <Delta current={current[field] ?? 0} previous={previous[field] ?? 0} good={recipe.data.measure.good} />
-          <span className="text-caption text-ink-muted">{withPeriod(t.showcase.deltaNote)}</span>
+          <span className="text-caption text-ink-muted">{timeline ? t.showcaseKit.paceNote : withPeriod(t.showcase.deltaNote)}</span>
         </p>
       </div>
       {recipe.kpis.length > 0 && (

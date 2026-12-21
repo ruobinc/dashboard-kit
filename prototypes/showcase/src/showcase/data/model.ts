@@ -1,6 +1,7 @@
 import type { Row } from "../../lib/data/types.ts"
 import { LIMITS, periodLength, periodUnit, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
 import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
+import { Timeline } from "./timeline.ts"
 
 // Turns the query rows into what the screen shows, for one filter state, following
 // the recipe. Filter tabs and series checkboxes are applied by summing rows, so
@@ -103,6 +104,12 @@ export class ShowcaseModel {
     errors.push(...this.dateProblems(unit, n, span))
     if (this.series.includes(OTHER)) notes.push(`series "${data.series}" has more than ${LIMITS.series} values: the smallest are shown as Other`)
     if (this.filterValues.includes(OTHER)) notes.push(`filter "${data.filter}" has more than ${LIMITS.filterValues} values: the smallest share an Other tab`)
+    if (this.recipe.layout === "timeline") {
+      const rows = this.data.rows.timeline ?? []
+      const things = new Set(rows.map((r) => str(r[data.ranking.field]))).size
+      if (things < LIMITS.timeline.things)
+        errors.push(`layout "timeline": only ${things} values of "${data.ranking.field}" (${LIMITS.timeline.things} or more make a race); use layout "stage"`)
+    }
     const uneven = this.unevenWeekdays()
     if (uneven) notes.push(uneven)
     for (const v of views) {
@@ -199,18 +206,74 @@ export class ShowcaseModel {
   }
 
   /** Every series' measure under the filter tab; share of the checked series' total. */
-  seriesItems(filter: Filter): SeriesItem[] {
-    const values = this.series.map(() => 0)
-    for (const row of this.data.rows.base) {
-      if (!this.inFilter(row, filter)) continue
-      const i = this.seriesIndex(row)
-      if (i >= 0) values[i] += num(row[this.measure])
-    }
+  /** Each series' total and share; `given`: totals from elsewhere (the timeline up to a step). */
+  seriesItems(filter: Filter, given?: number[]): SeriesItem[] {
+    const values = given ? [...given] : this.series.map(() => 0)
+    if (!given)
+      for (const row of this.data.rows.base) {
+        if (!this.inFilter(row, filter)) continue
+        const i = this.seriesIndex(row)
+        if (i >= 0) values[i] += num(row[this.measure])
+      }
     const selectedTotal = this.series.reduce((s, name, i) => s + (filter.series.has(name) ? values[i] : 0), 0)
     return this.series.map((series, i) => {
       const selected = filter.series.has(series)
       return { series, value: values[i], selected, share: selected && selectedTotal ? values[i] / selectedTotal : null }
     })
+  }
+
+  private timelines = new Map<string, Timeline>()
+
+  /**
+   * The timeline layout's running sums for one filter state (data/timeline.ts), from the
+   * timeline query's rows. Steps are the days (periodDays) or months (periodMonths) of the
+   * current period; the previous period is aligned step by step. Null without those rows.
+   */
+  timeline(filter: Filter): Timeline | null {
+    const rows = this.data.rows.timeline
+    if (!rows) return null
+    const key = `${filter.value ?? ""}|${[...filter.series].sort().join(",")}`
+    const cached = this.timelines.get(key)
+    if (cached) return cached
+    const unit = periodUnit(this.recipe)
+    const { current, previous } = this.data.periods
+    const steps: string[] = []
+    if (unit === "day") for (let d = current.from; d <= current.to; d = shiftDays(d, 1)) steps.push(d)
+    else for (let d = current.from; d <= current.to; d = monthStart(d, 1)) steps.push(d.slice(0, 7))
+    const monthsBetween = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7))
+    const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
+    const stepOf = (day: string, from: string) => (unit === "day" ? daysBetween(from, day) : monthsBetween(from, day))
+    const field = this.recipe.data.ranking.field
+    const fields = [...new Set([this.measure, ...this.recipe.kpis.flatMap((k) => ("sum" in k.formula ? [k.formula.sum] : k.formula.divide))])]
+    const thingIndex = new Map<string, number>()
+    const zeros = () => this.series.map(() => steps.map(() => 0))
+    const cur: number[][][] = []
+    const prev: number[][][] = []
+    const fieldsCurrent = Object.fromEntries(fields.map((f) => [f, steps.map(() => 0)]))
+    const fieldsPrevious = Object.fromEntries(fields.map((f) => [f, steps.map(() => 0)]))
+    for (const row of rows) {
+      if (!this.inFilter(row, filter)) continue
+      const day = str(row[this.recipe.data.date]).slice(0, 10)
+      const inCurrent = day >= current.from
+      const step = stepOf(day, inCurrent ? current.from : previous.from)
+      if (step < 0 || step >= steps.length) continue
+      const id = str(row[field])
+      let t = thingIndex.get(id)
+      if (t === undefined) {
+        t = cur.length
+        thingIndex.set(id, t)
+        cur.push(zeros())
+        prev.push(zeros())
+      }
+      const i = this.seriesIndex(row)
+      if (i < 0) continue
+      ;(inCurrent ? cur : prev)[t][i][step] += num(row[this.measure])
+      if (this.passes(row, filter)) for (const f of fields) (inCurrent ? fieldsCurrent : fieldsPrevious)[f][step] += num(row[f])
+    }
+    const shown = this.series.map((name) => filter.series.has(name))
+    const timeline = new Timeline({ steps, things: [...thingIndex.keys()], current: cur, previous: prev, shown, fieldsCurrent, fieldsPrevious })
+    this.timelines.set(key, timeline)
+    return timeline
   }
 
   ranking(filter: Filter, top = 8): RankItem[] {

@@ -72,3 +72,6 @@ export function bucketTitle(view: ViewSpec, b: Bucket) {
   const name = "date" in view.by && view.by.date === "month" && b.id !== OTHER ? monthLabel(b.id, true) : bucketName(view, b)
   return b.detail ? `${name} · ${displayValue(b.detail)}` : name
 }
+
+/** A timeline step's name: a day ("Dec 2") or a month with its year ("Dec 2026"). */
+export const stepLabel = (step: string | undefined) => (step === undefined ? "" : step.length === 7 ? monthLabel(step, true) : dayLabel(step))

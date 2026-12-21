@@ -7,6 +7,7 @@ import { periodLength, periodUnit, summedFields, type Recipe } from "../recipe.t
 // - previous: filter × series, previous period (KPI deltas)
 // - one per grouping field (field views and the ranking): field × detail × filter × series
 // - one per dumbbell grouping: the same, previous period
+// - timeline layout: date (day) × ranking field × filter × series, over both periods
 
 export type Period = { from: string; to: string }
 export type Periods = { current: Period; previous: Period }
@@ -18,6 +19,8 @@ export type ShowcaseRows = {
   groups: Record<string, Row[]>
   /** Previous-period groups for dumbbell views, keyed by groupKey(field, detail). */
   previousGroups: Record<string, Row[]>
+  /** The timeline layout's rows: date × ranking field × filter × series, both periods. */
+  timeline?: Row[]
 }
 
 /** `asOf`: the latest date in the data; `since`: the earliest. */
@@ -96,6 +99,15 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
     const key = groupKey(g.field, g.detail)
     queries[`prevgroup:${key}`] = { name: `previous ${key}`, dimensions: groupDims(g), measures, filters: [{ field: date, ...periods.previous }] }
   }
+  if (recipe.layout === "timeline") {
+    const { field } = recipe.data.ranking
+    queries.timeline = {
+      name: "timeline",
+      dimensions: unique([{ field: date, grain: "day" }, { field }, ...split]),
+      measures,
+      filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
+    }
+  }
   return queries
 }
 
@@ -114,6 +126,7 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {} }
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
+    else if (k === "timeline") rows.timeline = results[i]
     else if (k === "previous") rows.previous = results[i]
     else if (k.startsWith("prevgroup:")) rows.previousGroups[k.slice("prevgroup:".length)] = results[i]
     else rows.groups[k.slice("group:".length)] = results[i]

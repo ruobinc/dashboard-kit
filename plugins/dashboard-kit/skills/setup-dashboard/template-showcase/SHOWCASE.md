@@ -131,16 +131,37 @@ row: `check:showcase` notes when they do not fit together on this data, and then
 
 Pick KPIs that explain the headline: what it is made of (transactions, sessions) and how well (average, rate).
 
-## 6. The look
+## 6. The layout and the look
 
-`look` is a name, nothing else, and the user chooses it: never pick it on your own. `npm run deal -- --purpose
-"<purpose>" --show "<what to show most>"` deals three candidates (always one dark look) with their sample images
-in `looks/`; the user picks one, and that name goes into the recipe. Each look is described in
-`looks/<name>.md` (read only the chosen one): `editorial-paper`, `tactile-pop`, `obsidian-stage`,
-`precision-glass`, `swiss-poster`, `blueprint`, `risograph` and `aurora-night` today (three dark:
-`obsidian-stage`, `blueprint` and `aurora-night`). A look sets the colors, the panels, the heading font, the figures and the motion; the
-series colors follow the order of the series by size, so you never choose a color for a value. To show the user
-their own data in a candidate, run `npm run dev` and open http://localhost:3000/?look=<name>.
+A template is a **layout** × a **look**, and the user chooses both by picking one of three candidates: never pick
+on your own. `npm run deal -- --purpose "<purpose>" --show "<what to show most>"` deals three candidates (always
+one dark look), each with a fixed sample image in `looks/`; the user picks one, and its layout and look go into the
+recipe (`layout` and `look`).
+
+**Layouts** (`recipe.layout`, default `"stage"`):
+
+| Layout | What it shows | Fits when | Sample image |
+|---|---|---|---|
+| `stage` | One large chart that morphs between the recipe's 2–6 views; the ranking panel on the right | Always | `looks/<look>.png` |
+| `timeline` | The ranking field races through the period: ranked bars (the series stacked in each) reorder as a time scrubber plays the period day by day (or month by month); a faint band behind each bar is the same thing at the same point of the previous period; the right panel lists the things that climbed or fell most since the scrubber's "compare from" mark. The KPIs and the series panel show the period up to the scrubber, compared with the previous period up to the same point | The purpose is change over time or which items lead, and the ranking field has **6 or more** values over a period of **6 or more** days or months | `looks/<look>.timeline.png` |
+
+The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
+stage), but the timeline screen does not show them. It needs nothing else in the recipe. The deal leaves the
+timeline out when the data has too few things to rank; `check:showcase` fails a timeline recipe whose period or
+ranking field is too short.
+
+`docs/gallery/support-desk-timeline.png` shows it on the support-desk example (`npm run example -- support-desk`,
+then `?layout=timeline`): agents who handle many tickets climb and fall as the days play.
+
+Every number in the timeline is still a sum (section 2): a total "up to a date" is a running sum of a flow, so it
+is honest only because the measure and the `{ sum }` KPIs are flows. Never use the timeline to show a stock.
+
+**Looks**: `look` is a name, nothing else. Each is described in `looks/<name>.md` (read only the chosen one):
+`editorial-paper`, `tactile-pop`, `obsidian-stage`, `precision-glass`, `swiss-poster`, `blueprint`, `risograph`
+and `aurora-night` today (three dark: `obsidian-stage`, `blueprint` and `aurora-night`). A look sets the colors,
+the panels, the heading font, the figures and the motion, on every layout; the series colors follow the order of
+the series by size, so you never choose a color for a value. To show the user their own data in a candidate, run
+`npm run dev` and open http://localhost:3000/?look=<name>&layout=<layout>.
 
 ## 7. Write the text (`src/i18n/messages/showcase.ts`)
 
@@ -202,5 +223,7 @@ empty spot or Esc clears it. The search in the ranking panel finds any thing by 
 on the chart with its place in the whole ranking ("7 of 45 · top 16%", the one label shown without a hover), and
 keeps the panel's last row when it ranks below 8. Bars and the dumbbell switch between amounts and shares (the
 series panel's switch): 100% bars show each bar's mix, the dumbbell shows each category's share of the period's
-total. Shares are fixed arithmetic in kit code, never in the recipe. Nothing else is added: no annotations, no
-explanations, no extra panels.
+total. Shares are fixed arithmetic in kit code, never in the recipe. In the timeline layout the same chart plays
+through time instead: the bars glide to their new ranks at each step, the names ride with them, and the scrubber's
+two marks choose the span the movers panel compares. Nothing else is added: no annotations, no explanations, no
+extra panels.

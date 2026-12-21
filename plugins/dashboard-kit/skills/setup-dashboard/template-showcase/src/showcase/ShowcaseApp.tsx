@@ -9,9 +9,9 @@ import { ShowcaseModel, type Filter } from "./data/model"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
 import { LOOK_MOTION, LOOKS, type LookName } from "./looks"
-import { parts, slotParts, type SlotName } from "./parts/registry"
+import { parts, SLOT_PARTS, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
-import type { ViewKey } from "./recipe.types"
+import { LAYOUTS, LIMITS, type LayoutName, type ViewKey, type ViewSpec } from "./recipe.types"
 import { Stage } from "./stage/Stage"
 import { standing, toggleSelection, type Selection } from "./select"
 import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
@@ -30,7 +30,20 @@ function viewFromUrl(): ViewKey | null {
   return recipe.views.find((v) => v.id === value)?.id ?? null
 }
 
+/** Dev only: ?layout=<name> overrides recipe.ts, to preview a dealt layout on the user's data. */
+function layoutFromUrl(): LayoutName | null {
+  if (!import.meta.env.DEV) return null
+  const value = new URLSearchParams(window.location.search).get("layout")
+  return LAYOUTS.find((l) => l === value) ?? null
+}
+
 const look = lookFromUrl() ?? recipe.look
+const layout: LayoutName = layoutFromUrl() ?? recipe.layout ?? "stage"
+/** The timeline's chart: the ranking field racing (recipes never name this view). */
+const RACE_VIEW: ViewSpec = { id: "race", form: "race", by: { field: recipe.data.ranking.field } }
+
+/** Time between steps while playing: the whole period in about four seconds, each step long enough to glide. */
+const playStepMs = (steps: number) => Math.max(150, Math.min(450, 4200 / Math.max(1, steps)))
 
 export function ShowcaseApp() {
   const [status, setStatus] = React.useState<LoadState>("loading")
@@ -41,6 +54,8 @@ export function ShowcaseApp() {
   const [chosen, setChosen] = React.useState<Selection | null>(null)
   const [peeked, setPeeked] = React.useState<string | null>(null)
   const [scale, setScale] = React.useState<Scale>("amount")
+  const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
+  const [playing, setPlaying] = React.useState(false)
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
   // A series turned off is never selected: nothing on screen could show it.
   const wanted: Selection | null = peeked != null && !hidden.has(peeked) ? { kind: "series", series: peeked } : chosen
@@ -56,7 +71,7 @@ export function ShowcaseApp() {
 
   React.useEffect(() => {
     let live = true
-    loadShowcase(source, recipe)
+    loadShowcase(source, { ...recipe, layout })
       .then((data) => {
         if (!live) return
         if (!data) return setStatus("empty")
@@ -76,8 +91,36 @@ export function ShowcaseApp() {
     () => ({ value: filterValue, series: new Set((model?.series ?? []).filter((s) => !hidden.has(s))) }),
     [filterValue, hidden, model]
   )
-  const spec = recipe.views.find((v) => v.id === view) ?? recipe.views[0]
-  const buckets = React.useMemo(() => model?.buckets(spec, filter) ?? [], [model, spec, filter])
+  const timeline = React.useMemo(() => (layout === "timeline" && model ? model.timeline(filter) : null), [model, filter])
+  const last = timeline ? timeline.last : 0
+  // The timeline opens on the whole period, compared with its middle.
+  const shownSpan = span ?? { from: Math.floor(last / 2), to: last }
+  const spec = timeline ? RACE_VIEW : (recipe.views.find((v) => v.id === view) ?? recipe.views[0])
+  const buckets = React.useMemo(
+    () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race) : (model?.buckets(spec, filter) ?? [])),
+    [timeline, shownSpan.to, model, spec, filter]
+  )
+  const race = React.useMemo(() => {
+    if (!timeline) return undefined
+    const ranks = timeline.ranks(shownSpan.to)
+    return { raceMax: timeline.max, rank: (b: { id: string }) => ranks.get(b.id) ?? 0 }
+  }, [timeline, shownSpan.to])
+
+  // Playing moves "up to" one step at a time to the end; from the end it starts again at "compare from".
+  React.useEffect(() => {
+    if (!playing || !timeline) return
+    const id = window.setInterval(() => {
+      setSpan((prev) => {
+        const cur = prev ?? { from: Math.floor(timeline.last / 2), to: timeline.last }
+        if (cur.to >= timeline.last) {
+          setPlaying(false)
+          return cur
+        }
+        return { ...cur, to: cur.to + 1 }
+      })
+    }, playStepMs(timeline.steps.length))
+    return () => window.clearInterval(id)
+  }, [playing, timeline])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
   // "You are here": the selected thing's place in the whole ranking, pinned on the chart.
   const spot = selection?.kind === "thing" ? standing(ranked, selection.id) : null
@@ -106,6 +149,16 @@ export function ShowcaseApp() {
     scale,
     setScale,
     ranked,
+    layout,
+    timeline,
+    span: shownSpan,
+    setSpan,
+    playing,
+    setPlaying: (next) => {
+      // Play from the end starts again at "compare from".
+      if (next && timeline && shownSpan.to >= timeline.last) setSpan({ ...shownSpan, to: Math.min(shownSpan.from + 1, timeline.last) })
+      setPlaying(next)
+    },
     toggleSeries: (series) => {
       // Turning a series off also ends its preview and its selection.
       if (!hidden.has(series)) {
@@ -121,6 +174,7 @@ export function ShowcaseApp() {
     },
   }
 
+  const slotParts = SLOT_PARTS[layout]
   const slots = Object.fromEntries(
     (Object.keys(slotParts) as SlotName[]).map((slot) => {
       const Part = parts[slotParts[slot]]
@@ -133,7 +187,7 @@ export function ShowcaseApp() {
       <Stage
         look={look}
         slots={slots}
-        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} />}
+        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={timeline ? t.showcase.rankingTitle : t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} race={race} />}
       />
     </ShowcaseContext.Provider>
   )

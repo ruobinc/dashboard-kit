@@ -488,3 +488,42 @@ after (report "Review" section).
 **Later**
 
 - When measure kinds arrive (Comparison Timeline stop), `canShare` also requires an additive (or stock) measure.
+  (Stop I: no measure kinds are added, because the measure is always a summable flow; see Stop I.)
+
+## Stop I — The Comparison Timeline layout (2026-12-21)
+
+**Owner decisions**
+
+- After Stop H passed, the owner said "OK" to go on. The thread split the Comparison Timeline work in two (the
+  coordinator left the split to the thread): Stop I is the layout itself; Stop J adds What-if, compare-without-one,
+  the 100-based index and the goal gap on it. No PR to master (owner: 「マージ不要」).
+
+**Decided (built in this stop)**
+
+- A template is a layout × a look. `recipe.layout` is `"stage"` (default) or `"timeline"`. The timeline has no view
+  switcher: the ranking field races through the period (ranked bars, the series stacked in each, top 10), a time
+  scrubber plays it day by day or month by month, the play pace spreads the period over about 4 s (150–450 ms a
+  step). The scrubber's two marks are "compare from" (hollow) and "up to" (filled); the right panel lists the 4
+  climbers and 4 fallers between them. The KPIs and the series panel show the period up to the scrubber, against
+  the previous period up to the same point ("vs the same point last period").
+- Previous-period shadow: a faint band behind each bar is the same thing's running total at the same step of the
+  previous period; hover on it gives the total now, the change and "Same point last period: …".
+- The race's axis is fixed to the largest total any thing reaches in either period, so bars grow as the period
+  plays instead of the axis rescaling.
+- Names ride with their bars while the order changes (labels follow the shadow mark's frame), so a reorder never
+  shows two copies of a name.
+- Number rules: no measure-kind field is added. The kit already only sums flows (SHOWCASE.md section 2,
+  `summingNotes`), so a running total and "the same point last period" are honest by construction. SHOWCASE.md
+  section 6 says the timeline must never show a stock. `canShare` therefore needs no measure check either.
+- Movers take the good-news color by `measure.good`: climbing in tickets (good: down) is orange.
+- The deal deals layouts too: layouts are ranked by keywords in the purpose and "show" text, and the timeline is
+  left out when the data has fewer than 6 things to rank. Every look has a timeline sample image
+  (`looks/<look>.timeline.png`, `npm run look-images`), required by check:showcase rule 7. recipeProblems fails a
+  timeline with a period under 6 steps, and dataProblems one with under 6 things.
+- The worked examples keep the stage layout (their gallery shots show views); `docs/gallery/support-desk-timeline*`
+  show the timeline on the support-desk example, whose agents move the most (order changes in 27 of 28 days).
+
+**Later**
+
+- The synthetic retail data moves ranks by 1–2 places only; a livelier synthetic set would show the race better
+  but means retaking every image.

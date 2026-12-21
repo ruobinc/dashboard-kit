@@ -16,8 +16,8 @@
 //      at the look's own --panel-alpha); series distance (OKLab, also under simulated color
 //      blindness); no backdrop-blur outside FloatingPanel. Every look in looks.ts has a block
 //      in globals.css, a looks/<name>.md of at most 8 KB (front matter: name, title, tone,
-//      summary, keywords; tone matches the stage) and a looks/<name>.png; at least one light
-//      and one dark look.
+//      summary, keywords; tone matches the stage), a looks/<name>.png and a
+//      looks/<name>.timeline.png (the sample on each layout); at least one light and one dark look.
 //   8  recipe.ts names a known look and passes recipeProblems() (fields from
 //      fields.ts, period, view and KPI limits; see SHOWCASE.md); fields.ts lists the same
 //      keys for CSV and Tableau; the period texts use {days} or {months} to match the recipe.
@@ -390,6 +390,7 @@ export function lookFileProblems(names, looks, readFile = (p) => (existsSync(joi
     }
     if (fm.tone) tones.add(fm.tone)
     if (!exists(`looks/${name}.png`)) problems.push(`looks/${name}.png (the sample image) is missing`)
+    if (!exists(`looks/${name}.timeline.png`)) problems.push(`looks/${name}.timeline.png (the timeline sample image) is missing`)
   }
   if (names.length && !(tones.has("light") && tones.has("dark"))) problems.push("looks: needs at least one light and one dark look (a deal always shows one dark look)")
   return problems

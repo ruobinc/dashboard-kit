@@ -2,7 +2,8 @@ import * as React from "react"
 
 import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
-import type { ViewKey } from "./recipe.types"
+import type { Timeline } from "./data/timeline"
+import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
 
 export type LoadState = "loading" | "empty" | "error" | "ready"
@@ -26,6 +27,14 @@ export type ShowcaseState = {
   setScale: (scale: Scale) => void
   /** Every ranked thing under the current filter, in rank order (for "you are here"). */
   ranked: RankItem[]
+  layout: LayoutName
+  /** The timeline layout's running sums for the current filter; null in the stage layout. */
+  timeline: Timeline | null
+  /** The timeline's two moments, as step indexes: compare from `from`, everything shows up to `to`. */
+  span: { from: number; to: number }
+  setSpan: (span: { from: number; to: number }) => void
+  playing: boolean
+  setPlaying: (playing: boolean) => void
 }
 
 export const ShowcaseContext = React.createContext<ShowcaseState | null>(null)

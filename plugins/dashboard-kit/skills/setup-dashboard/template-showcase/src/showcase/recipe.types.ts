@@ -2,6 +2,15 @@ import type { ShowcaseField } from "../lib/data/fields.ts"
 import type { Messages } from "../i18n/messages/en.ts"
 import type { LookName } from "./looks.ts"
 
+/**
+ * The layout (stop I): how the screen plays. "stage": one large chart that morphs between the
+ * recipe's views. "timeline": the ranking field races through the period with a time scrubber,
+ * last period's pace as a shadow, and the movers between two moments (the views are not used).
+ * Chosen by the user from the dealt candidates, like the look.
+ */
+export type LayoutName = "stage" | "timeline"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline"]
+
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
 // motion by the looks. A recipe names one look and says which data goes where.
@@ -36,7 +45,8 @@ export type BucketBy<F extends string = string> =
    */
   | { field: F; order?: "size" | "number" | "name"; label?: "hour" }
 
-export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "waffle" | "beeswarm"
+/** `race` is the timeline layout's own form (ranked bars that reorder); recipes never name it. */
+export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "waffle" | "beeswarm" | "race"
 
 export type ViewSpec<F extends string = string, V extends string = string> = {
   id: V
@@ -73,6 +83,8 @@ export type KpiSpec<F extends string = string, K extends string = string> = {
 export type Recipe<F extends string = string, V extends string = string, K extends string = string> = {
   /** The look, chosen by the user from the dealt candidates (looks/<name>.md). */
   look: LookName
+  /** The layout, chosen with the look (default "stage"). */
+  layout?: LayoutName
   data: {
     /** The date field. */
     date: F
@@ -130,7 +142,9 @@ export const LIMITS = {
   periodMonths: [3, 12],
   series: 6,
   filterValues: 4,
-  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12 },
+  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, race: 10 },
+  /** The timeline needs this many things in the ranking field to race, and this many steps (days or months). */
+  timeline: { things: 6, steps: 6 },
   /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */
   beeswarmMin: 12,
 } as const
@@ -160,6 +174,10 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (data.filter !== undefined && data.filter === data.series) problems.push("data.filter and data.series must be different fields")
   if (data.ranking.field === data.series) problems.push("data.ranking must not be the series field")
   if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
+  if (recipe.layout !== undefined && !LAYOUTS.includes(recipe.layout))
+    problems.push(`layout must be one of ${LAYOUTS.join(", ")}`)
+  if (recipe.layout === "timeline" && periodLength(recipe) < LIMITS.timeline.steps)
+    problems.push(`layout "timeline" needs a period of at least ${LIMITS.timeline.steps} ${unit === "month" ? "months" : "days"} to play through`)
 
   const [minViews, maxViews] = LIMITS.views
   if (views.length < minViews || views.length > maxViews) problems.push(`views: ${minViews} to ${maxViews} views, found ${views.length}`)
@@ -167,6 +185,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (new Set(ids).size !== ids.length) problems.push("views: each id once")
   views.forEach((v, i) => {
     const where = `views[${i}] (${v.id})`
+    if (v.form === "race") problems.push(`${where}: form "race" is the timeline layout's own chart; use layout: "timeline"`)
     if ("date" in v.by) {
       if (v.form !== "bars" && v.form !== "calendar") problems.push(`${where}: a date grouping needs form "bars" or "calendar"`)
       if (v.form === "calendar" && v.by.date !== "day") problems.push(`${where}: form "calendar" needs { date: "day" }`)

@@ -22,8 +22,11 @@ export type Mark = {
   w: number
   h: number
   rx: number
-  /** Dumbbell dots: "now" (current total, filled) or "was" (previous total, outlined). */
-  tone?: "now" | "was"
+  /**
+   * Dumbbell dots: "now" (current total, filled) or "was" (previous total, outlined).
+   * "ghost": a race row's shadow, the previous period's running total at the same step.
+   */
+  tone?: "now" | "was" | "ghost"
 }
 
 /** The hover group of a mark: every square of a waffle cell lights up together, and both dots of a dumbbell row. */
@@ -40,6 +43,8 @@ export type Label = {
   size: "caption" | "body"
   tone: LabelTone
   weight?: "medium"
+  /** A label that rides with a mark (a race row's name): it moves with that mark instead of fading. */
+  follow?: string
 }
 
 /** A line: a value rule, or a dumbbell's link colored by good or bad news. */
@@ -68,6 +73,10 @@ export type Formatters = {
   dumbbellKey?: string
   /** Which direction is good news for the measure (dumbbell link color). */
   good?: "up" | "down"
+  /** Race: the fixed end of the value axis (the largest running total by the period's end), so bars grow as time runs. */
+  raceMax?: number
+  /** Race: each row's rank, shown before its name (from the buckets' order when missing). */
+  rank?: (bucket: Bucket, index: number) => number
 }
 
 export const markKey = (product: number, slot: number) => `${product}:${slot}`
@@ -720,3 +729,78 @@ export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): 
   if (fmt.dumbbellKey) labels.push({ key: "bell-key", x: x0, y: rect.y + 14, text: fmt.dumbbellKey, anchor: "start", size: "caption", tone: { kind: "muted" } })
   return { marks, labels, rules, rings: [] }
 }
+
+// Race (the timeline layout) --------------------------------------------------------
+
+const RACE_LABEL_MAX = 200
+const RACE_RIGHT = 16
+const RACE_TOP = 8
+const RACE_BOTTOM = 28
+/** The shadow band reaches this far above and below its bar. */
+const GHOST_PAD = 5
+
+/** Keys of a race row follow the thing, not its place, so a new order moves the bars. */
+export const raceKey = (product: number, id: string) => `${product}:@${id}`
+
+/**
+ * The timeline's chart: one row per thing, in rank order, its running total as a stacked
+ * bar. Behind each bar a quiet band reaches the previous period's running total at the
+ * same step: ahead of last period's pace when the bar passes it. The value axis is fixed
+ * to `fmt.raceMax`, so bars grow as time runs; keys follow the thing, so overtaking moves
+ * whole bars.
+ */
+export function layoutRace(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const marks: Mark[] = []
+  const labels: Label[] = []
+  const rules: Rule[] = []
+  const n = buckets.length
+  if (n === 0) return { marks, labels, rules, rings: [] }
+  const labelW = Math.min(RACE_LABEL_MAX, rect.width * 0.24)
+  const x0 = rect.x + labelW
+  const width = Math.max(0, rect.width - labelW - RACE_RIGHT)
+  const most = Math.max(fmt.raceMax ?? 0, ...buckets.map((b) => Math.max(total(b), sumOf(b.previous ?? []))))
+  const step = niceStep(most)
+  const top = Math.max(step, Math.ceil(most / step - 1e-9) * step)
+  const sx = (v: number) => (v / top) * width
+  const bottom = rect.y + rect.height - RACE_BOTTOM
+  const rowH = (bottom - rect.y - RACE_TOP) / Math.max(n, LIMIT_ROWS)
+  const barH = Math.max(6, Math.min(28, rowH * 0.5))
+  const rx = Math.min(4, barH / 4)
+
+  for (let v = 0; v <= top + 1e-9 * top; v += step) {
+    const x = x0 + sx(v)
+    rules.push({ key: `tick-${v}`, x1: x, y1: rect.y + RACE_TOP, x2: x, y2: bottom })
+    labels.push({ key: `tick-${v}`, x, y: bottom + 18, text: fmt.value(v, top), anchor: "middle", size: "caption", tone: { kind: "muted" } })
+  }
+  buckets.forEach((b, slot) => {
+    const cy = rect.y + RACE_TOP + rowH * (slot + 0.5)
+    const y = cy - barH / 2
+    const was = sumOf(b.previous ?? [])
+    marks.push({ key: `ghost:@${b.id}`, product: -1, slot, x: x0, y: y - GHOST_PAD, w: sx(was), h: barH + GHOST_PAD * 2, rx: rx + 2, tone: "ghost" })
+    let x = x0
+    b.values.forEach((value, product) => {
+      const w = sx(value)
+      const gap = w > 2 ? 1 : 0
+      marks.push({ key: raceKey(product, b.id), product, slot, x, y, w: Math.max(0, w - gap), h: barH, rx: Math.min(rx, w / 2) })
+      x += w
+    })
+    const rank = fmt.rank?.(b, slot) ?? slot + 1
+    // The rank stays with the row's place; the name rides with the thing's bar (MainChart).
+    labels.push({ key: `rank-${slot}`, x: rect.x, y: cy + 4, text: String(rank), anchor: "start", size: "caption", tone: { kind: "muted" } })
+    labels.push({
+      key: `row-${b.id}`,
+      follow: `ghost:@${b.id}`,
+      x: rect.x + 24,
+      y: cy + 4,
+      text: fitText(fmt.bucket(b, slot), labelW - 24 - 12),
+      anchor: "start",
+      size: "caption",
+      tone: { kind: "ink" },
+      weight: "medium",
+    })
+  })
+  return { marks, labels, rules, rings: [] }
+}
+
+/** Rows keep their height when fewer things race, so a filter does not stretch the bars. */
+const LIMIT_ROWS = 10

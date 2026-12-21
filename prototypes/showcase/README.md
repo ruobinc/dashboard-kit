@@ -14,24 +14,24 @@ npm run example -- web-traffic    # switch to a worked example: retail, web-traf
 npm run profile -- data/showcase.csv   # look at a CSV before writing its recipe
 ```
 
-Dev-only URL overrides: `?look=editorial-paper|tactile-pop|obsidian-stage|precision-glass|swiss-poster|blueprint|risograph|aurora-night`, `?view=<a view id in the recipe>`, `?locale=ja`.
+Dev-only URL overrides: `?look=editorial-paper|tactile-pop|obsidian-stage|precision-glass|swiss-poster|blueprint|risograph|aurora-night`, `?layout=stage|timeline`, `?view=<a view id in the recipe>`, `?locale=ja`.
 Builds ignore them.
 
 ## How the screen is put together
 
 | Path | Purpose |
 |---|---|
-| `src/showcase/recipe.ts` | The recipe: look name, which fields are the date (and its period, in days or months), measure, series (colors), filter tabs and ranking; the KPIs; two to six views (bars, calendar, treemap, beeswarm, bubbles, waffle or dumbbell) |
+| `src/showcase/recipe.ts` | The recipe: look and layout names (`stage` or `timeline`), which fields are the date (and its period, in days or months), measure, series (colors), filter tabs and ranking; the KPIs; two to six views (bars, calendar, treemap, beeswarm, bubbles, waffle or dumbbell) |
 | `src/lib/data/fields.ts`, `src/i18n/messages/showcase.ts`, `data/showcase.csv` | With the recipe, the four files of a data set: field names, the screen's text in en and ja, and the dev data |
 | `examples/` | Worked examples (retail, web traffic, support desk with daily data; HR with monthly data), each the four files; `npm run example -- <name>` copies one in |
 | `docs/gallery/` | Reference screenshots of the worked examples, for the self-review |
 | `src/showcase/recipe.types.ts` | The recipe's shape, its limits and `recipeProblems()` (used by `check:showcase` and the tests) |
 | `src/showcase/stage/` | The Stage skeleton: fixed slots and sizes in two width bands (1280–1599, 1600+), the plot safe area, `FloatingPanel` (the only glass) |
-| `src/showcase/parts/` | Top bar (filter tabs), view switcher, KPI, series (legend and checkboxes), ranking |
-| `src/showcase/chart/` | The hero chart in SVG: `layout.ts` (bars, calendar, treemap, beeswarm, bubbles, waffle and dumbbell; d3-hierarchy for the treemap and bubbles), `morph.ts` (keyed transitions), `Tooltip.tsx` (values on hover) |
+| `src/showcase/parts/` | Top bar (filter tabs), view switcher, KPI, series (legend and checkboxes), ranking; for the timeline layout the scrubber and the movers panel (`registry.tsx` places the parts of each layout) |
+| `src/showcase/chart/` | The hero chart in SVG: `layout.ts` (bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell and the timeline's race; d3-hierarchy for the treemap and bubbles), `morph.ts` (keyed transitions), `Tooltip.tsx` (values on hover) |
 | `src/showcase/data/` | Aggregate queries built from the recipe, the model (ratios as sum/sum, Other past the limits), synthetic data for `npm run dev`, the Tableau source for `npm run build` |
 | `src/globals.css` | Type steps and the looks (`[data-look=…]`: colors, panels, heading font, figure weight, backdrop); the only place with color values |
-| `src/showcase/looks.ts`, `looks/` | The look names and their motion (length and easing); one description (`<name>.md`, at most 8 KB) and one sample image (`<name>.png`) per look. `npm run deal` deals three candidates. The images are kept: the user picks from them and the repository README shows them. Whenever a look changes (colors, surface, type, motion), retake them with `npm run look-images` (dev server on the synthetic retail data, no `data/showcase.csv`) in the same commit; a new look is not done without its image (`check:showcase` rule 7) |
+| `src/showcase/looks.ts`, `looks/` | The look names and their motion (length and easing); one description (`<name>.md`, at most 8 KB) and one sample image per layout (`<name>.png` for Stage, `<name>.timeline.png`) per look. `npm run deal` deals three candidates (layout × look). The images are kept: the user picks from them and the repository README shows them. Whenever a look or a layout changes (colors, surface, type, motion, layout), retake them with `npm run look-images` (dev server on the synthetic retail data, no `data/showcase.csv`) in the same commit; a new look is not done without its image (`check:showcase` rule 7) |
 | `src/i18n/messages/` | Display text, en and ja |
 
 The chart shows shape and color first; exact numbers appear when a mark is hovered. View switches animate in

@@ -10,11 +10,14 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 - `.claude-plugin/marketplace.json` — makes this repository a plugin marketplace, so the plugin installs from it.
 - `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
 
-## Showcase looks
+## Showcase templates
 
-The showcase comes in eight looks; `/dashboard-kit:showcase` deals three of them (always one dark) for the user to
-pick. These are the same images the user picks from (`prototypes/showcase/looks/`, retaken with `npm run
-look-images` whenever a look changes).
+A showcase template is a layout × a look: two layouts (**Stage**, one chart that morphs between views, and
+**Timeline**, the ranking racing through the period with a time scrubber) and eight looks. `/dashboard-kit:showcase`
+deals three templates (always one dark look) for the user to pick. These are the same images the user picks from
+(`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
+
+Stage, in every look:
 
 | Editorial Paper | Tactile Pop |
 |---|---|
@@ -25,6 +28,12 @@ look-images` whenever a look changes).
 | ![Swiss Poster](prototypes/showcase/looks/swiss-poster.png) | ![Blueprint](prototypes/showcase/looks/blueprint.png) |
 | **Risograph** | **Aurora Night** (dark) |
 | ![Risograph](prototypes/showcase/looks/risograph.png) | ![Aurora Night](prototypes/showcase/looks/aurora-night.png) |
+
+Timeline, in two of them (every look has one: `looks/<look>.timeline.png`):
+
+| Tactile Pop | Aurora Night (dark) |
+|---|---|
+| ![Tactile Pop timeline](prototypes/showcase/looks/tactile-pop.timeline.png) | ![Aurora Night timeline](prototypes/showcase/looks/aurora-night.timeline.png) |
 
 ## Recommended model
 
@@ -70,7 +79,7 @@ In the project, ask Claude Code for the dashboard you want. The `/dashboard-kit:
 2. **Spec**: it writes `docs/dashboard-spec.md` (screens, KPIs, chart types, annotations, linking, states, showpiece, data fields). You approve it.
 3. **Build and checks**: it builds the screens, runs the checks in `CLAUDE.md`, reviews the code, takes screenshots and scores them with a rubric (every item 4 of 5 or higher to pass, at most two rounds of fixes). It reports the screenshots, results, scores and any remaining issues.
 
-For a showcase, run `/dashboard-kit:showcase` with your CSV: it asks only what the screen is for and what to show most, sets up the project if needed, profiles the CSV, writes the recipe (which columns are the measure, colors, tabs, ranking and views), deals three looks with sample images (always one dark) and stops for you to pick, then finishes, checks and scores the screen and stops again with screenshots. That is the whole flow: two stops. Worked examples: retail, web traffic and support desk (daily), HR (monthly).
+For a showcase, run `/dashboard-kit:showcase` with your CSV: it asks only what the screen is for and what to show most, sets up the project if needed, profiles the CSV, writes the recipe (which columns are the measure, colors, tabs, ranking and views), deals three templates (a layout and a look) with sample images (always one dark look) and stops for you to pick, then finishes, checks and scores the screen and stops again with screenshots. That is the whole flow: two stops. Worked examples: retail, web traffic and support desk (daily), HR (monthly).
 
 Publishing comes after, when you ask for it.
 

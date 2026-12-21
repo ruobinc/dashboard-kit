@@ -11,6 +11,7 @@ import {
   layoutBubbles,
   layoutCalendar,
   layoutDumbbell,
+  layoutRace,
   layoutTreemap,
   layoutWaffle,
   type ChartLayout,
@@ -33,7 +34,15 @@ export const canShare = (view: ViewSpec) => SHARE_FORMS.includes(view.form)
 const shareAxis = (v: number) => formatPercent(v, { maximumFractionDigits: Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 1 : 0 })
 
 /** The layout of one view, with its labels formatted for the active locale. */
-export function layoutView(view: ViewSpec, buckets: Bucket[], plot: Rect, series: readonly string[] = [], scale: Scale = "amount"): ChartLayout {
+export function layoutView(
+  view: ViewSpec,
+  buckets: Bucket[],
+  plot: Rect,
+  series: readonly string[] = [],
+  scale: Scale = "amount",
+  /** The timeline's race: its fixed axis end and each row's rank. */
+  race: Pick<Formatters, "raceMax" | "rank"> = {}
+): ChartLayout {
   const shares = scale === "share" && canShare(view)
   if (shares) buckets = toShares(view.form, buckets)
   const fmt: Formatters = {
@@ -58,6 +67,8 @@ export function layoutView(view: ViewSpec, buckets: Bucket[], plot: Rect, series
       return layoutBeeswarm(buckets, plot, fmt)
     case "dumbbell":
       return layoutDumbbell(buckets, plot, fmt)
+    case "race":
+      return layoutRace(buckets, plot, { ...fmt, ...race })
     default:
       return layoutBars(buckets, plot, fmt)
   }

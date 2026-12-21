@@ -19,16 +19,17 @@ import { PanelMessage } from "./PanelMessage"
  * series in the chart (a peek, select.ts); the selected series' row stays bright.
  */
 export function SeriesPanel() {
-  const { model, filter, toggleSeries, status, selection, peek, view, scale, setScale } = useShowcase()
+  const { model, filter, toggleSeries, status, selection, peek, view, scale, setScale, timeline, span, layout } = useShowcase()
   if (!model) return <PanelMessage title={t.showcase.seriesTitle} status={status} />
-  const items = model.seriesItems(filter)
+  // In the timeline, the series' totals run up to the scrubber's "up to" step.
+  const items = model.seriesItems(filter, timeline?.seriesValues(span.to))
   const max = Math.max(0, ...items.map((item) => item.value))
   // Other rows dim only while the selected series is a row that is on (like the chart: a
   // selection that cannot be shown dims nothing).
   const lit = selection?.kind === "series" && items.some((item) => item.selected && item.series === selection.series) ? selection.series : null
   const dim = (series: string) => lit != null && lit !== series
   return (
-    <FloatingPanel title={t.showcase.seriesTitle} action={<ScaleSwitch view={view} scale={scale} setScale={setScale} />}>
+    <FloatingPanel title={t.showcase.seriesTitle} action={layout === "stage" ? <ScaleSwitch view={view} scale={scale} setScale={setScale} /> : undefined}>
       <ul className="flex flex-col">
         {items.map((item, i) => (
           <li

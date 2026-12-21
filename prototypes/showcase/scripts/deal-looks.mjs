@@ -3,16 +3,21 @@
 //
 //   npm run deal -- --purpose "<what the screen is for>" [--show "<what to show most>"] [--json]
 //
-// Rules (the plan in review/stop-e-entry-looks/report.md):
-//   - Candidates are layout × look. Today there is one layout, the Stage, which fits daily
-//     and monthly data; later layouts are left out here when the data does not fit them.
+// Rules (the plan in review/stop-e-entry-looks/report.md; layouts since stop I):
+//   - Candidates are layout × look. A layout is left out when the data does not fit it: the
+//     timeline needs a period of at least LIMITS.timeline.steps days or months and at least
+//     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
+//     exists, data/showcase.csv; without it, the synthetic sample, which fits).
+//   - When the timeline fits, the three candidates spread over both layouts: Stage, Timeline,
+//     Stage; when the purpose speaks of change over time (looks/../layouts keywords below),
+//     Timeline, Stage, Timeline.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
 //     for a dark room without being asked where the demo takes place.
 //   - Looks are ranked by how many of their keywords (looks/<name>.md front matter) appear
 //     in the purpose and what to show; ties keep the order of looks.ts. The best-ranked
 //     candidate is marked as recommended.
-// The images are fixed samples (looks/<name>.png). To see the user's own data in each
-// look, open the dev server with ?look=<name>.
+// The images are fixed samples: looks/<name>.png (Stage) and looks/<name>.timeline.png
+// (Timeline). To see the user's own data, open the dev server with ?look=<name>&layout=<layout>.
 
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -23,8 +28,38 @@ import { lookFrontMatter } from "./check-showcase.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 
-/** The layouts and the date grains each one fits. */
-export const LAYOUTS = [{ name: "stage", title: "Stage", grains: ["daily", "monthly"] }]
+/** The layouts, the date grains each one fits, and the words that make the timeline the first pick. */
+export const LAYOUTS = [
+  { name: "stage", title: "Stage", grains: ["daily", "monthly"], keywords: [] },
+  {
+    name: "timeline",
+    title: "Timeline",
+    grains: ["daily", "monthly"],
+    keywords: ["trend", "growth", "grow", "race", "ranking", "rank", "change", "momentum", "over time", "progress", "推移", "伸び", "成長", "順位", "変化", "追い上げ", "競争", "ランキング"],
+  },
+]
+
+/** A candidate's sample image: the look on the layout. */
+export const sampleImage = (layout, look) => (layout === "stage" ? `looks/${look}.png` : `looks/${look}.${layout}.png`)
+
+/**
+ * Whether the timeline fits this project's data: a long enough period in recipe.ts and enough
+ * things in the ranking field (counted on data/showcase.csv; the synthetic sample fits).
+ */
+export async function timelineFits(dir = root) {
+  const { pathToFileURL } = await import("node:url")
+  const load = (p) => import(pathToFileURL(join(dir, p)).href)
+  const { recipe } = await load("src/showcase/recipe.ts")
+  const { LIMITS, periodLength } = await load("src/showcase/recipe.types.ts")
+  if (periodLength(recipe) < LIMITS.timeline.steps) return false
+  const csv = join(dir, "data/showcase.csv")
+  if (!existsSync(csv)) return true
+  const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
+  const { showcaseCsvFields } = await load("src/lib/data/fields.ts")
+  const records = parseCsv(readFileSync(csv, "utf8"))
+  const rows = runQuery(records, { name: "things", dimensions: [{ field: recipe.data.ranking.field }], measures: [{ field: recipe.data.measure.field, aggregation: "sum" }] }, showcaseCsvFields)
+  return rows.length >= LIMITS.timeline.things
+}
 
 /** The looks, in looks.ts order, with their front matter. */
 export function readLooks(dir = root) {
@@ -69,10 +104,12 @@ export function score(look, text) {
  * Three candidates: the best-scoring dark look and the two best-scoring light looks (ties
  * in looks.ts order), listed best first. Throws when the looks cannot make such a deal.
  */
-export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3 } = {}) {
-  const layouts = LAYOUTS.filter((l) => l.grains.includes(grain))
+export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true } = {}) {
+  const layouts = LAYOUTS.filter((l) => l.grains.includes(grain) && (l.name !== "timeline" || timeline))
   if (layouts.length === 0) throw new Error(`no layout fits ${grain} data`)
   const text = `${purpose} ${show}`
+  // The layouts in turn; the timeline first when the purpose speaks of change over time.
+  const order = [...layouts].sort((a, b) => score(b, text) - score(a, text))
   const ranked = looks
     .map((look, order) => ({ ...look, order, score: score(look, text) }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
@@ -80,8 +117,20 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   const light = ranked.filter((l) => l.tone === "light")
   if (dark.length === 0 || light.length < count - 1) throw new Error("a deal needs at least one dark look and two light looks")
   const picked = [dark[0], ...light.slice(0, count - 1)].sort((a, b) => b.score - a.score || a.order - b.order)
-  // One layout today: every candidate uses it. With more, the candidates spread over the layouts.
-  return picked.map((look, i) => ({ layout: layouts[i % layouts.length].name, look: look.name, title: look.title, tone: look.tone, summary: look.summary, image: look.image, score: look.score, recommended: i === 0 }))
+  return picked.map((look, i) => {
+    const layout = order[i % order.length]
+    return {
+      layout: layout.name,
+      layoutTitle: layout.title,
+      look: look.name,
+      title: look.title,
+      tone: look.tone,
+      summary: look.summary,
+      image: sampleImage(layout.name, look.name),
+      score: look.score,
+      recommended: i === 0,
+    }
+  })
 }
 
 async function main() {
@@ -93,16 +142,18 @@ async function main() {
       json: { type: "boolean", default: false },
     },
   })
-  const cards = deal(readLooks(), values)
+  const cards = deal(readLooks(), { ...values, timeline: await timelineFits() })
   for (const c of cards) if (!existsSync(join(root, c.image))) console.error(`warning: ${c.image} is missing`)
   if (values.json) {
     console.log(JSON.stringify(cards, null, 2))
     return
   }
-  console.log("| # | Look | Tone | In one line | Sample image | Live preview (dev server) |")
-  console.log("|---|---|---|---|---|---|")
+  console.log("| # | Layout | Look | Tone | In one line | Sample image | Live preview (dev server) |")
+  console.log("|---|---|---|---|---|---|---|")
   cards.forEach((c, i) =>
-    console.log(`| ${i + 1} | ${c.title}${c.recommended ? " (Recommended)" : ""} | ${c.tone} | ${c.summary} | \`${c.image}\` | http://localhost:3000/?look=${c.look} |`)
+    console.log(
+      `| ${i + 1} | ${c.layoutTitle} | ${c.title}${c.recommended ? " (Recommended)" : ""} | ${c.tone} | ${c.summary} | \`${c.image}\` | http://localhost:3000/?look=${c.look}&layout=${c.layout} |`
+    )
   )
 }
 

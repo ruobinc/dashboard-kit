@@ -8,7 +8,7 @@ import type { ViewSpec } from "../recipe.types"
 import { ON_SERIES_FILL, SERIES_FILL, UI_MOTION, type LookMotion } from "../looks"
 import { recipe } from "../recipe"
 import { brightMarks, type Selection } from "../select"
-import { markGroup, toShares, type ChartLayout, type Label, type Mark, type Rect, type Rule } from "./layout"
+import { markGroup, toShares, type ChartLayout, type Formatters, type Label, type Mark, type Rect, type Rule } from "./layout"
 import { buildTransition, frameAt, labelOpacity, switchMs, type TransitionItem } from "./morph"
 import { Spotlight } from "./Spotlight"
 import { spotlightTarget } from "./tooltipPlace"
@@ -27,8 +27,7 @@ import { layoutView, type Scale } from "./views"
 function labelClass(label: Label) {
   const size = label.size === "body" ? "text-body" : "text-caption"
   const weight = label.weight === "medium" ? "font-medium" : ""
-  const tone =
-    label.tone.kind === "series" ? ON_SERIES_FILL[label.tone.product] : label.tone.kind === "muted" ? "fill-ink-muted" : "fill-ink"
+  const tone = label.tone.kind === "series" ? ON_SERIES_FILL[label.tone.product] : label.tone.kind === "muted" ? "fill-ink-muted" : "fill-ink"
   return `${size} ${weight} ${tone} tabular-nums`
 }
 
@@ -36,6 +35,7 @@ function labelClass(label: Label) {
 function markClass(m: { product: number; tone?: Mark["tone"] }) {
   if (m.tone === "now") return "fill-ink"
   if (m.tone === "was") return "fill-stage stroke-ink-muted"
+  if (m.tone === "ghost") return "fill-ink/10"
   return SERIES_FILL[m.product] ?? ""
 }
 
@@ -61,17 +61,7 @@ const DIM_MARK = 0.22
 const dimOf = (bright: ((m: Mark) => boolean) | null, m: Mark) => (bright && !bright(m) ? DIM_MARK : 1)
 
 /** Rules and rings sit under the marks, labels over them; both fade as one layer. */
-function Annotations({
-  layout,
-  part,
-  layer,
-  hidden,
-}: {
-  layout: ChartLayout
-  part: "under" | "over"
-  layer: "old" | "new"
-  hidden?: boolean
-}) {
+function Annotations({ layout, part, layer, hidden }: { layout: ChartLayout; part: "under" | "over"; layer: "old" | "new"; hidden?: boolean }) {
   return (
     <g data-layer={layer} opacity={hidden ? 0 : undefined}>
       {part === "under" ? (
@@ -81,7 +71,16 @@ function Annotations({
               <rect key={f.key} x={f.x} y={f.y} width={f.w} height={f.h} rx={f.rx} className="fill-ink/5" />
             ))}
             {layout.rules.map((r) => (
-              <line key={r.key} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} className={ruleClass(r)} strokeWidth={r.tone ? 3 : undefined} strokeLinecap="round" />
+              <line
+                key={r.key}
+                x1={r.x1}
+                y1={r.y1}
+                x2={r.x2}
+                y2={r.y2}
+                className={ruleClass(r)}
+                strokeWidth={r.tone ? 3 : undefined}
+                strokeLinecap="round"
+              />
             ))}
           </g>
           {layout.rings.map((r) => (
@@ -89,11 +88,13 @@ function Annotations({
           ))}
         </>
       ) : (
-        layout.labels.map((l) => (
-          <text key={l.key} x={l.x} y={l.y} textAnchor={l.anchor} className={labelClass(l)}>
-            {l.text}
-          </text>
-        ))
+        layout.labels
+          .filter((l) => !l.follow)
+          .map((l) => (
+            <text key={l.key} x={l.x} y={l.y} textAnchor={l.anchor} className={labelClass(l)}>
+              {l.text}
+            </text>
+          ))
       )}
     </g>
   )
@@ -110,6 +111,7 @@ export function MainChart({
   onSelect,
   scale,
   spotlight,
+  race,
 }: {
   view: ViewSpec
   buckets: Bucket[]
@@ -126,10 +128,12 @@ export function MainChart({
   scale: Scale
   /** "You are here": the selected thing's name and standing, pinned where it is a mark. */
   spotlight: { id: string; name: string; text: string } | null
+  /** The timeline's race: the fixed axis end and each row's rank (views.ts). */
+  race?: Pick<Formatters, "raceMax" | "rank">
 }) {
   const [hovered, setHovered] = React.useState<string | null>(null)
   const reduced = useReducedMotion()
-  const layout = React.useMemo(() => layoutView(view, buckets, plot, series, scale), [view, buckets, plot, series, scale])
+  const layout = React.useMemo(() => layoutView(view, buckets, plot, series, scale, race), [view, buckets, plot, series, scale, race])
 
   // What is on screen now, so a switch during a switch starts from where marks are.
   const drawn = React.useRef<Mark[]>(layout.marks)
@@ -140,12 +144,18 @@ export function MainChart({
 
   const bright = React.useMemo(
     () => brightMarks(layout.marks, buckets, view, selection, series, recipe.data.ranking.field),
-    [layout, buckets, view, selection, series]
+    [layout, buckets, view, selection, series],
   )
   // The pin goes over the selected thing only where it is a mark (bright marks of a thing selection).
   const pin = React.useMemo(
-    () => (spotlight && selection?.kind === "thing" && bright ? spotlightTarget(layout.marks.filter((m) => bright(m)), view.form) : null),
-    [spotlight, selection, bright, layout, view.form]
+    () =>
+      spotlight && selection?.kind === "thing" && bright
+        ? spotlightTarget(
+            layout.marks.filter((m) => bright(m)),
+            view.form,
+          )
+        : null,
+    [spotlight, selection, bright, layout, view.form],
   )
   // Each resting mark's dimming, so a switch starts from what the viewer sees.
   const restDim = React.useRef(new Map<string, number>())
@@ -186,6 +196,7 @@ export function MainChart({
     const newLayer = svg ? [...svg.querySelectorAll('[data-layer="new"]')] : []
     let start: number | null = null
     let handle = 0
+    const followers = svg ? [...svg.querySelectorAll<SVGTextElement>("text[data-follow]")] : []
     const tick = (now: number) => {
       start ??= now
       const elapsed = now - start
@@ -206,6 +217,11 @@ export function MainChart({
         if (item.kind !== "exit") current.push({ key: item.key, product: item.product, slot: 0, ...f })
       }
       drawn.current = current
+      // Labels that ride with a mark (race names) move with it: centered on its current frame.
+      for (const el of followers) {
+        const m = current.find((c) => c.key === el.dataset.follow)
+        if (m) el.setAttribute("y", String(m.y + m.h / 2 + 4))
+      }
       const o = labelOpacity(elapsed, active.motion)
       for (const g of oldLayer) g.setAttribute("opacity", String(o.old))
       for (const g of newLayer) g.setAttribute("opacity", String(o.next))
@@ -224,14 +240,21 @@ export function MainChart({
   // `hovered` is a hover group (layout.ts markGroup): all squares of one waffle cell light up together.
   const hoveredMark = hovered ? layout.marks.find((m) => markGroup(m) === hovered && m.w * m.h > 0) : undefined
   // A dumbbell's details are placed clear of the whole row (both dots and the line between them).
+  // A race row's shadow keeps its tone: its details name the same point of the last period.
   const anchor = React.useMemo(() => {
-    if (!hoveredMark?.tone) return hoveredMark
+    if (!hoveredMark?.tone || hoveredMark.tone === "ghost") return hoveredMark
     const row = layout.marks.filter((m) => m.tone && m.slot === hoveredMark.slot)
     const x = Math.min(...row.map((m) => m.x))
     const y = Math.min(...row.map((m) => m.y))
-    return { ...hoveredMark, tone: "now" as const, x, y, w: Math.max(...row.map((m) => m.x + m.w)) - x, h: Math.max(...row.map((m) => m.y + m.h)) - y }
+    return {
+      ...hoveredMark,
+      tone: "now" as const,
+      x,
+      y,
+      w: Math.max(...row.map((m) => m.x + m.w)) - x,
+      h: Math.max(...row.map((m) => m.y + m.h)) - y,
+    }
   }, [hoveredMark, layout])
-
 
   const setRect = (key: string) => (el: SVGRectElement | null) => {
     if (el) rects.current.set(key, el)
@@ -297,6 +320,15 @@ export function MainChart({
       </g>
       {active && <Annotations key={`old-o-${active.id}`} part="over" layout={active.old} layer="old" />}
       <Annotations key={active ? `new-o-${active.id}` : "rest-o"} part="over" layout={layout} layer="new" hidden={active != null} />
+      <g>
+        {layout.labels
+          .filter((l) => l.follow)
+          .map((l) => (
+            <text key={l.key} data-follow={l.follow} x={l.x} y={l.y} textAnchor={l.anchor} className={labelClass(l)}>
+              {l.text}
+            </text>
+          ))}
+      </g>
       {!active && pin && spotlight && <Spotlight target={pin} name={spotlight.name} text={spotlight.text} plot={plot} />}
       {!active && anchor && buckets[anchor.slot] && (
         <Tooltip

@@ -48,8 +48,10 @@ export function Tooltip({
         : null
   const good = recipe.data.measure.good ?? "up"
   const changeTone = !change || change.direction === "flat" ? "fill-ink-muted" : change.direction === good ? "fill-positive" : "fill-negative"
+  // A race row's shadow (timeline): the thing's total now, and at the same point of the last period.
+  const previousText = mark.tone === "ghost" ? t.showcaseKit.racePrevious : withPeriod(t.showcase.tooltipPrevious)
   const share = mark.tone
-    ? withPeriod(t.showcase.tooltipPrevious).replace("{value}", shares ? formatPercent(wasShare) : measure.figure(was, Math.max(was, total)))
+    ? previousText.replace("{value}", shares ? formatPercent(wasShare) : measure.figure(was, Math.max(was, total)))
     : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", measure.figure(total))
   const head = mark.tone
     ? shares
@@ -70,7 +72,7 @@ export function Tooltip({
       <text x={x + PAD} y={y + PAD + 12} className="fill-ink-muted text-caption">
         {bucketTitle}
       </text>
-      <circle cx={x + PAD + 5} cy={y + PAD + LINE + 10} r={5} className={mark.tone ? "fill-ink" : SERIES_FILL[mark.product]} />
+      <circle cx={x + PAD + 5} cy={y + PAD + LINE + 10} r={5} className={mark.tone === "ghost" ? "fill-ink-muted" : mark.tone ? "fill-ink" : SERIES_FILL[mark.product]} />
       <text x={x + PAD + 16} y={y + PAD + LINE + 15} className="fill-ink text-body font-medium tabular-nums">
         {head}
         {change && <tspan className={`text-caption ${changeTone}`}>{changeText}</tspan>}
