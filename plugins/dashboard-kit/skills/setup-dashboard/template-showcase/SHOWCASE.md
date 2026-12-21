@@ -11,12 +11,12 @@ A data set is four files. You write these and nothing else:
 |---|---|
 | `data/showcase.csv` | The rows for the dev server (one row per date × the other columns, with numbers to sum) |
 | `src/lib/data/fields.ts` | Logical field names → CSV column names (`showcaseCsvFields`) and Tableau captions (`showcaseTableauFields`, same keys), and `tableauDataSourceName` |
-| `src/showcase/recipe.ts` | The recipe: palette, roles of the fields, KPIs, views |
+| `src/showcase/recipe.ts` | The recipe: the look, roles of the fields, KPIs, views |
 | `src/i18n/messages/showcase.ts` | The screen's text in en and ja: title, view names, KPI names, panel titles, value names |
 
 And two settings in `src/dashboard.config.ts`: `locale` (the language shown first, `"en"` or `"ja"`) and
 `currency` (the ISO 4217 code of the money in the data, such as `"JPY"` or `"EUR"`; ask the user when the data has
-money and the currency is not obvious). Leave `mode` as it is.
+money and the currency is not obvious, in the same question as the look, so it adds no stop). Leave `mode` as it is.
 
 Never change the Stage (`src/showcase/stage/`), the parts, the chart, `globals.css`, `DESIGN.md` or the checks to
 fit a data set. Never add colors, sizes, inline styles or new components. If the data does not fit the recipe,
@@ -70,7 +70,8 @@ must never be the measure or a `{ sum }` KPI:
 | `series` | The colors: a text column with **3–6 values** that answers "made of what?" (product, channel, category) | Past 6: the top 5 plus Other |
 | `filter` | The top-bar tabs: a text column with **2–4 values** that people compare as separate worlds (region, device, priority). Leave it out if none fits | Past 4: the top 3 plus an Other tab |
 | `filterOrder` | When the tab values have an order people know: Low, Normal, High, Urgent; small to large; regions east to west (関東, 中部, 関西). **Always for Japanese values**: without it they are sorted by character code, which means nothing to a reader | Otherwise tabs are in alphabetical order (A–Z) |
-| `ranking` | The right panel: a text column with **many values** worth naming (store, page, agent), and an optional `detail` column with **one value per ranked thing** (a store's country, a page's section, an agent's team). A column that varies within one thing (a page's visitors' countries) is not a detail | Top 8 shown |
+| `ranking` | The right panel: a text column with **many values** worth naming (store, page, agent), and an optional `detail` column with **one value per ranked thing** (a store's country, a page's section, an agent's team). A column that varies within one thing (a page's visitors' countries) is not a detail | Top 8 shown; any thing can be found by name and pinned ("you are here") |
+| `goal` | Timeline only (section 6): a goal column, or a number the user gave. Leave it out otherwise | — |
 
 Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; a weekday view only with
 `periodDays` 7, 14, 21 or 28; `filter` and `series` differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
@@ -88,19 +89,28 @@ be confirmed before publishing.
 
 ## 4. Choose the views (`recipe.views`)
 
-Every view splits the measure into buckets, and each bucket into the series colors. Pick **3–5 views** (2 is
-allowed); the first one opens the screen, so make it the one that tells the most (usually the date view).
+Every view splits the measure into buckets, and each bucket into the series colors. Pick **3–6 views** (2 is
+allowed); the first one opens the screen, so make it the one that tells the most (usually the date view). Give the
+screen **different forms**, so each switch shows the data from a new side: one date view, one view of the things
+(treemap or beeswarm), one of a few categories (bubbles or waffle), and a dumbbell when the change matters.
 
-| Your data has | Form | `by` |
-|---|---|---|
-| The date (always), daily | `bars` | `{ date: "day" }`: every day of the period (needs `periodDays`) |
-| The date (always), monthly | `bars` | `{ date: "month" }`: every month of the period (needs `periodMonths`) |
-| A weekly rhythm (work, shopping), daily data only | `bars` | `{ date: "weekday" }`: Monday to Sunday (needs `periodDays` 7, 14, 21 or 28) |
-| Hours 0–23 | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
-| Another ordered column (steps, size bands) | `bars` | `{ field, order: "number" }` or `order: "name"`; up to 31 buckets (bars are never folded, so more draws thin) |
-| An unordered column with 9–15 values (departments, categories) | `bars` | `{ field, order: "size" }`: largest first, every value kept (bubbles would fold past 8) |
-| Many things to compare by size (stores, pages, agents; best 10–24) | `treemap` | `{ field }`, with `detail` (one value per bucket) for the hover line. Past about 25 buckets the small cells lose their names (hover still works); past 60, the smallest fold into Other |
-| A few categories (channels, methods, types, 3–8) | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
+| Your data has | What the viewer should see | Form | `by` |
+|---|---|---|---|
+| The date (always), daily | the days in order | `bars` | `{ date: "day" }`: every day of the period (needs `periodDays`) |
+| The date (always), monthly | the months in order | `bars` | `{ date: "month" }`: every month (needs `periodMonths`) |
+| Daily data, 14–31 days | the weekly rhythm as a month page: weekends, a busy Friday | `calendar` | `{ date: "day" }` (needs `periodDays`); each day filled to its size, the largest day full |
+| A weekly rhythm, daily data, when a calendar is not shown | Monday to Sunday summed | `bars` | `{ date: "weekday" }` (needs `periodDays` 7, 14, 21 or 28) |
+| Hours 0–23 | the hours in order | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
+| Another ordered column (steps, size bands) | the steps in order | `bars` | `{ field, order: "number" }` or `order: "name"`; up to 31 buckets (never folded, so more draws thin) |
+| An unordered column with 9–15 values (departments, categories) | the largest first | `bars` | `{ field, order: "size" }`: every value kept |
+| Many things compared by size (stores, pages, agents; best 10–24) | who is big | `treemap` | `{ field }`, with `detail` (one value per bucket) for the hover line. Past about 25 the small cells lose their names; past 60, the smallest fold into Other |
+| Many things, 12–200 (stores, agents, pages) | the spread: clusters, gaps, the one far out | `beeswarm` | `{ field }`, `detail` allowed; one dot per thing in a lane per series, placed by value. Never folded; past 200, check:showcase fails. Pair it with a treemap of the same field: the cells fold into dots |
+| A few categories (channels, methods, types, 3–8) | parts at a glance | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
+| A few categories (3–8), when counting matters | how many of a fixed amount each one is | `waffle` | `{ field }`; each square is one round amount (the key at the top left says how much), at most about 150 squares for the largest; past 8, the smallest fold into Other. When the largest is more than about 50 times the smallest, the small ones round to a square or none: use bubbles or bars |
+| Up to 12 categories (countries, teams, departments) | what grew and what shrank since the previous period | `dumbbell` | `{ field }`; previous total (outlined) and current total (filled), with a key above the rows (`dumbbellKey`), the line in good- or bad-news color (`measure.good`); past 12, the smallest fold into Other. Shows totals, so the series colors rest here |
+
+Pie, donut, radar, gauge, 3D and Sankey charts are never used. A `calendar` is not a color heatmap: it keeps the
+series colors and fills each day, so the bars of the day view fold into weeks when the user switches.
 
 Do not group a view by the series field (every bucket would be one color) or by the filter field (one bucket per
 tab). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`, `page`, `channel`).
@@ -115,18 +125,55 @@ Two or three rows under the headline (the headline is the measure's total and it
   share (conversions / sessions).
 - `good: "down"` when less is better (resolution time, reopen rate).
 
-Numbers are formatted for you: a `currency` total has no decimals and from a million is shortened ("¥12.7M",
-"￥1,268万"); a `currency` average keeps the currency's own decimals ($8.42, ¥662). Set `currency` in
+Numbers are formatted for you: a `currency` total has no decimals and from a million is shortened to three
+figures ("¥12.7M", "$1.55M", "￥1,268万"; the headline from 100 million, "¥125M", "￥1.25億"); a `currency` average keeps the currency's own decimals ($8.42, ¥662). Set `currency` in
 `src/dashboard.config.ts`; never switch a money KPI to `count` to hide decimals. A KPI name and its value share one
 row: `check:showcase` notes when they do not fit together on this data, and then the name must be shorter.
 
 Pick KPIs that explain the headline: what it is made of (transactions, sessions) and how well (average, rate).
 
-## 6. Pick the palette
+## 6. The layout and the look
 
-`palette` is a name, nothing else: `dusk` (the default: slate blues with rose and mauve), `harbor` (cool and
-calm: navy, teal, sky, violet, sand, coral) or `coast` (navy, coral pink, aqua and greens). The series colors follow the order of the series by size; you never
-choose a color for a value.
+A template is a **layout** × a **look**, and the user chooses both by picking one of three candidates: never pick
+on your own. `npm run deal -- --purpose "<purpose>" --show "<what to show most>"` deals three candidates (always
+one dark look), each with a fixed sample image in `looks/`; the user picks one, and its layout and look go into the
+recipe (`layout` and `look`).
+
+**Layouts** (`recipe.layout`, default `"stage"`):
+
+| Layout | What it shows | Fits when | Sample image |
+|---|---|---|---|
+| `stage` | One large chart that morphs between the recipe's 2–6 views; the ranking panel on the right | Always | `looks/<look>.png` |
+| `timeline` | The ranking field races through the period: ranked bars (the series stacked in each) reorder as a time scrubber plays the period day by day (or month by month); a faint band behind each bar is the same thing at the same point of the previous period; the right panel lists the things that climbed or fell most since the scrubber's "compare from" mark. The KPIs and the series panel show the period up to the scrubber, compared with the previous period up to the same point | The purpose is change over time or which items lead, and the ranking field has **6 or more** values over a period of **6 or more** days or months | `looks/<look>.timeline.png` |
+
+The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
+stage), but the timeline screen does not show them. Clicking a bar picks that thing (its pin shows its rank at the
+scrubber's "up to"); the series panel's switch shows the race as amounts or as an **index** (each thing against
+its own total at the same point last period = 100, so a small store that grew fast leads). The deal leaves the
+timeline out when the data has too few things to rank; `check:showcase` fails a timeline recipe whose period or
+ranking field is too short.
+
+`docs/gallery/support-desk-timeline.png` shows it on the support-desk example (`npm run example -- support-desk`,
+then `?layout=timeline`): agents who handle many tickets climb and fall as the days play.
+
+Every number in the timeline is still a sum (section 2): a total "up to a date" is a running sum of a flow, so it
+is honest only because the measure and the `{ sum }` KPIs are flows. Never use the timeline to show a stock.
+
+Under the movers, the timeline's **Compare** panel holds three ways to look again, all kit arithmetic. The KPI panel
+says "Adjusted" while the numbers are not the data as it is:
+
+| In the panel | What it does | Recipe |
+|---|---|---|
+| Goal | The measure against a goal up to the scrubber's "up to", with the gap | `data.goal`, **only when the data has a goal column or the user gives a number; never invent one.** `{ field }`: a summed goal column (a target per day and store), exact under every tab and per ranked thing (a thin mark on each bar). `{ total }`: one number for the whole current period, shown only with every tab and series on, spread evenly over the steps ("Goal pace") |
+| Leave one out | The picked thing leaves every sum, rank and KPI: how the whole looks without the biggest store | Nothing: always there |
+| What if | A slider lifts one series' measure in the current period by −50% to +50%; bars, ranks, movers, KPIs and the goal gap follow. The previous period never moves | `whatIf: { with: [...] }` turns it on. `with` lists the summed KPI fields that move together with the measure: for "more customers buy coffee", transactions and units move with sales (`["transactions", "units"]`), so the average ticket changes only by mix. A field left out stays as it is, so a ratio over it shows a price-like assumption. List only fields that are counts of the same activity as the measure; leave `whatIf` out when no assumption makes sense for the data |
+
+**Looks**: `look` is a name, nothing else. Each is described in `looks/<name>.md` (read only the chosen one):
+`editorial-paper`, `tactile-pop`, `obsidian-stage`, `precision-glass`, `swiss-poster`, `blueprint`, `risograph`
+and `aurora-night` today (three dark: `obsidian-stage`, `blueprint` and `aurora-night`). A look sets the colors,
+the panels, the heading font, the figures and the motion, on every layout; the series colors follow the order of
+the series by size, so you never choose a color for a value. To show the user their own data in a candidate, run
+`npm run dev` and open http://localhost:3000/?look=<name>&layout=<layout>.
 
 ## 7. Write the text (`src/i18n/messages/showcase.ts`)
 
@@ -136,9 +183,10 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 |---|---|---|
 | `title` | About 24 characters (en), 12 (ja) | "Store performance" / "店舗パフォーマンス" |
 | `period`, `deltaNote` | The period pill (about 27 / 13 with the number) and the note under the headline. Use `{days}` with `periodDays` and `{months}` with `periodMonths`; the number is filled from the recipe | "Last {days} days vs previous {days}", "{months} months vs previous {months}" / "直近{months}か月（前{months}か月比）" |
-| `views.<id>` | About 10 / 5 characters (5 views share 560 px) | "Store" / "店舗" |
+| `views.<id>` | About 9 / 5 characters (up to 6 views share 560 px) | "Store" / "店舗" |
 | `kpis.<id>` | About 14 / 7 characters (longer names are cut with "…") | "Avg. ticket" / "平均客単価"; with a unit, "Resolve (min)" / "解決（分）" |
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters | "Sales", "Product mix", "Top stores" |
+| `tooltipPrevious`, `waffleUnit`, `dumbbellKey` | Chart text of the dumbbell and waffle forms: the previous total in the hover details (`{days}` or `{months}`, and `{value}`), the waffle key (`{value}` is one square), the dumbbell key. Keep them in every data set, also without those forms | "Previous {days} days: {value}", "■ = {value}", "○ Previous   ● Current" / "前{days}日間：{value}", "○ 前の期間　● 今の期間" |
 | `filterLabel`, `allFilter` | The tabs' label and the first tab. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
 | `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). When the CSV values are English, translate them in `ja`, but leave proper names (stores, people, page titles) as they are. When they are Japanese, give **every** value the screen shows an `en` name in `en.values`, proper names too, romanized (渋谷店 → "Shibuya", 大阪市 → "Osaka"), and leave `ja.values` out for them, so the English screen has no Japanese in it. `check:showcase` notes Japanese values without an English name. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
 
@@ -160,12 +208,13 @@ source named `tableauDataSourceName`. The Tableau build runs the same recipe on 
    7) and Japanese filter tabs without `filterOrder` (section 3). Act on every note, or say in the report why it
    stays.
 2. Start `npm run dev` **in the background** (it keeps running), then run
-   `npm run shots -- --out qa-screenshots/showcase` and stop the server afterwards. It shoots every view, its
+   `npm run shots -- --out qa-screenshots/showcase`. Leave the server running through the completion report, so
+   the user can open the live screen; stop it when the user is done. It shoots every view, its
    hover and the filtered screen in both languages (`-ja-` in the name). The shots need Playwright
    (resolved from the project or a global install, `NODE_PATH=$(npm root -g)`). If it is missing, take the
    screenshots another way, in this order: a built-in browser, `agent-browser`, then ask the user to open
    http://localhost:3000 and look. Open every image.
-3. Score them with `review/RUBRIC.md` (every item 4 or higher), next to the gallery images in `docs/gallery/`
+3. Score them with `review/RUBRIC.md` (every item 4 or higher), next to the chosen look's sample image (`looks/<look>.png`) and the gallery images in `docs/gallery/`
    (the worked examples). Look especially for:
    - a series or tab name cut off or wrapping (shorten the text);
    - a view whose shape says nothing (pick another grouping);
@@ -179,5 +228,15 @@ At most two rounds of fixes. What still scores under 4 is reported, never rounde
 
 One large chart fills the screen; panels float over it in fixed places. Shape and color carry the message at first
 glance; numbers are one hover away, never printed on the chart. Changing views moves the same marks to their new
-places in 0.75 s. Every part follows the same filter at once. Nothing else is added: no annotations, no
-explanations, no extra panels.
+places in 0.6–0.9 s, with the motion of the chosen look, the marks starting one after another from the left. Every
+part follows the same filter; filter changes glide in under 0.3 s and the KPI figures roll to their new values.
+Clicking a mark, a series or a ranking row lights that item in every view and dims the rest; clicking it again, an
+empty spot or Esc clears it. The search in the ranking panel finds any thing by name; the chosen thing gets a pin
+on the chart with its place in the whole ranking ("7 of 45 · top 16%", the one label shown without a hover), and
+keeps the panel's last row when it ranks below 8. Bars and the dumbbell switch between amounts and shares (the
+series panel's switch): 100% bars show each bar's mix, the dumbbell shows each category's share of the period's
+total. Shares are fixed arithmetic in kit code, never in the recipe. In the timeline layout the same chart plays
+through time instead: the bars glide to their new ranks at each step, the names ride with them, and the scrubber's
+two marks choose the span the movers panel compares; the Compare panel shows the goal gap, leaves one thing out and
+lifts one series by an assumption, all fixed arithmetic in kit code. Nothing else is added: no annotations, no explanations, no
+extra panels.

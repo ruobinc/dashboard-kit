@@ -337,3 +337,267 @@ catches untranslated names and values shown only under a tab; a note for a weekd
 Stop D passed (2026-12-20): Gemini re-check of revision 1 (7c76f25) found all seven findings resolved, no new
 Critical or High, templates in sync, and Transitions at 5 from the morph frames; every RUBRIC item for the EV
 images is 4 or above (5, 5, 4, 4, 5, 5, 4, 4). A pull request to master waits for the owner.
+
+## Stop E — One entry command and four looks (2026-12-20)
+
+The owner set the kit's new core by interview: one command, two stops (pick a look, finished screen); a template is
+a layout × a look; three candidates dealt with images, always one dark; 8 layouts × 20+ looks within a year, grown
+gradually. This stop builds the entry and the first four looks on the Stage. Review package:
+`review/stop-e-entry-looks/`.
+
+**Decided**
+
+- Palettes become looks (`recipe.look`): colors plus surface tokens (panel alpha, blur, radius, shadow, heading
+  font, figure weight, backdrop) in `globals.css`, motion in `looks.ts`, a description of at most 8 KB and a sample
+  image in `looks/`. Editorial Paper, Tactile Pop, Obsidian Stage (dark), Precision Glass.
+- `npm run deal` deals three looks: always one dark, ranked by keywords in the purpose; fixed sample images; the
+  live preview is `?look=` on the dev server. The user always picks; the AI never does.
+- New skill `dashboard-kit:showcase` is the one entry; `build-dashboard` sends showcase projects to it.
+- Dark is allowed in the showcase (owner). Geist Serif for Latin headings in Editorial Paper only (owner);
+  `DESIGN.md` and `check:package` name this exception.
+- Sound is not used (owner and Gemini agree).
+- The finished sample images stay (owner): `looks/<name>.png` is both what the user picks from and what the
+  repository README shows. One image per look, taken by `npm run look-images` on the synthetic retail data, first
+  view, 1440 × 900, en; retaken in the same commit whenever a look changes.
+
+**Later**
+
+- Grid (owner, 2026-12-20): remove the full-bleed background lines (every 48 px) in every look; keep only the
+  value rules of bar views. Done in the next stop, with the look images retaken.
+- The experience foundation (springs, unified select and highlight, number roll), then chart forms
+  (slope/dumbbell, calendar heatmap, waffle, beeswarm), then more looks and layouts (plan in the strategy doc).
+
+Stop E revision 1 (Gemini: 0 Critical, 1 High, 3 Medium, 3 Low; all fixed): per-look morph frames; whole-word deal
+keywords; Precision Glass panel border; currency asked at stop 1 and the dev server kept up to the report; Tactile
+Pop positive blue; calmer Obsidian series and a stronger grid color; `--grain` and image paths in the skill; check
+guards. Owner: background grid lines removed; Tactile Pop panels on a crisp press lip; the hover details stay inside
+the plot so no panel covers them (bug found in the artifact).
+
+Stop E passed (2026-12-20): Gemini re-check of revision 1 (25009d3) found all seven findings and the three owner
+items resolved, templates in sync, no new Critical or High, and every RUBRIC item 4 or 5 for all four looks
+(Transitions 5 for each look from its own morph frames). Later: align the one-line `summary` of
+`looks/tactile-pop.md` ("round lifted panels") with its body (the 4 px press lip) at the next look edit. A pull
+request to master waits for the owner.
+
+## Stop F — Four chart forms and six looks (2026-12-20)
+
+The owner's "next" after Stop E: widen the chart forms first (the owner's choice in the strategy interview), and
+grow the looks by two. Review package: `review/stop-f-chart-forms/`.
+
+**Decided**
+
+- Four new forms on the Stage, each a morph target like the old three: `calendar` (the days of a `periodDays`
+  recipe on a Monday-first month page, each day filled to its size), `beeswarm` (one dot per thing and series in a
+  lane per series, placed by value), `waffle` (a few categories as squares of one round amount) and `dumbbell`
+  (up to 12 categories, previous and current totals joined by a good- or bad-news line).
+- The calendar keeps the series colors and fills each day instead of a one-hue heatmap (DESIGN.md's calendar
+  heatmap is the standard template's): the day bars fold into weeks when switching, which a heatmap cannot do.
+- Slope was folded into the dumbbell: one row per category keeps names readable; a two-column slope collides past
+  six names.
+- The dumbbell shows totals, so its dots have no series color (ink filled, outlined previous). Marks whose series
+  has no survivor in a switch move to or from the nearest mark of any series, so the plot does not empty.
+- A beeswarm never folds into Other (an Other dot would be a false outlier); 12–200 things, else a note or an error.
+- Recipes may have up to six views. The examples now use the new forms (retail: day, calendar, store treemap,
+  store beeswarm, country dumbbell, payment waffle). The synthetic retail data grows at a different rate per country
+  (two countries shrink) so the dumbbell has a story; totals and the headline change stay about +5.6%.
+- Two looks: Swiss Poster (light; off-white, black type, signal red, square panels under a black rule, a red band at
+  the top, bold figures, 600 ms "snap" easing) and Blueprint (dark; drafting blue, line-edged panels, chalk colors,
+  800 ms calm). Six looks, two dark; every deal still shows exactly one dark look.
+
+**Later**
+
+- A cross-series switch (to or from a dumbbell) still thins out mid-move, because exits fade by about half the move;
+  a slower fade for these moves could keep it fuller.
+- Streamgraph; a true one-hue calendar heatmap as a look-independent option if a demo needs intensity over shape.
+
+Stop F revision 1 (Gemini: 0 Critical, 1 High, 4 Medium, 4 Low; all fixed): dumbbell details placed clear of the
+whole row (and any mark no side can clear gets them below or above); a dumbbell key; label widths count Japanese
+characters; a flat link when there is no previous total; morph frames and filtered screens for every look; both dots
+light up on hover; comment, name-length and waffle-guidance fixes. Later (Gemini): anchor the waffle's details to the
+hovered square or the group's top edge.
+
+Stop F passed (2026-12-21): Gemini re-check of revision 1 (8f8d944) found H1, M1–M4 and L1–L4 resolved, templates in
+sync, no new Critical or High, and every RUBRIC item 4 or 5 for all six looks (Transitions 4: the thin mid-frame
+of a switch to or from the dumbbell stays Later). A pull request to master waits for the owner.
+
+## Stop G — Experience foundation and eight looks (2026-12-21)
+
+The owner chose the order with the least rework: the motion and selection foundation before the next layout.
+
+**Owner decisions**
+
+- What-if (move an assumption, the numbers recompute) comes with the second layout, the Comparison Timeline, as part
+  of its compare experience (card, 2026-12-21). Its formulas stay inside what the recipe declares.
+
+**Decided (built in this stop)**
+
+- Two speeds. A view switch moves in the look's own time (600–900 ms); a data update (filter tab, series checkbox,
+  resize) glides in 280 ms with the "crisp" ease, and its axis labels cross-fade inside that move.
+- Stagger: on a view switch the marks start one after another from left to right, spread over the first 20% of the
+  motion (`STAGGER` in `looks.ts`); each mark still ends exactly on time. Reduced motion shows the end at once.
+- A "spring" ease (damping 0.7, about 5% overshoot, exact end) for looks that want a lively settle; Risograph uses it.
+- One selection for the whole screen (`select.ts`): clicking a mark selects its series; clicking a ranking row
+  selects that thing; hovering a series row previews it. The rest dims (chart marks to 22%, panel rows to 40%);
+  clicking it again, an empty spot of the chart or Esc clears it. A view that does not show the selection dims
+  nothing. Selection is a highlight, not a filter: the numbers do not change.
+- KPI figures roll to each new value in 280 ms (ease-out). This and the motion above are kit code, recorded as the
+  showcase exception in the showcase `DESIGN.md` Motion section (like the Editorial Paper serif exception).
+- Looks grow to eight: Risograph (light, off-register pink shadows, spring 750 ms) and Aurora Night (dark, night
+  sky with green and violet light, heavy 850 ms). Three of eight are dark; every deal still has exactly one.
+
+**Later**
+
+- Thin half-way frame on switches to or from the dumbbell (from Stop F).
+- Waffle hover anchor (from Stop F).
+- Selecting a series from the keyboard (ranking rows are buttons with `aria-pressed`; chart marks and the series
+  preview need a pointer).
+- Risograph's closest series pair (OKLab 0.103) has little room above 0.10: widen it with its next change (Gemini L3).
+
+**Revision 1 (Gemini: Pass after fixes)** — H1 (a hidden series or filtered-out store kept the panels dimmed), M1
+(selection lost its dimming during a switch), M2 (pointer cursor on dumbbell dots), L1, L2 fixed; L3 Later.
+
+**Passed** — Gemini re-check of revision 1 (73705ef), 2026-12-21: Pass, every rubric item 4 or 5 (color and
+legibility 4; the rest 5). Stop G is complete; the next step waits for the owner.
+
+## Stop H — "You are here" and amounts or shares (2026-12-21)
+
+**Owner decisions**
+
+- Adopt the analysis-experience study's plan (owner, 2026-12-21: 「足しましょう」): this stop adds "you are here" and the
+  amount/share switch; the Comparison Timeline stop then brings What-if, the number rules (measure kind, partial
+  periods), the previous-period shadow, compare-without-one, the 100-based index and the goal gap (goal only from a
+  data column or a number the user gives). No PR to master for now (owner: 「マージ不要」).
+
+**Decided (built in this stop)**
+
+- "You are here": the ranking panel's search finds any thing by name (display name or raw value, width and case
+  ignored), in rank order; Enter or a click selects it, Esc closes the search and keeps the selection. The selected
+  thing gets a pin on the chart in views where it is a mark (views grouped by the ranking field): its name and
+  "rank of count · top n%" over the whole ranking under the current filter ("top" rounds up, so the leader is never
+  "top 0%"). It is the one chart label shown without a hover, because it answers the viewer's own question. A thing
+  ranked below 8 takes the panel's last row with its own rank, after a dashed line.
+- Amounts or shares: a two-way switch in the series panel's title row. Bars become 100% bars (each bar's mix); the
+  dumbbell compares each category's share of each period's total (the mix shift; hover shows the share, the change in
+  points and the previous share). Other forms keep amounts and the switch is disabled there, showing "Amount".
+  Switching moves at the look's pace, like a view switch. Shares are kit code on the summed measure, never written in
+  the recipe. The text of these controls is kit text (`showcaseKit` in the locale files), not per data set.
+
+**Passed** — Gemini review of 5058636 (2026-12-21): Pass, every rubric item 4 or 5. M1, M2 and L1–L4 fixed right
+after (report "Review" section).
+
+**Later**
+
+- When measure kinds arrive (Comparison Timeline stop), `canShare` also requires an additive (or stock) measure.
+  (Stop I: no measure kinds are added, because the measure is always a summable flow; see Stop I.)
+
+## Stop I — The Comparison Timeline layout (2026-12-21)
+
+**Owner decisions**
+
+- After Stop H passed, the owner said "OK" to go on. The thread split the Comparison Timeline work in two (the
+  coordinator left the split to the thread): Stop I is the layout itself; Stop J adds What-if, compare-without-one,
+  the 100-based index and the goal gap on it. No PR to master (owner: 「マージ不要」).
+
+**Decided (built in this stop)**
+
+- A template is a layout × a look. `recipe.layout` is `"stage"` (default) or `"timeline"`. The timeline has no view
+  switcher: the ranking field races through the period (ranked bars, the series stacked in each, top 10), a time
+  scrubber plays it day by day or month by month, the play pace spreads the period over about 4 s (150–450 ms a
+  step). The scrubber's two marks are "compare from" (hollow) and "up to" (filled); the right panel lists the 4
+  climbers and 4 fallers between them. The KPIs and the series panel show the period up to the scrubber, against
+  the previous period up to the same point ("vs the same point last period").
+- Previous-period shadow: a faint band behind each bar is the same thing's running total at the same step of the
+  previous period; hover on it gives the total now, the change and "Same point last period: …".
+- The race's axis is fixed to the largest total any thing reaches in either period, so bars grow as the period
+  plays instead of the axis rescaling.
+- Names ride with their bars while the order changes (labels follow the shadow mark's frame), so a reorder never
+  shows two copies of a name.
+- Number rules: no measure-kind field is added. The kit already only sums flows (SHOWCASE.md section 2,
+  `summingNotes`), so a running total and "the same point last period" are honest by construction. SHOWCASE.md
+  section 6 says the timeline must never show a stock. `canShare` therefore needs no measure check either.
+- Movers take the good-news color by `measure.good`: climbing in tickets (good: down) is orange.
+- The deal deals layouts too: layouts are ranked by keywords in the purpose and "show" text, and the timeline is
+  left out when the data has fewer than 6 things to rank. Every look has a timeline sample image
+  (`looks/<look>.timeline.png`, `npm run look-images`), required by check:showcase rule 7. recipeProblems fails a
+  timeline with a period under 6 steps, and dataProblems one with under 6 things.
+- The worked examples keep the stage layout (their gallery shots show views); `docs/gallery/support-desk-timeline*`
+  show the timeline on the support-desk example, whose agents move the most (order changes in 27 of 28 days).
+
+**Revision 1 (Gemini: Pass after fixes)** — H1 (the pin read the end-of-period rank while the bars showed the rank
+at "up to"), M1 (shadow too faint on dark looks, no key: now ink at 15% with a key line), L1 (entering names fade
+with their bar), L2 (play frames cover the whole period) fixed.
+
+**Passed** — Gemini re-check of revision 1 (1edc946), 2026-12-21: Pass, every rubric item 5, no findings left.
+Stop I is complete; Stop J (What-if, compare-without-one, the 100-based index, the goal gap) waits for the owner.
+
+**Later**
+
+- The synthetic retail data moves ranks by 1–2 places only; a livelier synthetic set would show the race better
+  but means retaking every image.
+
+## Stop J — Compare on the timeline: index, leave one out, goal, What-if (2026-12-21)
+
+**Owner decisions**
+
+- What-if goes with the Comparison Timeline (owner card, 2026-12-21), with compare-without-one, the 100-based index
+  and the goal gap (goal only from a data column or a number the user gives). The owner gave the go for this stop
+  after Stop I passed ("ok"). No PR to master.
+
+**Decided (built in this stop)**
+
+- The timeline's right column holds the movers (3 climbers, 3 fallers) above a Compare panel. The left column has no
+  room at 1280 × 720, and the KPI panel is full with three KPIs.
+- Index: the series panel's switch is Amount / Index in the timeline. Index = a thing's running total over its own
+  total at the same point last period × 100; every shadow ends at 100. The bars keep their series colors (the mix
+  of the index), ranks, movers and the pin follow the index, the axis fits each step, and a thing with nothing at
+  that point last period has no index and leaves the race. Tooltips keep the amounts.
+- Leave one out: in the race, clicking a bar (or its shadow) selects the thing (the series panel still lights a
+  series); the Compare panel then offers "Leave out <name>". The thing leaves every sum, rank, mover and KPI until
+  the chip brings it back.
+- Goal: `data.goal` is `{ field }` (a summed goal column: exact under every tab, series and lens, and a thin mark on
+  each bar at the thing's goal to date) or `{ total }` (a number the user gave for the whole current period: shown
+  only with every tab and series on and nothing left out, spread evenly over the steps, labelled "Goal pace").
+  Never invented; the skill sets it only when the user mentions a goal.
+- What-if: `whatIf: { with: [...] }` turns on a slider (−50% to +50%, steps of 5) that lifts one series' measure in
+  the current period; `with` lists the summed KPI fields that move with it. Undeclared fields stay, so a ratio over
+  them shows the assumption honestly. The previous period never moves. Bars, ranks, movers, the series panel, KPIs
+  and the goal gap all follow. The figure is also the reset.
+- "Adjusted" badge in the KPI panel while a thing is left out or an assumption is on.
+- The retail worked example declares `goal: { total: 1_550_000 }` and `whatIf: { with: ["transactions", "units"] }`.
+
+**Passed** — Gemini review of ac1501a (2026-12-21): Pass, every rubric item 4 or 5. M1 (goal field in
+`whatIf.with`), M2 (index pin count; lenses that change nothing on screen kept "Adjusted"), L1 (report figure)
+fixed right after; L2 Later.
+
+**Later**
+
+- Index mode: show the index value (e.g. 116) in the hover details next to the amounts (Gemini L2).
+
+## Trial — hotel bookings through the one-command entry (2026-12-21)
+
+Sonnet ran the showcase skill on new data (a hotel chain's bookings), both layouts and one change request
+(`review/trial-hotel-bookings/report.md`). The owner approved the sorting:
+
+- **Fix** (Stop K): goal figure cut in en; race pin over the key and details over the pin; wrong reason when a thing
+  is left out; headline figures (one three-figure rule in every language); deal arguments in English; a goal puts
+  the timeline first and the user is told only the timeline shows it; rubric item 5 on the timeline; setup creates
+  `data/`.
+- **Skip**: the race axis's nice top step leaving room on the right; Sonnet translating proper names when the user
+  asks (following the user is right).
+- **Later**: side panels half empty with few series or movers (panel height or rubric wording); map "how each item
+  moves" explicitly to a layout in the skill; the Index view shows only the top 10, so the biggest fall can be off
+  screen.
+
+## Stop K — Fixes from the hotel trial (2026-12-21)
+
+- Headline: whole below 100 million (1億), three figures from there, in every language ("¥125M", "￥1.25億"). KPI
+  totals from a million and the goal figure: three figures ("$1.55M", "¥180M", "￥1.80億").
+- Race pin: right of the selected row when it fits, else above, never above the first row (the key stays clear);
+  hover details never cover the pin.
+- Goal hidden while a thing is left out: the line names the thing to bring back.
+- `deal` with a goal in the recipe: timeline first, plus a note; the skill tells the user at stop 1 and on a switch
+  to the Stage.
+
+**Passed** — Gemini review of d27a6da (2026-12-21): Pass after fixes. H1 (hover details over a top row's pin),
+L1 (goal reason with a filter and a thing left out), L2 (1280 × 720 select shot) fixed in revision 1.
+Gemini re-check of 5c0a741 (2026-12-21): Pass, every rubric item 4 or 5, no findings. Stop K passed.

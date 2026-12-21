@@ -5,7 +5,7 @@ import type { ShowcaseRecipe } from "./recipe.types.ts"
 // choose each value. `npm run check:showcase` validates it.
 
 export const recipe: ShowcaseRecipe = {
-  palette: "dusk",
+  look: "editorial-paper",
   data: {
     date: "date",
     periodDays: 28,
@@ -13,7 +13,11 @@ export const recipe: ShowcaseRecipe = {
     series: "product",
     filter: "region",
     ranking: { field: "store", detail: "country" },
+    // The goal the user gave for the whole period (timeline layout); never invented.
+    goal: { total: 1_550_000 },
   },
+  // What-if (timeline layout): more of a product means more transactions and units with it.
+  whatIf: { with: ["transactions", "units"] },
   kpis: [
     { id: "transactions", formula: { sum: "transactions" }, format: "count" },
     { id: "averageTicket", formula: { divide: ["sales", "transactions"] }, format: "currency" },
@@ -21,9 +25,10 @@ export const recipe: ShowcaseRecipe = {
   ],
   views: [
     { id: "day", form: "bars", by: { date: "day" } },
-    { id: "hour", form: "bars", by: { field: "hour", order: "number", label: "hour" } },
-    { id: "weekday", form: "bars", by: { date: "weekday" } },
+    { id: "calendar", form: "calendar", by: { date: "day" } },
     { id: "store", form: "treemap", by: { field: "store" }, detail: "country" },
-    { id: "payment", form: "bubbles", by: { field: "payment" } },
+    { id: "spread", form: "beeswarm", by: { field: "store" }, detail: "country" },
+    { id: "country", form: "dumbbell", by: { field: "country" } },
+    { id: "payment", form: "waffle", by: { field: "payment" } },
   ],
 }

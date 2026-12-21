@@ -29,11 +29,11 @@ The skeleton decides placement; nothing else does.
 
 ### 2. Color
 
-- 4–5: only the chosen palette's tokens; the series colors are told apart with the help of the legend and the
+- 4–5: only the chosen look's tokens; the series colors are told apart with the help of the legend and the
   hover detail; no muddy mixes (no transparency stacking of series colors, glass on panel backgrounds only);
   gains and losses in `positive` / `negative` with ▲▼ and a sign; text contrast meets the thresholds in
   `check:showcase`.
-- 3 or lower: a color that is not a palette token; two series a viewer confuses where no label helps; glass on
+- 3 or lower: a color that is not a look token; two series a viewer confuses where no label helps; glass on
   anything but a panel background; color as the only cue.
 
 ### 3. Spacing and type
@@ -57,6 +57,10 @@ Shape and color carry the message at first glance; exact numbers are one hover a
   covers its mark or leaves the stage; a label colliding with another label or a mark.
 
 ### 5. Transitions
+
+On the Timeline there is no view switch: score playing instead (the play frames). 4–5: the bars grow and
+overtake smoothly step by step, the names ride with their bars, the play stops at "up to"; 3 or lower: bars that
+jump or swap places in one frame, or names left behind. Never leave this item out.
 
 - 4–5: switching views moves the same keyed marks to their new places and shapes in 0.6–0.9 s with no flash,
   jump or blank frame; labels leave before the move and return after it; with `prefers-reduced-motion: reduce`

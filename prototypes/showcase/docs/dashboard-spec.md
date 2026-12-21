@@ -34,9 +34,9 @@ Status: {draft | approved on YYYY-MM-DD}
 
 | View | Form | Groups by | Answers |
 |---|---|---|---|
-| {name} | {bars, treemap, bubbles} | {field or date} | {the question its shape answers} |
+| {name} | {bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell} | {field or date} | {the question its shape answers} |
 
-Palette: {dusk, harbor or coast}. Languages: en and ja; shown first: {en or ja}.
+Look: {the one the user picked from the deal}. Languages: en and ja; shown first: {en or ja}.
 
 ## Notes from check:showcase
 

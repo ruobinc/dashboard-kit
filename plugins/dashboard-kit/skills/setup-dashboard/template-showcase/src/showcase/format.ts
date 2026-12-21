@@ -2,7 +2,7 @@ import { currency, locale, locales, t } from "@/i18n"
 
 import { OTHER, type Bucket } from "./data/model"
 import { recipe } from "./recipe"
-import { axisFormat, columnFormat, fullFormat, kpiFormat, type NumberContext } from "./numbers"
+import { axisFormat, columnFormat, fullFormat, kpiFormat, shortFormat, type NumberContext } from "./numbers"
 import type { KpiSpec, ViewSpec } from "./recipe.types"
 
 /** A data value's display name in the active locale; OTHER is "Other". Values not listed stay as they are. */
@@ -25,12 +25,14 @@ const ctx: NumberContext = {
 const money = recipe.data.measure.format === "currency"
 
 /**
- * The main measure's formats (numbers.ts): `full` for the headline; `figure` for panel and
+ * The main measure's formats (numbers.ts): `full` for the headline; `short` for a lone figure such as the goal; `figure` for panel and
  * tooltip columns, in one unit chosen from the column's largest value (`max`), so a
  * column never mixes "1.2万" and "9,913"; `axis` for chart ticks, from the top tick.
  */
 export const measure = {
   full: (v: number) => fullFormat(v, ctx, money),
+  /** One figure outside a column (the goal): three figures from a million. */
+  short: (v: number) => shortFormat(v, ctx, money),
   figure: (v: number, max: number = v) => columnFormat(max, ctx, money)(v),
   axis: (v: number, max: number = v) => axisFormat(max, ctx, money)(v),
 }
@@ -72,3 +74,6 @@ export function bucketTitle(view: ViewSpec, b: Bucket) {
   const name = "date" in view.by && view.by.date === "month" && b.id !== OTHER ? monthLabel(b.id, true) : bucketName(view, b)
   return b.detail ? `${name} · ${displayValue(b.detail)}` : name
 }
+
+/** A timeline step's name: a day ("Dec 2") or a month with its year ("Dec 2026"). */
+export const stepLabel = (step: string | undefined) => (step === undefined ? "" : step.length === 7 ? monthLabel(step, true) : dayLabel(step))

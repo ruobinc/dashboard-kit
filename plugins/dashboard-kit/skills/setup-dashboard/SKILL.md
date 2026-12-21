@@ -23,7 +23,7 @@ If the request does not already say, ask with AskUserQuestion:
 | Option | What it is |
 | --- | --- |
 | Standard (Recommended for everyday use) | A dashboard for daily work: KPI cards, charts and tables built from a spec, light and dark, phone to wide screens. |
-| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. The look is fixed; your data goes into a short recipe. Light only, 1280 px and wider; daily or monthly data. |
+| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. You pick one of three looks (always one dark); your data goes into a short recipe. 1280 px and wider; daily or monthly data. |
 
 Recommend Showcase when the request is about a demo, a presentation, or impressing customers. Pass
 `--template=showcase` for it in every command below (the default is standard).
@@ -72,7 +72,8 @@ Tell the user, in their language:
 - Standard: `npm run dev` shows the sample dashboard at `http://localhost:3000` (also `/samples.html` and
   `/qa.html`). Showcase: `npm run dev` shows the showcase on synthetic retail data at `http://localhost:3000`;
   `npm run example -- web-traffic`, `support-desk` or `hr-monthly` (monthly data) shows the other worked
-  examples.
+  examples. To put their own data on it, the `dashboard-kit:showcase` skill (`/dashboard-kit:showcase`) does the
+  whole flow in one command.
 - Open Claude Code again **in the project folder** so it reads the project's `CLAUDE.md`; then ask for the
   dashboard they want. The `dashboard-kit:build-dashboard` skill runs that work.
 - Publishing to Tableau needs tableau-plugin (the `tableau-data-app-authoring` skill) and a connected Tableau MCP.

@@ -6,6 +6,8 @@ import { periodLength, periodUnit, summedFields, type Recipe } from "../recipe.t
 // - base:     date (day) × filter × series, current period (KPIs, series panel, date views)
 // - previous: filter × series, previous period (KPI deltas)
 // - one per grouping field (field views and the ranking): field × detail × filter × series
+// - one per dumbbell grouping: the same, previous period
+// - timeline layout: date (day) × ranking field × filter × series, over both periods
 
 export type Period = { from: string; to: string }
 export type Periods = { current: Period; previous: Period }
@@ -15,6 +17,10 @@ export type ShowcaseRows = {
   previous: Row[]
   /** Keyed by groupKey(field, detail). */
   groups: Record<string, Row[]>
+  /** Previous-period groups for dumbbell views, keyed by groupKey(field, detail). */
+  previousGroups: Record<string, Row[]>
+  /** The timeline layout's rows: date × ranking field × filter × series, both periods. */
+  timeline?: Row[]
 }
 
 /** `asOf`: the latest date in the data; `since`: the earliest. */
@@ -66,6 +72,13 @@ export function groupings(recipe: Recipe): { field: string; detail?: string }[] 
   return [...out.values()]
 }
 
+/** The groupings that also need the previous period: dumbbell views, each once. */
+export function previousGroupings(recipe: Recipe): { field: string; detail?: string }[] {
+  const out = new Map<string, { field: string; detail?: string }>()
+  for (const v of recipe.views) if (v.form === "dumbbell" && "field" in v.by) out.set(groupKey(v.by.field, v.detail), { field: v.by.field, detail: v.detail })
+  return [...out.values()]
+}
+
 export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Query> {
   const { date, filter, series } = recipe.data
   const measures: Measure[] = summedFields(recipe).map((field) => ({ field, aggregation: "sum" }))
@@ -77,13 +90,22 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
     base: { name: "base", dimensions: [{ field: date, grain: "day" }, ...split], measures, filters: current },
     previous: { name: "previous", dimensions: split, measures, filters: [{ field: date, ...periods.previous }] },
   }
+  const groupDims = (g: { field: string; detail?: string }) => unique([{ field: g.field }, ...(g.detail ? [{ field: g.detail }] : []), ...split])
   for (const g of groupings(recipe)) {
     const key = groupKey(g.field, g.detail)
-    queries[`group:${key}`] = {
-      name: key,
-      dimensions: unique([{ field: g.field }, ...(g.detail ? [{ field: g.detail }] : []), ...split]),
+    queries[`group:${key}`] = { name: key, dimensions: groupDims(g), measures, filters: current }
+  }
+  for (const g of previousGroupings(recipe)) {
+    const key = groupKey(g.field, g.detail)
+    queries[`prevgroup:${key}`] = { name: `previous ${key}`, dimensions: groupDims(g), measures, filters: [{ field: date, ...periods.previous }] }
+  }
+  if (recipe.layout === "timeline") {
+    const { field } = recipe.data.ranking
+    queries.timeline = {
+      name: "timeline",
+      dimensions: unique([{ field: date, grain: "day" }, { field }, ...split]),
       measures,
-      filters: current,
+      filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
   }
   return queries
@@ -101,10 +123,12 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))
-  const rows: ShowcaseRows = { base: [], previous: [], groups: {} }
+  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {} }
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
+    else if (k === "timeline") rows.timeline = results[i]
     else if (k === "previous") rows.previous = results[i]
+    else if (k.startsWith("prevgroup:")) rows.previousGroups[k.slice("prevgroup:".length)] = results[i]
     else rows.groups[k.slice("group:".length)] = results[i]
   })
   return { periods, rows, asOf, since }

@@ -18,7 +18,7 @@ const source: DataSource = { query: async (q) => runQuery(records, q, RETAIL_FIE
 const fields = Object.keys(RETAIL_FIELDS)
 
 const recipe: Recipe = {
-  palette: "dusk",
+  look: "editorial-paper",
   data: {
     date: "date",
     periodDays: 28,
@@ -254,11 +254,80 @@ test("recipe problems are found", () => {
     'needs form "bars"',
     'label "hour" needs order "number"',
     "grouping by the series field",
-    "detail is for treemap views only",
+    "detail is for treemap and beeswarm views only",
     "grouping by the filter field",
     '"nope" is not a field',
   ])
     assert.ok(problems.includes(expected), `missing: ${expected}\n${problems}`)
+})
+
+test("the new forms' recipe problems are found", () => {
+  const bad: Recipe = {
+    ...recipe,
+    views: [
+      { id: "day", form: "calendar", by: { date: "weekday" } },
+      { id: "hour", form: "calendar", by: { field: "hour" } },
+      { id: "store", form: "beeswarm", by: { field: "store", order: "name" } },
+      { id: "payment", form: "dumbbell", by: { field: "payment" }, detail: "country" },
+    ],
+  }
+  const problems = recipeProblems(bad, fields).join("\n")
+  for (const expected of [
+    'views[0] (day): form "calendar" needs { date: "day" }',
+    'views[1] (hour): form "calendar" needs { date: "day" }',
+    "views[2] (store): a beeswarm places by value; leave out order",
+    "views[3] (payment): detail is for treemap and beeswarm views only",
+  ])
+    assert.ok(problems.includes(expected), `missing: ${expected}\n${problems}`)
+  const good: Recipe = {
+    ...recipe,
+    views: [
+      { id: "day", form: "calendar", by: { date: "day" } },
+      { id: "store", form: "beeswarm", by: { field: "store" }, detail: "country" },
+      { id: "payment", form: "waffle", by: { field: "payment" } },
+      { id: "hour", form: "dumbbell", by: { field: "country" } },
+    ],
+  }
+  assert.deepEqual(recipeProblems(good, fields), [])
+})
+
+const newForms: Recipe = {
+  ...recipe,
+  views: [
+    { id: "day", form: "calendar", by: { date: "day" } },
+    { id: "store", form: "beeswarm", by: { field: "store" }, detail: "country" },
+    { id: "payment", form: "waffle", by: { field: "payment" } },
+    { id: "hour", form: "dumbbell", by: { field: "country" } },
+  ],
+}
+const formsModel = await modelFor(newForms)
+
+test("new forms: the totals agree with the KPI under every filter", () => {
+  for (const f of filters) {
+    const kpi = formsModel.kpis(f).current.sales
+    for (const v of newForms.views) assert.ok(Math.abs(sum(formsModel.buckets(v, f).flatMap((b) => b.values)) - kpi) < 1e-6, `${v.id}`)
+  }
+})
+
+test("a dumbbell's previous values add up to the previous period", () => {
+  const view = newForms.views[3]
+  for (const f of filters) {
+    const buckets = formsModel.buckets(view, f)
+    assert.ok(buckets.every((b) => b.previous?.length === formsModel.series.length))
+    const previous = sum(buckets.flatMap((b) => b.previous ?? []))
+    assert.ok(Math.abs(previous - formsModel.kpis(f).previous.sales) < 1e-6)
+  }
+  // Other views carry no previous values.
+  assert.ok(formsModel.buckets(newForms.views[1], filters[0]).every((b) => b.previous === undefined))
+})
+
+test("a beeswarm never folds into Other, and its size limits are checked", async () => {
+  const swarm = formsModel.buckets(newForms.views[1], filters[0])
+  assert.ok(!swarm.some((b) => b.id === OTHER))
+  assert.equal(swarm.length, new Set(data.rows.groups["store|country"].map((r) => r.store)).size)
+  const few = await modelFor({ ...recipe, views: [recipe.views[0], { id: "payment", form: "beeswarm", by: { field: "payment" } }] })
+  assert.ok(few.dataProblems().notes.some((n) => n.includes("only 5 things in a beeswarm")))
+  assert.deepEqual(formsModel.dataProblems().errors, [])
 })
 
 // Monthly data ------------------------------------------------------------------
@@ -274,7 +343,7 @@ const monthlyRecords = Array.from({ length: 24 }, (_, i) => {
 }).flat()
 const monthlySource: DataSource = { query: async (q) => runQuery(monthlyRecords, q, MONTHLY_FIELDS) }
 const monthly: Recipe = {
-  palette: "dusk",
+  look: "editorial-paper",
   data: { date: "date", periodMonths: 12, measure: { field: "hires", format: "count" }, series: "level", ranking: { field: "team" } },
   kpis: [
     { id: "hires", formula: { sum: "hires" }, format: "count" },
@@ -408,4 +477,59 @@ test("summing notes catch averages and stock counts, not a stock as a denominato
   assert.match(summingNotes(perOffice).join("\n"), /numerator: "headcount"/)
   // Words inside other words do not count.
   assert.deepEqual(summingNotes({ ...monthly, data: { ...monthly.data, measure: { field: "operations", format: "count" } } }), [])
+})
+
+test("the timeline layout needs a long enough period and enough things to race", async () => {
+  const timeline: Recipe = { ...recipe, layout: "timeline" }
+  assert.deepEqual(recipeProblems(timeline, fields), [])
+  const short = recipeProblems({ ...timeline, data: { ...recipe.data, periodDays: 5 } }, fields).join("\n")
+  assert.ok(short.includes(`needs a period of at least ${LIMITS.timeline.steps} days`), short)
+  const race = recipeProblems({ ...recipe, views: [{ id: "race", form: "race", by: { field: "store" } }, ...recipe.views] }, fields)
+  assert.ok(race.some((p) => p.includes('form "race" is the timeline layout')))
+
+  const good = await modelFor(timeline)
+  assert.deepEqual(good.dataProblems().errors, [])
+  const fewThings: Recipe = { ...timeline, data: { ...timeline.data, ranking: { field: "region" } } }
+  const few = await modelFor(fewThings)
+  assert.ok(few.dataProblems().errors.some((e) => e.includes('only 3 values of "region"')))
+})
+
+test("goal and What-if: recipe rules", () => {
+  const base: Recipe = { ...recipe, layout: "timeline" }
+  assert.deepEqual(recipeProblems({ ...base, data: { ...base.data, goal: { total: 1_000_000 } }, whatIf: { with: ["transactions"] } }, fields), [])
+  const bad = recipeProblems(
+    { ...base, data: { ...base.data, goal: { total: -1 } }, whatIf: { with: ["sales", "payment", "nope"] } },
+    fields
+  ).join("\n")
+  for (const expected of ["data.goal.total must be a number above 0", "whatIf.with: the measure always moves", 'whatIf.with: "payment" is in no KPI', '"nope" is not a field'])
+    assert.ok(bad.includes(expected), `missing: ${expected}\n${bad}`)
+  const goalMoves = recipeProblems(
+    { ...base, data: { ...base.data, goal: { field: "transactions" } }, whatIf: { with: ["transactions"] } },
+    fields
+  ).join("\n")
+  assert.ok(goalMoves.includes("a goal never moves with an assumption"), goalMoves)
+  const sameAsMeasure = recipeProblems({ ...base, data: { ...base.data, goal: { field: "sales" } } }, fields).join("\n")
+  assert.ok(sameAsMeasure.includes("the goal field must be its own column"))
+})
+
+test("a goal column is summed like the measure: per thing and in the KPIs, to any step", async () => {
+  // The synthetic rows with a goal column: 5% above each row's sales.
+  const withGoal = records.map((r) => ({ ...r, salesGoal: String(Math.round(Number(r.sales) * 1.05 * 100) / 100) }))
+  const goalFields = { ...RETAIL_FIELDS, salesGoal: "salesGoal" }
+  const goalSource: DataSource = { query: async (q) => runQuery(withGoal, q, goalFields) }
+  const r: Recipe = { ...recipe, layout: "timeline", data: { ...recipe.data, goal: { field: "salesGoal" } } }
+  assert.deepEqual(recipeProblems(r, Object.keys(goalFields)), [])
+  const data = await loadShowcase(goalSource, r)
+  assert.ok(data)
+  const m = new ShowcaseModel(data, r)
+  const all: Filter = { value: null, series: new Set(m.series) }
+  const t = m.timeline(all)!
+  const k = t.kpis(t.last)
+  // Rounded to cents per row: within a cent per row of 5% above the sales.
+  assert.ok(Math.abs(k.current.salesGoal - k.current.sales * 1.05) < 0.01 * withGoal.length)
+  const perThing = t.fieldTotals("salesGoal", t.last)
+  close([...perThing.values()].reduce((a, b) => a + b, 0), k.current.salesGoal)
+  // Leaving a store out leaves its goal out too.
+  const [first] = t.race(t.last, 1)
+  close(t.kpis(t.last, { without: first.id }).current.salesGoal, k.current.salesGoal - perThing.get(first.id)!)
 })

@@ -8,8 +8,9 @@ import type { Format } from "./recipe.types.ts"
 //   next to "9,913"; "12.0K" and "0.8K", never "12K" next to "812".
 // - Money is never shown with cents in a total: a sum has no decimals, and a currency's
 //   minor digits (2 for USD, 0 for JPY) appear only in per-thing averages.
-// - KPI values of a million or more, and headline totals of a billion (1億) or more, are
-//   shortened to about three figures ("¥12.7M", "￥1,268万"), so they fit their panel.
+// - KPI values of a million or more, and headline totals of 100 million (1億) or more in
+//   every language, are shortened to three figures ("¥12.7M", "¥125M", "￥1.25億",
+//   "￥1,268万"), so they fit their panel and a change in the third figure still shows.
 
 export type NumberContext = {
   /** A locale code: "en" or "ja". */
@@ -92,20 +93,32 @@ export function axisFormat(max: number, ctx: NumberContext, money: boolean) {
   }
 }
 
-/** A total in about three figures: "$12.7M", "$127M", "￥1,268万". */
+/**
+ * A total in three figures: "$1.27M", "$12.7M", "$127M", "￥1.25億"; four in a ja 万 total
+ * ("￥1,268万"), which has no decimals from 100 units.
+ */
 function short(value: number, ctx: NumberContext, money: boolean) {
   const unit = unitFor(value, ctx, money)!
-  return inUnit(value, unit, ctx, money, digitsFor(value, unit))
+  const scaled = Math.abs(value / unit.div)
+  return inUnit(value, unit, ctx, money, scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2)
 }
 
+/** From here the headline is shortened, in every language (1億 = 100 million). */
+const HEADLINE_SHORT = 1e8
+
 /**
- * The headline total: the whole number, no decimals ("$1,234,567", "￥12,684,064"). From a
- * billion (en units) or 1億 (ja units) it is shortened like a KPI ("$1.3B", "￥12.7億"),
- * so it always fits its panel.
+ * The headline total: the whole number, no decimals ("$1,234,567", "￥12,684,064"). From
+ * 100 million (1億) it is shortened to three figures in every language ("$125M",
+ * "￥1.25億", "$1.27B"), so it always fits its panel and en and ja read alike.
  */
 export function fullFormat(value: number, ctx: NumberContext, money: boolean) {
-  const unit = unitFor(value, ctx, money)
-  if (unit && unit.div >= 1e8) return short(value, ctx, money)
+  if (Math.abs(value) >= HEADLINE_SHORT) return short(value, ctx, money)
+  return plain(value, ctx, money, { maximumFractionDigits: 0, minimumFractionDigits: 0 })
+}
+
+/** A single figure outside a column (the goal): whole below a million, else like a KPI total. */
+export function shortFormat(value: number, ctx: NumberContext, money: boolean) {
+  if (Math.abs(value) >= LONG) return short(value, ctx, money)
   return plain(value, ctx, money, { maximumFractionDigits: 0, minimumFractionDigits: 0 })
 }
 

@@ -2,7 +2,7 @@
 // Checks the showcase prototype (src/showcase/). Read-only.
 //
 //   npm run check:showcase            pass / fail
-//   npm run check:showcase -- --report   also prints the palette numbers as a Markdown table
+//   npm run check:showcase -- --report   also prints each look's color numbers as a Markdown table
 //
 // Rules (review/stop-1-plan/report.md section 6):
 //   1  No inline styles: JSX style=, DOM .style writes, setAttribute("style"). All of src/.
@@ -10,12 +10,15 @@
 //   3  Type sizes only from the type steps (no text-xs, text-sm, ...); no font-size in CSS.
 //   4  Dropped for the prototype (decisions.md, Later F8).
 //   5  Positioning (absolute, fixed, inset-*, top-*, right-*, bottom-*, left-*, z-*) only in stage/.
-//   6  Colors only as palette tokens: no hex/rgb/hsl/oklch in code, no other color classes;
-//      color values in globals.css only inside :root, .dark and the palette blocks.
-//   7  Palette quality: same tokens in every palette; contrast thresholds; series
-//      distance (OKLab, also under simulated color blindness); no backdrop-blur
-//      outside FloatingPanel.
-//   8  recipe.ts names a known palette and passes recipeProblems() (fields from
+//   6  Colors only as look tokens: no hex/rgb/hsl/oklch in code, no other color classes;
+//      color values in globals.css only inside :root, .dark and the look blocks.
+//   7  Look quality: same tokens in every look block; contrast thresholds (panels measured
+//      at the look's own --panel-alpha); series distance (OKLab, also under simulated color
+//      blindness); no backdrop-blur outside FloatingPanel. Every look in looks.ts has a block
+//      in globals.css, a looks/<name>.md of at most 8 KB (front matter: name, title, tone,
+//      summary, keywords; tone matches the stage), a looks/<name>.png and a
+//      looks/<name>.timeline.png (the sample on each layout); at least one light and one dark look.
+//   8  recipe.ts names a known look and passes recipeProblems() (fields from
 //      fields.ts, period, view and KPI limits; see SHOWCASE.md); fields.ts lists the same
 //      keys for CSV and Tableau; the period texts use {days} or {months} to match the recipe.
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
@@ -39,11 +42,15 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 const root = fileURLToPath(new URL("..", import.meta.url))
 const read = (p) => readFileSync(join(root, p), "utf8")
 
+/** Color tokens of a look block. */
 export const TOKENS = [
   "stage", "grid", "panel", "panel-border", "ink", "ink-muted", "accent", "on-accent", "positive", "negative",
   ...[1, 2, 3, 4, 5, 6].map((i) => `series-${i}`),
   ...[1, 2, 3, 4, 5, 6].map((i) => `on-series-${i}`),
 ]
+
+/** The other tokens of a look block: the surface, type and backdrop (no color values of their own). */
+export const SURFACE_TOKENS = ["panel-alpha", "panel-blur", "panel-radius", "panel-shadow", "heading-font", "figure-weight", "backdrop"]
 
 export const THRESHOLDS = {
   inkOnPanel: 7,
@@ -53,8 +60,10 @@ export const THRESHOLDS = {
   seriesOnStage: 1.6,
 }
 
-/** The panel background is bg-panel/88 over the stage (FloatingPanel). */
-export const PANEL_ALPHA = 0.88
+/** Panels are --panel at --panel-alpha over the stage (.look-panel in globals.css). */
+export const PANEL_ALPHA_RANGE = [0.5, 1]
+/** Largest size of a look description, as Hallmark keeps its themes: the build reads only the chosen one. */
+export const LOOK_FILE_MAX_BYTES = 8 * 1024
 
 // --- color math ---------------------------------------------------------------
 export const hexToRgb = (hex) => {
@@ -108,13 +117,14 @@ export function simulate(hex, kind) {
   return rgbToHex(CVD[kind].map((row) => toGamma(row[0] * v[0] + row[1] * v[1] + row[2] * v[2])))
 }
 
-// --- palettes -----------------------------------------------------------------
-export function parsePalettes(css) {
-  const palettes = {}
-  for (const [, name, body] of css.matchAll(/\[data-palette="([\w-]+)"\]\s*\{([\s\S]*?)\n\}/g)) {
-    palettes[name] = Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim().toLowerCase()]))
+// --- looks ----------------------------------------------------------------------
+export function parseLooks(css) {
+  const looks = {}
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, "")
+  for (const [, name, body] of clean.matchAll(/^\[data-look="([\w-]+)"\]\s*\{([\s\S]*?)\n\}/gm)) {
+    looks[name] = Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim().replace(/\s+/g, " ").toLowerCase()]))
   }
-  return palettes
+  return looks
 }
 
 function minPair(colors, map = (c) => c) {
@@ -127,8 +137,10 @@ function minPair(colors, map = (c) => c) {
   return best
 }
 
+const panelAlpha = (p) => Number(p["panel-alpha"] ?? 1)
+
 export function measurePalette(p) {
-  const panel = blend(p.panel, p.stage, PANEL_ALPHA)
+  const panel = blend(p.panel, p.stage, panelAlpha(p))
   const series = [1, 2, 3, 4, 5, 6].map((i) => p[`series-${i}`])
   return {
     inkOnPanel: contrast(p.ink, panel),
@@ -148,8 +160,18 @@ export function measurePalette(p) {
 
 export function paletteProblems(name, p) {
   const problems = []
-  for (const token of TOKENS) if (!(token in p)) problems.push(`${name}: --${token} is missing`)
-  for (const token of Object.keys(p)) if (!TOKENS.includes(token)) problems.push(`${name}: --${token} is not a palette token`)
+  const all = [...TOKENS, ...SURFACE_TOKENS]
+  for (const token of all) if (!(token in p)) problems.push(`${name}: --${token} is missing`)
+  for (const token of Object.keys(p)) if (!all.includes(token)) problems.push(`${name}: --${token} is not a look token`)
+  if (problems.length) return problems
+  for (const token of TOKENS)
+    if (!/^#[0-9a-f]{6}$/.test(p[token])) problems.push(`${name}: --${token} must be a 6-digit hex color, is ${p[token]}`)
+  for (const token of SURFACE_TOKENS)
+    if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/.test(p[token]))
+      problems.push(`${name}: --${token} must not hold a color value of its own (use var(--token) and color-mix)`)
+  const alpha = panelAlpha(p)
+  if (!(alpha >= PANEL_ALPHA_RANGE[0] && alpha <= PANEL_ALPHA_RANGE[1]))
+    problems.push(`${name}: --panel-alpha is ${p["panel-alpha"]}, needs ${PANEL_ALPHA_RANGE[0]}–${PANEL_ALPHA_RANGE[1]}`)
   if (problems.length) return problems
   const m = measurePalette(p)
   const T = THRESHOLDS
@@ -240,7 +262,7 @@ export function sourceProblems(rel, text) {
     // Rule 6
     const color = base.match(new RegExp(`^(${COLOR_PREFIXES.join("|")})-([a-z][a-z0-9-]*?)(\\/\\d+)?$`))
     if (color && !TOKENS.includes(color[2]) && !NOT_COLOR.has(color[2]) && !/^\d/.test(color[2]) && !/^(opacity|width|offset|inset)/.test(color[2])) {
-      add(6, `color class "${token}" (palette tokens only: ${TOKENS.slice(0, 10).join(", ")}, series-n, on-series-n)`)
+      add(6, `color class "${token}" (look tokens only: ${TOKENS.slice(0, 10).join(", ")}, series-n, on-series-n)`)
     }
   }
   // Rule 6: color literals in code
@@ -258,10 +280,10 @@ export function sourceProblems(rel, text) {
   return problems
 }
 
-/** Color values in globals.css outside :root, .dark and the palette blocks. */
+/** Color values in globals.css outside :root, .dark and the look blocks. */
 export function cssColorProblems(css) {
   const problems = []
-  const allowed = /^(:root|\.dark|\[data-palette="[\w-]+"\])$/
+  const allowed = /^(:root|\.dark|\[data-look="[\w-]+"\])$/
   let depth = 0
   let owner = []
   const lines = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).split("\n")
@@ -278,7 +300,7 @@ export function cssColorProblems(css) {
       return
     }
     if (/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab)\(/i.test(line) && !(depth === 1 && allowed.test(owner[0]))) {
-      problems.push(`src/globals.css:${i + 1}: rule 6: color value outside :root, .dark and the palette blocks`)
+      problems.push(`src/globals.css:${i + 1}: rule 6: color value outside :root, .dark and the look blocks`)
     }
   })
   return problems
@@ -293,16 +315,17 @@ function walk(dir) {
 
 async function main() {
   const problems = []
-  const palettes = parsePalettes(read("src/globals.css"))
+  const palettes = parseLooks(read("src/globals.css"))
   const names = Object.keys(palettes)
-  if (names.length < 2 || names.length > 3) problems.push(`expected 2 or 3 palettes in globals.css, found ${names.length}`)
+  if (names.length < 2) problems.push(`expected at least 2 looks in globals.css, found ${names.length}`)
   for (const name of names) problems.push(...paletteProblems(name, palettes[name]))
 
-  const declared = read("src/showcase/palettes.ts").match(/PALETTES = \[([^\]]*)\]/)?.[1].match(/"([\w-]+)"/g)?.map((s) => s.slice(1, -1)) ?? []
-  if (declared.join() !== names.join()) problems.push(`palettes.ts lists [${declared}] but globals.css defines [${names}]`)
+  const declared = read("src/showcase/looks.ts").match(/LOOKS = \[([^\]]*)\]/)?.[1].match(/"([\w-]+)"/g)?.map((s) => s.slice(1, -1)) ?? []
+  if (declared.join() !== names.join()) problems.push(`looks.ts lists [${declared}] but globals.css defines [${names}]`)
+  problems.push(...lookFileProblems(names, palettes))
 
   for (const file of walk(join(root, "src"))) {
-    const rel = relative(root, file)
+    const rel = relative(root, file).split("\\").join("/")
     if (!/\.(tsx?|css)$/.test(rel) || rel === "src/showcase/stage/FloatingPanel.tsx") continue
     if (!rel.startsWith("src/showcase/")) continue
     if (/backdrop-blur/.test(readFileSync(file, "utf8"))) problems.push(`${rel}: backdrop-blur is only allowed in FloatingPanel`)
@@ -325,16 +348,61 @@ async function main() {
     process.exit(1)
   }
   const rule10 = existsSync(join(root, "data/showcase.csv")) ? "rules 1–3 and 5–10" : "rules 1–3 and 5–9 (rule 10 skipped: no data/showcase.csv)"
-  console.log(`check:showcase OK — ${rule10}; ${names.length} palettes (${names.join(", ")}), recipe.ts valid.`)
+  console.log(`check:showcase OK — ${rule10}; ${names.length} looks (${names.join(", ")}), recipe.ts valid.`)
 }
 
-/** Rule 8: the recipe's palette and data choices. */
+/** Front matter of a look file: `key: value` lines; `keywords` is a comma-separated list. */
+export function lookFrontMatter(text) {
+  const m = text.match(/^---\n([\s\S]*?)\n---/)
+  if (!m) return null
+  const out = {}
+  for (const line of m[1].split("\n")) {
+    const kv = line.match(/^([\w-]+):\s*(.*)$/)
+    if (kv) out[kv[1]] = kv[2].trim()
+  }
+  return out
+}
+
+/** Rule 7: one description file and one sample image per look; light and dark both present. */
+export function lookFileProblems(names, looks, readFile = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : null), exists = (p) => existsSync(join(root, p))) {
+  const problems = []
+  const tones = new Set()
+  for (const name of names) {
+    const file = `looks/${name}.md`
+    const text = readFile(file)
+    if (text === null) {
+      problems.push(`${file} is missing`)
+      continue
+    }
+    if (Buffer.byteLength(text) > LOOK_FILE_MAX_BYTES) problems.push(`${file} is ${Buffer.byteLength(text)} bytes; keep it at most ${LOOK_FILE_MAX_BYTES}`)
+    const fm = lookFrontMatter(text)
+    if (!fm) {
+      problems.push(`${file} has no front matter`)
+      continue
+    }
+    for (const key of ["name", "title", "tone", "summary", "keywords"]) if (!fm[key]) problems.push(`${file}: front matter has no ${key}`)
+    if (fm.name && fm.name !== name) problems.push(`${file}: name is "${fm.name}", expected "${name}"`)
+    if (fm.tone && !["light", "dark"].includes(fm.tone)) problems.push(`${file}: tone must be light or dark`)
+    const stage = looks[name]?.stage
+    if (fm.tone && stage && /^#[0-9a-f]{6}$/.test(stage)) {
+      const actual = luminance(stage) < 0.2 ? "dark" : "light"
+      if (actual !== fm.tone) problems.push(`${file}: tone is ${fm.tone} but the stage color is ${actual}`)
+    }
+    if (fm.tone) tones.add(fm.tone)
+    if (!exists(`looks/${name}.png`)) problems.push(`looks/${name}.png (the sample image) is missing`)
+    if (!exists(`looks/${name}.timeline.png`)) problems.push(`looks/${name}.timeline.png (the timeline sample image) is missing`)
+  }
+  if (names.length && !(tones.has("light") && tones.has("dark"))) problems.push("looks: needs at least one light and one dark look (a deal always shows one dark look)")
+  return problems
+}
+
+/** Rule 8: the recipe's look and data choices. */
 export async function recipeFileProblems(paletteNames) {
   const problems = []
   const { recipe } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
   const { recipeProblems, summingNotes, periodUnit } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
   const { showcaseCsvFields, showcaseTableauFields } = await import(pathToFileURL(join(root, "src/lib/data/fields.ts")).href)
-  if (!paletteNames.includes(recipe.palette)) problems.push(`recipe.ts: unknown palette "${recipe.palette}"`)
+  if (!paletteNames.includes(recipe.look)) problems.push(`recipe.ts: unknown look "${recipe.look}" (known: ${paletteNames.join(", ")})`)
   const csv = Object.keys(showcaseCsvFields)
   const tableau = Object.keys(showcaseTableauFields)
   if ([...csv].sort().join() !== [...tableau].sort().join()) problems.push("fields.ts: showcaseCsvFields and showcaseTableauFields name different fields")
@@ -497,7 +565,7 @@ export function periodTextProblems(text, unit) {
  * Tabs share the 440 px bar with "All", so their room depends on how many there are
  * (about 8 px per en character, 14 px per ja character, 16 px padding).
  */
-export const NAME_FITS = { views: [10, 5], kpis: [14, 7], series: [11, 6], title: [24, 12], panel: [20, 10], period: [27, 13] }
+export const NAME_FITS = { views: [9, 5], kpis: [14, 7], series: [11, 6], title: [24, 12], panel: [20, 10], period: [27, 13] }
 function tabFits(count) {
   const room = 432 / (count + 1) - 16
   return [Math.floor(room / 8), Math.floor(room / 14)]

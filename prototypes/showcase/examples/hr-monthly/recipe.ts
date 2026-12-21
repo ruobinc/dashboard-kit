@@ -8,7 +8,7 @@ import type { ShowcaseRecipe } from "./recipe.types.ts"
 // person-months). avg_tenure_years is an average and is left out.
 
 export const recipe: ShowcaseRecipe = {
-  palette: "coast",
+  look: "tactile-pop",
   data: {
     date: "date",
     periodMonths: 12,
@@ -24,7 +24,7 @@ export const recipe: ShowcaseRecipe = {
   ],
   views: [
     { id: "month", form: "bars", by: { date: "month" } },
-    { id: "department", form: "bars", by: { field: "department", order: "size" } },
+    { id: "department", form: "dumbbell", by: { field: "department" } },
     { id: "office", form: "treemap", by: { field: "officeCountry" }, detail: "region" },
   ],
 }

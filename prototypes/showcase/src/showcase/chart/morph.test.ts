@@ -2,7 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Mark } from "./layout.ts"
-import { buildTransition, frameAt, labelOpacity, MORPH_MS, SWITCH_MS } from "./morph.ts"
+import { LOOK_MOTION, UI_MOTION } from "../looks.ts"
+import { buildTransition, EASES, frameAt, labelOpacity, MORPH_MS, SWITCH_MS, switchMs } from "./morph.ts"
 
 const mark = (product: number, slot: number, x: number, y: number, w = 10, h = 10): Mark => ({
   key: `${product}:${slot}`,
@@ -63,4 +64,61 @@ test("frames start at the old geometry, end at the new one, and fade on schedule
   assert.deepEqual(labelOpacity(0), { old: 1, next: 0 })
   assert.deepEqual(labelOpacity(SWITCH_MS), { old: 0, next: 1 })
   assert.ok(MORPH_MS >= 600 && MORPH_MS <= 900)
+})
+
+test("every look moves for 600–900 ms and lands exactly where it goes", () => {
+  const item = { key: "0:0", product: 0, kind: "stay" as const, from: { x: 0, y: 0, w: 10, h: 10, rx: 2 }, to: { x: 100, y: 50, w: 30, h: 30, rx: 2 } }
+  for (const [look, motion] of Object.entries(LOOK_MOTION)) {
+    assert.ok(motion.ms >= 600 && motion.ms <= 900, look)
+    assert.deepEqual(frameAt(item, 0, motion), { x: 0, y: 0, w: 10, h: 10, rx: 2, opacity: 1 }, look)
+    assert.deepEqual(frameAt(item, motion.ms, motion), { x: 100, y: 50, w: 30, h: 30, rx: 2, opacity: 1 }, look)
+    assert.deepEqual(labelOpacity(switchMs(motion), motion), { old: 0, next: 1 }, look)
+  }
+  for (const [name, ease] of Object.entries(EASES)) {
+    assert.equal(Math.round(ease(0) * 1e9) / 1e9, 0, name)
+    assert.equal(Math.round(ease(1) * 1e9) / 1e9, 1, name)
+    // An overshoot stays small: never more than 8% past the target.
+    for (let t = 0; t <= 1; t += 0.01) assert.ok(ease(t) <= 1.08 && ease(t) >= -0.01, `${name} at ${t}`)
+  }
+})
+
+test("a mark whose series has no survivor moves to or from the nearest mark of any series", () => {
+  // Bars to a dumbbell: no key survives, and the dumbbell dots have no series.
+  const bars = [mark(0, 0, 0, 0), mark(1, 0, 0, 10), mark(0, 1, 200, 0)]
+  const dots: Mark[] = [
+    { key: "now:0", product: -1, slot: 0, x: 10, y: 50, w: 8, h: 8, rx: 4, tone: "now" },
+    { key: "now:1", product: -1, slot: 1, x: 190, y: 50, w: 8, h: 8, rx: 4, tone: "now" },
+  ]
+  const items = buildTransition(bars, dots)
+  assert.equal(items.find((i) => i.key === "now:0")!.from.x, 0)
+  assert.equal(items.find((i) => i.key === "now:1")!.from.x, 200)
+  assert.equal(items.find((i) => i.key === "0:1")!.to.x, 190)
+  assert.equal(items.find((i) => i.key === "now:0")!.tone, "now")
+  // A series with a survivor still pairs within its series.
+  const mixed = buildTransition(bars, [mark(0, 0, 500, 0), ...dots])
+  assert.equal(mixed.find((i) => i.key === "0:1")!.to.x, 500)
+})
+
+test("marks start one after another, left to right, and all land on time", () => {
+  const from = [mark(0, 0, 0, 0), mark(0, 1, 500, 0)]
+  const to = [mark(0, 0, 0, 100), mark(0, 1, 500, 100)]
+  const [left, right] = buildTransition(from, to)
+  assert.deepEqual([left.order, right.order], [0, 1])
+  const motion = LOOK_MOTION["editorial-paper"]
+  const early = motion.ms * 0.1
+  assert.ok(frameAt(left, early, motion).y > 0, "the left mark has started")
+  assert.equal(frameAt(right, early, motion).y, 0, "the right mark waits its turn")
+  assert.equal(frameAt(right, motion.ms, motion).y, 100)
+})
+
+test("a data update moves at the fast speed, all at once, and keeps an axis on screen", () => {
+  assert.ok(UI_MOTION.ms <= 300)
+  const [a, b] = buildTransition([mark(0, 0, 0, 0), mark(0, 1, 500, 0)], [mark(0, 0, 0, 50), mark(0, 1, 500, 50)])
+  assert.equal(frameAt(a, 100, UI_MOTION).y, frameAt(b, 100, UI_MOTION).y)
+  assert.equal(frameAt(b, UI_MOTION.ms, UI_MOTION).y, 50)
+  assert.equal(switchMs(UI_MOTION), UI_MOTION.ms)
+  for (let t = 0; t <= UI_MOTION.ms; t += 10) {
+    const o = labelOpacity(t, UI_MOTION)
+    assert.ok(Math.abs(o.old + o.next - 1) < 1e-9, `labels at ${t} ms`)
+  }
 })

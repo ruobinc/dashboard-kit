@@ -4,14 +4,24 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Geist (Latin, variable weight) is the only bundled font. Japanese text and
-   anything Geist lacks fall back to the viewer's own gothic fonts (see :root). */
+/* Geist (Latin, variable weight) is the bundled text font. Geist Serif (Latin only) is
+   used for headings in the Editorial Paper look alone. Japanese text and anything they lack
+   fall back to the viewer's own gothic fonts (see :root); never a Mincho. */
 @font-face {
   font-family: "Geist";
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
   src: url("./assets/fonts/geist-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Serif";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/geist-serif-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
     U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -65,7 +75,8 @@
 
 :root {
   /* Fonts: Geist → the viewer's system sans-serif for Latin (if Geist fails to load) →
-     Japanese system gothic → sans-serif. Never serif or Mincho. */
+     Japanese system gothic → sans-serif. Never Mincho; serif only for Latin headings in the
+     Editorial Paper look (--heading-font). */
   --font-stack-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans",
     "Hiragino Kaku Gothic ProN", Meiryo, "Yu Gothic UI", system-ui, sans-serif;
   --font-stack-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -186,48 +197,61 @@
   --color-on-series-6: var(--on-series-6);
 }
 
-/* Showcase palettes. Code picks one by name (src/showcase/recipe.ts); no other
-   color is used in the showcase. --accent, --positive and --negative override the
-   starter's values inside the showcase only. Checked by `npm run check:showcase`. */
-[data-palette="harbor"] {
-  /* Harbor: cool and calm (navy, teal, sky, violet, sand, coral). Hand-tuned for stop 2. */
-  --stage: #eef2f5;
-  --grid: #dde4ea;
-  --panel: #ffffff;
-  --panel-border: #d5dde5;
-  --ink: #14202b;
-  --ink-muted: #4f5d6b;
-  --accent: #1d4e89;
+/* Showcase looks. A look is the screen's surface: its colors, panels, heading font,
+   figure weight and backdrop. Code picks one by name (recipe.ts `look`); each has a
+   description and a sample image in looks/<name>.md and looks/<name>.png. Colors live only
+   here; the surface tokens hold no color values of their own (var() and color-mix only).
+   --accent, --positive and --negative override the starter's values inside the showcase
+   only. Checked by `npm run check:showcase` (rules 6 and 7). */
+[data-look="editorial-paper"] {
+  /* Editorial Paper: warm paper, ink and slate with rose and mauve (the Dusk series from
+     Color Hunt f1f6f9394867212a3e9ba4b5 + f67280c06c846c5b7b355c7d on a warmer paper stage).
+     Opaque panels, a still halftone grain, Geist Serif for Latin headings. */
+  --stage: #f5f1ea;
+  --grid: #e6e0d6;
+  --panel: #fffdf8;
+  --panel-border: #e0d9cd;
+  --ink: #212a3e;
+  --ink-muted: #5c6372;
+  --accent: #394867;
   --on-accent: #ffffff;
-  --positive: #1d63b8;
-  --negative: #b35400;
-  --series-1: #1f4e79;
-  --series-2: #237878;
-  --series-3: #7fb2d9;
-  --series-4: #6b5ca5;
-  --series-5: #d9a441;
-  --series-6: #e07a5f;
+  --positive: #0072b2;
+  --negative: #b25000;
+  --series-1: #394867;
+  --series-2: #f67280;
+  --series-3: #9ba4b5;
+  --series-4: #6c5b7b;
+  --series-5: #212a3e;
+  --series-6: #c06c84;
   --on-series-1: #ffffff;
-  --on-series-2: #ffffff;
-  --on-series-3: #14202b;
+  --on-series-2: #212a3e;
+  --on-series-3: #212a3e;
   --on-series-4: #ffffff;
-  --on-series-5: #14202b;
-  --on-series-6: #14202b;
+  --on-series-5: #ffffff;
+  --on-series-6: #16161f;
+  --panel-alpha: 1;
+  --panel-blur: 0px;
+  --panel-radius: 0.375rem;
+  --panel-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 6%, transparent);
+  --heading-font: "Geist Serif", var(--font-stack-sans);
+  --figure-weight: 500;
+  --backdrop: radial-gradient(color-mix(in oklab, var(--ink) 7%, transparent) 0.6px, transparent 0.9px),
+    radial-gradient(color-mix(in oklab, var(--ink) 4%, transparent) 0.6px, transparent 0.9px);
 }
 
-[data-palette="coast"] {
-  /* Coast: navy, coral pink, aqua and three greens. Series and stage from Color Hunt palettes 364f6b3fc1c9f5f5f5fc5185 + e5d9b6a4be7b5f8d4e285430
-     (colorhunt.co/palette/<code>). grid, panel-border and ink-muted are mixed from the
-     stage and ink; negative is the kit's orange, darkened to pass contrast. */
+[data-look="tactile-pop"] {
+  /* Tactile Pop: navy, coral pink, aqua and three greens on a bright stage (the Coast series
+     from Color Hunt 364f6b3fc1c9f5f5f5fc5185 + e5d9b6a4be7b5f8d4e285430). Solid round
+     panels with a crisp 4 px press lip under them (owner: pressable, not floating), heavy figures; positive is the kit's blue (DESIGN.md). */
   --stage: #f5f5f5;
   --grid: #e6e8ea;
   --panel: #ffffff;
-  --panel-border: #dee1e4;
+  --panel-border: #e3e6ea;
   --ink: #364f6b;
   --ink-muted: #536880;
   --accent: #364f6b;
   --on-accent: #ffffff;
-  --positive: #364f6b;
+  --positive: #0072b2;
   --negative: #bb5300;
   --series-1: #364f6b;
   --series-2: #fc5185;
@@ -241,35 +265,247 @@
   --on-series-4: #ffffff;
   --on-series-5: #16161f;
   --on-series-6: #16161f;
+  --panel-alpha: 1;
+  --panel-blur: 0px;
+  --panel-radius: 1.5rem;
+  --panel-shadow: 0 4px 0 color-mix(in oklab, var(--ink) 22%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 700;
+  --backdrop: none;
 }
 
-[data-palette="dusk"] {
-  /* Dusk: slate blues with rose and mauve. Series and stage from Color Hunt palettes f1f6f9394867212a3e9ba4b5 + f67280c06c846c5b7b355c7d
-     (colorhunt.co/palette/<code>). grid, panel-border and ink-muted are mixed from the
-     stage and ink; positive is the kit's blue (DESIGN.md) and negative the kit's orange,
-     darkened to pass contrast. */
-  --stage: #f1f6f9;
-  --grid: #e0e6ea;
+[data-look="obsidian-stage"] {
+  /* Obsidian Stage: a dark stage for dark rooms and projectors. Bright blue, rose, teal,
+     lilac, gold and slate (hand-tuned for this stage, chroma of 2–5 lowered by about 13%
+     so dense views stay calm); panels a step lighter than the
+     stage, a soft light behind the chart. */
+  --stage: #0d1117;
+  --grid: #232c3a;
+  --panel: #161c25;
+  --panel-border: #2a3340;
+  --ink: #e8edf3;
+  --ink-muted: #9aa5b4;
+  --accent: #8ab4ff;
+  --on-accent: #0d1117;
+  --positive: #56b4e9;
+  --negative: #f0a33a;
+  --series-1: #6f9dff;
+  --series-2: #f68296;
+  --series-3: #58ccbe;
+  --series-4: #e3aaf7;
+  --series-5: #edc46f;
+  --series-6: #9aa8ba;
+  --on-series-1: #0d1117;
+  --on-series-2: #0d1117;
+  --on-series-3: #0d1117;
+  --on-series-4: #0d1117;
+  --on-series-5: #0d1117;
+  --on-series-6: #0d1117;
+  --panel-alpha: 0.86;
+  --panel-blur: 12px;
+  --panel-radius: 1rem;
+  --panel-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 4%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 300;
+  --backdrop: radial-gradient(ellipse 60% 55% at 50% 52%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%);
+}
+
+[data-look="precision-glass"] {
+  /* Precision Glass: white frosted panels over a cool stage with soft color pools (the
+     Harbor series, hand-tuned in stop 2). Thin type, crisp motion. */
+  --stage: #e9eef3;
+  --grid: #d9e1e8;
   --panel: #ffffff;
-  --panel-border: #d8dee3;
-  --ink: #212a3e;
-  --ink-muted: #5f6776;
-  --accent: #394867;
+  --panel-border: #d2dce6;
+  --ink: #14202b;
+  --ink-muted: #4b5967;
+  --accent: #1d4e89;
   --on-accent: #ffffff;
-  --positive: #0072b2;
-  --negative: #bb5300;
-  --series-1: #394867;
-  --series-2: #f67280;
-  --series-3: #9ba4b5;
-  --series-4: #6c5b7b;
-  --series-5: #212a3e;
-  --series-6: #c06c84;
+  --positive: #1d63b8;
+  --negative: #ad5100;
+  --series-1: #1f4e79;
+  --series-2: #237878;
+  --series-3: #7fb2d9;
+  --series-4: #6b5ca5;
+  --series-5: #d9a441;
+  --series-6: #e07a5f;
   --on-series-1: #ffffff;
-  --on-series-2: #212a3e;
-  --on-series-3: #212a3e;
+  --on-series-2: #ffffff;
+  --on-series-3: #14202b;
   --on-series-4: #ffffff;
+  --on-series-5: #14202b;
+  --on-series-6: #14202b;
+  --panel-alpha: 0.62;
+  --panel-blur: 20px;
+  --panel-radius: 1.25rem;
+  --panel-shadow: 0 8px 32px -16px color-mix(in oklab, var(--ink) 30%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 400;
+  --backdrop: radial-gradient(circle at 12% 18%, color-mix(in oklab, var(--series-3) 30%, transparent), transparent 38%),
+    radial-gradient(circle at 88% 82%, color-mix(in oklab, var(--series-4) 18%, transparent), transparent 40%);
+}
+
+[data-look="swiss-poster"] {
+  /* Swiss Poster: white paper, black type and one loud red, square corners, a red band
+     across the top and a black rule on every panel. Bold figures, a quick snap. */
+  --stage: #f6f5f1;
+  --grid: #dedcd6;
+  --panel: #ffffff;
+  --panel-border: #1a1a1a;
+  --ink: #111111;
+  --ink-muted: #555555;
+  --accent: #d7261e;
+  --on-accent: #ffffff;
+  --positive: #1f5fbf;
+  --negative: #b04a00;
+  --series-1: #d7261e;
+  --series-2: #1d1d1b;
+  --series-3: #f2b705;
+  --series-4: #2a6fdb;
+  --series-5: #a3a29c;
+  --series-6: #7d1a16;
+  --on-series-1: #ffffff;
+  --on-series-2: #ffffff;
+  --on-series-3: #111111;
+  --on-series-4: #ffffff;
+  --on-series-5: #111111;
+  --on-series-6: #ffffff;
+  --panel-alpha: 1;
+  --panel-blur: 0px;
+  --panel-radius: 0;
+  --panel-shadow: inset 0 4px 0 var(--ink);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 700;
+  --backdrop: linear-gradient(to bottom, var(--accent) 0 8px, transparent 8px);
+}
+
+[data-look="blueprint"] {
+  /* Blueprint: a deep drafting blue with pale line-drawn panels and chalk-bright marks.
+     Thin panel edges like inked lines, square-ish corners, a calm move. */
+  --stage: #0b2545;
+  --grid: #24456e;
+  --panel: #0e2c52;
+  --panel-border: #4f78a8;
+  --ink: #eef4ff;
+  --ink-muted: #a9bfdc;
+  --accent: #f4f8ff;
+  --on-accent: #0b2545;
+  --positive: #8fd0ff;
+  --negative: #ffb36b;
+  --series-1: #f2f6fc;
+  --series-2: #ffc857;
+  --series-3: #5fd8b9;
+  --series-4: #ff7a8f;
+  --series-5: #b9a4ff;
+  --series-6: #4f8fd9;
+  --on-series-1: #0b2545;
+  --on-series-2: #0b2545;
+  --on-series-3: #0b2545;
+  --on-series-4: #0b2545;
+  --on-series-5: #0b2545;
+  --on-series-6: #0b2545;
+  --panel-alpha: 0.72;
+  --panel-blur: 6px;
+  --panel-radius: 0.25rem;
+  --panel-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 45%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 300;
+  --backdrop: radial-gradient(ellipse 75% 65% at 50% 45%, color-mix(in oklab, var(--series-6) 16%, transparent), transparent 72%);
+}
+
+[data-look="risograph"] {
+  /* Risograph: bright paper printed in riso inks (federal blue, fluorescent pink, green, orange,
+     purple, burgundy), panels with a pink ink shadow a few px off register, two soft ink
+     shapes on the paper. Heavy figures, a springy move. */
+  --stage: #fbf8f2;
+  --grid: #e6e0d4;
+  --panel: #ffffff;
+  --panel-border: #d9d1c3;
+  --ink: #232041;
+  --ink-muted: #5b5770;
+  --accent: #ff48b0;
+  --on-accent: #232041;
+  --positive: #0067a5;
+  --negative: #b5470b;
+  --series-1: #3d5588;
+  --series-2: #ff48b0;
+  --series-3: #00a95c;
+  --series-4: #ff6c2f;
+  --series-5: #765ba7;
+  --series-6: #a2465f;
+  --on-series-1: #ffffff;
+  --on-series-2: #232041;
+  --on-series-3: #232041;
+  --on-series-4: #232041;
   --on-series-5: #ffffff;
-  --on-series-6: #16161f;
+  --on-series-6: #ffffff;
+  --panel-alpha: 1;
+  --panel-blur: 0px;
+  --panel-radius: 0.375rem;
+  --panel-shadow: 5px 5px 0 color-mix(in oklab, var(--series-2) 45%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 800;
+  --backdrop: radial-gradient(circle at 86% 14%, color-mix(in oklab, var(--series-2) 16%, transparent), transparent 30%),
+    radial-gradient(circle at 8% 92%, color-mix(in oklab, var(--series-1) 14%, transparent), transparent 34%);
+}
+
+[data-look="aurora-night"] {
+  /* Aurora Night: a deep night sky with green and violet light at the top, glassy panels with
+     a faint glow, mint, violet and sky marks. Light figures, a slow, heavy move. */
+  --stage: #0a0f24;
+  --grid: #1d2747;
+  --panel: #121a36;
+  --panel-border: #2c3a66;
+  --ink: #eef1ff;
+  --ink-muted: #a6aed0;
+  --accent: #7cf0c5;
+  --on-accent: #0a0f24;
+  --positive: #7cc8ff;
+  --negative: #ffb066;
+  --series-1: #7cf0c5;
+  --series-2: #b28cff;
+  --series-3: #5cc8ff;
+  --series-4: #ff8fc8;
+  --series-5: #ffd479;
+  --series-6: #8a95c9;
+  --on-series-1: #0a0f24;
+  --on-series-2: #0a0f24;
+  --on-series-3: #0a0f24;
+  --on-series-4: #0a0f24;
+  --on-series-5: #0a0f24;
+  --on-series-6: #0a0f24;
+  --panel-alpha: 0.72;
+  --panel-blur: 16px;
+  --panel-radius: 1.25rem;
+  --panel-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 16%, transparent),
+    0 16px 40px -24px color-mix(in oklab, var(--series-2) 60%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 300;
+  --backdrop: radial-gradient(ellipse 55% 38% at 28% 0%, color-mix(in oklab, var(--series-1) 20%, transparent), transparent 72%),
+    radial-gradient(ellipse 50% 42% at 74% 4%, color-mix(in oklab, var(--series-2) 22%, transparent), transparent 72%);
+}
+
+/* The look's surface, used by the Stage and FloatingPanel only. */
+@layer components {
+  .look-backdrop {
+    background-image: var(--backdrop);
+  }
+  [data-look="editorial-paper"] .look-backdrop {
+    background-size: 5px 5px, 7px 7px;
+    background-position: 0 0, 3px 2px;
+  }
+  .look-panel {
+    background-color: color-mix(in srgb, var(--panel) calc(var(--panel-alpha) * 100%), transparent);
+    backdrop-filter: blur(var(--panel-blur));
+    border-radius: var(--panel-radius);
+    box-shadow: var(--panel-shadow);
+  }
+  .look-heading {
+    font-family: var(--heading-font);
+  }
+  .look-figure {
+    font-weight: var(--figure-weight);
+  }
 }
 
 @layer base {

@@ -1,6 +1,7 @@
 import type { Row } from "../../lib/data/types.ts"
-import { LIMITS, periodLength, periodUnit, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { LIMITS, periodLength, periodUnit, summedFields, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
 import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
+import { Timeline } from "./timeline.ts"
 
 // Turns the query rows into what the screen shows, for one filter state, following
 // the recipe. Filter tabs and series checkboxes are applied by summing rows, so
@@ -14,13 +15,17 @@ export type Filter = { value: string | null; series: ReadonlySet<string> }
 /** Sums of the measure and KPI fields, by field name. */
 export type Totals = Record<string, number>
 
-/** One bucket of a view: its id and the measure of each series, in series order. */
-export type Bucket = { id: string; values: number[]; detail?: string }
+/**
+ * One bucket of a view: its id and the measure of each series, in series order.
+ * `previous`: the same for the previous period (dumbbell views only).
+ */
+export type Bucket = { id: string; values: number[]; detail?: string; previous?: number[] }
 
 export type Kpis = { current: Totals; previous: Totals }
 
 export type SeriesItem = { series: string; value: number; share: number | null; selected: boolean }
-export type RankItem = { id: string; detail: string; value: number; share: number }
+/** A thing of the ranking field: `rank` is its place by the measure, from 1. */
+export type RankItem = { id: string; detail: string; value: number; share: number; rank: number }
 
 const num = (v: Row[string]) => (typeof v === "number" ? v : Number(v ?? 0) || 0)
 const str = (v: Row[string]) => String(v ?? "")
@@ -99,11 +104,21 @@ export class ShowcaseModel {
     errors.push(...this.dateProblems(unit, n, span))
     if (this.series.includes(OTHER)) notes.push(`series "${data.series}" has more than ${LIMITS.series} values: the smallest are shown as Other`)
     if (this.filterValues.includes(OTHER)) notes.push(`filter "${data.filter}" has more than ${LIMITS.filterValues} values: the smallest share an Other tab`)
+    if (this.recipe.layout === "timeline") {
+      const rows = this.data.rows.timeline ?? []
+      const things = new Set(rows.map((r) => str(r[data.ranking.field]))).size
+      if (things < LIMITS.timeline.things)
+        errors.push(`layout "timeline": only ${things} values of "${data.ranking.field}" (${LIMITS.timeline.things} or more make a race); use layout "stage"`)
+    }
     const uneven = this.unevenWeekdays()
     if (uneven) notes.push(uneven)
     for (const v of views) {
       const n = this.buckets(v, all).length
       if (v.form === "bars" && n > LIMITS.buckets.bars) notes.push(`view "${v.id}": ${n} bars (more than ${LIMITS.buckets.bars} draw thin)`)
+      if (v.form === "beeswarm" && n > LIMITS.buckets.beeswarm)
+        errors.push(`view "${v.id}": ${n} things in a beeswarm (at most ${LIMITS.buckets.beeswarm}); the dots would overlap. Use a treemap`)
+      if (v.form === "beeswarm" && n < LIMITS.beeswarmMin)
+        notes.push(`view "${v.id}": only ${n} things in a beeswarm (${LIMITS.beeswarmMin} or more show a spread); bubbles or a waffle fit better`)
       if (this.buckets(v, all).some((b) => b.id === OTHER)) notes.push(`view "${v.id}": the smallest buckets are shown as Other`)
     }
     return { errors, notes }
@@ -191,13 +206,15 @@ export class ShowcaseModel {
   }
 
   /** Every series' measure under the filter tab; share of the checked series' total. */
-  seriesItems(filter: Filter): SeriesItem[] {
-    const values = this.series.map(() => 0)
-    for (const row of this.data.rows.base) {
-      if (!this.inFilter(row, filter)) continue
-      const i = this.seriesIndex(row)
-      if (i >= 0) values[i] += num(row[this.measure])
-    }
+  /** Each series' total and share; `given`: totals from elsewhere (the timeline up to a step). */
+  seriesItems(filter: Filter, given?: number[]): SeriesItem[] {
+    const values = given ? [...given] : this.series.map(() => 0)
+    if (!given)
+      for (const row of this.data.rows.base) {
+        if (!this.inFilter(row, filter)) continue
+        const i = this.seriesIndex(row)
+        if (i >= 0) values[i] += num(row[this.measure])
+      }
     const selectedTotal = this.series.reduce((s, name, i) => s + (filter.series.has(name) ? values[i] : 0), 0)
     return this.series.map((series, i) => {
       const selected = filter.series.has(series)
@@ -205,15 +222,69 @@ export class ShowcaseModel {
     })
   }
 
+  private timelines = new Map<string, Timeline>()
+
+  /**
+   * The timeline layout's running sums for one filter state (data/timeline.ts), from the
+   * timeline query's rows. Steps are the days (periodDays) or months (periodMonths) of the
+   * current period; the previous period is aligned step by step. Null without those rows.
+   */
+  timeline(filter: Filter): Timeline | null {
+    const rows = this.data.rows.timeline
+    if (!rows) return null
+    const key = `${filter.value ?? ""}|${[...filter.series].sort().join(",")}`
+    const cached = this.timelines.get(key)
+    if (cached) return cached
+    const unit = periodUnit(this.recipe)
+    const { current, previous } = this.data.periods
+    const steps: string[] = []
+    if (unit === "day") for (let d = current.from; d <= current.to; d = shiftDays(d, 1)) steps.push(d)
+    else for (let d = current.from; d <= current.to; d = monthStart(d, 1)) steps.push(d.slice(0, 7))
+    const monthsBetween = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7))
+    const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
+    const stepOf = (day: string, from: string) => (unit === "day" ? daysBetween(from, day) : monthsBetween(from, day))
+    const field = this.recipe.data.ranking.field
+    const fields = summedFields(this.recipe)
+    const thingIndex = new Map<string, number>()
+    const zeros = () => this.series.map(() => steps.map(() => 0))
+    const cur: Record<string, number[][][]> = Object.fromEntries(fields.map((f) => [f, []]))
+    const prev: Record<string, number[][][]> = Object.fromEntries(fields.map((f) => [f, []]))
+    for (const row of rows) {
+      if (!this.inFilter(row, filter)) continue
+      const day = str(row[this.recipe.data.date]).slice(0, 10)
+      const inCurrent = day >= current.from
+      const step = stepOf(day, inCurrent ? current.from : previous.from)
+      if (step < 0 || step >= steps.length) continue
+      const i = this.seriesIndex(row)
+      if (i < 0) continue
+      const id = str(row[field])
+      let t = thingIndex.get(id)
+      if (t === undefined) {
+        t = thingIndex.size
+        thingIndex.set(id, t)
+        for (const f of fields) {
+          cur[f].push(zeros())
+          prev[f].push(zeros())
+        }
+      }
+      for (const f of fields) (inCurrent ? cur : prev)[f][t][i][step] += num(row[f])
+    }
+    const shown = this.series.map((name) => filter.series.has(name))
+    const timeline = new Timeline({ steps, things: [...thingIndex.keys()], measure: this.measure, current: cur, previous: prev, shown })
+    this.timelines.set(key, timeline)
+    return timeline
+  }
+
   ranking(filter: Filter, top = 8): RankItem[] {
     const { field, detail } = this.recipe.data.ranking
     const buckets = this.fieldBuckets(field, detail, "size", filter, Infinity)
     const total = sum(buckets.map((b) => sum(b.values)))
-    return buckets.slice(0, top).map((b) => ({
+    return buckets.slice(0, top).map((b, i) => ({
       id: b.id,
       detail: b.detail ?? "",
       value: sum(b.values),
       share: total ? sum(b.values) / total : 0,
+      rank: i + 1,
     }))
   }
 
@@ -221,9 +292,11 @@ export class ShowcaseModel {
   buckets(view: ViewSpec, filter: Filter): Bucket[] {
     if ("date" in view.by) return this.dateBuckets(view.by.date, filter)
     const order = view.by.order ?? (view.form === "bars" ? "name" : "size")
-    // Bars keep every bucket: folding would break their order (see LIMITS).
-    const max = view.form === "bars" ? Infinity : LIMITS.buckets[view.form]
-    return this.fieldBuckets(view.by.field, view.detail, order, filter, max)
+    // Bars keep every bucket: folding would break their order. A beeswarm keeps every
+    // thing: an Other dot would look like an outlier (see LIMITS).
+    const max = view.form === "bars" || view.form === "beeswarm" ? Infinity : LIMITS.buckets[view.form]
+    const previous = view.form === "dumbbell"
+    return this.fieldBuckets(view.by.field, view.detail, order, filter, max, previous)
   }
 
   private emptyBucket(id: string): Bucket {
@@ -258,7 +331,14 @@ export class ShowcaseModel {
    * is measured across all series under the tab, so checkboxes never change which
    * buckets are folded.
    */
-  private fieldBuckets(field: string, detail: string | undefined, order: "size" | "number" | "name", filter: Filter, max: number): Bucket[] {
+  private fieldBuckets(
+    field: string,
+    detail: string | undefined,
+    order: "size" | "number" | "name",
+    filter: Filter,
+    max: number,
+    withPrevious = false
+  ): Bucket[] {
     const rows = this.data.rows.groups[groupKey(field, detail)] ?? []
     const map = new Map<string, Bucket>()
     const size = new Map<Bucket, number>()
@@ -278,13 +358,34 @@ export class ShowcaseModel {
       size.set(b, (size.get(b) ?? 0) + num(row[this.measure]))
       if (this.passes(row, filter)) b.values[this.seriesIndex(row)] += num(row[this.measure])
     }
+    if (withPrevious) {
+      // A thing with rows only in the previous period (a closed store) stays, at 0 now.
+      for (const b of map.values()) b.previous = this.series.map(() => 0)
+      for (const row of this.data.rows.previousGroups[groupKey(field, detail)] ?? []) {
+        if (!this.inFilter(row, filter)) continue
+        const id = str(row[field])
+        let b = map.get(id)
+        if (!b) {
+          b = { ...this.emptyBucket(id), previous: this.series.map(() => 0) }
+          if (detail) b.detail = str(row[detail])
+          map.set(id, b)
+          size.set(b, 0)
+        }
+        if (this.passes(row, filter)) b.previous![this.seriesIndex(row)] += num(row[this.measure])
+      }
+    }
     const total = (b: Bucket) => sum(b.values)
     let list = [...map.values()]
     if (list.length > max) {
       const bySizeAll = [...list].sort((a, b) => (size.get(b) ?? 0) - (size.get(a) ?? 0) || a.id.localeCompare(b.id))
       const keep = new Set(bySizeAll.slice(0, max - 1))
       const other = this.emptyBucket(OTHER)
-      for (const b of list) if (!keep.has(b)) b.values.forEach((v, i) => (other.values[i] += v))
+      if (withPrevious) other.previous = this.series.map(() => 0)
+      for (const b of list) {
+        if (keep.has(b)) continue
+        b.values.forEach((v, i) => (other.values[i] += v))
+        b.previous?.forEach((v, i) => (other.previous![i] += v))
+      }
       list = [...list.filter((b) => keep.has(b)), other]
     }
     const tail = list.filter((b) => b.id === OTHER)

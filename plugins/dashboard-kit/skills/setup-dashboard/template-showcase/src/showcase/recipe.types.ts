@@ -1,10 +1,19 @@
 import type { ShowcaseField } from "../lib/data/fields.ts"
 import type { Messages } from "../i18n/messages/en.ts"
-import type { PaletteName } from "./palettes.ts"
+import type { LookName } from "./looks.ts"
+
+/**
+ * The layout (stop I): how the screen plays. "stage": one large chart that morphs between the
+ * recipe's views. "timeline": the ranking field races through the period with a time scrubber,
+ * last period's pace as a shadow, and the movers between two moments (the views are not used).
+ * Chosen by the user from the dealt candidates, like the look.
+ */
+export type LayoutName = "stage" | "timeline"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
-// choices. The look (placement, sizes, type, colors, motion) is fixed by the
-// skeleton and the palettes; a recipe only says which data goes where.
+// choices. Placement and sizes are fixed by the skeleton; colors, surface and
+// motion by the looks. A recipe names one look and says which data goes where.
 // SHOWCASE.md explains how to pick each value for a new data set.
 
 /** A view's display name lives in the locale files under showcase.views. */
@@ -36,18 +45,27 @@ export type BucketBy<F extends string = string> =
    */
   | { field: F; order?: "size" | "number" | "name"; label?: "hour" }
 
-export type ChartForm = "bars" | "treemap" | "bubbles"
+/** `race` is the timeline layout's own form (ranked bars that reorder); recipes never name it. */
+export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "waffle" | "beeswarm" | "race"
 
 export type ViewSpec<F extends string = string, V extends string = string> = {
   id: V
   /**
    * bars: stacked bars, for an ordered grouping (days, hours, weekdays, steps);
+   * calendar: the days of a `periodDays` recipe on a Monday-first calendar, each day filled
+   *   to its size (needs { date: "day" });
    * treemap: many things compared by size (stores, customers, pages);
-   * bubbles: a few categories (channels, methods, types).
+   * beeswarm: many things (12 or more), one dot per thing and series, placed by value in a
+   *   lane per series: the spread and the outliers;
+   * bubbles: a few categories (channels, methods, types);
+   * waffle: a few categories as squares of one fixed amount each: counted, not compared by area;
+   * dumbbell: up to 12 categories, the previous period's total and the current one joined
+   *   by a line: what grew and what shrank.
+   * SHOWCASE.md section 4 has the table of which data fits which form.
    */
   form: ChartForm
   by: BucketBy<F>
-  /** Treemap only: a field with one value per bucket (a store's country), shown on hover. */
+  /** Treemap and beeswarm only: a field with one value per bucket (a store's country), shown on hover. */
   detail?: F
 }
 
@@ -63,7 +81,10 @@ export type KpiSpec<F extends string = string, K extends string = string> = {
 }
 
 export type Recipe<F extends string = string, V extends string = string, K extends string = string> = {
-  palette: PaletteName
+  /** The look, chosen by the user from the dealt candidates (looks/<name>.md). */
+  look: LookName
+  /** The layout, chosen with the look (default "stage"). */
+  layout?: LayoutName
   data: {
     /** The date field. */
     date: F
@@ -95,10 +116,24 @@ export type Recipe<F extends string = string, V extends string = string, K exten
      * a field with one value per ranked thing (a store's country, a page's section).
      */
     ranking: { field: F; detail?: F }
+    /**
+     * Timeline layout: a goal for the measure, only when the data or the user gives one; never
+     * invent it. `field`: a summed column of the goal (a sales target per day and store), so the
+     * goal to date is exact under every tab and per ranked thing. `total`: one number the user
+     * gave for the whole current period (all tabs, all series), spread evenly over the steps.
+     */
+    goal?: { field: F } | { total: number }
   }
+  /**
+   * Timeline layout: the What-if slider. It lifts one series' measure in the current period by
+   * a percent; `with` lists the summed KPI fields that move with it (transactions move with
+   * sales when the assumption is "more customers"). Every other field stays, so a ratio KPI
+   * shows the assumption honestly (sales / transactions rises when only sales move).
+   */
+  whatIf?: { with: F[] }
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
-  /** Two to five views; the first one shows first. */
+  /** Two to six views; the first one shows first. */
   views: ViewSpec<F, V>[]
 }
 
@@ -112,14 +147,20 @@ export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 // - bars: never folded or cut, because their order carries meaning (days, hours,
 //   steps). More than `bars` buckets still draws, just thin; group by a coarser field
 //   or use a treemap instead (SHOWCASE.md).
+// - waffle and dumbbell buckets fold into Other like bubbles. Beeswarm buckets never
+//   fold (an Other dot would be a false outlier); past the limit, check:showcase errs.
 export const LIMITS = {
-  views: [2, 5],
+  views: [2, 6],
   kpis: [2, 3],
   periodDays: [7, 31],
   periodMonths: [3, 12],
   series: 6,
   filterValues: 4,
-  buckets: { bars: 31, treemap: 60, bubbles: 8 },
+  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, race: 10 },
+  /** The timeline needs this many things in the ranking field to race, and this many steps (days or months). */
+  timeline: { things: 6, steps: 6 },
+  /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */
+  beeswarmMin: 12,
 } as const
 
 /** Problems with a recipe, as sentences. Empty when it is valid. */
@@ -147,6 +188,24 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (data.filter !== undefined && data.filter === data.series) problems.push("data.filter and data.series must be different fields")
   if (data.ranking.field === data.series) problems.push("data.ranking must not be the series field")
   if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
+  if (recipe.layout !== undefined && !LAYOUTS.includes(recipe.layout))
+    problems.push(`layout must be one of ${LAYOUTS.join(", ")}`)
+  const goal = data.goal
+  if (goal && "field" in goal) {
+    known(goal.field, "data.goal")
+    if (goal.field === data.measure.field) problems.push("data.goal: the goal field must be its own column, not the measure")
+  } else if (goal && !(Number.isFinite(goal.total) && goal.total > 0)) problems.push("data.goal.total must be a number above 0")
+  if (recipe.whatIf) {
+    const kpiFields = summedFields(recipe)
+    for (const f of recipe.whatIf.with) {
+      known(f, "whatIf.with")
+      if (f === data.measure.field) problems.push("whatIf.with: the measure always moves; list only other fields")
+      else if (goal && "field" in goal && f === goal.field) problems.push("whatIf.with: a goal never moves with an assumption; leave the goal field out")
+      else if (fields.includes(f) && !kpiFields.includes(f)) problems.push(`whatIf.with: "${f}" is in no KPI, so moving it changes nothing`)
+    }
+  }
+  if (recipe.layout === "timeline" && periodLength(recipe) < LIMITS.timeline.steps)
+    problems.push(`layout "timeline" needs a period of at least ${LIMITS.timeline.steps} ${unit === "month" ? "months" : "days"} to play through`)
 
   const [minViews, maxViews] = LIMITS.views
   if (views.length < minViews || views.length > maxViews) problems.push(`views: ${minViews} to ${maxViews} views, found ${views.length}`)
@@ -154,8 +213,10 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (new Set(ids).size !== ids.length) problems.push("views: each id once")
   views.forEach((v, i) => {
     const where = `views[${i}] (${v.id})`
+    if (v.form === "race") problems.push(`${where}: form "race" is the timeline layout's own chart; use layout: "timeline"`)
     if ("date" in v.by) {
-      if (v.form !== "bars") problems.push(`${where}: a date grouping needs form "bars"`)
+      if (v.form !== "bars" && v.form !== "calendar") problems.push(`${where}: a date grouping needs form "bars" or "calendar"`)
+      if (v.form === "calendar" && v.by.date !== "day") problems.push(`${where}: form "calendar" needs { date: "day" }`)
       if (v.by.date === "day" && unit === "month") problems.push(`${where}: { date: "day" } needs periodDays (use { date: "month" })`)
       if (v.by.date === "month" && unit === "day") problems.push(`${where}: { date: "month" } needs periodMonths (use { date: "day" })`)
       if (v.by.date === "weekday" && unit === "month")
@@ -165,6 +226,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
           `${where}: { date: "weekday" } needs periodDays 7, 14, 21 or 28: in ${data.periodDays} days some weekdays come one more time than others and look larger`
         )
     } else {
+      if (v.form === "calendar") problems.push(`${where}: form "calendar" needs { date: "day" }`)
+      if (v.form === "beeswarm" && v.by.order !== undefined) problems.push(`${where}: a beeswarm places by value; leave out order`)
       known(v.by.field, where)
       if (v.by.field === data.series) problems.push(`${where}: grouping by the series field leaves one color per bucket`)
       if (v.by.field === data.filter) problems.push(`${where}: grouping by the filter field leaves one bucket per tab`)
@@ -172,7 +235,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     }
     if (v.detail !== undefined) {
       known(v.detail, `${where}.detail`)
-      if (v.form !== "treemap") problems.push(`${where}: detail is for treemap views only`)
+      if (v.form !== "treemap" && v.form !== "beeswarm") problems.push(`${where}: detail is for treemap and beeswarm views only`)
     }
   })
 
@@ -220,6 +283,11 @@ export function summingNotes(recipe: Recipe): string[] {
   }
   average(recipe.data.measure.field, "data.measure")
   stock(recipe.data.measure.field, "data.measure")
+  const goal = recipe.data.goal
+  if (goal && "field" in goal) {
+    average(goal.field, "data.goal")
+    stock(goal.field, "data.goal")
+  }
   for (const k of recipe.kpis) {
     if ("sum" in k.formula) {
       average(k.formula.sum, `kpis (${k.id})`)
@@ -233,9 +301,11 @@ export function summingNotes(recipe: Recipe): string[] {
   return notes
 }
 
-/** Every field the queries must sum: the measure and the KPI fields. */
+/** Every field the queries must sum: the measure, the KPI fields and a goal field. */
 export function summedFields(recipe: Recipe): string[] {
   const out = new Set<string>([recipe.data.measure.field])
+  const goal = recipe.data.goal
+  if (goal && "field" in goal) out.add(goal.field)
   for (const k of recipe.kpis) {
     if ("sum" in k.formula) out.add(k.formula.sum)
     else k.formula.divide.forEach((f) => out.add(f))

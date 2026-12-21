@@ -1,20 +1,25 @@
 #!/usr/bin/env node
 // Takes the review screenshots of the showcase with Playwright.
 //
-//   npm run shots -- --out review/stop-a-recipe [--url http://localhost:3000]
+//   npm run shots -- --out review/stop-a-recipe [--url http://localhost:3000] [--look <name>] [--layout <name>]
 //
 // Start `npm run dev` first. Writes, at deviceScaleFactor 1:
-//   <view>-1440.png            every view in the recipe, 1440 × 900, en (<view>-ja-1440.png in ja)
+//   <view>-1440.png            every view in the recipe, 1440 × 900, en (<view>-ja-1440.png in ja);
+//                              the timeline layout has one, view-1 (the race at the end of the period)
 //   <first view>-1280x720.png  the narrow band at its minimum size, en and ja
 //   <view>-ja-1920.png         the wide band, ja, the first two views
 //   filtered-1440.png          the second filter tab and the last series unchecked, en (filtered-ja-1440.png in ja)
 //   hover-<view>-1440.png      the hover detail on a mark of each view, en (hover-<view>-ja-1440.png in ja)
-//   morph-frames-1440.png      every switch at 190, 375 and 560 ms (needs page.clock)
+//   morph-frames-1440.png      every switch at a quarter, half and three quarters of the look's
+//                              motion length (looks.ts), e.g. 213, 425 and 638 ms of 850 (needs page.clock)
+//   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
+//                              period, nine frames 500 ms apart (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
 
 import { mkdirSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 
 // Playwright is not a dependency of the project: it is resolved like require()
@@ -25,6 +30,10 @@ const { values } = parseArgs({
   options: {
     out: { type: "string" },
     url: { type: "string", default: "http://localhost:3000" },
+    // Shows another look than the recipe's (dev only), to compare looks on the same data.
+    look: { type: "string" },
+    // Shows another layout than the recipe's (dev only).
+    layout: { type: "string" },
   },
 })
 if (!values.out) {
@@ -35,11 +44,17 @@ const out = resolve(values.out)
 mkdirSync(out, { recursive: true })
 const base = values.url
 
+const load = (p) => import(pathToFileURL(resolve(import.meta.dirname, "..", p)).href)
+const { recipe } = await load("src/showcase/recipe.ts")
+const layout = values.layout ?? recipe.layout ?? "stage"
+/** The dev-only overrides this run asked for, added to every page's query. */
+const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
+
 const browser = await chromium.launch()
 
 async function open(width, height, params = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
-  const query = new URLSearchParams(params).toString()
+  const query = new URLSearchParams({ ...params, ...overrides }).toString()
   await page.goto(`${base}/${query ? `?${query}` : ""}`)
   await page.waitForSelector("svg rect[data-key]")
   await page.waitForTimeout(300)
@@ -47,7 +62,9 @@ async function open(width, height, params = {}) {
 }
 
 async function switcher(page) {
-  // The view switcher is the toggle group in the footer.
+  // The view switcher is the toggle group in the footer (the timeline layout has no views:
+  // its footer holds the scrubber, so it counts as one view that is never clicked).
+  if (layout === "timeline") return { count: async () => 1, nth: () => ({ click: async () => {} }) }
   return page.locator("footer button")
 }
 
@@ -120,12 +137,59 @@ for (const locale of ["en", "ja"]) {
   await page.close()
 }
 
-// Morph frames: every switch in order and back to the first, at 190, 375 and 560 ms.
-{
+/** One row of three frames per entry, scaled to a third, each with its label above it. */
+async function contactSheet(context, frames, name) {
+  const sheet = await context.newPage()
+  await sheet.setViewportSize({ width: 1440, height: 324 * Math.ceil(frames.length / 3) })
+  const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+  await sheet.setContent(
+    `<body style="margin:0;font:12px/24px sans-serif;display:grid;grid-template-columns:repeat(3,480px)">${frames
+      .map(
+        (f) =>
+          `<figure style="margin:0"><figcaption style="height:24px;padding-left:8px;background:#fff">${escape(f.label)}</figcaption>` +
+          `<img src="data:image/png;base64,${f.png.toString("base64")}" width="480" height="300" style="display:block"></figure>`
+      )
+      .join("")}</body>`
+  )
+  await sheet.screenshot({ path: join(out, name), fullPage: true })
+  saved.push(name)
+}
+
+// Timeline: the race played from the start of the period, nine frames spread over the play.
+if (layout === "timeline") {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()
   await page.clock.install()
-  await page.goto(`${base}/?locale=en`)
+  await page.goto(`${base}/?${new URLSearchParams({ locale: "en", ...overrides })}`)
+  await page.clock.runFor(500)
+  await page.waitForSelector("svg rect[data-key]")
+  // "Compare from" to the start, so the play runs the whole period (about 4 s) across the frames.
+  await page.locator('footer input[type="range"]').first().focus()
+  await page.keyboard.press("Home")
+  await page.clock.runFor(500)
+  await page.locator("footer button").first().click()
+  const frames = []
+  for (let i = 1; i <= 9; i++) {
+    await page.clock.runFor(500)
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } })
+    frames.push({ png, label: `playing · ${i * 500} ms` })
+  }
+  await contactSheet(context, frames, "play-frames-1440.png")
+  await context.close()
+}
+
+// Morph frames: every switch in order and back to the first, at 1/4, 1/2 and 3/4 of the
+// shown look's motion length.
+if (layout !== "timeline") {
+  const { LOOK_MOTION } = await load("src/showcase/looks.ts")
+  const look = values.look ?? recipe.look
+  const motion = LOOK_MOTION[look]
+  if (!motion) throw new Error(`unknown look "${look}"`)
+  const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * motion.ms))
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  await page.clock.install()
+  await page.goto(`${base}/?${new URLSearchParams({ locale: "en", ...overrides })}`)
   await page.clock.runFor(500)
   await page.waitForSelector("svg rect[data-key]")
   const buttons = await switcher(page)
@@ -137,31 +201,16 @@ for (const locale of ["en", "ja"]) {
   for (const target of order) {
     await buttons.nth(target).click()
     let t = 0
-    for (const at of [190, 375, 560]) {
+    for (const at of times) {
       await page.clock.runFor(at - t)
       t = at
       const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } })
-      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of 750` })
+      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of ${motion.ms} (${look})` })
     }
     from = target
-    await page.clock.runFor(1200 - t)
+    await page.clock.runFor(motion.ms + 450 - t)
   }
-  // Contact sheet: one row per switch, three frames each, scaled to a third, each
-  // with its switch and time above it.
-  const sheet = await context.newPage()
-  await sheet.setViewportSize({ width: 1440, height: 324 * order.length })
-  const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
-  await sheet.setContent(
-    `<body style="margin:0;font:12px/24px sans-serif;display:grid;grid-template-columns:repeat(3,480px)">${frames
-      .map(
-        (f) =>
-          `<figure style="margin:0"><figcaption style="height:24px;padding-left:8px;background:#fff">${escape(f.label)}</figcaption>` +
-          `<img src="data:image/png;base64,${f.png.toString("base64")}" width="480" height="300" style="display:block"></figure>`
-      )
-      .join("")}</body>`
-  )
-  await sheet.screenshot({ path: join(out, "morph-frames-1440.png"), fullPage: true })
-  saved.push("morph-frames-1440.png")
+  await contactSheet(context, frames, "morph-frames-1440.png")
   await context.close()
 }
 

@@ -130,6 +130,25 @@ export type SyntheticRecord = {
   units: string
 }
 
+/**
+ * Daily growth by country, so the change between periods differs (a dumbbell view shows
+ * it): most grow, two shrink. Average about +0.2% a day, as before.
+ */
+const COUNTRY_TREND: Record<string, number> = {
+  "United States": 0.0022,
+  Canada: 0.0012,
+  Mexico: 0.0045,
+  Brazil: 0.006,
+  "United Kingdom": -0.0015,
+  Germany: 0.0008,
+  France: 0.0018,
+  Spain: 0.0035,
+  Japan: 0.0016,
+  Singapore: 0.0052,
+  India: 0.0058,
+  "South Korea": -0.0025,
+}
+
 /** Rows per store × day × hour. */
 const ROWS_PER_HOUR = 2
 
@@ -140,9 +159,9 @@ export function buildSyntheticRecords(seed = 20261214): SyntheticRecord[] {
   for (let offset = DAYS - 1; offset >= 0; offset--) {
     const date = dayString(offset)
     const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
-    // Slow growth into the current period, so the KPI deltas are mostly positive.
-    const trend = 1 + (DAYS - offset) * 0.002
     for (const store of stores) {
+      // Slow growth into the current period, so the KPI deltas are mostly positive.
+      const trend = 1 + (DAYS - offset) * (COUNTRY_TREND[store.country] ?? 0.002)
       const region = store.region as (typeof REGIONS)[number]
       HOURS.forEach((hour, h) => {
         const expected = 9 * store.size * HOUR_CURVE[h] * WEEKDAY_CURVE[weekday] * trend

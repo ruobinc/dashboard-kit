@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { cssColorProblems, sourceProblems } from "./check-showcase.mjs"
+import { cssColorProblems, lookFileProblems, paletteProblems, parseLooks, sourceProblems } from "./check-showcase.mjs"
 
 const rules = (rel, text) => sourceProblems(rel, text).map((p) => Number(p.match(/rule (\d)/)[1]))
 const PART = "src/showcase/parts/Example.tsx"
@@ -44,7 +44,7 @@ test("rule 5: positioning only in stage/", () => {
   assert.deepEqual(rules(PART, `const slot = "top"`), [])
 })
 
-test("rule 6: palette tokens only", () => {
+test("rule 6: look tokens only", () => {
   assert.deepEqual(rules(PART, `<div className="text-blue-600" />`), [6])
   assert.deepEqual(rules(PART, `<div className="bg-primary" />`), [6])
   assert.deepEqual(rules(PART, `<circle fill="#ff0000" />`), [6])
@@ -53,8 +53,8 @@ test("rule 6: palette tokens only", () => {
   assert.deepEqual(rules(PART, `<div className="text-right border-t border-2 bg-series-3 text-on-accent" />`), [])
 })
 
-test("rule 6: globals.css colors only in :root, .dark and palette blocks", () => {
-  const ok = `:root {\n  --a: #fff;\n}\n.dark {\n  --a: #000;\n}\n[data-palette="x"] {\n  --stage: #eee;\n}\n`
+test("rule 6: globals.css colors only in :root, .dark and look blocks", () => {
+  const ok = `:root {\n  --a: #fff;\n}\n.dark {\n  --a: #000;\n}\n[data-look="x"] {\n  --stage: #eee;\n}\n`
   assert.deepEqual(cssColorProblems(ok), [])
   assert.equal(cssColorProblems(`${ok}@layer base {\n  body {\n    color: #111;\n  }\n}\n`).length, 1)
 })
@@ -137,4 +137,62 @@ test("Japanese values without an English name, and Japanese tabs without filterO
   const again = valueNameNotes(untranslated, values, { data: { filter: "region", filterOrder: [] } }).join("\n")
   assert.match(again, /2 value\(s\) in Japanese/)
   assert.match(again, /no filterOrder/)
+})
+
+const LOOK_CSS = `[data-look="day"] {
+  --stage: #f5f5f5;
+  --grid: #e6e8ea;
+  --panel: #ffffff;
+  --panel-border: #e3e6ea;
+  --ink: #364f6b;
+  --ink-muted: #536880;
+  --accent: #364f6b;
+  --on-accent: #ffffff;
+  --positive: #364f6b;
+  --negative: #bb5300;
+  --series-1: #364f6b;
+  --series-2: #fc5185;
+  --series-3: #3fc1c9;
+  --series-4: #285430;
+  --series-5: #a4be7b;
+  --series-6: #5f8d4e;
+  --on-series-1: #ffffff;
+  --on-series-2: #16161f;
+  --on-series-3: #16161f;
+  --on-series-4: #ffffff;
+  --on-series-5: #16161f;
+  --on-series-6: #16161f;
+  --panel-alpha: 1;
+  --panel-blur: 0px;
+  --panel-radius: 1rem;
+  --panel-shadow: 0 8px 24px -12px color-mix(in oklab, var(--ink) 30%, transparent);
+  --heading-font: var(--font-stack-sans);
+  --figure-weight: 700;
+  --backdrop: none;
+}
+`
+
+test("rule 7: a look block needs every color and surface token, and no colors in the surface", () => {
+  const looks = parseLooks(LOOK_CSS)
+  assert.deepEqual(paletteProblems("day", looks.day), [])
+  const { backdrop: _, ...missing } = looks.day
+  assert.match(paletteProblems("day", missing).join(), /--backdrop is missing/)
+  assert.match(paletteProblems("day", { ...looks.day, backdrop: "linear-gradient(#ff0000, transparent)" }).join(), /must not hold a color value/)
+  assert.match(paletteProblems("day", { ...looks.day, "panel-alpha": "0.3" }).join(), /--panel-alpha/)
+  // A see-through panel is measured at its own alpha: ink-muted that passes on an opaque panel may fail.
+  assert.match(paletteProblems("day", { ...looks.day, "panel-alpha": "0.5", "ink-muted": "#7a8a9c" }).join(), /ink-muted on panel/)
+})
+
+test("rule 7: every look has a small description with front matter and a sample image; light and dark both", () => {
+  const md = (name, tone) => `---\nname: ${name}\ntitle: T\ntone: ${tone}\nsummary: S\nkeywords: a, b\n---\n# T\n`
+  const files = { "looks/day.md": md("day", "light"), "looks/night.md": md("night", "dark") }
+  const read = (p) => files[p] ?? null
+  const exists = (p) => p.endsWith(".png")
+  const looks = { day: { stage: "#f5f5f5" }, night: { stage: "#0d1117" } }
+  assert.deepEqual(lookFileProblems(["day", "night"], looks, read, exists), [])
+  assert.match(lookFileProblems(["day"], looks, read, exists).join(), /one light and one dark/)
+  assert.match(lookFileProblems(["day", "night"], { ...looks, night: { stage: "#ffffff" } }, read, exists).join(), /tone is dark but the stage color is light/)
+  assert.match(lookFileProblems(["day", "night"], looks, read, () => false).join(), /sample image/)
+  files["looks/day.md"] += "x".repeat(9000)
+  assert.match(lookFileProblems(["day", "night"], looks, read, exists).join(), /at most 8192/)
 })

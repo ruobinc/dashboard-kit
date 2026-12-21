@@ -399,7 +399,7 @@ One family for everything: **Geist** for Latin text, and the viewer's own gothic
 - **Bundled**: only Geist, Latin subset, variable weight (one ~29KB woff2 file, OFL-1.1). No Japanese web font is bundled: the app must stay small enough for a Tableau Data App package.
 - **Japanese**: drawn with the device's gothic faces, in this order: Hiragino Sans, Hiragino Kaku Gothic ProN (macOS, iOS), Meiryo, Yu Gothic UI (Windows, Meiryo first), then `sans-serif`.
 - **If Geist does not load**, Latin text falls back to the system UI faces (-apple-system, Segoe UI, system-ui), never to a serif.
-- **Never serif or Mincho**: every stack ends in `sans-serif`, and no rule may name a serif or Mincho face.
+- **Never Mincho, and serif only in one place**: every stack ends in `sans-serif`. The one exception is the showcase look Editorial Paper, whose Latin headings use **Geist Serif** (`--heading-font`, falling back to this sans stack, so Japanese headings stay gothic). No other rule may name a serif or Mincho face.
 - Code, if any, uses the system monospace stack. No mono web font is bundled.
 - Screenshots for checks are taken where a Japanese gothic face (for example Noto Sans CJK) is installed on the machine. That font is for the check environment only and is never added to the app.
 
@@ -441,6 +441,7 @@ Motion is set by `mode` in `dashboard.config.ts` (`"standard"` or `"demo"`), cop
 - Animate only `opacity` and `transform` (the count-up changes text; line drawing is Recharts' own stroke animation). Never loop, and never animate for decoration.
 - **`prefers-reduced-motion: reduce` stops all of it, in both modes**, feedback included: `useMotion()` returns false for everything, and `globals.css` cuts every CSS animation and transition to an instant.
 - In demo mode, use only components that are built on Base UI.
+- **The showcase screen has its own motion** (kit code in `src/showcase/`, not chosen per data set), outside the two modes: views morph in the chosen look's time (0.6–0.9 s) with marks starting left to right; data updates (a filter, a series turned off) glide in 280 ms; KPI figures roll to each new value in 280 ms; selecting a series or a thing dims everything else to about 22%. Reduced motion still shows every end state at once.
 
 ## Voice & Content Strategy
 

@@ -20,7 +20,9 @@
     "check:showcase": "node scripts/check-showcase.mjs",
     "shots": "node scripts/shots.mjs",
     "example": "node scripts/use-example.mjs",
-    "profile": "node scripts/profile-csv.mjs"
+    "profile": "node scripts/profile-csv.mjs",
+    "deal": "node scripts/deal-looks.mjs",
+    "look-images": "node scripts/look-images.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

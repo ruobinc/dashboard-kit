@@ -1,11 +1,15 @@
 import { hierarchy, packEnclose, packSiblings, treemap, treemapSquarify } from "d3-hierarchy"
 
 import type { Bucket } from "../data/model.ts"
+import type { ChartForm } from "../recipe.types.ts"
 
 // Pure layout of the main chart's marks inside the plot safe area. Labels are
 // kept to axes, store and method names; values show on hover (MainChart). Every mark is a
 // rounded rect keyed by series × slot; a circle is a rect with width = height and
-// rx = r, so a later tween can move any mark between views (stop 3).
+// rx = r, so the morph can move any mark between views (morph.ts). A waffle draws a
+// series × slot as several squares: the first keeps the plain key, the others add
+// ":i" and grow out of it. A dumbbell's dots are totals, not series: they have a `tone`
+// and no series color.
 
 export type Rect = { x: number; y: number; width: number; height: number }
 
@@ -18,7 +22,16 @@ export type Mark = {
   w: number
   h: number
   rx: number
+  /**
+   * Dumbbell dots: "now" (current total, filled) or "was" (previous total, outlined).
+   * "ghost": a race row's shadow, the previous period's running total at the same step.
+   * "goal": a race row's goal to date (a thin upright mark; only from a goal column).
+   */
+  tone?: "now" | "was" | "ghost" | "goal"
 }
+
+/** The hover group of a mark: every square of a waffle cell lights up together, and both dots of a dumbbell row. */
+export const markGroup = (m: Pick<Mark, "key" | "product" | "slot" | "tone">) => (m.tone ? `bell:${m.slot}` : markKey(m.product, m.slot))
 
 export type LabelTone = { kind: "ink" } | { kind: "muted" } | { kind: "series"; product: number }
 
@@ -31,20 +44,44 @@ export type Label = {
   size: "caption" | "body"
   tone: LabelTone
   weight?: "medium"
+  /** A label that rides with a mark (a race row's name): it moves with that mark instead of fading. */
+  follow?: string
 }
 
-export type Rule = { key: string; x1: number; y1: number; x2: number; y2: number }
+/** A line: a value rule, or a dumbbell's link colored by good or bad news. */
+export type Rule = { key: string; x1: number; y1: number; x2: number; y2: number; tone?: "good" | "bad" | "flat" }
+
+/** A quiet tile under the marks (a calendar day). */
+export type Frame = { key: string; x: number; y: number; w: number; h: number; rx: number }
 
 /** An outline drawn around a group of marks (payment method circles). */
 export type Ring = { key: string; cx: number; cy: number; r: number }
 
-export type ChartLayout = { marks: Mark[]; labels: Label[]; rules: Rule[]; rings: Ring[] }
+export type ChartLayout = { marks: Mark[]; labels: Label[]; rules: Rule[]; rings: Ring[]; frames?: Frame[] }
 
 export type Formatters = {
   /** Axis label of a bucket, or null to leave it out. */
   bucket: (bucket: Bucket, index: number) => string
   /** An axis value label (compact), in the unit of the top tick `max`, so ticks never mix units. */
   value: (value: number, max: number) => string
+  /** A series' display name (beeswarm lanes). */
+  series?: (index: number) => string
+  /** A weekday's short name from its getUTCDay() number (calendar header). */
+  weekday?: (day: number) => string
+  /** The waffle's key: what one square stands for. */
+  unit?: (value: number) => string
+  /** The dumbbell's key: which dot is the previous period and which the current one. */
+  dumbbellKey?: string
+  /** Which direction is good news for the measure (dumbbell link color). */
+  good?: "up" | "down"
+  /** Race: the fixed end of the value axis (the largest running total by the period's end), so bars grow as time runs. */
+  raceMax?: number
+  /** Race: each row's rank, shown before its name (from the buckets' order when missing). */
+  rank?: (bucket: Bucket, index: number) => number
+  /** The race's key: what the shadow behind each bar is. */
+  raceKey?: string
+  /** The race: a thing's goal to date (only from a goal column), drawn as a thin mark on its row. */
+  goal?: (bucket: Bucket) => number | undefined
 }
 
 export const markKey = (product: number, slot: number) => `${product}:${slot}`
@@ -56,8 +93,35 @@ export function niceStep(max: number, count = 4) {
   if (max <= 0) return 1
   const raw = max / count
   const power = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= raw) ?? 10
+  // A hair of tolerance: shares that sum to 1.0000000002 must still get the step of 1.
+  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= raw * (1 - 1e-9)) ?? 10
   return step * power
+}
+
+// Shares ------------------------------------------------------------------------
+
+const sumOf = (values: readonly number[]) => values.reduce((a, v) => a + v, 0)
+const part = (v: number, whole: number) => (whole > 0 ? v / whole : 0)
+
+/**
+ * The race in index form (stop J): each thing's bar over its own total at the same point last
+ * period, times 100, so the shadow of every row ends at 100. Things without a base never come
+ * here (timeline.ts leaves them out of an index race).
+ */
+export function toIndex(buckets: Bucket[]): Bucket[] {
+  return buckets.map((b) => {
+    const was = sumOf(b.previous ?? [])
+    const k = was > 0 ? 100 / was : 0
+    return { ...b, values: b.values.map((v) => v * k), previous: b.previous?.map((v) => v * k) }
+  })
+}
+
+/** The buckets in shares: each bar sums to 1; a dumbbell's totals are shares of the period's total. */
+export function toShares(form: ChartForm, buckets: Bucket[]): Bucket[] {
+  if (form === "bars") return buckets.map((b) => ({ ...b, values: b.values.map((v) => part(v, sumOf(b.values))) }))
+  const now = sumOf(buckets.map((b) => sumOf(b.values)))
+  const was = sumOf(buckets.map((b) => sumOf(b.previous ?? [])))
+  return buckets.map((b) => ({ ...b, values: b.values.map((v) => part(v, now)), previous: b.previous?.map((v) => part(v, was)) }))
 }
 
 // Stacked bars ---------------------------------------------------------------
@@ -76,7 +140,7 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
   }
   const max = Math.max(0, ...buckets.map(total))
   const step = niceStep(max)
-  const top = Math.max(step, Math.ceil(max / step) * step)
+  const top = Math.max(step, Math.ceil(max / step - 1e-9) * step)
   const scale = (v: number) => (v / top) * plot.height
   const band = buckets.length ? plot.width / buckets.length : 0
   const barWidth = band * 0.68
@@ -141,6 +205,26 @@ const STRIP_END_PAD = 8
 const STRIP_MIN_H = 48
 /** Rough width of one caption character (12 px, medium), to keep a store name inside its cell. */
 const CAPTION_CHAR = 6.4
+const CAPTION_PX = 12
+const BODY_PX = 14
+
+/** Rough text width: CJK and full-width characters about 1 em, others about 0.53 em (as Tooltip.tsx estimates). */
+export function textWidth(text: string, size = CAPTION_PX) {
+  let w = 0
+  for (const ch of text) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? size : size * (CAPTION_CHAR / CAPTION_PX)
+  return w
+}
+
+/** The text, or as much of it as fits in `width` with "…", or "" when under 6 characters would fit. */
+function fitText(text: string, width: number, size = CAPTION_PX) {
+  if (textWidth(text, size) <= width) return text
+  let out = ""
+  for (const ch of text) {
+    if (textWidth(`${out}${ch}…`, size) > width) break
+    out += ch
+  }
+  return [...out].length >= 6 || (/[\u3000-\u9fff]/.test(out) && [...out].length >= 3) ? `${out.trimEnd()}…` : ""
+}
 
 type TreeDatum = { id?: string; slot?: number; product?: number; value?: number; raw?: number; children?: TreeDatum[] }
 
@@ -200,7 +284,7 @@ export function layoutTreemap(buckets: Bucket[], rect: Rect, fmt: Formatters): C
     const slot = store.data.slot ?? 0
     const width = store.x1 - store.x0 - STRIP_END_PAD
     const name = fmt.bucket(buckets[slot], slot)
-    const text = name.length * CAPTION_CHAR <= width ? name : truncate(name, width)
+    const text = fitText(name, width)
     if (!text) continue
     labels.push({
       key: `store-${slot}`,
@@ -237,10 +321,6 @@ function buildTreemap(buckets: Bucket[], rect: Rect, weights: number[], strips: 
     .round(false)(root)
 }
 
-function truncate(text: string, width: number) {
-  const n = Math.floor(width / CAPTION_CHAR) - 1
-  return n >= 6 ? `${text.slice(0, n).trimEnd()}…` : ""
-}
 
 function collapsed(product: number, slot: number, rect: Rect): Mark {
   return { key: markKey(product, slot), product, slot, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, w: 0, h: 0, rx: 0 }
@@ -335,3 +415,421 @@ export function layoutBubbles(buckets: Bucket[], rect: Rect, fmt: Formatters): C
   }
   return { marks, labels, rules: [], rings }
 }
+
+// Calendar ---------------------------------------------------------------------------
+
+/** Room above the grid for the weekday names. */
+const CAL_HEAD = 28
+const CAL_GAP = 8
+/** Room at the top of a day for its number. */
+const CAL_DAY = 24
+const CAL_PAD = 6
+
+/** Monday = 0 … Sunday = 6, from "YYYY-MM-DD". */
+const mondayIndex = (day: string) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7
+
+/**
+ * The days of the period on a Monday-first calendar. Each day is a quiet tile with its
+ * series stacked from the tile's floor, the largest day filling its tile: the same
+ * marks as the day bars, so switching from them folds the bars into weeks.
+ */
+export function layoutCalendar(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const marks: Mark[] = []
+  const labels: Label[] = []
+  const frames: Frame[] = []
+  if (buckets.length === 0) return { marks, labels, rules: [], rings: [], frames }
+  const offset = mondayIndex(buckets[0].id)
+  const weeks = Math.ceil((offset + buckets.length) / 7)
+  const cellW0 = (rect.width - CAL_GAP * 6) / 7
+  const cellH0 = (rect.height - CAL_HEAD - CAL_GAP * (weeks - 1)) / weeks
+  // Keep days roughly square: a one-week period does not stretch into columns.
+  const cellH = Math.max(0, Math.min(cellH0, cellW0 * 1.1))
+  const cellW = Math.max(0, Math.min(cellW0, cellH0 * 1.8))
+  const gridW = cellW * 7 + CAL_GAP * 6
+  const gridH = CAL_HEAD + cellH * weeks + CAL_GAP * (weeks - 1)
+  const x0 = rect.x + (rect.width - gridW) / 2
+  const y0 = rect.y + (rect.height - gridH) / 2
+
+  for (let col = 0; col < 7; col++) {
+    // getUTCDay numbers, Monday first.
+    const day = (col + 1) % 7
+    labels.push({ key: `weekday-${col}`, x: x0 + col * (cellW + CAL_GAP) + cellW / 2, y: y0 + 16, text: fmt.weekday?.(day) ?? "", anchor: "middle", size: "caption", tone: { kind: "muted" } })
+  }
+  const max = Math.max(0, ...buckets.map(total))
+  const fillMax = Math.max(0, cellH - CAL_DAY - CAL_PAD)
+  buckets.forEach((b, slot) => {
+    const i = offset + slot
+    const x = x0 + (i % 7) * (cellW + CAL_GAP)
+    const y = y0 + CAL_HEAD + Math.floor(i / 7) * (cellH + CAL_GAP)
+    frames.push({ key: `day-${slot}`, x, y, w: cellW, h: cellH, rx: 8 })
+    const dayOfMonth = Number(b.id.slice(8, 10))
+    labels.push({
+      key: `date-${slot}`,
+      x: x + 8,
+      y: y + 17,
+      text: slot === 0 || dayOfMonth === 1 ? fmt.bucket(b, slot) : String(dayOfMonth),
+      anchor: "start",
+      size: "caption",
+      tone: { kind: "muted" },
+    })
+    const w = Math.max(0, cellW - CAL_PAD * 2)
+    let top = y + cellH - CAL_PAD
+    b.values.forEach((value, product) => {
+      const h = max > 0 ? (value / max) * fillMax : 0
+      top -= h
+      const gap = h > 2 ? 1 : 0
+      marks.push({ key: markKey(product, slot), product, slot, x: x + CAL_PAD, y: top, w, h: Math.max(0, h - gap), rx: Math.min(3, h / 2) })
+    })
+  })
+  return { marks, labels, rules: [], rings: [], frames }
+}
+
+// Waffle -------------------------------------------------------------------------------
+
+/** Squares to a row: 10, or 5 when tall narrow columns fill the stage better. Both count easily. */
+const WAFFLE_COLS = [10, 5] as const
+/** The largest category gets at most this many squares; the unit is rounded up to a nice amount. */
+export const WAFFLE_MAX_SQUARES = 150
+const WAFFLE_GAP = 2
+const WAFFLE_MAX_CELL = 30
+const WAFFLE_TOP = 28
+const WAFFLE_BOTTOM = 32
+
+/** The smallest 1, 2, 2.5 or 5 × 10^n at or above `raw`. */
+export function niceUnit(raw: number) {
+  if (!(raw > 0)) return 1
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= raw - 1e-9 * power) ?? 10
+  return step * power
+}
+
+/** Squares per series for one bucket: the bucket's total rounded, split by largest remainder. */
+export function waffleCounts(values: number[], unit: number): number[] {
+  const want = Math.round(values.reduce((a, v) => a + v, 0) / unit)
+  const raw = values.map((v) => Math.max(0, v) / unit)
+  const counts = raw.map(Math.floor)
+  let left = want - counts.reduce((a, v) => a + v, 0)
+  const order = raw.map((r, i) => ({ i, frac: r - Math.floor(r) })).sort((a, b) => b.frac - a.frac || a.i - b.i)
+  for (let k = 0; left > 0 && k < order.length; k++, left--) counts[order[k].i]++
+  return counts
+}
+
+/**
+ * A few categories, side by side, as columns of squares that each stand for one
+ * fixed amount (the key at the top left says how much). Squares fill from the bottom,
+ * series by series, ten (or five) to a row.
+ */
+export function layoutWaffle(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const marks: Mark[] = []
+  const labels: Label[] = []
+  const n = buckets.length
+  const maxTotal = Math.max(0, ...buckets.map(total))
+  const baseline = rect.y + rect.height - WAFFLE_BOTTOM
+  const band = n ? rect.width / n : 0
+  if (maxTotal <= 0) {
+    buckets.forEach((b, slot) =>
+      b.values.forEach((_, product) => marks.push({ key: markKey(product, slot), product, slot, x: rect.x + band * (slot + 0.5), y: baseline, w: 0, h: 0, rx: 0 }))
+    )
+    return { marks, labels, rules: [], rings: [] }
+  }
+  const unit = niceUnit(maxTotal / WAFFLE_MAX_SQUARES)
+  const counts = buckets.map((b) => waffleCounts(b.values, unit))
+  const maxSquares = Math.max(1, ...counts.map((c) => c.reduce((a, v) => a + v, 0)))
+  const fit = (cols: number) => Math.min((band * 0.78) / cols, (rect.height - WAFFLE_TOP - WAFFLE_BOTTOM) / Math.ceil(maxSquares / cols), WAFFLE_MAX_CELL)
+  const cols = WAFFLE_COLS.reduce((best, c) => (fit(c) > fit(best) + 1e-9 ? c : best))
+  const step = fit(cols)
+  const size = Math.max(0, step - WAFFLE_GAP)
+  const gridW = step * cols - WAFFLE_GAP
+
+  buckets.forEach((b, slot) => {
+    const left = rect.x + band * slot + (band - gridW) / 2
+    let k = 0
+    counts[slot].forEach((count, product) => {
+      if (count === 0) marks.push({ key: markKey(product, slot), product, slot, x: left + gridW / 2, y: baseline, w: 0, h: 0, rx: 0 })
+      for (let i = 0; i < count; i++, k++) {
+        const col = k % cols
+        const row = Math.floor(k / cols)
+        marks.push({
+          key: i === 0 ? markKey(product, slot) : `${markKey(product, slot)}:${i}`,
+          product,
+          slot,
+          x: left + col * step,
+          y: baseline - (row + 1) * step + WAFFLE_GAP,
+          w: size,
+          h: size,
+          rx: Math.min(2, size / 4),
+        })
+      }
+    })
+    const name = fmt.bucket(b, slot)
+    const room = band - 8
+    labels.push({
+      key: `waffle-${slot}`,
+      x: left + gridW / 2,
+      y: baseline + 22,
+      text: fitText(name, room, BODY_PX) || [...name][0],
+      anchor: "middle",
+      size: "body",
+      tone: { kind: "ink" },
+      weight: "medium",
+    })
+  })
+  if (fmt.unit) labels.push({ key: "waffle-unit", x: rect.x, y: rect.y + 14, text: fmt.unit(unit), anchor: "start", size: "caption", tone: { kind: "muted" } })
+  return { marks, labels, rules: [], rings: [] }
+}
+
+// Beeswarm -----------------------------------------------------------------------------
+
+/** Room on the left for the lane names. */
+const SWARM_LEFT = 128
+const SWARM_RIGHT = 12
+const SWARM_BOTTOM = 28
+const SWARM_MAX_R = 9
+const SWARM_MIN_R = 2
+/** Space between neighboring dots, in px. */
+const SWARM_GAP = 1.5
+
+/**
+ * Offsets from the lane's center line so that no two dots overlap, nearest the line
+ * first. `xs` must be sorted. Returns null when a dot would leave the lane.
+ */
+export function dodge(xs: number[], r: number, half: number): number[] | null {
+  const d = 2 * r + SWARM_GAP
+  const ys: number[] = []
+  for (let i = 0; i < xs.length; i++) {
+    const near: number[] = []
+    for (let j = i - 1; j >= 0 && xs[i] - xs[j] < d; j--) near.push(j)
+    const candidates = [0]
+    for (const j of near) {
+      const dy = Math.sqrt(Math.max(0, d * d - (xs[i] - xs[j]) ** 2))
+      candidates.push(ys[j] + dy, ys[j] - dy)
+    }
+    candidates.sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)
+    const y = candidates.find((c) => near.every((j) => Math.hypot(xs[i] - xs[j], c - ys[j]) >= d - 1e-6))
+    if (y === undefined || Math.abs(y) > half - r) return null
+    ys.push(y)
+  }
+  return ys
+}
+
+/**
+ * Many things (stores, agents, pages), one dot per thing in a lane per series, placed by
+ * its value: the spread, the clusters and the outliers. Dots keep the treemap's keys, so
+ * a treemap of the same field folds its cells into dots. Lanes of unchecked series are left out.
+ */
+export function layoutBeeswarm(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const marks: Mark[] = []
+  const labels: Label[] = []
+  const rules: Rule[] = []
+  const products = buckets[0]?.values.length ?? 0
+  const lanes = Array.from({ length: products }, (_, p) => p).filter((p) => buckets.some((b) => b.values[p] > 0))
+  if (lanes.length === 0) return { marks, labels, rules, rings: [] }
+  const plot = { x: rect.x + SWARM_LEFT, width: Math.max(0, rect.width - SWARM_LEFT - SWARM_RIGHT) }
+  const max = Math.max(0, ...buckets.flatMap((b) => lanes.map((p) => b.values[p])))
+  const step = niceStep(max)
+  const top = Math.max(step, Math.ceil(max / step) * step)
+  const laneH = (rect.height - SWARM_BOTTOM) / lanes.length
+  const bottom = rect.y + rect.height - SWARM_BOTTOM
+
+  // One dot size for every lane: the largest that fits the most crowded lane.
+  const columns = lanes.map((p) => {
+    const items = buckets.map((b, slot) => ({ slot, x: plot.x + (Math.max(0, b.values[p]) / top) * plot.width })).sort((a, b) => a.x - b.x || a.slot - b.slot)
+    return { p, items }
+  })
+  let r = Math.min(SWARM_MAX_R, laneH / 4)
+  let placed = columns.map((c) => dodge(c.items.map((i) => i.x), r, laneH / 2))
+  while (placed.some((ys) => ys === null) && r > SWARM_MIN_R) {
+    r = Math.max(SWARM_MIN_R, r * 0.88)
+    placed = columns.map((c) => dodge(c.items.map((i) => i.x), r, laneH / 2))
+  }
+
+  columns.forEach((c, lane) => {
+    const cy = rect.y + laneH * (lane + 0.5)
+    // At the smallest size a crowded lane may still overflow: clamp it to the lane.
+    const ys = placed[lane] ?? clampedDodge(c.items.map((i) => i.x), r, laneH / 2)
+    c.items.forEach((item, i) => {
+      const y = cy + ys[i]
+      marks.push({ key: markKey(c.p, item.slot), product: c.p, slot: item.slot, x: item.x - r, y: y - r, w: 2 * r, h: 2 * r, rx: r })
+    })
+    const name = fmt.series?.(c.p) ?? ""
+    const room = SWARM_LEFT - 16
+    labels.push({
+      key: `lane-${c.p}`,
+      x: rect.x,
+      y: cy + 4,
+      text: fitText(name, room),
+      anchor: "start",
+      size: "caption",
+      tone: { kind: "ink" },
+      weight: "medium",
+    })
+  })
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    const x = plot.x + (v / top) * plot.width
+    rules.push({ key: `tick-${v}`, x1: x, y1: rect.y, x2: x, y2: bottom })
+    labels.push({ key: `tick-${v}`, x, y: bottom + 18, text: fmt.value(v, top), anchor: "middle", size: "caption", tone: { kind: "muted" } })
+  }
+  return { marks, labels, rules, rings: [] }
+}
+
+/** The dodge with dots kept inside the lane, overlapping where they must. */
+function clampedDodge(xs: number[], r: number, half: number): number[] {
+  const ys = dodge(xs, r, Infinity) ?? xs.map(() => 0)
+  const limit = Math.max(0, half - r)
+  return ys.map((y) => Math.max(-limit, Math.min(limit, y)))
+}
+
+// Dumbbell -----------------------------------------------------------------------------
+
+const BELL_LABEL_MAX = 200
+const BELL_RIGHT = 16
+/** Room above the rows for the key (○ previous ● current). */
+const BELL_TOP = 28
+const BELL_BOTTOM = 28
+/** A change that rounds to 0.0% (as the tooltip shows it) is drawn as flat. */
+export const BELL_FLAT = 0.0005
+
+/**
+ * Up to 12 categories, one row each: an outlined dot at the previous period's total,
+ * a filled dot at the current one, and a line between them in good- or bad-news color.
+ * The axis starts near the smallest total, not at zero: the dots compare positions.
+ */
+export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const marks: Mark[] = []
+  const labels: Label[] = []
+  const rules: Rule[] = []
+  const n = buckets.length
+  if (n === 0) return { marks, labels, rules, rings: [] }
+  const now = buckets.map(total)
+  const was = buckets.map((b) => (b.previous ?? []).reduce((a, v) => a + v, 0))
+  const lo = Math.min(...now, ...was)
+  const hi = Math.max(...now, ...was)
+  const step = niceStep(Math.max(hi - lo, hi * 0.05, 1e-9))
+  const start = Math.max(0, Math.floor(lo / step) * step)
+  const end = Math.max(start + step, Math.ceil(hi / step) * step)
+  const labelW = Math.min(BELL_LABEL_MAX, rect.width * 0.24)
+  const x0 = rect.x + labelW
+  const width = Math.max(0, rect.width - labelW - BELL_RIGHT)
+  const sx = (v: number) => x0 + ((v - start) / (end - start)) * width
+  const rowH = (rect.height - BELL_TOP - BELL_BOTTOM) / n
+  const r = Math.max(3, Math.min(6, rowH * 0.2))
+  const bottom = rect.y + rect.height - BELL_BOTTOM
+
+  for (let v = start; v <= end + 1e-9 * end; v += step) {
+    const x = sx(v)
+    rules.push({ key: `tick-${v}`, x1: x, y1: rect.y + BELL_TOP, x2: x, y2: bottom })
+    labels.push({ key: `tick-${v}`, x, y: bottom + 18, text: fmt.value(v, end), anchor: "middle", size: "caption", tone: { kind: "muted" } })
+  }
+  buckets.forEach((b, slot) => {
+    const cy = rect.y + BELL_TOP + rowH * (slot + 0.5)
+    const xw = sx(was[slot])
+    const xn = sx(now[slot])
+    // No previous total: no rate of change (the tooltip shows none either), so the link is flat.
+    const change = was[slot] > 0 ? (now[slot] - was[slot]) / was[slot] : 0
+    const up = change > 0
+    const tone = Math.abs(change) < BELL_FLAT ? "flat" : up === ((fmt.good ?? "up") === "up") ? "good" : "bad"
+    rules.push({ key: `link-${slot}`, x1: xw, y1: cy, x2: xn, y2: cy, tone })
+    marks.push({ key: `was:${slot}`, product: -1, slot, x: xw - r, y: cy - r, w: 2 * r, h: 2 * r, rx: r, tone: "was" })
+    marks.push({ key: `now:${slot}`, product: -1, slot, x: xn - r, y: cy - r, w: 2 * r, h: 2 * r, rx: r, tone: "now" })
+    const name = fmt.bucket(b, slot)
+    const room = labelW - 16
+    labels.push({
+      key: `row-${slot}`,
+      x: rect.x,
+      y: cy + 4,
+      text: fitText(name, room),
+      anchor: "start",
+      size: "caption",
+      tone: { kind: "ink" },
+      weight: "medium",
+    })
+  })
+  if (fmt.dumbbellKey) labels.push({ key: "bell-key", x: x0, y: rect.y + 14, text: fmt.dumbbellKey, anchor: "start", size: "caption", tone: { kind: "muted" } })
+  return { marks, labels, rules, rings: [] }
+}
+
+// Race (the timeline layout) --------------------------------------------------------
+
+const RACE_LABEL_MAX = 200
+const RACE_RIGHT = 16
+const RACE_TOP = 8
+/** Room above the rows for the race's key. */
+const RACE_KEY = 20
+/** The top of the race's rows, below its key: a pin never goes higher (MainChart). */
+export const RACE_PIN_TOP = RACE_TOP + RACE_KEY
+const RACE_BOTTOM = 28
+/** The shadow band reaches this far above and below its bar. */
+const GHOST_PAD = 5
+/** The goal mark's width. */
+const GOAL_W = 3
+
+/** Keys of a race row follow the thing, not its place, so a new order moves the bars. */
+export const raceKey = (product: number, id: string) => `${product}:@${id}`
+
+/**
+ * The timeline's chart: one row per thing, in rank order, its running total as a stacked
+ * bar. Behind each bar a quiet band reaches the previous period's running total at the
+ * same step: ahead of last period's pace when the bar passes it. The value axis is fixed
+ * to `fmt.raceMax`, so bars grow as time runs; keys follow the thing, so overtaking moves
+ * whole bars.
+ */
+export function layoutRace(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const marks: Mark[] = []
+  const labels: Label[] = []
+  const rules: Rule[] = []
+  const n = buckets.length
+  if (n === 0) return { marks, labels, rules, rings: [] }
+  const labelW = Math.min(RACE_LABEL_MAX, rect.width * 0.24)
+  const x0 = rect.x + labelW
+  const width = Math.max(0, rect.width - labelW - RACE_RIGHT)
+  const most = Math.max(fmt.raceMax ?? 0, ...buckets.map((b) => Math.max(total(b), sumOf(b.previous ?? []), fmt.goal?.(b) ?? 0)))
+  const step = niceStep(most)
+  const top = Math.max(step, Math.ceil(most / step - 1e-9) * step)
+  const sx = (v: number) => (v / top) * width
+  const bottom = rect.y + rect.height - RACE_BOTTOM
+  const top0 = RACE_TOP + (fmt.raceKey ? RACE_KEY : 0)
+  const rowH = (bottom - rect.y - top0) / Math.max(n, LIMIT_ROWS)
+  const barH = Math.max(6, Math.min(28, rowH * 0.5))
+  const rx = Math.min(4, barH / 4)
+
+  for (let v = 0; v <= top + 1e-9 * top; v += step) {
+    const x = x0 + sx(v)
+    rules.push({ key: `tick-${v}`, x1: x, y1: rect.y + top0, x2: x, y2: bottom })
+    labels.push({ key: `tick-${v}`, x, y: bottom + 18, text: fmt.value(v, top), anchor: "middle", size: "caption", tone: { kind: "muted" } })
+  }
+  buckets.forEach((b, slot) => {
+    const cy = rect.y + top0 + rowH * (slot + 0.5)
+    const y = cy - barH / 2
+    const was = sumOf(b.previous ?? [])
+    marks.push({ key: `ghost:@${b.id}`, product: -1, slot, x: x0, y: y - GHOST_PAD, w: sx(was), h: barH + GHOST_PAD * 2, rx: rx + 2, tone: "ghost" })
+    let x = x0
+    b.values.forEach((value, product) => {
+      const w = sx(value)
+      const gap = w > 2 ? 1 : 0
+      marks.push({ key: raceKey(product, b.id), product, slot, x, y, w: Math.max(0, w - gap), h: barH, rx: Math.min(rx, w / 2) })
+      x += w
+    })
+    const goal = fmt.goal?.(b)
+    if (goal !== undefined)
+      marks.push({ key: `goal:@${b.id}`, product: -1, slot, x: x0 + sx(goal) - GOAL_W / 2, y: y - GHOST_PAD - 2, w: GOAL_W, h: barH + GHOST_PAD * 2 + 4, rx: 1, tone: "goal" })
+    const rank = fmt.rank?.(b, slot) ?? slot + 1
+    // The rank stays with the row's place; the name rides with the thing's bar (MainChart).
+    labels.push({ key: `rank-${slot}`, x: rect.x, y: cy + 4, text: String(rank), anchor: "start", size: "caption", tone: { kind: "muted" } })
+    labels.push({
+      key: `row-${b.id}`,
+      follow: `ghost:@${b.id}`,
+      x: rect.x + 24,
+      y: cy + 4,
+      text: fitText(fmt.bucket(b, slot), labelW - 24 - 12),
+      anchor: "start",
+      size: "caption",
+      tone: { kind: "ink" },
+      weight: "medium",
+    })
+  })
+  if (fmt.raceKey) labels.push({ key: "race-key", x: x0, y: rect.y + 14, text: fmt.raceKey, anchor: "start", size: "caption", tone: { kind: "muted" } })
+  return { marks, labels, rules, rings: [] }
+}
+
+/** Rows keep their height when fewer things race, so a filter does not stretch the bars. */
+const LIMIT_ROWS = 10
