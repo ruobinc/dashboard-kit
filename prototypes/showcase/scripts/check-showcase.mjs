@@ -16,8 +16,8 @@
 //      at the look's own --panel-alpha); series distance (OKLab, also under simulated color
 //      blindness); no backdrop-blur outside FloatingPanel. Every look in looks.ts has a block
 //      in globals.css, a looks/<name>.md of at most 8 KB (front matter: name, title, tone,
-//      summary, keywords; tone matches the stage), a looks/<name>.png and a
-//      looks/<name>.timeline.png (the sample on each layout); at least one light and one dark look.
+//      summary, keywords; tone matches the stage), and a sample image per layout
+//      in recipe.types.ts LAYOUTS (looks/<name>.png for the stage, looks/<name>.<layout>.png); at least one light and one dark look.
 //   8  recipe.ts names a known look and passes recipeProblems() (fields from
 //      fields.ts, period, view and KPI limits; see SHOWCASE.md); fields.ts lists the same
 //      keys for CSV and Tableau; the period texts use {days} or {months} to match the recipe.
@@ -363,8 +363,11 @@ export function lookFrontMatter(text) {
   return out
 }
 
-/** Rule 7: one description file and one sample image per look; light and dark both present. */
-export function lookFileProblems(names, looks, readFile = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : null), exists = (p) => existsSync(join(root, p))) {
+/** The layouts recipe.types.ts declares. */
+export const layoutNames = () => read("src/showcase/recipe.types.ts").match(/LAYOUTS[^=]*= \[([^\]]*)\]/)[1].match(/"([\w-]+)"/g).map((s) => s.slice(1, -1))
+
+/** Rule 7: one description file per look and one sample image per look and layout; light and dark both present. */
+export function lookFileProblems(names, looks, readFile = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : null), exists = (p) => existsSync(join(root, p)), layouts = layoutNames()) {
   const problems = []
   const tones = new Set()
   for (const name of names) {
@@ -389,8 +392,10 @@ export function lookFileProblems(names, looks, readFile = (p) => (existsSync(joi
       if (actual !== fm.tone) problems.push(`${file}: tone is ${fm.tone} but the stage color is ${actual}`)
     }
     if (fm.tone) tones.add(fm.tone)
-    if (!exists(`looks/${name}.png`)) problems.push(`looks/${name}.png (the sample image) is missing`)
-    if (!exists(`looks/${name}.timeline.png`)) problems.push(`looks/${name}.timeline.png (the timeline sample image) is missing`)
+    for (const layout of layouts) {
+      const image = layout === "stage" ? `looks/${name}.png` : `looks/${name}.${layout}.png`
+      if (!exists(image)) problems.push(`${image} (the ${layout} sample image) is missing`)
+    }
   }
   if (names.length && !(tones.has("light") && tones.has("dark"))) problems.push("looks: needs at least one light and one dark look (a deal always shows one dark look)")
   return problems

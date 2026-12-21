@@ -10,10 +10,10 @@ import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
 import { LOOK_MOTION, LOOKS, type LookName } from "./looks"
-import { parts, SLOT_PARTS, type SlotName } from "./parts/registry"
+import { parts, SLOT_PARTS, type PartName, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import { LAYOUTS, LIMITS, type LayoutName, type ViewKey, type ViewSpec } from "./recipe.types"
-import { Stage } from "./stage/Stage"
+import { SKELETONS } from "./stage/skeletons"
 import { standing, toggleSelection, type Selection } from "./select"
 import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
 
@@ -213,17 +213,17 @@ export function ShowcaseApp() {
     },
   }
 
-  const slotParts = SLOT_PARTS[layout]
   const slots = Object.fromEntries(
-    (Object.keys(slotParts) as SlotName[]).map((slot) => {
-      const Part = parts[slotParts[slot]]
+    (Object.entries(SLOT_PARTS[layout]) as [SlotName, PartName][]).map(([slot, name]) => {
+      const Part = parts[name]
       return [slot, <Part key={slot} />]
     })
-  ) as Record<SlotName, React.ReactNode>
+  ) as Partial<Record<SlotName, React.ReactNode>>
+  const Skeleton = SKELETONS[layout]
 
   return (
     <ShowcaseContext.Provider value={state}>
-      <Stage
+      <Skeleton
         look={look}
         slots={slots}
         chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={timeline ? t.showcase.rankingTitle : t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} race={race} />}

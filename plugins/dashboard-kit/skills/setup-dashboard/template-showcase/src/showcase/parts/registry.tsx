@@ -29,7 +29,7 @@ export type PartName = keyof typeof parts
  * never the parts. The timeline swaps the ranking for the movers and the Compare panel (its
  * chart is the ranking) and the view switcher for the time scrubber.
  */
-export const SLOT_PARTS: Record<LayoutName, Record<SlotName, PartName>> = {
+export const SLOT_PARTS: Record<LayoutName, Partial<Record<SlotName, PartName>>> = {
   stage: { top: "topBar", leftTop: "kpi", leftBottom: "series", right: "ranking", bottom: "viewSwitcher" },
   timeline: { top: "topBar", leftTop: "kpi", leftBottom: "series", right: "timelineSide", bottom: "scrubber" },
 }
