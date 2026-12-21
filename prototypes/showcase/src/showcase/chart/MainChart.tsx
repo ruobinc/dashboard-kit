@@ -36,6 +36,7 @@ function markClass(m: { product: number; tone?: Mark["tone"] }) {
   if (m.tone === "now") return "fill-ink"
   if (m.tone === "was") return "fill-stage stroke-ink-muted"
   if (m.tone === "ghost") return "fill-ink/15"
+  if (m.tone === "goal") return "pointer-events-none fill-ink"
   return SERIES_FILL[m.product] ?? ""
 }
 
@@ -142,6 +143,7 @@ export function MainChart({
   const lastView = React.useRef(`${view.id}:${scale}`)
   const [active, setActive] = React.useState<Switch | null>(null)
 
+  const isRace = view.form === "race"
   const bright = React.useMemo(
     () => brightMarks(layout.marks, buckets, view, selection, series, recipe.data.ranking.field),
     [layout, buckets, view, selection, series],
@@ -309,12 +311,15 @@ export function MainChart({
                   width={m.w}
                   height={m.h}
                   rx={m.rx}
-                  className={`${markClass(m)} ${lit ? "stroke-ink" : ""} ${m.tone ? "" : "cursor-pointer"} transition-opacity duration-150`}
+                  className={`${markClass(m)} ${lit ? "stroke-ink" : ""} ${!m.tone || isRace ? "cursor-pointer" : ""} transition-opacity duration-150`}
                   strokeWidth={lit ? (m.tone ? 3 : 2) : m.tone === "was" ? 2 : undefined}
                   opacity={bright && !bright(m) ? DIM_MARK : undefined}
                   data-dim={bright && !bright(m) ? "true" : undefined}
                   onClick={() => {
-                    if (!m.tone && series[m.product]) onSelect({ kind: "series", series: series[m.product] })
+                    // A race row is a thing: clicking its bar or shadow selects the thing (the
+                    // series panel still lights a series). Elsewhere a mark selects its series.
+                    if (isRace && buckets[m.slot]) onSelect({ kind: "thing", id: buckets[m.slot].id })
+                    else if (!m.tone && series[m.product]) onSelect({ kind: "series", series: series[m.product] })
                   }}
                   onPointerEnter={() => setHovered(group)}
                   onPointerLeave={() => setHovered((k) => (k === group ? null : k))}

@@ -13,7 +13,11 @@ export const recipe: ShowcaseRecipe = {
     series: "product",
     filter: "region",
     ranking: { field: "store", detail: "country" },
+    // The goal the user gave for the whole period (timeline layout); never invented.
+    goal: { total: 1_550_000 },
   },
+  // What-if (timeline layout): more of a product means more transactions and units with it.
+  whatIf: { with: ["transactions", "units"] },
   kpis: [
     { id: "transactions", formula: { sum: "transactions" }, format: "count" },
     { id: "averageTicket", formula: { divide: ["sales", "transactions"] }, format: "currency" },

@@ -2,7 +2,7 @@ import * as React from "react"
 
 import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
-import type { Timeline } from "./data/timeline"
+import type { Adjust, Timeline } from "./data/timeline"
 import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
 
@@ -35,6 +35,14 @@ export type ShowcaseState = {
   setSpan: (span: { from: number; to: number }) => void
   playing: boolean
   setPlaying: (playing: boolean) => void
+  /** Timeline (stop J): a ranked thing left out of every sum, or null. */
+  without: string | null
+  setWithout: (id: string | null) => void
+  /** Timeline (stop J): the What-if assumption, a series and its change this period (0.1 = +10%), or null. */
+  lift: { series: string; by: number } | null
+  setLift: (lift: { series: string; by: number } | null) => void
+  /** What the timeline's numbers are adjusted by: index, without and lift together (timeline.ts). */
+  adjust: Adjust
 }
 
 export const ShowcaseContext = React.createContext<ShowcaseState | null>(null)

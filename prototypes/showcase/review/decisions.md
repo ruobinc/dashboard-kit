@@ -534,3 +534,33 @@ Stop I is complete; Stop J (What-if, compare-without-one, the 100-based index, t
 
 - The synthetic retail data moves ranks by 1–2 places only; a livelier synthetic set would show the race better
   but means retaking every image.
+
+## Stop J — Compare on the timeline: index, leave one out, goal, What-if (2026-12-21)
+
+**Owner decisions**
+
+- What-if goes with the Comparison Timeline (owner card, 2026-12-21), with compare-without-one, the 100-based index
+  and the goal gap (goal only from a data column or a number the user gives). The owner gave the go for this stop
+  after Stop I passed ("ok"). No PR to master.
+
+**Decided (built in this stop)**
+
+- The timeline's right column holds the movers (3 climbers, 3 fallers) above a Compare panel. The left column has no
+  room at 1280 × 720, and the KPI panel is full with three KPIs.
+- Index: the series panel's switch is Amount / Index in the timeline. Index = a thing's running total over its own
+  total at the same point last period × 100; every shadow ends at 100. The bars keep their series colors (the mix
+  of the index), ranks, movers and the pin follow the index, the axis fits each step, and a thing with nothing at
+  that point last period has no index and leaves the race. Tooltips keep the amounts.
+- Leave one out: in the race, clicking a bar (or its shadow) selects the thing (the series panel still lights a
+  series); the Compare panel then offers "Leave out <name>". The thing leaves every sum, rank, mover and KPI until
+  the chip brings it back.
+- Goal: `data.goal` is `{ field }` (a summed goal column: exact under every tab, series and lens, and a thin mark on
+  each bar at the thing's goal to date) or `{ total }` (a number the user gave for the whole current period: shown
+  only with every tab and series on and nothing left out, spread evenly over the steps, labelled "Goal pace").
+  Never invented; the skill sets it only when the user mentions a goal.
+- What-if: `whatIf: { with: [...] }` turns on a slider (−50% to +50%, steps of 5) that lifts one series' measure in
+  the current period; `with` lists the summed KPI fields that move with it. Undeclared fields stay, so a ratio over
+  them shows the assumption honestly. The previous period never moves. Bars, ranks, movers, the series panel, KPIs
+  and the goal gap all follow. The figure is also the reset.
+- "Adjusted" badge in the KPI panel while a thing is left out or an assumption is on.
+- The retail worked example declares `goal: { total: 1_550_000 }` and `whatIf: { with: ["transactions", "units"] }`.

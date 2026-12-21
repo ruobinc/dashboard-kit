@@ -25,8 +25,9 @@ export type Mark = {
   /**
    * Dumbbell dots: "now" (current total, filled) or "was" (previous total, outlined).
    * "ghost": a race row's shadow, the previous period's running total at the same step.
+   * "goal": a race row's goal to date (a thin upright mark; only from a goal column).
    */
-  tone?: "now" | "was" | "ghost"
+  tone?: "now" | "was" | "ghost" | "goal"
 }
 
 /** The hover group of a mark: every square of a waffle cell lights up together, and both dots of a dumbbell row. */
@@ -79,6 +80,8 @@ export type Formatters = {
   rank?: (bucket: Bucket, index: number) => number
   /** The race's key: what the shadow behind each bar is. */
   raceKey?: string
+  /** The race: a thing's goal to date (only from a goal column), drawn as a thin mark on its row. */
+  goal?: (bucket: Bucket) => number | undefined
 }
 
 export const markKey = (product: number, slot: number) => `${product}:${slot}`
@@ -99,6 +102,19 @@ export function niceStep(max: number, count = 4) {
 
 const sumOf = (values: readonly number[]) => values.reduce((a, v) => a + v, 0)
 const part = (v: number, whole: number) => (whole > 0 ? v / whole : 0)
+
+/**
+ * The race in index form (stop J): each thing's bar over its own total at the same point last
+ * period, times 100, so the shadow of every row ends at 100. Things without a base never come
+ * here (timeline.ts leaves them out of an index race).
+ */
+export function toIndex(buckets: Bucket[]): Bucket[] {
+  return buckets.map((b) => {
+    const was = sumOf(b.previous ?? [])
+    const k = was > 0 ? 100 / was : 0
+    return { ...b, values: b.values.map((v) => v * k), previous: b.previous?.map((v) => v * k) }
+  })
+}
 
 /** The buckets in shares: each bar sums to 1; a dumbbell's totals are shares of the period's total. */
 export function toShares(form: ChartForm, buckets: Bucket[]): Bucket[] {
@@ -742,6 +758,8 @@ const RACE_KEY = 20
 const RACE_BOTTOM = 28
 /** The shadow band reaches this far above and below its bar. */
 const GHOST_PAD = 5
+/** The goal mark's width. */
+const GOAL_W = 3
 
 /** Keys of a race row follow the thing, not its place, so a new order moves the bars. */
 export const raceKey = (product: number, id: string) => `${product}:@${id}`
@@ -762,7 +780,7 @@ export function layoutRace(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
   const labelW = Math.min(RACE_LABEL_MAX, rect.width * 0.24)
   const x0 = rect.x + labelW
   const width = Math.max(0, rect.width - labelW - RACE_RIGHT)
-  const most = Math.max(fmt.raceMax ?? 0, ...buckets.map((b) => Math.max(total(b), sumOf(b.previous ?? []))))
+  const most = Math.max(fmt.raceMax ?? 0, ...buckets.map((b) => Math.max(total(b), sumOf(b.previous ?? []), fmt.goal?.(b) ?? 0)))
   const step = niceStep(most)
   const top = Math.max(step, Math.ceil(most / step - 1e-9) * step)
   const sx = (v: number) => (v / top) * width
@@ -789,6 +807,9 @@ export function layoutRace(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
       marks.push({ key: raceKey(product, b.id), product, slot, x, y, w: Math.max(0, w - gap), h: barH, rx: Math.min(rx, w / 2) })
       x += w
     })
+    const goal = fmt.goal?.(b)
+    if (goal !== undefined)
+      marks.push({ key: `goal:@${b.id}`, product: -1, slot, x: x0 + sx(goal) - GOAL_W / 2, y: y - GHOST_PAD - 2, w: GOAL_W, h: barH + GHOST_PAD * 2 + 4, rx: 1, tone: "goal" })
     const rank = fmt.rank?.(b, slot) ?? slot + 1
     // The rank stays with the row's place; the name rides with the thing's bar (MainChart).
     labels.push({ key: `rank-${slot}`, x: rect.x, y: cy + 4, text: String(rank), anchor: "start", size: "caption", tone: { kind: "muted" } })

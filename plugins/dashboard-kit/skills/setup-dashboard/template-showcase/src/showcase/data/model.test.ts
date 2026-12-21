@@ -493,3 +493,38 @@ test("the timeline layout needs a long enough period and enough things to race",
   const few = await modelFor(fewThings)
   assert.ok(few.dataProblems().errors.some((e) => e.includes('only 3 values of "region"')))
 })
+
+test("goal and What-if: recipe rules", () => {
+  const base: Recipe = { ...recipe, layout: "timeline" }
+  assert.deepEqual(recipeProblems({ ...base, data: { ...base.data, goal: { total: 1_000_000 } }, whatIf: { with: ["transactions"] } }, fields), [])
+  const bad = recipeProblems(
+    { ...base, data: { ...base.data, goal: { total: -1 } }, whatIf: { with: ["sales", "payment", "nope"] } },
+    fields
+  ).join("\n")
+  for (const expected of ["data.goal.total must be a number above 0", "whatIf.with: the measure always moves", 'whatIf.with: "payment" is in no KPI', '"nope" is not a field'])
+    assert.ok(bad.includes(expected), `missing: ${expected}\n${bad}`)
+  const sameAsMeasure = recipeProblems({ ...base, data: { ...base.data, goal: { field: "sales" } } }, fields).join("\n")
+  assert.ok(sameAsMeasure.includes("the goal field must be its own column"))
+})
+
+test("a goal column is summed like the measure: per thing and in the KPIs, to any step", async () => {
+  // The synthetic rows with a goal column: 5% above each row's sales.
+  const withGoal = records.map((r) => ({ ...r, salesGoal: String(Math.round(Number(r.sales) * 1.05 * 100) / 100) }))
+  const goalFields = { ...RETAIL_FIELDS, salesGoal: "salesGoal" }
+  const goalSource: DataSource = { query: async (q) => runQuery(withGoal, q, goalFields) }
+  const r: Recipe = { ...recipe, layout: "timeline", data: { ...recipe.data, goal: { field: "salesGoal" } } }
+  assert.deepEqual(recipeProblems(r, Object.keys(goalFields)), [])
+  const data = await loadShowcase(goalSource, r)
+  assert.ok(data)
+  const m = new ShowcaseModel(data, r)
+  const all: Filter = { value: null, series: new Set(m.series) }
+  const t = m.timeline(all)!
+  const k = t.kpis(t.last)
+  // Rounded to cents per row: within a cent per row of 5% above the sales.
+  assert.ok(Math.abs(k.current.salesGoal - k.current.sales * 1.05) < 0.01 * withGoal.length)
+  const perThing = t.fieldTotals("salesGoal", t.last)
+  close([...perThing.values()].reduce((a, b) => a + b, 0), k.current.salesGoal)
+  // Leaving a store out leaves its goal out too.
+  const [first] = t.race(t.last, 1)
+  close(t.kpis(t.last, { without: first.id }).current.salesGoal, k.current.salesGoal - perThing.get(first.id)!)
+})

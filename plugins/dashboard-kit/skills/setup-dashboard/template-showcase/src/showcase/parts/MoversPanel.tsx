@@ -16,9 +16,10 @@ import { PanelMessage } from "./PanelMessage"
  * measure is good (`measure.good`): climbing in tickets is bad news.
  */
 export function MoversPanel() {
-  const { model, status, timeline, span, selection, select } = useShowcase()
+  const { model, status, timeline, span, selection, select, adjust } = useShowcase()
   if (!model || !timeline) return <PanelMessage title={t.showcaseKit.moversTitle} status={status} />
-  const { up, down } = timeline.movers(span.from, span.to)
+  // Three each way: the Compare panel shares the column. The ranks follow the chart (index, without, What-if).
+  const { up, down } = timeline.movers(span.from, span.to, 3, adjust)
   const selectedId = selection?.kind === "thing" ? selection.id : null
   const shown = [...up, ...down]
   const lit = selectedId != null && shown.some((m) => m.id === selectedId) ? selectedId : null
@@ -58,7 +59,7 @@ function MoverRow({
       aria-pressed={pressed}
       onClick={onSelect}
       data-dim={dim ? "true" : undefined}
-      className={`flex h-11 w-full cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim ? "opacity-40" : ""}`}
+      className={`flex h-9 w-full cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim ? "opacity-40" : ""}`}
     >
       <span className="w-6 text-caption text-ink-muted tabular-nums">{mover.rank}</span>
       <span className="min-w-0 flex-1 truncate text-body font-medium">{displayValue(mover.id)}</span>

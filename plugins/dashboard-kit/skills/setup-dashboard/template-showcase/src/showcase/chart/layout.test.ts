@@ -15,6 +15,7 @@ import {
   layoutWaffle,
   markKey,
   textWidth,
+  toIndex,
   toShares,
   niceUnit,
   WAFFLE_MAX_SQUARES,
@@ -240,4 +241,22 @@ test("the race: rows in order with a shadow each, names follow the shadow, the k
   const bars = marks.filter((m) => !m.tone && m.key.endsWith(":@a"))
   const barsWidth = bars.reduce((w, m) => w + m.w, 0)
   assert.ok(Math.abs(ghosts[0].w - barsWidth) < 3, `${ghosts[0].w} vs ${barsWidth}`)
+})
+
+test("the index race: every shadow ends at 100; goal marks sit at the goal and only with a goal", () => {
+  const race: Bucket[] = [
+    { id: "a", values: [30, 30], previous: [40, 10] },
+    { id: "b", values: [10, 5], previous: [10, 5] },
+  ]
+  const index = toIndex(race)
+  assert.deepEqual(index[0].values, [60, 60])
+  assert.deepEqual(index[0].previous, [80, 20])
+  assert.deepEqual(index[1].values, [200 / 3, 100 / 3])
+  const withGoal = layoutRace(race, rect, { ...fmt, raceMax: 80, goal: (b) => (b.id === "a" ? 70 : undefined) })
+  const goals = withGoal.marks.filter((m) => m.tone === "goal")
+  assert.deepEqual(goals.map((g) => g.key), ["goal:@a"])
+  const shadow = withGoal.marks.find((m) => m.key === "ghost:@a")!
+  // The goal's center is at 70 on the same scale as the shadow (50).
+  assert.ok(Math.abs(goals[0].x + goals[0].w / 2 - shadow.x - (shadow.w * 70) / 50) < 0.5)
+  assert.equal(layoutRace(race, rect, fmt).marks.filter((m) => m.tone === "goal").length, 0)
 })

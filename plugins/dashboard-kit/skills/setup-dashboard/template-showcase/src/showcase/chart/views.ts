@@ -1,10 +1,11 @@
-import { formatPercent, t } from "@/i18n"
+import { formatNumber, formatPercent, t } from "@/i18n"
 
 import type { Bucket } from "../data/model"
 import { bucketName, measure, seriesName, weekdayLabel } from "../format"
 import { recipe } from "../recipe"
 import type { ChartForm, ViewSpec } from "../recipe.types"
 import {
+  toIndex,
   toShares,
   layoutBars,
   layoutBeeswarm,
@@ -19,8 +20,12 @@ import {
   type Rect,
 } from "./layout"
 
-/** How the chart shows values (stop H): the amounts, or each part's share of its whole. */
-export type Scale = "amount" | "share"
+/**
+ * How the chart shows values: the amounts, or each part's share of its whole (stop H, bars
+ * and the dumbbell), or each thing against its own same point last period = 100 (stop J, the
+ * timeline's race).
+ */
+export type Scale = "amount" | "share" | "index"
 
 /**
  * The forms that can show shares: stacked bars become 100% bars (each bar's mix), and the
@@ -40,19 +45,25 @@ export function layoutView(
   plot: Rect,
   series: readonly string[] = [],
   scale: Scale = "amount",
-  /** The timeline's race: its fixed axis end and each row's rank. */
-  race: Pick<Formatters, "raceMax" | "rank"> = {}
+  /** The timeline's race: its fixed axis end, each row's rank and goal to date. */
+  race: Pick<Formatters, "raceMax" | "rank" | "goal"> = {}
 ): ChartLayout {
   const shares = scale === "share" && canShare(view)
+  const index = scale === "index" && view.form === "race"
   if (shares) buckets = toShares(view.form, buckets)
+  // An index race fits its axis to each step and has no goal marks (a goal is an amount).
+  if (index) {
+    buckets = toIndex(buckets)
+    race = { rank: race.rank }
+  }
   const fmt: Formatters = {
     bucket: (b) => bucketName(view, b),
-    value: shares ? shareAxis : measure.axis,
+    value: shares ? shareAxis : index ? (v) => formatNumber(v, { maximumFractionDigits: 0 }) : measure.axis,
     series: (i) => seriesName(series[i] ?? ""),
     weekday: (day) => weekdayLabel(String(day)),
     unit: (v) => t.showcase.waffleUnit.replace("{value}", measure.figure(v)),
     dumbbellKey: t.showcase.dumbbellKey,
-    raceKey: t.showcaseKit.raceKey,
+    raceKey: index ? t.showcaseKit.raceKeyIndex : t.showcaseKit.raceKey,
     good: recipe.data.measure.good ?? "up",
   }
   switch (view.form) {

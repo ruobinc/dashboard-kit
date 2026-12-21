@@ -116,7 +116,21 @@ export type Recipe<F extends string = string, V extends string = string, K exten
      * a field with one value per ranked thing (a store's country, a page's section).
      */
     ranking: { field: F; detail?: F }
+    /**
+     * Timeline layout: a goal for the measure, only when the data or the user gives one; never
+     * invent it. `field`: a summed column of the goal (a sales target per day and store), so the
+     * goal to date is exact under every tab and per ranked thing. `total`: one number the user
+     * gave for the whole current period (all tabs, all series), spread evenly over the steps.
+     */
+    goal?: { field: F } | { total: number }
   }
+  /**
+   * Timeline layout: the What-if slider. It lifts one series' measure in the current period by
+   * a percent; `with` lists the summed KPI fields that move with it (transactions move with
+   * sales when the assumption is "more customers"). Every other field stays, so a ratio KPI
+   * shows the assumption honestly (sales / transactions rises when only sales move).
+   */
+  whatIf?: { with: F[] }
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
   /** Two to six views; the first one shows first. */
@@ -176,6 +190,19 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
   if (recipe.layout !== undefined && !LAYOUTS.includes(recipe.layout))
     problems.push(`layout must be one of ${LAYOUTS.join(", ")}`)
+  const goal = data.goal
+  if (goal && "field" in goal) {
+    known(goal.field, "data.goal")
+    if (goal.field === data.measure.field) problems.push("data.goal: the goal field must be its own column, not the measure")
+  } else if (goal && !(Number.isFinite(goal.total) && goal.total > 0)) problems.push("data.goal.total must be a number above 0")
+  if (recipe.whatIf) {
+    const kpiFields = summedFields(recipe)
+    for (const f of recipe.whatIf.with) {
+      known(f, "whatIf.with")
+      if (f === data.measure.field) problems.push("whatIf.with: the measure always moves; list only other fields")
+      else if (fields.includes(f) && !kpiFields.includes(f)) problems.push(`whatIf.with: "${f}" is in no KPI, so moving it changes nothing`)
+    }
+  }
   if (recipe.layout === "timeline" && periodLength(recipe) < LIMITS.timeline.steps)
     problems.push(`layout "timeline" needs a period of at least ${LIMITS.timeline.steps} ${unit === "month" ? "months" : "days"} to play through`)
 
@@ -255,6 +282,11 @@ export function summingNotes(recipe: Recipe): string[] {
   }
   average(recipe.data.measure.field, "data.measure")
   stock(recipe.data.measure.field, "data.measure")
+  const goal = recipe.data.goal
+  if (goal && "field" in goal) {
+    average(goal.field, "data.goal")
+    stock(goal.field, "data.goal")
+  }
   for (const k of recipe.kpis) {
     if ("sum" in k.formula) {
       average(k.formula.sum, `kpis (${k.id})`)
@@ -268,9 +300,11 @@ export function summingNotes(recipe: Recipe): string[] {
   return notes
 }
 
-/** Every field the queries must sum: the measure and the KPI fields. */
+/** Every field the queries must sum: the measure, the KPI fields and a goal field. */
 export function summedFields(recipe: Recipe): string[] {
   const out = new Set<string>([recipe.data.measure.field])
+  const goal = recipe.data.goal
+  if (goal && "field" in goal) out.add(goal.field)
   for (const k of recipe.kpis) {
     if ("sum" in k.formula) out.add(k.formula.sum)
     else k.formula.divide.forEach((f) => out.add(f))

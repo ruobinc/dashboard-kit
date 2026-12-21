@@ -11,15 +11,21 @@ import { useRoll } from "./useRoll"
 
 /**
  * The measure's total and change, then the recipe's KPIs. In the timeline layout they run up
- * to the scrubber's "up to" step, against the previous period up to the same step.
+ * to the scrubber's "up to" step, against the previous period up to the same step, with the
+ * Compare panel's adjustments (a thing left out, the What-if lift), marked "Adjusted".
  */
 export function KpiPanel() {
-  const { model, filter, status, timeline, span } = useShowcase()
+  const { model, filter, status, timeline, span, adjust } = useShowcase()
   if (!model) return <PanelMessage title={t.showcase.measureTitle} status={status} />
-  const { current, previous } = timeline ? timeline.kpis(span.to) : model.kpis(filter)
+  const { current, previous } = timeline ? timeline.kpis(span.to, adjust) : model.kpis(filter)
   const field = recipe.data.measure.field
+  // The numbers are not the data as it is while a thing is left out or an assumption is on.
+  const adjusted = timeline != null && (adjust.without != null || adjust.lift != null)
   return (
-    <FloatingPanel title={t.showcase.measureTitle}>
+    <FloatingPanel
+      title={t.showcase.measureTitle}
+      action={adjusted ? <span className="rounded-full bg-accent px-2 text-caption font-medium text-on-accent">{t.showcaseKit.adjusted}</span> : undefined}
+    >
       <div className="flex flex-col gap-1">
         <p className="look-figure text-figure tabular-nums">
           <Rolled value={current[field] ?? 0} format={(v) => measure.full(v ?? 0)} />

@@ -6,6 +6,7 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 import { MainChart } from "./chart/MainChart"
 import type { Scale } from "./chart/views"
 import { ShowcaseModel, type Filter } from "./data/model"
+import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
 import { LOOK_MOTION, LOOKS, type LookName } from "./looks"
@@ -41,6 +42,8 @@ const look = lookFromUrl() ?? recipe.look
 const layout: LayoutName = layoutFromUrl() ?? recipe.layout ?? "stage"
 /** The timeline's chart: the ranking field racing (recipes never name this view). */
 const RACE_VIEW: ViewSpec = { id: "race", form: "race", by: { field: recipe.data.ranking.field } }
+/** A goal column, when the recipe has one: each thing's goal to date is marked on its row. */
+const goalField = recipe.data.goal && "field" in recipe.data.goal ? recipe.data.goal.field : null
 
 /** Time between steps while playing: the whole period in about four seconds, each step long enough to glide. */
 const playStepMs = (steps: number) => Math.max(150, Math.min(450, 4200 / Math.max(1, steps)))
@@ -56,6 +59,8 @@ export function ShowcaseApp() {
   const [scale, setScale] = React.useState<Scale>("amount")
   const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
   const [playing, setPlaying] = React.useState(false)
+  const [without, setWithout] = React.useState<string | null>(null)
+  const [lift, setLift] = React.useState<{ series: string; by: number } | null>(null)
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
   // A series turned off is never selected: nothing on screen could show it.
   const wanted: Selection | null = peeked != null && !hidden.has(peeked) ? { kind: "series", series: peeked } : chosen
@@ -96,15 +101,31 @@ export function ShowcaseApp() {
   // The timeline opens on the whole period, compared with its middle.
   const shownSpan = span ?? { from: Math.floor(last / 2), to: last }
   const spec = timeline ? RACE_VIEW : (recipe.views.find((v) => v.id === view) ?? recipe.views[0])
+  // The timeline's lenses (stop J): index, one thing left out, the What-if lift. A lifted
+  // series that is turned off lifts nothing; only fields the recipe declares move with it.
+  const liftIndex = lift && model ? model.series.indexOf(lift.series) : -1
+  const adjust = React.useMemo<Adjust>(
+    () => ({
+      index: scale === "index",
+      without,
+      lift: lift && liftIndex >= 0 && lift.by !== 0 ? { series: liftIndex, by: lift.by, fields: recipe.whatIf?.with ?? [] } : null,
+    }),
+    [scale, without, lift, liftIndex]
+  )
   const buckets = React.useMemo(
-    () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race) : (model?.buckets(spec, filter) ?? [])),
-    [timeline, shownSpan.to, model, spec, filter]
+    () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race, adjust) : (model?.buckets(spec, filter) ?? [])),
+    [timeline, shownSpan.to, model, spec, filter, adjust]
   )
   const race = React.useMemo(() => {
     if (!timeline) return undefined
-    const ranks = timeline.ranks(shownSpan.to)
-    return { raceMax: timeline.max, rank: (b: { id: string }) => ranks.get(b.id) ?? 0 }
-  }, [timeline, shownSpan.to])
+    const ranks = timeline.ranks(shownSpan.to, adjust)
+    const goals = goalField ? timeline.fieldTotals(goalField, shownSpan.to, adjust) : null
+    return {
+      raceMax: timeline.max(adjust),
+      rank: (b: { id: string }) => ranks.get(b.id) ?? 0,
+      goal: goals ? (b: { id: string }) => goals.get(b.id) : undefined,
+    }
+  }, [timeline, shownSpan.to, adjust])
 
   // Playing moves "up to" one step at a time to the end; from the end it starts again at "compare from".
   React.useEffect(() => {
@@ -124,8 +145,8 @@ export function ShowcaseApp() {
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
   // The ranking the pin reads: in the timeline, the ranks at "up to", as the bars and the movers show them.
   const pinRanks = React.useMemo(
-    () => (timeline ? [...timeline.ranks(shownSpan.to)].map(([id, rank]) => ({ id, rank })) : ranked),
-    [timeline, shownSpan.to, ranked]
+    () => (timeline ? [...timeline.ranks(shownSpan.to, adjust)].map(([id, rank]) => ({ id, rank })) : ranked),
+    [timeline, shownSpan.to, ranked, adjust]
   )
   // "You are here": the selected thing's place in the whole ranking, pinned on the chart.
   const spot = selection?.kind === "thing" ? standing(pinRanks, selection.id) : null
@@ -159,6 +180,15 @@ export function ShowcaseApp() {
     span: shownSpan,
     setSpan,
     playing,
+    without,
+    setWithout: (id) => {
+      // A thing left out leaves the screen, so it can no longer be the selection.
+      if (id) setChosen((c) => (c?.kind === "thing" && c.id === id ? null : c))
+      setWithout(id)
+    },
+    lift,
+    setLift,
+    adjust,
     setPlaying: (next) => {
       // Play from the end starts again at "compare from".
       if (next && timeline && shownSpan.to >= timeline.last) setSpan({ ...shownSpan, to: Math.min(shownSpan.from + 1, timeline.last) })

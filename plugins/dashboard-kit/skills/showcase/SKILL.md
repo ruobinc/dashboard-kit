@@ -24,6 +24,8 @@ From the arguments and the message, take:
   | Purpose | What is the screen for? | Customer demo for executives · Product or technical demo · Workshop or training · Event or keynote |
   | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · Let Claude decide from the data |
 
+- **Goal**: only if the user mentions one (a number for the period, or a goal column in the data). Never ask
+  for it and never invent it; it shows only in the timeline layout (`data.goal`, SHOWCASE.md section 6).
 - **Language**: the user's language (`ja` or `en`). **Currency**: from the data's column names or values. When the
   data has money and the currency is not clear, do not ask now: use the language's usual currency (JPY for `ja`,
   USD for `en`) and ask at stop 1, in the same AskUserQuestion call as the template.
@@ -75,7 +77,8 @@ step 1 left it open. Never pick for the user, never add a fourth.
 
 Read only the chosen look's `looks/<name>.md`, then set `look` and `layout` in `src/showcase/recipe.ts` (leave
 `layout` out for `stage`, the default). Run `npm run check:showcase` again: a timeline needs a period of 6 or more
-days or months and 6 or more things to rank.
+days or months and 6 or more things to rank. For a timeline, also decide `whatIf` (SHOWCASE.md section 6): add it
+with the fields that move with the measure when an assumption makes sense for the data, or leave it out.
 
 ## 5. Finish
 

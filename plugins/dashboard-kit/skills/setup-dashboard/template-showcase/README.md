@@ -27,7 +27,7 @@ Builds ignore them.
 | `docs/gallery/` | Reference screenshots of the worked examples, for the self-review |
 | `src/showcase/recipe.types.ts` | The recipe's shape, its limits and `recipeProblems()` (used by `check:showcase` and the tests) |
 | `src/showcase/stage/` | The Stage skeleton: fixed slots and sizes in two width bands (1280–1599, 1600+), the plot safe area, `FloatingPanel` (the only glass) |
-| `src/showcase/parts/` | Top bar (filter tabs), view switcher, KPI, series (legend and checkboxes), ranking; for the timeline layout the scrubber and the movers panel (`registry.tsx` places the parts of each layout) |
+| `src/showcase/parts/` | Top bar (filter tabs), view switcher, KPI, series (legend and checkboxes), ranking; for the timeline layout the scrubber, the movers panel and the Compare panel (goal, leave one out, What-if) (`registry.tsx` places the parts of each layout) |
 | `src/showcase/chart/` | The hero chart in SVG: `layout.ts` (bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell and the timeline's race; d3-hierarchy for the treemap and bubbles), `morph.ts` (keyed transitions), `Tooltip.tsx` (values on hover) |
 | `src/showcase/data/` | Aggregate queries built from the recipe, the model (ratios as sum/sum, Other past the limits), synthetic data for `npm run dev`, the Tableau source for `npm run build` |
 | `src/globals.css` | Type steps and the looks (`[data-look=…]`: colors, panels, heading font, figure weight, backdrop); the only place with color values |

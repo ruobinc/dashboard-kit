@@ -1,5 +1,5 @@
 import type { Row } from "../../lib/data/types.ts"
-import { LIMITS, periodLength, periodUnit, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { LIMITS, periodLength, periodUnit, summedFields, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
 import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
 import { Timeline } from "./timeline.ts"
 
@@ -244,34 +244,33 @@ export class ShowcaseModel {
     const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
     const stepOf = (day: string, from: string) => (unit === "day" ? daysBetween(from, day) : monthsBetween(from, day))
     const field = this.recipe.data.ranking.field
-    const fields = [...new Set([this.measure, ...this.recipe.kpis.flatMap((k) => ("sum" in k.formula ? [k.formula.sum] : k.formula.divide))])]
+    const fields = summedFields(this.recipe)
     const thingIndex = new Map<string, number>()
     const zeros = () => this.series.map(() => steps.map(() => 0))
-    const cur: number[][][] = []
-    const prev: number[][][] = []
-    const fieldsCurrent = Object.fromEntries(fields.map((f) => [f, steps.map(() => 0)]))
-    const fieldsPrevious = Object.fromEntries(fields.map((f) => [f, steps.map(() => 0)]))
+    const cur: Record<string, number[][][]> = Object.fromEntries(fields.map((f) => [f, []]))
+    const prev: Record<string, number[][][]> = Object.fromEntries(fields.map((f) => [f, []]))
     for (const row of rows) {
       if (!this.inFilter(row, filter)) continue
       const day = str(row[this.recipe.data.date]).slice(0, 10)
       const inCurrent = day >= current.from
       const step = stepOf(day, inCurrent ? current.from : previous.from)
       if (step < 0 || step >= steps.length) continue
+      const i = this.seriesIndex(row)
+      if (i < 0) continue
       const id = str(row[field])
       let t = thingIndex.get(id)
       if (t === undefined) {
-        t = cur.length
+        t = thingIndex.size
         thingIndex.set(id, t)
-        cur.push(zeros())
-        prev.push(zeros())
+        for (const f of fields) {
+          cur[f].push(zeros())
+          prev[f].push(zeros())
+        }
       }
-      const i = this.seriesIndex(row)
-      if (i < 0) continue
-      ;(inCurrent ? cur : prev)[t][i][step] += num(row[this.measure])
-      if (this.passes(row, filter)) for (const f of fields) (inCurrent ? fieldsCurrent : fieldsPrevious)[f][step] += num(row[f])
+      for (const f of fields) (inCurrent ? cur : prev)[f][t][i][step] += num(row[f])
     }
     const shown = this.series.map((name) => filter.series.has(name))
-    const timeline = new Timeline({ steps, things: [...thingIndex.keys()], current: cur, previous: prev, shown, fieldsCurrent, fieldsPrevious })
+    const timeline = new Timeline({ steps, things: [...thingIndex.keys()], measure: this.measure, current: cur, previous: prev, shown })
     this.timelines.set(key, timeline)
     return timeline
   }
