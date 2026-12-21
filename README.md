@@ -5,14 +5,14 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 日本語: [README.ja.md](README.ja.md)
 
 - `starter/` — dashboard starter built with Vite, React, Tailwind v4 and shadcn/ui (Base UI). It runs inside Tableau as a Data App and queries Tableau data with `queryAsync()`. See [starter/README.md](starter/README.md); third-party notices in [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md).
-- `prototypes/showcase/` — the showcase template: one full-screen demo screen (a large morphing chart, floating panels, values on hover) with six looks (four light, two dark) the user picks from, and whose data is chosen by a short recipe. See [prototypes/showcase/README.md](prototypes/showcase/README.md) and [SHOWCASE.md](prototypes/showcase/SHOWCASE.md).
+- `prototypes/showcase/` — the showcase template: one full-screen demo screen (a large morphing chart, floating panels, values on hover) with eight looks (five light, three dark) the user picks from, and whose data is chosen by a short recipe. See [prototypes/showcase/README.md](prototypes/showcase/README.md) and [SHOWCASE.md](prototypes/showcase/SHOWCASE.md).
 - `plugins/dashboard-kit/` — the Claude Code plugin: the `setup-dashboard` skill (copies the starter or the showcase template into a new project), the `showcase` skill (one command from data to a finished demo screen), the `build-dashboard` workflow skill and the bundled skills it uses (licenses in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
 - `.claude-plugin/marketplace.json` — makes this repository a plugin marketplace, so the plugin installs from it.
 - `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
 
 ## Showcase looks
 
-The showcase comes in six looks; `/dashboard-kit:showcase` deals three of them (always one dark) for the user to
+The showcase comes in eight looks; `/dashboard-kit:showcase` deals three of them (always one dark) for the user to
 pick. These are the same images the user picks from (`prototypes/showcase/looks/`, retaken with `npm run
 look-images` whenever a look changes).
 
@@ -23,6 +23,8 @@ look-images` whenever a look changes).
 | ![Obsidian Stage](prototypes/showcase/looks/obsidian-stage.png) | ![Precision Glass](prototypes/showcase/looks/precision-glass.png) |
 | **Swiss Poster** | **Blueprint** (dark) |
 | ![Swiss Poster](prototypes/showcase/looks/swiss-poster.png) | ![Blueprint](prototypes/showcase/looks/blueprint.png) |
+| **Risograph** | **Aurora Night** (dark) |
+| ![Risograph](prototypes/showcase/looks/risograph.png) | ![Aurora Night](prototypes/showcase/looks/aurora-night.png) |
 
 ## Recommended model
 
@@ -58,7 +60,7 @@ Claude Code fetches the plugin with your own Git access to this repository.
 
 ## Starting a project
 
-Open Claude Code in an empty folder and ask it to set up a dashboard project (or run `/dashboard-kit:setup-dashboard`). It asks for the template: **Standard** (the starter: several screens, light and dark, charts chosen per question) or **Showcase** (one demo screen in one of six looks, four light and two dark; 1280 px and wider; daily or monthly data). It copies the template into the folder, runs `npm ci` and the checks in the project's `CLAUDE.md`, and reports. If the folder already has files that would be replaced, it asks first and recommends a new subfolder. Then open Claude Code again in the project folder, so it reads the project's `CLAUDE.md`.
+Open Claude Code in an empty folder and ask it to set up a dashboard project (or run `/dashboard-kit:setup-dashboard`). It asks for the template: **Standard** (the starter: several screens, light and dark, charts chosen per question) or **Showcase** (one demo screen in one of eight looks, five light and three dark; 1280 px and wider; daily or monthly data). It copies the template into the folder, runs `npm ci` and the checks in the project's `CLAUDE.md`, and reports. If the folder already has files that would be replaced, it asks first and recommends a new subfolder. Then open Claude Code again in the project folder, so it reads the project's `CLAUDE.md`.
 
 ## Building a dashboard
 

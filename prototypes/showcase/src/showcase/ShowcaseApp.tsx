@@ -11,6 +11,7 @@ import { parts, slotParts, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import type { ViewKey } from "./recipe.types"
 import { Stage } from "./stage/Stage"
+import { toggleSelection, type Selection } from "./select"
 import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
 
 /** Dev only: ?look=<name> overrides recipe.ts, to preview the dealt candidates on the user's data. */
@@ -35,6 +36,18 @@ export function ShowcaseApp() {
   const [filterValue, setFilterValue] = React.useState<string | null>(null)
   const [hidden, setHidden] = React.useState<ReadonlySet<string>>(new Set())
   const [view, setView] = React.useState<ViewKey>(viewFromUrl() ?? recipe.views[0].id)
+  const [chosen, setChosen] = React.useState<Selection | null>(null)
+  const [peeked, setPeeked] = React.useState<string | null>(null)
+  // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
+  const selection: Selection | null = peeked != null ? { kind: "series", series: peeked } : chosen
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setChosen(null)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   React.useEffect(() => {
     let live = true
@@ -68,6 +81,9 @@ export function ShowcaseApp() {
     view,
     setFilterValue,
     setView,
+    selection,
+    select: (next) => setChosen((current) => (next ? toggleSelection(current, next) : null)),
+    peek: setPeeked,
     toggleSeries: (series) =>
       setHidden((prev) => {
         const next = new Set(prev)
@@ -89,7 +105,7 @@ export function ShowcaseApp() {
       <Stage
         look={look}
         slots={slots}
-        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} motion={LOOK_MOTION[look]} />}
+        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} />}
       />
     </ShowcaseContext.Provider>
   )

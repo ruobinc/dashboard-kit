@@ -14,7 +14,7 @@ npm run example -- web-traffic    # switch to a worked example: retail, web-traf
 npm run profile -- data/showcase.csv   # look at a CSV before writing its recipe
 ```
 
-Dev-only URL overrides: `?look=editorial-paper|tactile-pop|obsidian-stage|precision-glass|swiss-poster|blueprint`, `?view=<a view id in the recipe>`, `?locale=ja`.
+Dev-only URL overrides: `?look=editorial-paper|tactile-pop|obsidian-stage|precision-glass|swiss-poster|blueprint|risograph|aurora-night`, `?view=<a view id in the recipe>`, `?locale=ja`.
 Builds ignore them.
 
 ## How the screen is put together

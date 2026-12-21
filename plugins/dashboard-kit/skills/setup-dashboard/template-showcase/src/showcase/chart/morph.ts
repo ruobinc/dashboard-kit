@@ -1,4 +1,4 @@
-import type { LookMotion } from "../looks.ts"
+import { STAGGER, type LookMotion } from "../looks.ts"
 import type { Mark } from "./layout.ts"
 
 // The keyed morph between two views (review/stop-1-plan/report.md, section 4).
@@ -35,6 +35,8 @@ export type TransitionItem = {
   to: Geometry
   /** A dumbbell dot's tone (layout.ts); series marks have none. */
   tone?: Mark["tone"]
+  /** 0–1: when the mark starts within the stagger, by its place from left to right. */
+  order?: number
 }
 
 const center = (g: Geometry) => ({ x: g.x + g.w / 2, y: g.y + g.h / 2 })
@@ -106,6 +108,12 @@ export function buildTransition(from: Mark[], to: Mark[]): TransitionItem[] {
     const end = sink ? geometry(sink) : fallback ? geometry(fallback) : point(m)
     items.push({ key: m.key, product: m.product, kind: "exit", from: geometry(m), to: end, tone: m.tone })
   }
+  // The stagger order: by where a mark lands (where it leaves from, for an exit), left to right.
+  const anchorX = (i: TransitionItem) => center(i.kind === "exit" ? i.from : i.to).x
+  const xs = items.map(anchorX)
+  const lo = Math.min(...xs)
+  const span = Math.max(...xs) - lo
+  for (const [n, item] of items.entries()) item.order = span > 0 ? (xs[n] - lo) / span : 0
   return items
 }
 
@@ -122,6 +130,21 @@ const easeOutBack = (t: number) => {
 /** Most of the way in the first third, then a long, firm stop. */
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t))
 
+/**
+ * A damped spring (damping ratio 0.7, about 4.6% overshoot) that has settled by t = 1:
+ * it moves like a thing with weight, not along a curve.
+ */
+const SPRING_ZETA = 0.7
+const SPRING_OMEGA = 9
+const springRaw = (t: number) => {
+  const wd = SPRING_OMEGA * Math.sqrt(1 - SPRING_ZETA ** 2)
+  const decay = Math.exp(-SPRING_ZETA * SPRING_OMEGA * t)
+  return 1 - decay * (Math.cos(wd * t) + ((SPRING_ZETA * SPRING_OMEGA) / wd) * Math.sin(wd * t))
+}
+const SPRING_END = springRaw(1)
+/** The tiny remainder at t = 1 (about 0.2%) is blended out over the last fifth, so the end is exact. */
+const spring = (t: number) => springRaw(t) + (t > 0.8 ? ((t - 0.8) / 0.2) * (1 - SPRING_END) : 0)
+
 /** The easing curve of each motion character. */
 export const EASES: Record<LookMotion["ease"], (t: number) => number> = {
   calm: easeInOut,
@@ -129,13 +152,17 @@ export const EASES: Record<LookMotion["ease"], (t: number) => number> = {
   heavy: easeInOutQuint,
   crisp: easeOutQuart,
   snap: easeOutExpo,
+  spring,
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 /** Geometry and opacity of one item `elapsed` ms into the morph. */
 export function frameAt(item: TransitionItem, elapsed: number, motion: LookMotion = DEFAULT_MOTION) {
-  const t = clamp01(elapsed / motion.ms)
+  // Staggered start: a mark waits its turn (up to `stagger` of the move), then moves over the rest.
+  const stagger = motion.stagger ?? STAGGER
+  const delay = (item.order ?? 0) * stagger * motion.ms
+  const t = clamp01((elapsed - delay) / (motion.ms * (1 - stagger)))
   // Exact at both ends, whatever rounding the curve has.
   const e = t === 0 ? 0 : t === 1 ? 1 : EASES[motion.ease](t)
   const exitMs = (EXIT_MS / MORPH_MS) * motion.ms
@@ -157,14 +184,25 @@ export function frameAt(item: TransitionItem, elapsed: number, motion: LookMotio
   return { ...g, opacity }
 }
 
-/** Opacity of the old and new label layers `elapsed` ms into the morph. */
+/** A move this short is a data update (looks.ts UI_MOTION): its labels cross-fade within the move. */
+const FAST_MS = 300
+
+/**
+ * Opacity of the old and new label layers `elapsed` ms into the morph. A view switch fades
+ * the old labels out at the start and the new ones in after the move. A data update
+ * cross-fades them within its short move, so the axis never goes missing on a filter click.
+ */
 export function labelOpacity(elapsed: number, motion: LookMotion = DEFAULT_MOTION) {
+  if (motion.ms <= FAST_MS) {
+    const t = clamp01(elapsed / motion.ms)
+    return { old: 1 - t, next: t }
+  }
   return {
     old: 1 - clamp01(elapsed / LABEL_FADE_MS),
     next: clamp01((elapsed - motion.ms) / LABEL_FADE_MS),
   }
 }
 
-/** Total length of a switch: the move, then the new labels fading in. */
-export const switchMs = (motion: LookMotion = DEFAULT_MOTION) => motion.ms + LABEL_FADE_MS
+/** Total length of a switch: the move, then (for a view switch) the new labels fading in. */
+export const switchMs = (motion: LookMotion = DEFAULT_MOTION) => (motion.ms <= FAST_MS ? motion.ms : motion.ms + LABEL_FADE_MS)
 export const SWITCH_MS = switchMs()

@@ -28,4 +28,4 @@ keywords: workshop, training, retail, store, consumer, marketing, campaign, even
 ## Avoid when
 
 - A formal board review (pick Editorial Paper).
-- A dark room (pick Obsidian Stage or Blueprint).
+- A dark room (pick Obsidian Stage, Blueprint or Aurora Night).

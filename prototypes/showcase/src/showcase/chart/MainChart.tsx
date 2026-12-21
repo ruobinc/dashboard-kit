@@ -5,7 +5,9 @@ import { useReducedMotion } from "@/lib/motion"
 import type { Bucket } from "../data/model"
 import { bucketTitle } from "../format"
 import type { ViewSpec } from "../recipe.types"
-import { ON_SERIES_FILL, SERIES_FILL, type LookMotion } from "../looks"
+import { ON_SERIES_FILL, SERIES_FILL, UI_MOTION, type LookMotion } from "../looks"
+import { recipe } from "../recipe"
+import { brightMarks, type Selection } from "../select"
 import { markGroup, type ChartLayout, type Label, type Mark, type Rect, type Rule } from "./layout"
 import { buildTransition, frameAt, labelOpacity, switchMs, type TransitionItem } from "./morph"
 import { Tooltip } from "./Tooltip"
@@ -40,7 +42,8 @@ function ruleClass(r: Rule) {
   return "stroke-grid"
 }
 
-type Switch = { id: number; items: TransitionItem[]; old: ChartLayout }
+/** A running move: a view switch (the look's motion) or a data update (UI_MOTION). */
+type Switch = { id: number; items: TransitionItem[]; old: ChartLayout; motion: LookMotion }
 
 /** Rules and rings sit under the marks, labels over them; both fade as one layer. */
 function Annotations({
@@ -88,6 +91,8 @@ export function MainChart({
   plot,
   title,
   motion,
+  selection,
+  onSelect,
 }: {
   view: ViewSpec
   buckets: Bucket[]
@@ -96,6 +101,10 @@ export function MainChart({
   title: string
   /** The look's motion character (looks.ts). */
   motion: LookMotion
+  /** The screen's selection (select.ts): marks that do not show it dim. */
+  selection: Selection | null
+  /** A click on a mark selects its series; a click on the empty chart clears. */
+  onSelect: (next: Selection | null) => void
 }) {
   const [hovered, setHovered] = React.useState<string | null>(null)
   const reduced = useReducedMotion()
@@ -113,16 +122,19 @@ export function MainChart({
   React.useLayoutEffect(() => {
     const viewChanged = lastView.current !== view.id
     lastView.current = view.id
-    if (!viewChanged || reduced) {
+    // Two speeds: a view switch moves at the look's pace; a data update (a filter tab, a
+    // series checkbox, a resize) glides at the fast UI pace. Reduced motion shows the end at once.
+    if (reduced || shownLayout.current === layout) {
       drawn.current = layout.marks
       shownLayout.current = layout
       setActive(null)
       return
     }
     const old = shownLayout.current
-    setActive((prev) => ({ id: (prev?.id ?? 0) + 1, items: buildTransition(drawn.current, layout.marks), old }))
+    const pace = viewChanged ? motion : UI_MOTION
+    setActive((prev) => ({ id: (prev?.id ?? 0) + 1, items: buildTransition(drawn.current, layout.marks), old, motion: pace }))
     shownLayout.current = layout
-  }, [layout, view, reduced])
+  }, [layout, view, reduced, motion])
 
   React.useEffect(() => {
     if (!active) return
@@ -136,7 +148,7 @@ export function MainChart({
       const elapsed = now - start
       const current: Mark[] = []
       for (const item of active.items) {
-        const f = frameAt(item, elapsed, motion)
+        const f = frameAt(item, elapsed, active.motion)
         const el = rects.current.get(item.key)
         if (el) {
           el.setAttribute("x", String(f.x))
@@ -149,10 +161,10 @@ export function MainChart({
         if (item.kind !== "exit") current.push({ key: item.key, product: item.product, slot: 0, ...f })
       }
       drawn.current = current
-      const o = labelOpacity(elapsed, motion)
+      const o = labelOpacity(elapsed, active.motion)
       for (const g of oldLayer) g.setAttribute("opacity", String(o.old))
       for (const g of newLayer) g.setAttribute("opacity", String(o.next))
-      if (elapsed < switchMs(motion)) handle = requestAnimationFrame(tick)
+      if (elapsed < switchMs(active.motion)) handle = requestAnimationFrame(tick)
       else {
         drawn.current = layout.marks
         setActive(null)
@@ -175,13 +187,29 @@ export function MainChart({
     return { ...hoveredMark, tone: "now" as const, x, y, w: Math.max(...row.map((m) => m.x + m.w)) - x, h: Math.max(...row.map((m) => m.y + m.h)) - y }
   }, [hoveredMark, layout])
 
+  const bright = React.useMemo(
+    () => brightMarks(layout.marks, buckets, view, selection, series, recipe.data.ranking.field),
+    [layout, buckets, view, selection, series]
+  )
+
   const setRect = (key: string) => (el: SVGRectElement | null) => {
     if (el) rects.current.set(key, el)
     else rects.current.delete(key)
   }
 
   return (
-    <svg ref={svgRef} className="size-full" role="img" aria-label={title} data-switching={active ? "true" : undefined}>
+    <svg
+      ref={svgRef}
+      className="size-full"
+      role="img"
+      aria-label={title}
+      data-switching={active ? "true" : undefined}
+      data-selected={bright ? "true" : undefined}
+      onClick={(e) => {
+        // A click on the empty chart clears the selection.
+        if (e.target === e.currentTarget) onSelect(null)
+      }}
+    >
       {active && <Annotations key={`old-u-${active.id}`} part="under" layout={active.old} layer="old" />}
       <Annotations key={active ? `new-u-${active.id}` : "rest-u"} part="under" layout={layout} layer="new" hidden={active != null} />
       <g>
@@ -213,8 +241,13 @@ export function MainChart({
                   width={m.w}
                   height={m.h}
                   rx={m.rx}
-                  className={`${markClass(m)} ${lit ? "stroke-ink" : ""}`}
+                  className={`${markClass(m)} ${lit ? "stroke-ink" : ""} cursor-pointer transition-opacity duration-150`}
                   strokeWidth={lit ? (m.tone ? 3 : 2) : m.tone === "was" ? 2 : undefined}
+                  opacity={bright && !bright(m) ? 0.22 : undefined}
+                  data-dim={bright && !bright(m) ? "true" : undefined}
+                  onClick={() => {
+                    if (!m.tone && series[m.product]) onSelect({ kind: "series", series: series[m.product] })
+                  }}
                   onPointerEnter={() => setHovered(group)}
                   onPointerLeave={() => setHovered((k) => (k === group ? null : k))}
                 />

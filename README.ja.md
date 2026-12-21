@@ -5,14 +5,14 @@
 English: [README.md](README.md)
 
 - `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。第三者の素材は [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md)。
-- `prototypes/showcase/` … ショーケースのテンプレート。大きなチャートが形を変えて切り替わり、パネルが浮かび、数値はマウスを乗せたときに出る、デモ向けの1画面です。見た目は4種類（明るい3つと暗い1つ）から利用者が選び、どのデータをどこに出すかを短いレシピで決めます。詳しくは [prototypes/showcase/README.md](prototypes/showcase/README.md) と [SHOWCASE.md](prototypes/showcase/SHOWCASE.md)（英語）。
+- `prototypes/showcase/` … ショーケースのテンプレート。大きなチャートが形を変えて切り替わり、パネルが浮かび、数値はマウスを乗せたときに出る、デモ向けの1画面です。見た目は8種類（明るい5つと暗い3つ）から利用者が選び、どのデータをどこに出すかを短いレシピで決めます。詳しくは [prototypes/showcase/README.md](prototypes/showcase/README.md) と [SHOWCASE.md](prototypes/showcase/SHOWCASE.md)（英語）。
 - `plugins/dashboard-kit/` … Claude Code プラグイン。スターターまたはショーケースのテンプレートを新しいプロジェクトにコピーするスキル `setup-dashboard`、作業手順のスキル `build-dashboard`、それが使う同梱スキル（ライセンスは [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
 - `.claude-plugin/marketplace.json` … このリポジトリをプラグインのマーケットプレイスにする設定。ここからプラグインをインストールします。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
 
 ## ショーケースの見た目
 
-ショーケースの見た目は6種類あり、`/dashboard-kit:showcase` がそのうち3つ（必ず1つは暗い見た目）を出して、利用者が選びます。下の画像は、選ぶときに見せるものと同じです（`prototypes/showcase/looks/`。見た目を変えたら `npm run look-images` で撮り直します）。
+ショーケースの見た目は8種類あり、`/dashboard-kit:showcase` がそのうち3つ（必ず1つは暗い見た目）を出して、利用者が選びます。下の画像は、選ぶときに見せるものと同じです（`prototypes/showcase/looks/`。見た目を変えたら `npm run look-images` で撮り直します）。
 
 | Editorial Paper | Tactile Pop |
 |---|---|
@@ -21,6 +21,8 @@ English: [README.md](README.md)
 | ![Obsidian Stage](prototypes/showcase/looks/obsidian-stage.png) | ![Precision Glass](prototypes/showcase/looks/precision-glass.png) |
 | **Swiss Poster** | **Blueprint**（暗い見た目） |
 | ![Swiss Poster](prototypes/showcase/looks/swiss-poster.png) | ![Blueprint](prototypes/showcase/looks/blueprint.png) |
+| **Risograph** | **Aurora Night**（暗い見た目） |
+| ![Risograph](prototypes/showcase/looks/risograph.png) | ![Aurora Night](prototypes/showcase/looks/aurora-night.png) |
 
 ## 推奨のモデル
 
@@ -56,7 +58,7 @@ Claude Code は、各自のこのリポジトリへの Git のアクセス権で
 
 ## プロジェクトの始め方
 
-空のフォルダで Claude Code を開き、ダッシュボードのプロジェクトを用意するよう頼みます（または `/dashboard-kit:setup-dashboard` を実行）。テンプレートを聞かれます。**Standard**（スターター。複数画面、ライトとダーク、問いごとにチャートを選ぶ）か **Showcase**（デモ用1画面。見た目は明るい3つと暗い1つの4種類から選ぶ。幅 1280 px 以上、日次または月次のデータ）です。選んだテンプレートをフォルダにコピーし、`npm ci` とプロジェクトの `CLAUDE.md` にあるチェックを実行して報告します。上書きされるファイルがすでにあるときは、先に確認を求め、新しいサブフォルダを勧めます。そのあと、プロジェクトのフォルダで Claude Code を開き直してください（プロジェクトの `CLAUDE.md` を読み込むため）。
+空のフォルダで Claude Code を開き、ダッシュボードのプロジェクトを用意するよう頼みます（または `/dashboard-kit:setup-dashboard` を実行）。テンプレートを聞かれます。**Standard**（スターター。複数画面、ライトとダーク、問いごとにチャートを選ぶ）か **Showcase**（デモ用1画面。見た目は明るい5つと暗い3つの8種類から選ぶ。幅 1280 px 以上、日次または月次のデータ）です。選んだテンプレートをフォルダにコピーし、`npm ci` とプロジェクトの `CLAUDE.md` にあるチェックを実行して報告します。上書きされるファイルがすでにあるときは、先に確認を求め、新しいサブフォルダを勧めます。そのあと、プロジェクトのフォルダで Claude Code を開き直してください（プロジェクトの `CLAUDE.md` を読み込むため）。
 
 ## ダッシュボードの作り方
 

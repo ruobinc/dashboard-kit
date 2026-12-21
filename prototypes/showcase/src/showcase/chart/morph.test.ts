@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Mark } from "./layout.ts"
-import { LOOK_MOTION } from "../looks.ts"
+import { LOOK_MOTION, UI_MOTION } from "../looks.ts"
 import { buildTransition, EASES, frameAt, labelOpacity, MORPH_MS, SWITCH_MS, switchMs } from "./morph.ts"
 
 const mark = (product: number, slot: number, x: number, y: number, w = 10, h = 10): Mark => ({
@@ -97,4 +97,28 @@ test("a mark whose series has no survivor moves to or from the nearest mark of a
   // A series with a survivor still pairs within its series.
   const mixed = buildTransition(bars, [mark(0, 0, 500, 0), ...dots])
   assert.equal(mixed.find((i) => i.key === "0:1")!.to.x, 500)
+})
+
+test("marks start one after another, left to right, and all land on time", () => {
+  const from = [mark(0, 0, 0, 0), mark(0, 1, 500, 0)]
+  const to = [mark(0, 0, 0, 100), mark(0, 1, 500, 100)]
+  const [left, right] = buildTransition(from, to)
+  assert.deepEqual([left.order, right.order], [0, 1])
+  const motion = LOOK_MOTION["editorial-paper"]
+  const early = motion.ms * 0.1
+  assert.ok(frameAt(left, early, motion).y > 0, "the left mark has started")
+  assert.equal(frameAt(right, early, motion).y, 0, "the right mark waits its turn")
+  assert.equal(frameAt(right, motion.ms, motion).y, 100)
+})
+
+test("a data update moves at the fast speed, all at once, and keeps an axis on screen", () => {
+  assert.ok(UI_MOTION.ms <= 300)
+  const [a, b] = buildTransition([mark(0, 0, 0, 0), mark(0, 1, 500, 0)], [mark(0, 0, 0, 50), mark(0, 1, 500, 50)])
+  assert.equal(frameAt(a, 100, UI_MOTION).y, frameAt(b, 100, UI_MOTION).y)
+  assert.equal(frameAt(b, UI_MOTION.ms, UI_MOTION).y, 50)
+  assert.equal(switchMs(UI_MOTION), UI_MOTION.ms)
+  for (let t = 0; t <= UI_MOTION.ms; t += 10) {
+    const o = labelOpacity(t, UI_MOTION)
+    assert.ok(Math.abs(o.old + o.next - 1) < 1e-9, `labels at ${t} ms`)
+  }
 })

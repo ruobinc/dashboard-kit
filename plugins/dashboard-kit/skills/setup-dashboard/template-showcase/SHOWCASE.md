@@ -137,7 +137,8 @@ Pick KPIs that explain the headline: what it is made of (transactions, sessions)
 "<purpose>" --show "<what to show most>"` deals three candidates (always one dark look) with their sample images
 in `looks/`; the user picks one, and that name goes into the recipe. Each look is described in
 `looks/<name>.md` (read only the chosen one): `editorial-paper`, `tactile-pop`, `obsidian-stage`,
-`precision-glass`, `swiss-poster` and `blueprint` today (two dark: `obsidian-stage` and `blueprint`). A look sets the colors, the panels, the heading font, the figures and the motion; the
+`precision-glass`, `swiss-poster`, `blueprint`, `risograph` and `aurora-night` today (three dark:
+`obsidian-stage`, `blueprint` and `aurora-night`). A look sets the colors, the panels, the heading font, the figures and the motion; the
 series colors follow the order of the series by size, so you never choose a color for a value. To show the user
 their own data in a candidate, run `npm run dev` and open http://localhost:3000/?look=<name>.
 
@@ -194,5 +195,7 @@ At most two rounds of fixes. What still scores under 4 is reported, never rounde
 
 One large chart fills the screen; panels float over it in fixed places. Shape and color carry the message at first
 glance; numbers are one hover away, never printed on the chart. Changing views moves the same marks to their new
-places in 0.6–0.9 s, with the motion of the chosen look. Every part follows the same filter at once. Nothing else is added: no annotations, no
-explanations, no extra panels.
+places in 0.6–0.9 s, with the motion of the chosen look, the marks starting one after another from the left. Every
+part follows the same filter; filter changes glide in under 0.3 s and the KPI figures roll to their new values.
+Clicking a mark, a series or a ranking row lights that item in every view and dims the rest; clicking it again, an
+empty spot or Esc clears it. Nothing else is added: no annotations, no explanations, no extra panels.

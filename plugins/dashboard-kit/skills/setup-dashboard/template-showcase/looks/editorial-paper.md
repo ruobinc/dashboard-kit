@@ -27,5 +27,5 @@ keywords: executive, board, management, quarterly, monthly, finance, review, rep
 
 ## Avoid when
 
-- A dark room or a projector (pick Obsidian Stage or Blueprint).
+- A dark room or a projector (pick Obsidian Stage, Blueprint or Aurora Night).
 - The audience expects a lively, playful product feel (pick Tactile Pop).

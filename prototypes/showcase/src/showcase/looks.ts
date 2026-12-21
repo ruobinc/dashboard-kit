@@ -3,11 +3,25 @@
 // [data-look="<name>"]; its motion character lives here. Code refers to a look by name
 // and nothing else. Each look has a description (looks/<name>.md, read when dealing
 // candidates) and a sample image (looks/<name>.png).
-export const LOOKS = ["editorial-paper", "tactile-pop", "obsidian-stage", "precision-glass", "swiss-poster", "blueprint"] as const
+export const LOOKS = ["editorial-paper", "tactile-pop", "obsidian-stage", "precision-glass", "swiss-poster", "blueprint", "risograph", "aurora-night"] as const
 export type LookName = (typeof LOOKS)[number]
 
-/** How the main chart moves when the view changes: 600–900 ms, the look's own easing. */
-export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" | "snap" }
+/**
+ * How the main chart moves: `ms` long with the look's own easing. A view switch is the slow
+ * speed (600–900 ms, per look); a data update (a filter tab, a series checkbox) is the fast
+ * speed, UI_MOTION (300 ms at most, the same for every look). `stagger`: the share of the
+ * move over which marks start one after another, left to right (default STAGGER).
+ */
+export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" | "snap" | "spring"; stagger?: number }
+
+/** Marks start over the first fifth of a view switch, left to right: a wave, not a jump. */
+export const STAGGER = 0.2
+
+/** The fast speed: data updates glide into place, all at once. */
+export const UI_MOTION: LookMotion = { ms: 280, ease: "crisp", stagger: 0 }
+
+/** Number roll of the KPI figures on a data update: the fast speed too. */
+export const ROLL_MS = 280
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.
@@ -22,6 +36,10 @@ export const LOOK_MOTION: Record<LookName, LookMotion> = {
   "swiss-poster": { ms: 600, ease: "snap" },
   // Even and unhurried, like a line drawn with a ruler.
   blueprint: { ms: 800, ease: "calm" },
+  // A real spring: a little give at the end, like paper settling.
+  risograph: { ms: 750, ease: "spring" },
+  // Slow and weighty, like light drifting across the sky.
+  "aurora-night": { ms: 850, ease: "heavy" },
 }
 
 /** Tailwind classes per product position, written out so Tailwind finds them. */

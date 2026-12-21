@@ -419,3 +419,35 @@ hovered square or the group's top edge.
 Stop F passed (2026-12-21): Gemini re-check of revision 1 (8f8d944) found H1, M1–M4 and L1–L4 resolved, templates in
 sync, no new Critical or High, and every RUBRIC item 4 or 5 for all six looks (Transitions 4: the thin mid-frame
 of a switch to or from the dumbbell stays Later). A pull request to master waits for the owner.
+
+## Stop G — Experience foundation and eight looks (2026-12-21)
+
+The owner chose the order with the least rework: the motion and selection foundation before the next layout.
+
+**Owner decisions**
+
+- What-if (move an assumption, the numbers recompute) comes with the second layout, the Comparison Timeline, as part
+  of its compare experience (card, 2026-12-21). Its formulas stay inside what the recipe declares.
+
+**Decided (built in this stop)**
+
+- Two speeds. A view switch moves in the look's own time (600–900 ms); a data update (filter tab, series checkbox,
+  resize) glides in 280 ms with the "crisp" ease, and its axis labels cross-fade inside that move.
+- Stagger: on a view switch the marks start one after another from left to right, spread over the first 20% of the
+  motion (`STAGGER` in `looks.ts`); each mark still ends exactly on time. Reduced motion shows the end at once.
+- A "spring" ease (damping 0.7, about 5% overshoot, exact end) for looks that want a lively settle; Risograph uses it.
+- One selection for the whole screen (`select.ts`): clicking a mark selects its series; clicking a ranking row
+  selects that thing; hovering a series row previews it. The rest dims (chart marks to 22%, panel rows to 40%);
+  clicking it again, an empty spot of the chart or Esc clears it. A view that does not show the selection dims
+  nothing. Selection is a highlight, not a filter: the numbers do not change.
+- KPI figures roll to each new value in 280 ms (ease-out). This and the motion above are kit code, recorded as the
+  showcase exception in the showcase `DESIGN.md` Motion section (like the Editorial Paper serif exception).
+- Looks grow to eight: Risograph (light, off-register pink shadows, spring 750 ms) and Aurora Night (dark, night
+  sky with green and violet light, heavy 850 ms). Three of eight are dark; every deal still has exactly one.
+
+**Later**
+
+- Thin half-way frame on switches to or from the dumbbell (from Stop F).
+- Waffle hover anchor (from Stop F).
+- Selecting a series from the keyboard (ranking rows are buttons with `aria-pressed`; chart marks and the series
+  preview need a pointer).

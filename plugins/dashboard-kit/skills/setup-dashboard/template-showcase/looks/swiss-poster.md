@@ -28,5 +28,5 @@ keywords: launch, announcement, brand, design, creative, agency, media, news, he
 ## Avoid when
 
 - A calm, reflective review (pick Editorial Paper).
-- A dark room (pick Obsidian Stage or Blueprint).
+- A dark room (pick Obsidian Stage, Blueprint or Aurora Night).
 - Data whose story is about many small parts: the strong red pulls the eye to series 1.

@@ -9,9 +9,12 @@ import { FloatingPanel } from "../stage/FloatingPanel"
 import { useShowcase } from "../state"
 import { PanelMessage } from "./PanelMessage"
 
-/** Series checkboxes; doubles as the legend of the main chart. */
+/**
+ * Series checkboxes; doubles as the legend of the main chart. Pointing at a row lights its
+ * series in the chart (a peek, select.ts); the selected series' row stays bright.
+ */
 export function SeriesPanel() {
-  const { model, filter, toggleSeries, status } = useShowcase()
+  const { model, filter, toggleSeries, status, selection, peek } = useShowcase()
   if (!model) return <PanelMessage title={t.showcase.seriesTitle} status={status} />
   const items = model.seriesItems(filter)
   const max = Math.max(0, ...items.map((item) => item.value))
@@ -19,7 +22,13 @@ export function SeriesPanel() {
     <FloatingPanel title={t.showcase.seriesTitle}>
       <ul className="flex flex-col">
         {items.map((item, i) => (
-          <li key={item.series}>
+          <li
+            key={item.series}
+            onPointerEnter={() => item.selected && peek(item.series)}
+            onPointerLeave={() => peek(null)}
+            data-dim={selection?.kind === "series" && selection.series !== item.series ? "true" : undefined}
+            className={`transition-opacity duration-150 ${selection?.kind === "series" && selection.series !== item.series ? "opacity-40" : ""}`}
+          >
             <label className="flex h-8 cursor-pointer items-center gap-2">
               <Checkbox.Root
                 checked={item.selected}
