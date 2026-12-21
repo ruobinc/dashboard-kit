@@ -5,7 +5,7 @@ to build first, and lists what must change in the kit. The owner decides after t
 
 The images are drawn outside the kit with throwaway HTML, using the kit's synthetic retail rows (28 days against the
 28 before, the same numbers as the Stage) and the real look tokens from `src/globals.css`. They show arrangement,
-proportion and color. They do not prove motion, hover, Japanese text or performance.
+proportion and color, not motion or hover. The Japanese shots use the cloud machine's font, not Meiryo or Hiragino.
 
 ## 1. The problem
 
@@ -29,42 +29,74 @@ layout, it is not a new one. `images/overview.png` is that test: all eight in Pr
 
 ### A. Scene deck (`deck-1-total.png`, `deck-2-change.png`)
 
-- **Skeleton:** the scene title and one figure at the top left; the chart owns the rest, bleeding off the edges where
-  its form allows; a dot rail at the right edge. Arrow keys, the wheel and the rail move between scenes.
+- **Skeleton:** the scene title, one figure and its change against the previous period at the top left; the filter tabs
+  at the top right, **always visible**; the scene rail under them; the chart owns the rest. Arrow keys, the wheel and
+  the rail move between scenes.
 - **Data:** scene 1 is the headline over the first view. Each further view is a scene. A scene's figure is fixed per
   form by kit code (dumbbell: the total change; treemap: the largest thing's share), never written by the AI.
-- **Play:** the existing keyed morph carries the marks from scene to scene, so the bars of scene 1 become the next
-  chart. Hover and selection stay as they are.
-- **Cost:** lowest. It reuses `views`, `MainChart` and the morph. New: full-bleed plot rules per form and the scene
-  figure.
-- **Risk:** the filter tabs and series checkboxes have no home. Proposal: a slim filter pill that appears at the top on
-  pointer move or focus, and no checkboxes (hover or click a color to light it).
+- **What stays on the chart:** the first, last and weekly dates (or months), a one-line series key, the value ticks of a
+  dumbbell and its "○ Previous ● Current" key. No other text.
+- **Series:** no checkboxes. Clicking a name in the key lights that series in every scene.
+- **Play:** the existing keyed morph carries the marks from scene to scene. Hover and selection stay as they are.
+- **Bleed by form:**
 
-### B. Face-off (`faceoff-1-stores.png`, `faceoff-2-regions.png`, `looks-faceoff.png`)
+| Form | Left and right | Bottom |
+|---|---|---|
+| Bars, treemap | To the edge | 36 px for the dates; a treemap to the edge |
+| Dumbbell, bridge | Names in the left quarter; 12% free on the right | 48 px for the ticks |
+| Beeswarm, bubbles, waffle, calendar | 64 px, so pins and names stay on screen | 48 px |
 
-- **Skeleton:** the left half is the look's accent, the right half its stage. Name, total and change in the two outer
-  corners; six mirrored rows around a center spine; a strip of dots at the bottom, one per day, on the winner's side.
-- **Data:** one new recipe entry, `versus: { field }`. It opens on the top two values. Rows are the series, the
-  weekday or the hour.
-- **Play:** click a name to pick another opponent: the bars glide to the new lengths and the day dots cross the line.
-- **Color:** two colors only, so the split reads from across a room. The series colors rest here, as on the dumbbell.
-- **Cost:** medium. A new form (mirrored bars) and a picker; the numbers are the existing sums.
-- **Risk:** the split stays at 50:50. A split placed by share looked tempting, but a 90:10 pair would crush one side.
-  Both halves use one scale, and a tied day belongs to neither side. (The mock-up gives ties to the right side.)
+- **Cost:** lowest. It reuses `views`, `MainChart` and the morph.
 
-### C. Particle field (`field-1-region.png`, `field-2-product.png`, `looks-field.png`)
+### B. Face-off (`faceoff-1-stores.png`, `faceoff-2-regions.png`, `faceoff-3-dark.png`, `looks-faceoff.png`)
 
-- **Skeleton:** the total at the top left, the dot's value at the top right, clusters across the middle, the grouping
-  switch at the bottom. Name and total sit under each cluster.
-- **Data:** the series gives the dot colors. The groupings are the series, the filter and every `{ field }` view with
-  2–8 values. The dot's amount is a round number chosen so that the total makes 600–1,500 dots.
-- **Play:** the best of the six: one click and every dot flies to its new cluster, keeping its color.
-- **Honesty:** dots are counts, so the cluster areas are proportional within a grouping. Dots per group are rounded by
-  largest remainder so that every grouping holds the same number of dots.
-- **Cost:** highest of the three. Up to 1,500 moving marks probably need a canvas: a new, narrow exception in
-  `check:showcase` and a separate way to handle hover and the keyboard.
-- **Risk:** performance inside Tableau is unknown. Start with a one-screen speed test; if it misses 60 frames a second
-  on an ordinary laptop, lower the dot count before anything else.
+- **Skeleton:** two halves. Name with a chevron, total, and change "vs previous 28 days" in the outer corners; mirrored
+  rows around a center spine; a strip of dots at the bottom, one per day or month, on the winner's side.
+- **Color:** two colors only; the series colors rest here, as on the dumbbell. **Light looks:** the left half is the
+  accent. **Dark looks:** the left half is the stage tinted with 24% accent, and the accent moves to its bars, so the
+  screen stays dark.
+- **Data:** one new recipe entry, `versus: { field }`. It opens on the top two values. The rows are the series; the
+  switch adds the weekday (only with `periodDays` 7, 14, 21 or 28) and the recipe's views with 2–8 values that are not
+  the `versus` field. With one choice there is no switch.
+- **Checks:** `versus.field` is a known field, is not the date or the series, and has 2 or more values under every tab.
+- **Play:** the two names are buttons that open the kit's search; a new opponent makes the bars glide to their new
+  lengths and the dots cross the line.
+- **Winning a day:** the larger value wins, or the smaller one when `measure.good` is `"down"`. Ties belong to neither
+  side and are counted in the center ("1 tie"). The label follows the grain ("Days won", "Months won"). The dot spacing
+  follows the half's width, so 31 dots fit at 1280.
+- **Scale:** the split stays at 50:50 and both halves use one scale. A split placed by share would crush one side of a
+  90:10 pair.
+- **Cost:** medium. One new form (mirrored bars) and a picker.
+
+### C. Particle field (`field-1-region.png`, `field-2-product.png`, `field-3-payment.png`, `looks-field.png`)
+
+- **Skeleton:** the total at the top left, a series key and the dot's value at the top right, clusters across the
+  middle, the grouping switch at the bottom. Only the name sits under a cluster; its total is on hover.
+- **Data:** the series gives the dot colors. The groupings are the series, the filter and the `{ field }` views; past
+  8 groups the smallest fold into Other. The filter is a grouping here, so there are no tabs. The dot's amount is a
+  round number chosen so that the total makes 600–1,500 dots.
+- **Inside a cluster:** the series lie in level bands, the largest at the bottom, in the same order in every cluster.
+  (The first draft had rings, which made the outer series look larger.) Wedges are not used: they would be a pie.
+- **Counting:** the series counts are rounded once (largest remainder) and never change. Each grouping splits those same
+  dots, choosing the round-ups so that the group totals also come out right. On the retail rows, every group of the
+  region, payment and country groupings is within one dot of its exact value, and no dot changes color. A group that
+  would get fewer than 2 dots folds into Other.
+- **Cost:** highest of the three: a canvas (a narrow exception in `check:showcase`) with its own hover, and keyboard
+  access through the key and the grouping switch.
+
+**Speed test (step 0, done in a browser).** A throwaway canvas page flies every dot through six regroupings of 850 ms.
+Measured in headless Chromium on a 4-core cloud machine **without a graphics card**:
+
+| Dots | Window | Average | Slowest 5% of frames | Drawing work per frame |
+|---|---|---|---|---|
+| 1,500 | 1440 × 900 | 60 fps | 16.7 ms | 0.5 ms |
+| 1,500 | 1920 × 1080 | 60 fps | 16.7 ms | 0.5 ms |
+| 1,500 | 1440 × 900 at 2× | 59 fps | 16.7 ms | 0.4 ms |
+| 3,000 | 1440 × 900 at 2× | 48 fps | 33.4 ms | 0.8 ms |
+
+So the limit stays at 1,500 dots. The test ran in a plain browser because the owner set Tableau aside (2026-12-20) and
+the kit is a general web design kit. Tableau's own view is **not** tested; test it before anyone publishes this layout
+there.
 
 ### D–F, in short
 
@@ -78,7 +110,7 @@ layout, it is not a new one. `images/overview.png` is that test: all eight in Pr
 Left out: bento card grids and sidebar admin pages (the look of generated dashboards), maps (need place data), Sankey
 (already "later"), long scrolling stories (the owner chose visuals and touch over storytelling).
 
-## 3. Proposal: A, then B, then C
+## 3. Proposal: A, then B, then C (D–F are held)
 
 These three differ most from today and from each other, and **all three fit almost any data set**, so a deal can always
 show three different arrangements. D and F need many things to rank; E overlaps the Timeline.
@@ -87,7 +119,7 @@ show three different arrangements. D and F need many things to rank; E overlaps 
 |---|---|---|
 | 1 | The layout mechanism (section 4) and the **Scene deck** | It reuses the most, so it proves that a layout can have its own skeleton |
 | 2 | **Face-off** | One new form, no new technology |
-| 3 | The speed test, then the **Particle field** | The largest effect and the largest risk, on a mechanism that already works |
+| 3 | **Particle field** | The largest effect, on a mechanism that already works; its speed is already tested (section 2C) |
 
 Each step ends like every Stop so far: images, a report, and a Sonnet trial on two data sets that are not the retail
 sample, because every added layout is one more thing Sonnet can choose or fill in wrongly.
@@ -102,22 +134,42 @@ sample, because every added layout is one more thing Sonnet can choose or fill i
 4. **Checks.** `check:showcase` allows positioning in the skeleton files in `stage/`, checks the fit rules, and requires a sample image per
    layout and look (8 more images per layout).
 5. **Rubric and `SHOWCASE.md`.** Items 1 (layout fidelity) and 4 (information priority) describe the panel skeleton;
-   they need one paragraph per layout. New large figure sizes for the deck and Face-off go into `DESIGN.md`.
+   they need one paragraph per layout. Item 6 (linking) says that the Scene deck lights a series instead of hiding it. New large figure sizes for the deck and Face-off go into `DESIGN.md`,
+   with their length limits in en and ja (the longest whole figure is "￥99,999,999"; from 1億 the kit shortens it).
 6. **What stays.** The looks, the data model, sums of flows only, the two motion speeds, hover, selection, both languages.
 
 ## 5. What the mock-ups already show
 
 - All eight looks work on the Face-off, Scene deck and Particle field without a new color token (`looks-*.png`).
-- At 1280 × 720 all six hold together (`size-1280x720.png`). The Face-off's day dots come close to the count on the
-  winner's side when one side wins nearly every day: the pitch must follow the width.
-- The gain and loss colors fail on Face-off's accent half, so the mock-up uses the plain on-accent color with ▲▼ and a
+- At 1280 × 720 in Japanese the three hold together, with the longest whole figure and 28 dots on one side
+  (`size-1280x720-ja.png`).
+- The gain and loss colors fail on Face-off's accent half, so the mock-up uses the half's own text color with ▲▼ and a
   sign there.
 - A glass control across Face-off's split is hard to read; it needs a solid background in that layout.
 
-## 6. Questions for the review
+## 6. Review (Gemini, 2026-12-21, on 69de08e) and what was done
 
-1. Do A, B and C differ enough from Stage, Timeline and each other? Would you swap one for D, E or F?
-2. Is the order right, or should the Particle field's speed test come first?
-3. Is hiding the filter in the Scene deck acceptable, or does it cost too much of the linking (rubric item 6)?
-4. Does Face-off lose too much by resting the series colors?
-5. Is there a stronger arrangement that is missing here?
+Verdict: A, B and C are the right three and clearly distinct; each needed changes first. D, E and F: not in this wave.
+
+| Finding | Sorted | What was done |
+|---|---|---|
+| C1 Face-off turns dark looks half bright | Fix | Dark looks use a tinted dark half. Risograph's pink half stays: it is a light look and this is its character. A brightness check goes into `check:showcase` with the layout |
+| C2 Particle field: no key; dot counts conflict between groupings | Fix | Key added. The conflict is solvable: section 2C has the method and the measured error (at most one dot) |
+| H1 Scene deck hides the filter | Fix | Always visible, top right |
+| H2 Speed test too late | Fix | Done now, in a browser instead of Tableau (section 2C) |
+| H3 Period, axis and keys missing | Fix | Added to the deck and Face-off |
+| H4 "Days won": ties, months, less-is-better, 31 days | Fix | Rules in section 2B; the spacing is in the mock-up |
+| M1 Opponent picker invisible, switch hardcoded | Fix | Chevrons; the switch comes from the recipe |
+| M2 Rings distort; totals printed | Fix | Bands instead of rings (not wedges: that is a pie); totals on hover |
+| M3 Bleed rules and `versus` checks | Fix | Sections 2A and 2B |
+| M4 Horizon's smoothing and window | Later | Applies only if Horizon is built |
+| L1 Number of sample images | Skip | The deal can pick any pair, so each pair needs its image |
+| L2 Japanese lengths | Fix | Shots added; limits go into `DESIGN.md` with each layout |
+
+**Suggested new arrangements**
+
+- **Size × growth quadrant** (instead of the Spotlight wall): **Later.** It answers "which one behaves differently?" better than
+  a wall. It must first pass the thumbnail test, because a scatter in the middle of the Stage would be a chart, not a
+  layout.
+- **Variance bridge** (instead of the Ledger): **Skip as a layout.** Stop L already added the `bridge` view form, so it
+  becomes a full-screen scene in the Scene deck without extra work.
