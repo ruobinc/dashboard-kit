@@ -8,6 +8,17 @@ import { Timeline } from "./timeline.ts"
 // linking is instant. Ratios are always sum / sum of the filtered rows.
 
 export const OTHER = "__other__"
+/** A bridge's last bucket: the net change of all the others (values and previous summed). */
+export const NET = "__net__"
+
+/** The unusual-day rule (stop L): fixed in the kit, see ShowcaseModel.unusualDays. */
+export const UNUSUAL = { z: 3.5, peers: 4, gap: 0.25, minDays: 14, perWeek: 1 } as const
+
+function median(values: number[]) {
+  const v = [...values].sort((a, b) => a - b)
+  const m = Math.floor(v.length / 2)
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2
+}
 
 /** `value`: the selected filter tab (null = all); `series`: the checked series. */
 export type Filter = { value: string | null; series: ReadonlySet<string> }
@@ -19,7 +30,14 @@ export type Totals = Record<string, number>
  * One bucket of a view: its id and the measure of each series, in series order.
  * `previous`: the same for the previous period (dumbbell views only).
  */
-export type Bucket = { id: string; values: number[]; detail?: string; previous?: number[] }
+/**
+ * `unusual` (day buckets only, stop L): the day's total is far from its usual weekday, "up" or
+ * "down", with `usual` the median of its peers (model.unusualDays).
+ */
+export type Bucket = { id: string; values: number[]; detail?: string; previous?: number[]; unusual?: Unusual }
+
+/** An unusual day: which way it went, and the usual total of that weekday. */
+export type Unusual = { direction: "up" | "down"; usual: number }
 
 export type Kpis = { current: Totals; previous: Totals }
 
@@ -295,6 +313,7 @@ export class ShowcaseModel {
     // Bars keep every bucket: folding would break their order. A beeswarm keeps every
     // thing: an Other dot would look like an outlier (see LIMITS).
     const max = view.form === "bars" || view.form === "beeswarm" ? Infinity : LIMITS.buckets[view.form]
+    if (view.form === "bridge") return bridgeOrder(this.fieldBuckets(view.by.field, undefined, "size", filter, max, true, "change"))
     const previous = view.form === "dumbbell"
     return this.fieldBuckets(view.by.field, view.detail, order, filter, max, previous)
   }
@@ -321,7 +340,51 @@ export class ShowcaseModel {
       const b = map.get(id)
       if (b) b.values[this.seriesIndex(row)] += num(row[this.measure])
     }
+    if (grain === "day") {
+      const unusual = this.unusualDays(filter)
+      for (const [day, u] of unusual) {
+        const b = map.get(day)
+        if (b) b.unusual = u
+      }
+    }
     return [...map.values()]
+  }
+
+  /**
+   * Unusual days (stop L): current-period days whose total (under the tab and series checks)
+   * is far from the same weekday's other days in both periods. Fixed rule, never written by a
+   * recipe: modified z-score |0.6745 · (x − median) / MAD| ≥ UNUSUAL.z, from at least
+   * UNUSUAL.peers peer days, and at least UNUSUAL.gap away from the median, so a very even
+   * series never flags noise. Unusual must be rare: when more than UNUSUAL.perWeek days a week
+   * qualify, the series is just uneven and no day lights up. Days before the data begins are
+   * not peers (they are missing, not zero). Only daily recipes of UNUSUAL.minDays days or more.
+   */
+  unusualDays(filter: Filter): Map<string, Unusual> {
+    const out = new Map<string, Unusual>()
+    const days = this.recipe.data.periodDays
+    if (periodUnit(this.recipe) !== "day" || days === undefined || days < UNUSUAL.minDays) return out
+    const dateField = this.recipe.data.date
+    const { current, previous } = this.data.periods
+    const totals = new Map<string, number>()
+    const since = this.data.since ?? previous.from
+    for (let d = previous.from > since ? previous.from : since; d <= current.to; d = shiftDays(d, 1)) totals.set(d, 0)
+    for (const row of [...this.data.rows.base, ...(this.data.rows.previousDays ?? [])]) {
+      if (!this.passes(row, filter)) continue
+      const day = str(row[dateField]).slice(0, 10)
+      if (totals.has(day)) totals.set(day, totals.get(day)! + num(row[this.measure]))
+    }
+    const weekday = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay()
+    for (const [day, x] of totals) {
+      if (day < current.from) continue
+      const peers = [...totals].filter(([d]) => d !== day && weekday(d) === weekday(day)).map(([, v]) => v)
+      if (peers.length < UNUSUAL.peers) continue
+      const med = median(peers)
+      const mad = median(peers.map((v) => Math.abs(v - med)))
+      if (!(mad > 0) || !(med > 0)) continue
+      const z = (0.6745 * (x - med)) / mad
+      if (Math.abs(z) >= UNUSUAL.z && Math.abs(x - med) >= UNUSUAL.gap * med) out.set(day, { direction: x > med ? "up" : "down", usual: med })
+    }
+    return out.size > Math.floor(days / 7) * UNUSUAL.perWeek ? new Map() : out
   }
 
   /**
@@ -337,7 +400,9 @@ export class ShowcaseModel {
     order: "size" | "number" | "name",
     filter: Filter,
     max: number,
-    withPrevious = false
+    withPrevious = false,
+    /** What "smallest" means when folding: the current total, or the size of the change (bridge). */
+    foldBy: "size" | "change" = "size"
   ): Bucket[] {
     const rows = this.data.rows.groups[groupKey(field, detail)] ?? []
     const map = new Map<string, Bucket>()
@@ -358,6 +423,7 @@ export class ShowcaseModel {
       size.set(b, (size.get(b) ?? 0) + num(row[this.measure]))
       if (this.passes(row, filter)) b.values[this.seriesIndex(row)] += num(row[this.measure])
     }
+    const was = new Map<Bucket, number>()
     if (withPrevious) {
       // A thing with rows only in the previous period (a closed store) stays, at 0 now.
       for (const b of map.values()) b.previous = this.series.map(() => 0)
@@ -371,13 +437,15 @@ export class ShowcaseModel {
           map.set(id, b)
           size.set(b, 0)
         }
+        was.set(b, (was.get(b) ?? 0) + num(row[this.measure]))
         if (this.passes(row, filter)) b.previous![this.seriesIndex(row)] += num(row[this.measure])
       }
     }
     const total = (b: Bucket) => sum(b.values)
     let list = [...map.values()]
     if (list.length > max) {
-      const bySizeAll = [...list].sort((a, b) => (size.get(b) ?? 0) - (size.get(a) ?? 0) || a.id.localeCompare(b.id))
+      const fold = (b: Bucket) => (foldBy === "change" ? Math.abs((size.get(b) ?? 0) - (was.get(b) ?? 0)) : (size.get(b) ?? 0))
+      const bySizeAll = [...list].sort((a, b) => fold(b) - fold(a) || a.id.localeCompare(b.id))
       const keep = new Set(bySizeAll.slice(0, max - 1))
       const other = this.emptyBucket(OTHER)
       if (withPrevious) other.previous = this.series.map(() => 0)
@@ -395,4 +463,20 @@ export class ShowcaseModel {
     else head.sort((a, b) => a.id.localeCompare(b.id))
     return [...head, ...tail]
   }
+}
+
+/**
+ * A bridge's order: the largest rise first, down to the largest fall, then OTHER, then NET
+ * (the sum of all, so the steps end where the net bar ends).
+ */
+export function bridgeOrder(buckets: Bucket[]): Bucket[] {
+  const change = (b: Bucket) => sum(b.values) - sum(b.previous ?? [])
+  const head = buckets.filter((b) => b.id !== OTHER).sort((a, b) => change(b) - change(a) || a.id.localeCompare(b.id))
+  const tail = buckets.filter((b) => b.id === OTHER)
+  const net: Bucket = {
+    id: NET,
+    values: buckets[0]?.values.map((_, i) => sum(buckets.map((b) => b.values[i]))) ?? [],
+    previous: buckets[0]?.values.map((_, i) => sum(buckets.map((b) => b.previous?.[i] ?? 0))) ?? [],
+  }
+  return [...head, ...tail, net]
 }

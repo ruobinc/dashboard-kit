@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { runQuery } from "../../lib/data/csv.ts"
 import type { DataSource } from "../../lib/data/types.ts"
 import { LIMITS, recipeProblems, summingNotes, type Recipe } from "../recipe.types.ts"
-import { kpiValue, OTHER, ShowcaseModel, sum, type Filter } from "./model.ts"
+import { kpiValue, NET, OTHER, ShowcaseModel, sum, type Filter } from "./model.ts"
 import { buildQueries, loadShowcase, monthPeriodsFrom } from "./queries.ts"
 import { buildSyntheticRecords, RETAIL_FIELDS } from "./synthetic.ts"
 
@@ -129,7 +129,7 @@ test("the retail views have the expected buckets", () => {
 
 test("one query per grouping field, shared by views and the ranking", () => {
   const names = Object.keys(buildQueries(recipe, data.periods)).sort()
-  assert.deepEqual(names, ["base", "group:hour", "group:payment", "group:store|country", "previous"])
+  assert.deepEqual(names, ["base", "group:hour", "group:payment", "group:store|country", "previous", "previousDays"])
 })
 
 // A different reading of the same rows: payment methods as colors, countries
@@ -319,6 +319,61 @@ test("a dumbbell's previous values add up to the previous period", () => {
   }
   // Other views carry no previous values.
   assert.ok(formsModel.buckets(newForms.views[1], filters[0]).every((b) => b.previous === undefined))
+})
+
+// Bridge (stop L) ---------------------------------------------------------------
+
+const bridgeRecipe: Recipe = {
+  ...recipe,
+  views: [
+    { id: "day", form: "bars", by: { date: "day" } },
+    { id: "product", form: "bridge", by: { field: "product" } },
+    { id: "store", form: "bridge", by: { field: "store" } },
+  ],
+}
+const bridgeModel = await modelFor(bridgeRecipe)
+const changeOf = (b: { values: number[]; previous?: number[] }) => sum(b.values) - sum(b.previous ?? [])
+
+test("a bridge orders changes from the largest rise to the largest fall and ends in the net change", () => {
+  for (const f of filters) {
+    for (const view of bridgeRecipe.views.slice(1)) {
+      const buckets = bridgeModel.buckets(view, f)
+      const net = buckets.at(-1)!
+      assert.equal(net.id, NET)
+      const steps = buckets.slice(0, -1)
+      const head = steps.filter((b) => b.id !== OTHER)
+      for (let i = 1; i < head.length; i++) assert.ok(changeOf(head[i - 1]) >= changeOf(head[i]), `${view.id} order`)
+      if (steps.some((b) => b.id === OTHER)) assert.equal(steps.at(-1)!.id, OTHER)
+      // The net bar is the sum of the steps, now and before, and the KPI totals.
+      const k = bridgeModel.kpis(f)
+      assert.ok(Math.abs(sum(net.values) - k.current.sales) < 1e-6)
+      assert.ok(Math.abs(sum(net.previous ?? []) - k.previous.sales) < 1e-6)
+      assert.ok(Math.abs(changeOf(net) - sum(steps.map(changeOf))) < 1e-6)
+    }
+  }
+})
+
+test("a bridge folds the smallest changes, not the smallest totals", () => {
+  const all = filters[0]
+  const buckets = bridgeModel.buckets(bridgeRecipe.views[2], all).slice(0, -1)
+  assert.equal(buckets.length, LIMITS.buckets.bridge)
+  const kept = new Set(buckets.filter((b) => b.id !== OTHER).map((b) => b.id))
+  assert.ok(buckets.some((b) => b.id === OTHER), "more stores than the limit fold into Other")
+  // Each store's change from the raw rows: every kept store moved at least as much as any folded one.
+  const move = new Map<string, number>()
+  for (const r of bridgeModel.data.rows.groups.store) move.set(String(r.store), (move.get(String(r.store)) ?? 0) + Number(r.sales))
+  for (const r of bridgeModel.data.rows.previousGroups.store) move.set(String(r.store), (move.get(String(r.store)) ?? 0) - Number(r.sales))
+  const keptMoves = [...move].filter(([id]) => kept.has(id)).map(([, d]) => Math.abs(d))
+  const foldedMoves = [...move].filter(([id]) => !kept.has(id)).map(([, d]) => Math.abs(d))
+  assert.ok(Math.min(...keptMoves) >= Math.max(...foldedMoves))
+})
+
+test("a bridge may group by the series field; other forms may not", () => {
+  assert.deepEqual(recipeProblems(bridgeRecipe, fields), [])
+  const bad: Recipe = { ...recipe, views: [recipe.views[0], { id: "p", form: "dumbbell", by: { field: "product" } }] }
+  assert.ok(recipeProblems(bad, fields).some((p) => p.includes("grouping by the series field")))
+  const dated: Recipe = { ...recipe, views: [recipe.views[0], { id: "p", form: "bridge", by: { date: "day" } }] }
+  assert.ok(recipeProblems(dated, fields).some((p) => p.includes('a date grouping needs form "bars" or "calendar"')))
 })
 
 test("a beeswarm never folds into Other, and its size limits are checked", async () => {

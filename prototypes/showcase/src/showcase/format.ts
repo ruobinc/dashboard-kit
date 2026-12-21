@@ -1,6 +1,6 @@
 import { currency, locale, locales, t } from "@/i18n"
 
-import { OTHER, type Bucket } from "./data/model"
+import { NET, OTHER, type Bucket } from "./data/model"
 import { recipe } from "./recipe"
 import { axisFormat, columnFormat, fullFormat, kpiFormat, shortFormat, type NumberContext } from "./numbers"
 import type { KpiSpec, ViewSpec } from "./recipe.types"
@@ -62,9 +62,14 @@ export const weekdayLabel = (weekday: string) =>
     new Date(Date.UTC(2026, 0, 4 + Number(weekday)))
   )
 
+/** A weekday's full name from its getUTCDay() number ("Monday", "月曜日"). */
+export const weekdayLong = (weekday: number) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "long" }).format(new Date(Date.UTC(2026, 0, 4 + weekday)))
+
 /** A bucket's short name, on the chart. */
 export function bucketName(view: ViewSpec, b: Bucket) {
   if (b.id === OTHER) return t.showcase.other
+  if (b.id === NET) return t.showcaseKit.netChange
   if ("date" in view.by) return view.by.date === "day" ? dayLabel(b.id) : view.by.date === "month" ? monthLabel(b.id) : weekdayLabel(b.id)
   return view.by.label === "hour" ? hourLabel(b.id) : displayValue(b.id)
 }

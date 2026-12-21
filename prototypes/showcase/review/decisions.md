@@ -601,3 +601,12 @@ Sonnet ran the showcase skill on new data (a hotel chain's bookings), both layou
 **Passed** — Gemini review of d27a6da (2026-12-21): Pass after fixes. H1 (hover details over a top row's pin),
 L1 (goal reason with a filter and a thing left out), L2 (1280 × 720 select shot) fixed in revision 1.
 Gemini re-check of 5c0a741 (2026-12-21): Pass, every rubric item 4 or 5, no findings. Stop K passed.
+
+## Stop L — Conditional analysis (2026-12-21)
+
+- `bridge` view form: what drove the change, up to 8 categories, may group by the series field, folds by size of
+  change, ends in a net bar from zero; good/bad tones by `measure.good`.
+- Unusual days: fixed rule in kit code (same-weekday peers in both periods, modified z ≥ 3.5, ≥ 4 peers, ≥ 25% from
+  the median, at most one day per week or none), glow on day bars, ring on calendar days, note in the hover.
+- Concentration: "Top 8 of N: X% of the total" under the ranking when N ≥ 10; ranking rows 52 px.
+- Waiting for Gemini review.

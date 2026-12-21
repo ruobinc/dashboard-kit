@@ -6,7 +6,8 @@ import { periodLength, periodUnit, summedFields, type Recipe } from "../recipe.t
 // - base:     date (day) × filter × series, current period (KPIs, series panel, date views)
 // - previous: filter × series, previous period (KPI deltas)
 // - one per grouping field (field views and the ranking): field × detail × filter × series
-// - one per dumbbell grouping: the same, previous period
+// - one per dumbbell or bridge grouping: the same, previous period
+// - unusual days: date (day) × filter × series, previous period, when a view shows days
 // - timeline layout: date (day) × ranking field × filter × series, over both periods
 
 export type Period = { from: string; to: string }
@@ -17,8 +18,10 @@ export type ShowcaseRows = {
   previous: Row[]
   /** Keyed by groupKey(field, detail). */
   groups: Record<string, Row[]>
-  /** Previous-period groups for dumbbell views, keyed by groupKey(field, detail). */
+  /** Previous-period groups for dumbbell and bridge views, keyed by groupKey(field, detail). */
   previousGroups: Record<string, Row[]>
+  /** Previous-period days, for unusual days (stop L): date × filter × series. Only with a day view. */
+  previousDays?: Row[]
   /** The timeline layout's rows: date × ranking field × filter × series, both periods. */
   timeline?: Row[]
 }
@@ -72,12 +75,16 @@ export function groupings(recipe: Recipe): { field: string; detail?: string }[] 
   return [...out.values()]
 }
 
-/** The groupings that also need the previous period: dumbbell views, each once. */
+/** The groupings that also need the previous period: dumbbell and bridge views, each once. */
 export function previousGroupings(recipe: Recipe): { field: string; detail?: string }[] {
   const out = new Map<string, { field: string; detail?: string }>()
-  for (const v of recipe.views) if (v.form === "dumbbell" && "field" in v.by) out.set(groupKey(v.by.field, v.detail), { field: v.by.field, detail: v.detail })
+  for (const v of recipe.views) if ((v.form === "dumbbell" || v.form === "bridge") && "field" in v.by) out.set(groupKey(v.by.field, v.detail), { field: v.by.field, detail: v.detail })
   return [...out.values()]
 }
+
+/** Whether a view shows single days (bars or calendar by { date: "day" }): unusual days light up there. */
+export const showsDays = (recipe: Recipe) =>
+  periodUnit(recipe) === "day" && recipe.views.some((v) => "date" in v.by && v.by.date === "day")
 
 export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Query> {
   const { date, filter, series } = recipe.data
@@ -98,6 +105,14 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
   for (const g of previousGroupings(recipe)) {
     const key = groupKey(g.field, g.detail)
     queries[`prevgroup:${key}`] = { name: `previous ${key}`, dimensions: groupDims(g), measures, filters: [{ field: date, ...periods.previous }] }
+  }
+  if (showsDays(recipe)) {
+    queries.previousDays = {
+      name: "previous days",
+      dimensions: [{ field: date, grain: "day" }, ...split],
+      measures: [{ field: recipe.data.measure.field, aggregation: "sum" }],
+      filters: [{ field: date, ...periods.previous }],
+    }
   }
   if (recipe.layout === "timeline") {
     const { field } = recipe.data.ranking
@@ -127,6 +142,7 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
     else if (k === "timeline") rows.timeline = results[i]
+    else if (k === "previousDays") rows.previousDays = results[i]
     else if (k === "previous") rows.previous = results[i]
     else if (k.startsWith("prevgroup:")) rows.previousGroups[k.slice("prevgroup:".length)] = results[i]
     else rows.groups[k.slice("group:".length)] = results[i]

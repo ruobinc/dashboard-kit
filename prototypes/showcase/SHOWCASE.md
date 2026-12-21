@@ -92,7 +92,8 @@ be confirmed before publishing.
 Every view splits the measure into buckets, and each bucket into the series colors. Pick **3–6 views** (2 is
 allowed); the first one opens the screen, so make it the one that tells the most (usually the date view). Give the
 screen **different forms**, so each switch shows the data from a new side: one date view, one view of the things
-(treemap or beeswarm), one of a few categories (bubbles or waffle), and a dumbbell when the change matters.
+(treemap or beeswarm), one of a few categories (bubbles or waffle), and a dumbbell or a bridge when the change
+matters.
 
 | Your data has | What the viewer should see | Form | `by` |
 |---|---|---|---|
@@ -108,12 +109,24 @@ screen **different forms**, so each switch shows the data from a new side: one d
 | A few categories (channels, methods, types, 3–8) | parts at a glance | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
 | A few categories (3–8), when counting matters | how many of a fixed amount each one is | `waffle` | `{ field }`; each square is one round amount (the key at the top left says how much), at most about 150 squares for the largest; past 8, the smallest fold into Other. When the largest is more than about 50 times the smallest, the small ones round to a square or none: use bubbles or bars |
 | Up to 12 categories (countries, teams, departments) | what grew and what shrank since the previous period | `dumbbell` | `{ field }`; previous total (outlined) and current total (filled), with a key above the rows (`dumbbellKey`), the line in good- or bad-news color (`measure.good`); past 12, the smallest fold into Other. Shows totals, so the series colors rest here |
+| Up to 8 categories, or the series themselves (products, channels, ticket types) | what drove the change: which parts added and which took away | `bridge` | `{ field }`; the only form that may group by the series field. Each row is one category's change from the previous period, a step that starts where the one above ended, largest rise first; the last row is the net change (a bar from zero). Steps are in good- or bad-news color (`measure.good`); past 8, the smallest *changes* fold into Other. The measure is summed, so a bridge is always additive; never use it for an average |
 
 Pie, donut, radar, gauge, 3D and Sankey charts are never used. A `calendar` is not a color heatmap: it keeps the
 series colors and fills each day, so the bars of the day view fold into weeks when the user switches.
 
-Do not group a view by the series field (every bucket would be one color) or by the filter field (one bucket per
-tab). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`, `page`, `channel`).
+Do not group a view by the series field (every bucket would be one color), except a `bridge`, or by the filter field
+(one bucket per tab).
+
+Two more things show up by themselves, by fixed rules in kit code; the recipe never turns them on or tunes them:
+
+- **Unusual days** (daily recipes of 14 days or more, on a `{ date: "day" }` bars or calendar view): a day whose
+  total is far from its own weekday's other days, in both periods, gets a soft glow (a ring on the calendar) and a
+  key at the top; its hover details say how far ("+61% vs a usual Tuesday"). The rule: modified z-score of 3.5 or
+  more against at least 4 days of the same weekday, and at least 25% from their median. When more than one day a
+  week qualifies, the series is just uneven and nothing glows. Many data sets have no unusual day: that is the
+  honest answer, not a bug.
+- **Concentration** (10 or more things in the ranking field): a line under the ranking rows says how much of the
+  total the top 8 hold ("Top 8 of 45: 31% of the total"). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`, `page`, `channel`).
 
 ## 5. Choose the KPIs (`recipe.kpis`)
 
@@ -235,7 +248,8 @@ empty spot or Esc clears it. The search in the ranking panel finds any thing by 
 on the chart with its place in the whole ranking ("7 of 45 · top 16%", the one label shown without a hover), and
 keeps the panel's last row when it ranks below 8. Bars and the dumbbell switch between amounts and shares (the
 series panel's switch): 100% bars show each bar's mix, the dumbbell shows each category's share of the period's
-total. Shares are fixed arithmetic in kit code, never in the recipe. In the timeline layout the same chart plays
+total. Shares are fixed arithmetic in kit code, never in the recipe. A bridge shows what drove the change; an
+unusual day glows on its own, and the ranking says how much its top rows hold. In the timeline layout the same chart plays
 through time instead: the bars glide to their new ranks at each step, the names ride with them, and the scrubber's
 two marks choose the span the movers panel compares; the Compare panel shows the goal gap, leaves one thing out and
 lifts one series by an assumption, all fixed arithmetic in kit code. Nothing else is added: no annotations, no explanations, no

@@ -13,7 +13,7 @@ const load = (path) => import(pathToFileURL(join(root, path)).href)
 const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
 const { recipeProblems, summingNotes, periodUnit } = await load("src/showcase/recipe.types.ts")
 const { periodTextProblems } = await load("scripts/check-showcase.mjs")
-const { ShowcaseModel, sum } = await load("src/showcase/data/model.ts")
+const { ShowcaseModel, NET, sum } = await load("src/showcase/data/model.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
 const { buildSyntheticRecords } = await load("src/showcase/data/synthetic.ts")
 
@@ -51,7 +51,13 @@ for (const name of names) {
         const filter = { value, series }
         const total = model.kpis(filter).current[field]
         assert.ok(value !== null || total > 0, "the current period has no rows")
-        for (const view of recipe.views) close(sum(model.buckets(view, filter).map((b) => sum(b.values))), total)
+        for (const view of recipe.views) {
+          const buckets = model.buckets(view, filter)
+          // A bridge ends in its net bar (NET), the sum of the steps above it.
+          const steps = buckets.filter((b) => b.id !== NET)
+          close(sum(steps.map((b) => sum(b.values))), total)
+          if (view.form === "bridge") close(sum(buckets.at(-1).values), total)
+        }
         close(sum(model.seriesItems(filter).filter((s) => s.selected).map((s) => s.value)), total)
         if (total > 0) close(sum(model.ranking(filter, 1000).map((r) => r.share)), 1)
       }

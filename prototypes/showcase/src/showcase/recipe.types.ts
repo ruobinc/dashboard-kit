@@ -46,7 +46,7 @@ export type BucketBy<F extends string = string> =
   | { field: F; order?: "size" | "number" | "name"; label?: "hour" }
 
 /** `race` is the timeline layout's own form (ranked bars that reorder); recipes never name it. */
-export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "waffle" | "beeswarm" | "race"
+export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "bridge" | "waffle" | "beeswarm" | "race"
 
 export type ViewSpec<F extends string = string, V extends string = string> = {
   id: V
@@ -61,6 +61,9 @@ export type ViewSpec<F extends string = string, V extends string = string> = {
    * waffle: a few categories as squares of one fixed amount each: counted, not compared by area;
    * dumbbell: up to 12 categories, the previous period's total and the current one joined
    *   by a line: what grew and what shrank.
+   * bridge: up to 8 categories, each one's change from the previous period as a step, largest
+   *   rise first, ending in the net change: what drove the change. Additive measures only (a
+   *   sum, never an average); may group by the series field.
    * SHOWCASE.md section 4 has the table of which data fits which form.
    */
   form: ChartForm
@@ -147,7 +150,8 @@ export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 // - bars: never folded or cut, because their order carries meaning (days, hours,
 //   steps). More than `bars` buckets still draws, just thin; group by a coarser field
 //   or use a treemap instead (SHOWCASE.md).
-// - waffle and dumbbell buckets fold into Other like bubbles. Beeswarm buckets never
+// - waffle and dumbbell buckets fold into Other like bubbles; bridge buckets fold the
+//   smallest changes (not the smallest totals), so a big change of a small thing shows. Beeswarm buckets never
 //   fold (an Other dot would be a false outlier); past the limit, check:showcase errs.
 export const LIMITS = {
   views: [2, 6],
@@ -156,7 +160,7 @@ export const LIMITS = {
   periodMonths: [3, 12],
   series: 6,
   filterValues: 4,
-  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, race: 10 },
+  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, bridge: 8, race: 10 },
   /** The timeline needs this many things in the ranking field to race, and this many steps (days or months). */
   timeline: { things: 6, steps: 6 },
   /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */
@@ -229,7 +233,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
       if (v.form === "calendar") problems.push(`${where}: form "calendar" needs { date: "day" }`)
       if (v.form === "beeswarm" && v.by.order !== undefined) problems.push(`${where}: a beeswarm places by value; leave out order`)
       known(v.by.field, where)
-      if (v.by.field === data.series) problems.push(`${where}: grouping by the series field leaves one color per bucket`)
+      // A bridge shows changes, not series colors: "which product drove the change" is its best question.
+      if (v.by.field === data.series && v.form !== "bridge") problems.push(`${where}: grouping by the series field leaves one color per bucket`)
       if (v.by.field === data.filter) problems.push(`${where}: grouping by the filter field leaves one bucket per tab`)
       if (v.by.label === "hour" && v.by.order !== "number") problems.push(`${where}: label "hour" needs order "number"`)
     }

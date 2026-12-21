@@ -23,5 +23,6 @@ export const recipe: ShowcaseRecipe = {
     { id: "agent", form: "beeswarm", by: { field: "agent" }, detail: "team" },
     { id: "team", form: "dumbbell", by: { field: "team" } },
     { id: "channel", form: "waffle", by: { field: "channel" } },
+    { id: "change", form: "bridge", by: { field: "category" } },
   ],
 }

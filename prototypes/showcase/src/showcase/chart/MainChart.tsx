@@ -31,19 +31,23 @@ function labelClass(label: Label) {
   return `${size} ${weight} ${tone} tabular-nums`
 }
 
-/** A mark's fill: its series color, or a dumbbell dot's tone. */
+/** A mark's fill: its series color, a dumbbell dot's tone, or a bridge step's news. */
 function markClass(m: { product: number; tone?: Mark["tone"] }) {
   if (m.tone === "now") return "fill-ink"
   if (m.tone === "was") return "fill-stage stroke-ink-muted"
   if (m.tone === "ghost") return "fill-ink/15"
   if (m.tone === "goal") return "pointer-events-none fill-ink"
+  if (m.tone === "good") return "fill-positive"
+  if (m.tone === "bad") return "fill-negative"
+  if (m.tone === "flat") return "fill-ink-muted"
+  if (m.tone === "net") return "fill-ink"
   return SERIES_FILL[m.product] ?? ""
 }
 
 function ruleClass(r: Rule) {
   if (r.tone === "good") return "stroke-positive"
   if (r.tone === "bad") return "stroke-negative"
-  if (r.tone === "flat") return "stroke-ink-muted"
+  if (r.tone === "flat" || r.tone === "zero") return "stroke-ink-muted"
   return "stroke-grid"
 }
 
@@ -69,7 +73,16 @@ function Annotations({ layout, part, layer, hidden }: { layout: ChartLayout; par
         <>
           <g aria-hidden="true">
             {layout.frames?.map((f) => (
-              <rect key={f.key} x={f.x} y={f.y} width={f.w} height={f.h} rx={f.rx} className="fill-ink/5" />
+              <rect
+                key={f.key}
+                x={f.x}
+                y={f.y}
+                width={f.w}
+                height={f.h}
+                rx={f.rx}
+                className={f.tone === "glow" ? "fill-accent/20" : f.tone === "ring" ? "fill-accent/10 stroke-accent" : "fill-ink/5"}
+                strokeWidth={f.tone === "ring" ? 2 : undefined}
+              />
             ))}
             {layout.rules.map((r) => (
               <line
@@ -79,7 +92,7 @@ function Annotations({ layout, part, layer, hidden }: { layout: ChartLayout; par
                 x2={r.x2}
                 y2={r.y2}
                 className={ruleClass(r)}
-                strokeWidth={r.tone ? 3 : undefined}
+                strokeWidth={r.tone && r.tone !== "zero" ? 3 : undefined}
                 strokeLinecap="round"
               />
             ))}
@@ -356,6 +369,7 @@ export function MainChart({
           plot={plot}
           avoid={pinBox}
           shares={anchor.tone && scale === "share" ? toShares("dumbbell", buckets)[anchor.slot] : undefined}
+          bridge={view.form === "bridge"}
         />
       )}
     </svg>
