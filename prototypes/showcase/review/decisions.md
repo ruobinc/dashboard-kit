@@ -415,3 +415,7 @@ whole row (and any mark no side can clear gets them below or above); a dumbbell 
 characters; a flat link when there is no previous total; morph frames and filtered screens for every look; both dots
 light up on hover; comment, name-length and waffle-guidance fixes. Later (Gemini): anchor the waffle's details to the
 hovered square or the group's top edge.
+
+Stop F passed (2026-12-21): Gemini re-check of revision 1 (8f8d944) found H1, M1–M4 and L1–L4 resolved, templates in
+sync, no new Critical or High, and every RUBRIC item 4 or 5 for all six looks (Transitions 4: the thin mid-frame
+of a switch to or from the dumbbell stays Later). A pull request to master waits for the owner.
