@@ -115,18 +115,19 @@ Pie, donut, radar, gauge, 3D and Sankey charts are never used. A `calendar` is n
 series colors and fills each day, so the bars of the day view fold into weeks when the user switches.
 
 Do not group a view by the series field (every bucket would be one color), except a `bridge`, or by the filter field
-(one bucket per tab).
+(one bucket per tab). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`,
+`page`, `channel`).
 
 Two more things show up by themselves, by fixed rules in kit code; the recipe never turns them on or tunes them:
 
-- **Unusual days** (daily recipes of 14 days or more, on a `{ date: "day" }` bars or calendar view): a day whose
-  total is far from its own weekday's other days, in both periods, gets a soft glow (a ring on the calendar) and a
-  key at the top; its hover details say how far ("+61% vs a usual Tuesday"). The rule: modified z-score of 3.5 or
-  more against at least 4 days of the same weekday, and at least 25% from their median. When more than one day a
+- **Unusual days** (daily recipes of 21 days or more, so each weekday has at least 4 other days to compare with;
+  on a `{ date: "day" }` bars or calendar view): a day whose total is far from its own weekday's other days, in
+  both periods, gets a soft glow (a ring on the calendar) and a key at the top; its hover details say how far
+  ("+61% vs a usual Tuesday"). The rule: modified z-score of 3.5 or more against at least 4 days of the same weekday, and at least 25% from their median. When more than one day a
   week qualifies, the series is just uneven and nothing glows. Many data sets have no unusual day: that is the
   honest answer, not a bug.
 - **Concentration** (10 or more things in the ranking field): a line under the ranking rows says how much of the
-  total the top 8 hold ("Top 8 of 45: 31% of the total"). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`, `page`, `channel`).
+  total the top 8 hold ("Top 8 of 45: 31% of the total").
 
 ## 5. Choose the KPIs (`recipe.kpis`)
 

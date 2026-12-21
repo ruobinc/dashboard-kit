@@ -609,4 +609,11 @@ Gemini re-check of 5c0a741 (2026-12-21): Pass, every rubric item 4 or 5, no find
 - Unusual days: fixed rule in kit code (same-weekday peers in both periods, modified z ≥ 3.5, ≥ 4 peers, ≥ 25% from
   the median, at most one day per week or none), glow on day bars, ring on calendar days, note in the hover.
 - Concentration: "Top 8 of N: X% of the total" under the ranking when N ≥ 10; ranking rows 52 px.
-- Waiting for Gemini review.
+
+**Passed** — Claude review (not Gemini; the owner paused Gemini reviews on 2026-12-21) of c00a995 against
+RUBRIC.md: every item 4 or 5, no Critical or High. M1 (series selection lights its bridge row) and L1 (unusual days
+need 21+ days, so every weekday has 4 peers) fixed in revision 1.
+
+Later:
+- Bridge grouped by the series field: morph its rows from the series marks instead of a cross-fade (M2).
+- Bridge step tones close to a series color in some looks: consider an outline or another cue (L2).

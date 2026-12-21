@@ -55,3 +55,30 @@ recipe can ask for a bridge view, but never turns on or tunes the other two.
 
 typecheck OK · lint OK · lint:design 0 errors 0 warnings · check:theme OK · test 134 pass · check:showcase OK (also
 with the support-desk and web-traffic data, rule 10) · build OK · check:package OK · sync-template --check OK.
+
+## 6. Review (Claude, not Gemini)
+
+The owner paused the Gemini review (2026-12-21). This Stop was scored against `review/RUBRIC.md` by Claude (the session that built it, so not an independent reviewer), from
+the images above and the diff of c00a995.
+
+| Item | Score | Evidence |
+|---|---|---|
+| 1 Layout fidelity | 5 | Panels in their slots at 1440 and 1280 × 720 (`retail-1280x720.png`); bridge rows and the unusual key inside the plot; the concentration line inside the ranking panel |
+| 2 Color | 4 | Look tokens only (check:theme); bridge steps in positive/negative with signed axis and ▲▼ in the hover. Small: in some looks the negative orange is close to a series color (Obsidian "要望"), so the bridge's tone could be read as a series; the signed axis and hover tell them apart |
+| 3 Spacing and type | 4 | Type steps only; ja labels fit; the bridge axis can end one step past the data (+600 with a +440 maximum), as other forms do |
+| 4 Information priority | 5 | Bridge answers "what drove it" from its shape; unusual days stand out with one key and a hover note; no values on the chart |
+| 5 Transitions | 4 | Switches into and out of the bridge cross-fade (`support-desk-morph-from-team.png`) like the dumbbell: its rows are changes, not series marks, so nothing has a partner to move from. No jump or blank frame |
+| 6 Linking | 4 | Tabs and checkboxes drive bridge, glow and concentration (`support-desk-urgent-tab.png`). Found: a selected series did not light its bridge row (fixed in revision 1) |
+| 7 Honesty | 5 | Net bar = KPI change in every filter (tests); folding by change; unusual rule fixed in code, missing days are not peers, none on even data (`retail-day-none.png`) |
+| 8 Compliance | 5 | All checks pass; every new text in en and ja |
+
+Findings, sorted:
+
+- **Fix** (revision 1): M1 a selected series (series panel click or peek) did not light its row in a bridge grouped
+  by the series field (`select.ts`). L1 at 14–20 days no weekday has 4 peers, so the documented "14 days or more"
+  could never glow: the minimum is now 21 days (`UNUSUAL.minDays`, SHOWCASE.md).
+- **Later**: M2 morph bridge rows from the series marks when a bridge groups by the series field (item 5); L2 a
+  bridge tone close to a series color in some looks (item 2), for example an outline on steps.
+- **Skip**: L3 the axis ending one nice step past the data (same rule as every form).
+
+No Critical or High. Every item 4 or 5: **Pass** (Claude review).

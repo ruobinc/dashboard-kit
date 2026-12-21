@@ -35,7 +35,8 @@ export function brightMarks(
   if (selection.kind === "series") {
     const index = series.indexOf(selection.series)
     if (index < 0) return null
-    test = (m) => !m.tone && m.product === index
+    // A bridge grouped by the series field has one row per series: that row stays bright.
+    test = view.form === "bridge" ? (m) => buckets[m.slot]?.id === selection.series : (m) => !m.tone && m.product === index
   } else {
     if (!("field" in view.by) || view.by.field !== rankingField) return null
     test = (m) => buckets[m.slot]?.id === selection.id

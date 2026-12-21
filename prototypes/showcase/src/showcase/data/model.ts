@@ -12,7 +12,7 @@ export const OTHER = "__other__"
 export const NET = "__net__"
 
 /** The unusual-day rule (stop L): fixed in the kit, see ShowcaseModel.unusualDays. */
-export const UNUSUAL = { z: 3.5, peers: 4, gap: 0.25, minDays: 14, perWeek: 1 } as const
+export const UNUSUAL = { z: 3.5, peers: 4, gap: 0.25, minDays: 21, perWeek: 1 } as const
 
 function median(values: number[]) {
   const v = [...values].sort((a, b) => a - b)
