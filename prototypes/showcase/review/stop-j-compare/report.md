@@ -51,7 +51,7 @@ While a store is left out or an assumption is on, the KPI panel shows an "Adjust
 | `npm run lint` | OK |
 | `npm run lint:design` | 0 errors |
 | `npm run check:theme` | OK (68 tokens) |
-| `npm test` | 126 pass, 0 fail |
+| `npm test` | 125 pass, 0 fail |
 | `npm run check:showcase` | OK |
 | `npm run build` / `check:package` | OK |
 | `node scripts/sync-template.mjs --check` | template-showcase matches (155 files) |
@@ -75,5 +75,5 @@ Gemini reviewed ac1501a: Pass, every rubric item 4 or 5 (Linking 4, Honesty 4; t
 | L1 | The report said +9.5% without the leader; that figure included the +20% assumption | Corrected to +5.2% (checked in the model: $1,434,867, +5.2%) |
 | L2 | Index mode could show the index value on hover | Later (decisions.md): the tooltip keeps the amounts for now |
 
-Checks after the fixes: typecheck, lint, lint:design, check:theme, test (126), check:showcase, build, check:package,
+Checks after the fixes: typecheck, lint, lint:design, check:theme, test (125), check:showcase, build, check:package,
 sync --check: all pass.
