@@ -12,9 +12,10 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: four layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: five layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
-fly into new groups, and **Face-off**, two things side by side on two halves) and eight looks. `/dashboard-kit:showcase`
+fly into new groups, **Face-off**, two things side by side on two halves, and **Scene deck**, the views as full-screen
+scenes with one huge figure each) and eight looks. `/dashboard-kit:showcase`
 deals three templates (always one dark look) for the user to pick. These are the same images the user picks from
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
@@ -47,6 +48,12 @@ Face-off, in two of them (every look has one: `looks/<look>.faceoff.png`); it al
 | Tactile Pop | Obsidian Stage (dark) |
 |---|---|
 | ![Tactile Pop face-off](prototypes/showcase/looks/tactile-pop.faceoff.png) | ![Obsidian Stage face-off](prototypes/showcase/looks/obsidian-stage.faceoff.png) |
+
+Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
+
+| Swiss Poster | Aurora Night (dark) |
+|---|---|
+| ![Swiss Poster scene deck](prototypes/showcase/looks/swiss-poster.deck.png) | ![Aurora Night scene deck](prototypes/showcase/looks/aurora-night.deck.png) |
 
 ## Recommended model
 

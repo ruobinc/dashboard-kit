@@ -28,6 +28,8 @@ The skeleton decides placement; nothing else does.
   every size, a phone held either way included, and every group's name is readable under it.
 - The face-off has no panels: 4–5 when both names, totals and all row names read at a glance, the two halves tell
   apart at thumbnail size, and nothing covers the spine; 2 when a row name is cut or a bar hides a number.
+- The deck has no panels: 4–5 when the statement and its figure read from across a room, the figure never touches the
+  filter tabs or the key, and the chart reaches both edges; 2 when two scenes say the same thing.
 - 3 or lower: a panel moved, grew or shrank to fit its content; a mark or label under a panel; a gap that differs
   between slots; content scrolling inside the stage.
 

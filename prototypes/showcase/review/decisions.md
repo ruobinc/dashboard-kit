@@ -641,3 +641,14 @@ Later:
 
 Later:
 - A fresh Sonnet run on data sets it has not seen, for Particles, Face-off and Scene deck together.
+
+## Stop O — Scene deck, the fifth layout (2026-12-21)
+
+- `layout: "deck"`, no new recipe entry: the scenes are `views` in the recipe's order.
+- The statement of a scene is kit text chosen by the view's form; recipes never write it.
+- On the deck, views of different things meet in one band per series; the Stage keeps its switch.
+- New type step `display` (48–208 px), for the deck's figure only.
+
+Later:
+- Use the way through bands on the Stage as well.
+- Dumbbell and bridge on a phone held sideways: something better than a large Other row.

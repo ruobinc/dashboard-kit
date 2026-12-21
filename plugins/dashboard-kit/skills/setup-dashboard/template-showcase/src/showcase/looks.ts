@@ -12,7 +12,7 @@ export type LookName = (typeof LOOKS)[number]
  * speed, UI_MOTION (300 ms at most, the same for every look). `stagger`: the share of the
  * move over which marks start one after another, left to right (default STAGGER).
  */
-export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" | "snap" | "spring"; stagger?: number }
+export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" | "snap" | "spring"; stagger?: number; /** The first part of `ms`: old marks join into common bands before new ones leave them (morph.ts). */ fold?: number }
 
 /** Marks start over the first fifth of a view switch, left to right: a wave, not a jump. */
 export const STAGGER = 0.2
@@ -29,6 +29,13 @@ export const ROLL_MS = 280
  * the bend, as a share of the distance). The entrance plays once.
  */
 export const PARTICLE_MOTION = { extraMs: 200, stagger: 0.35, arc: 0.16, entrance: { ms: 1500, stagger: 0.45, arc: 0.25 } } as const
+
+/**
+ * The deck layout's motion (stop O): between scenes that cut the total differently, the old marks
+ * first join into one band per series (`fold` ms), then the new ones leave the bands in the
+ * look's own time. The entrance plays once: the first view rises from below.
+ */
+export const DECK_MOTION = { fold: 480, entrance: { ms: 1100, ease: "crisp", stagger: 0.45 } } as const satisfies { fold: number; entrance: LookMotion }
 
 /** Time per scene while a scene bar plays. */
 export const SCENE_MS = 3200

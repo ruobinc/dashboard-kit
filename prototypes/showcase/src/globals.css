@@ -174,6 +174,8 @@
   --text-figure--line-height: 2.5rem;
   --text-hero: clamp(2rem, 8vh, 4.5rem);
   --text-hero--line-height: 1.1;
+  --text-display: clamp(3rem, min(19vh, 10.5vw), 13rem);
+  --text-display--line-height: 1.05;
   --radius-panel: 1rem;
   --radius-control: 0.5rem;
 }

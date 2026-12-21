@@ -10,9 +10,10 @@ import type { LookName } from "./looks.ts"
  * filter, the series, field views and the dates; the recipe adds nothing).
  * Chosen by the user from the dealt candidates, like the look.
  * "faceoff": two things of one field (`versus`), one per half of the screen, with mirrored bars.
+ * "deck": one view at a time, edge to edge, under one statement in very large type.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -176,6 +177,8 @@ export const LIMITS = {
    * half as many on a small screen, groups per scene (then Other) and scenes.
    */
   particles: { dots: 1600, smallDots: 800, groups: 8, scenes: 5 },
+  /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */
+  deckLowRows: 6,
   /** Face-off: rows per breakdown (then Other) and breakdowns in the switch. */
   faceoff: { rows: 8, breakdowns: 3 },
   /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */

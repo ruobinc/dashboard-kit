@@ -1,13 +1,17 @@
 import { seriesName } from "../format"
+import { recipe } from "../recipe"
 import { useShowcase } from "../state"
 import { Swatch } from "./internal"
 
 /** The wide layouts' color key. Clicking a name lights its series in every scene; again, or Esc, clears it. */
 export function SeriesKey() {
-  const { model, selection, select } = useShowcase()
+  const { model, selection, select, deck } = useShowcase()
+  // Dumbbells and bridges show totals, not series: the key steps aside but keeps its place.
+  const form = deck && recipe.views.find((v) => v.id === deck.view)?.form
+  const unused = form === "dumbbell" || form === "bridge"
   const lit = selection?.kind === "series" ? selection.series : null
   return (
-    <ul className="flex flex-wrap justify-end gap-x-1 portrait:-ml-2 portrait:justify-start">
+    <ul className={`${unused ? "invisible" : ""} flex flex-wrap justify-end gap-x-1 portrait:-ml-2 portrait:justify-start`}>
       {model?.series.map((s, i) => (
         <li key={s}>
           <button

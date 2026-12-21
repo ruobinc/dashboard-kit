@@ -1,5 +1,5 @@
 import { STAGGER, type LookMotion } from "../looks.ts"
-import type { Mark } from "./layout.ts"
+import type { Mark, Rect } from "./layout.ts"
 
 // The keyed morph between two views (review/stop-1-plan/report.md, section 4).
 // A key in both views moves. A key only in the old view shrinks into the
@@ -30,7 +30,8 @@ export type Geometry = { x: number; y: number; w: number; h: number; rx: number 
 export type TransitionItem = {
   key: string
   product: number
-  kind: "stay" | "exit" | "enter"
+  /** "fold": an old mark that joins a band; "unfold": a new one that leaves it (throughBands). */
+  kind: "stay" | "exit" | "enter" | "fold" | "unfold"
   from: Geometry
   to: Geometry
   /** A dumbbell dot's tone (layout.ts); series marks have none. */
@@ -117,6 +118,54 @@ export function buildTransition(from: Mark[], to: Mark[]): TransitionItem[] {
   return items
 }
 
+/** Neighbors in a band overlap by this much, so no seam shows between them. */
+const SEAM = 0.7
+
+/**
+ * The way between two views that cut the total differently (a day never turns into a store):
+ * every old mark joins its series' band across the plot, and the new marks leave the same
+ * bands. A band's height is that series' share of the total, so the picture in between is
+ * true too. Marks without a series (a dumbbell's dots, a bridge's steps) sink into the floor
+ * and rise from it. `from` may be what is drawn mid-switch.
+ */
+export function throughBands(from: Mark[], to: Mark[], totals: number[], area: Rect): TransitionItem[] {
+  const all = totals.reduce((a, v) => a + v, 0)
+  const floor = area.y + area.height
+  const banded = all > 0 && from.some((m) => !m.tone && m.w * m.h > 0) && to.some((m) => !m.tone && m.w * m.h > 0)
+  const sunk = (m: Geometry): Geometry => ({ x: m.x, y: floor, w: m.w, h: 0, rx: 0 })
+  const joined = (marks: Mark[]): Map<string, Geometry> => {
+    const out = new Map<string, Geometry>()
+    let y = floor
+    totals.forEach((value, product) => {
+      const h = (value / all) * area.height
+      y -= h
+      const mine = marks.filter((m) => m.product === product && m.w * m.h > 0).sort((a, b) => center(a).x - center(b).x || center(a).y - center(b).y)
+      const size = mine.reduce((a, m) => a + m.w * m.h, 0)
+      let x = area.x
+      for (const m of mine) {
+        const w = ((m.w * m.h) / size) * area.width
+        out.set(m.key, { x, y, w: w + SEAM, h: h + SEAM, rx: 0 })
+        x += w
+      }
+    })
+    return out
+  }
+  const ends = banded ? joined(from) : null
+  const starts = banded ? joined(to) : null
+  const xs = to.map((m) => center(m).x)
+  const lo = Math.min(...xs)
+  const span = Math.max(...xs) - lo
+  return [
+    ...from.map((m): TransitionItem => ({ key: `old:${m.key.replace(/^old:/, "")}`, product: m.product, tone: m.tone, kind: "fold", from: geometry(m), to: ends?.get(m.key) ?? sunk(m) })),
+    ...to.map((m, i): TransitionItem => ({ key: m.key, product: m.product, tone: m.tone, kind: "unfold", from: starts?.get(m.key) ?? sunk(m), to: geometry(m), order: span > 0 ? (xs[i] - lo) / span : 0 })),
+  ]
+}
+
+/** The entrance: every mark rises from below the plot to its place, left to right. */
+export function riseIn(marks: Mark[], area: Rect): TransitionItem[] {
+  return marks.map((m) => ({ key: m.key, product: m.product, tone: m.tone, kind: "stay", from: { ...geometry(m), y: m.y + area.height * 1.15 }, to: geometry(m), order: area.width > 0 ? Math.min(1, Math.max(0, (center(m).x - area.x) / area.width)) : 0 }))
+}
+
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 const easeInOutQuint = (t: number) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2)
 const easeOutQuart = (t: number) => 1 - (1 - t) ** 4
@@ -157,24 +206,39 @@ export const EASES: Record<LookMotion["ease"], (t: number) => number> = {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
-/** Geometry and opacity of one item `elapsed` ms into the morph. */
-export function frameAt(item: TransitionItem, elapsed: number, motion: LookMotion = DEFAULT_MOTION) {
-  // Staggered start: a mark waits its turn (up to `stagger` of the move), then moves over the rest.
-  const stagger = motion.stagger ?? STAGGER
-  const delay = (item.order ?? 0) * stagger * motion.ms
-  const t = clamp01((elapsed - delay) / (motion.ms * (1 - stagger)))
+/** An item's geometry at `t` (0–1) of its own way. */
+function move(item: TransitionItem, t: number, ease: (t: number) => number): Geometry {
   // Exact at both ends, whatever rounding the curve has.
-  const e = t === 0 ? 0 : t === 1 ? 1 : EASES[motion.ease](t)
-  const exitMs = (EXIT_MS / MORPH_MS) * motion.ms
-  const enterStart = (ENTER_START_MS / MORPH_MS) * motion.ms
+  const e = t === 0 ? 0 : t === 1 ? 1 : ease(t)
   const lerp = (a: number, b: number) => a + (b - a) * e
-  const g: Geometry = {
+  return {
     x: lerp(item.from.x, item.to.x),
     y: lerp(item.from.y, item.to.y),
     w: Math.max(0, lerp(item.from.w, item.to.w)),
     h: Math.max(0, lerp(item.from.h, item.to.h)),
     rx: Math.max(0, lerp(item.from.rx, item.to.rx)),
   }
+}
+
+/** Geometry and opacity of one item `elapsed` ms into the morph. */
+export function frameAt(item: TransitionItem, elapsed: number, motion: LookMotion = DEFAULT_MOTION) {
+  const fold = motion.fold ?? 0
+  if (item.kind === "fold" || item.kind === "unfold") {
+    const leaving = item.kind === "fold"
+    // The join is always calm: a look's overshoot would break the bands.
+    const g = move(item, leaving ? clamp01(elapsed / Math.max(1, fold)) : 0, easeInOut)
+    if (leaving) return { ...g, opacity: elapsed < fold ? 1 : 0 }
+    const rest = motion.ms - fold
+    const s = motion.stagger ?? STAGGER
+    return { ...move(item, clamp01(((elapsed - fold) / rest - (item.order ?? 0) * s) / (1 - s)), EASES[motion.ease]), opacity: elapsed < fold ? 0 : 1 }
+  }
+  // Staggered start: a mark waits its turn (up to `stagger` of the move), then moves over the rest.
+  const stagger = motion.stagger ?? STAGGER
+  const delay = (item.order ?? 0) * stagger * motion.ms
+  const t = clamp01((elapsed - delay) / (motion.ms * (1 - stagger)))
+  const exitMs = (EXIT_MS / MORPH_MS) * motion.ms
+  const enterStart = (ENTER_START_MS / MORPH_MS) * motion.ms
+  const g = move(item, t, EASES[motion.ease])
   const opacity =
     item.kind === "exit"
       ? 1 - clamp01(elapsed / exitMs)

@@ -2,17 +2,19 @@ import * as React from "react"
 
 import { useReducedMotion } from "@/lib/motion"
 
-import type { Bucket } from "../data/model"
+import { sameThings } from "../data/deck"
+import { sum, type Bucket } from "../data/model"
 import { bucketTitle } from "../format"
 import type { ViewSpec } from "../recipe.types"
-import { ON_SERIES_FILL, SERIES_FILL, UI_MOTION, type LookMotion } from "../looks"
+import { DECK_MOTION, ON_SERIES_FILL, SERIES_FILL, UI_MOTION, type LookMotion } from "../looks"
 import { recipe } from "../recipe"
 import { brightMarks, type Selection } from "../select"
 import { RACE_PIN_TOP, markGroup, toShares, type ChartLayout, type Formatters, type Label, type Mark, type Rect, type Rule } from "./layout"
-import { buildTransition, frameAt, labelOpacity, switchMs, type TransitionItem } from "./morph"
+import { buildTransition, frameAt, labelOpacity, riseIn, switchMs, throughBands, type TransitionItem } from "./morph"
 import { Spotlight } from "./Spotlight"
 import { spotlightBox, spotlightTarget } from "./tooltipPlace"
 import { Tooltip } from "./Tooltip"
+import { useSwipe } from "./useSwipe"
 import { layoutView, type Scale } from "./views"
 
 // The main chart: one SVG over the whole stage. Resting marks are laid out inside
@@ -126,6 +128,7 @@ export function MainChart({
   scale,
   spotlight,
   race,
+  deck,
 }: {
   view: ViewSpec
   buckets: Bucket[]
@@ -144,16 +147,32 @@ export function MainChart({
   spotlight: { id: string; name: string; text: string } | null
   /** The timeline's race: the fixed axis end and each row's rank (views.ts). */
   race?: Pick<Formatters, "raceMax" | "rank">
+  /**
+   * The scene deck (stop O): the chart runs edge to edge, rises once when it opens, and passes
+   * through one band per series between views of different things. A swipe steps the scene.
+   */
+  deck?: { onStep: (by: 1 | -1) => void; onTouch: () => void }
 }) {
+  const bleed = deck != null
+  const swipe = useSwipe(deck?.onStep, deck?.onTouch)
   const [hovered, setHovered] = React.useState<string | null>(null)
   const reduced = useReducedMotion()
-  const layout = React.useMemo(() => layoutView(view, buckets, plot, series, scale, race), [view, buckets, plot, series, scale, race])
+  // Details belong to the view they opened in: a finger's stay on screen, so a new scene closes them.
+  const [hoveredIn, setHoveredIn] = React.useState(view.id)
+  if (hoveredIn !== view.id) {
+    setHoveredIn(view.id)
+    setHovered(null)
+  }
+  const layout = React.useMemo(() => layoutView(view, buckets, plot, series, scale, race, bleed), [view, buckets, plot, series, scale, race, bleed])
 
   // What is on screen now, so a switch during a switch starts from where marks are.
   const drawn = React.useRef<Mark[]>(layout.marks)
   const shownLayout = React.useRef<ChartLayout>(layout)
   // A view switch, or a new way of showing values (amounts or shares), moves at the look's pace.
   const lastView = React.useRef(`${view.id}:${scale}`)
+  const shownView = React.useRef(view)
+  /** The deck's entrance: still to come or running, then over. */
+  const entering = React.useRef(bleed)
   const [active, setActive] = React.useState<Switch | null>(null)
 
   const isRace = view.form === "race"
@@ -193,8 +212,19 @@ export function MainChart({
   React.useLayoutEffect(() => {
     const viewChanged = lastView.current !== `${view.id}:${scale}`
     lastView.current = `${view.id}:${scale}`
+    const oldView = shownView.current
+    shownView.current = view
+    if (viewChanged) entering.current = false
+    // The header takes its place while the first bars rise, so a resize starts the entrance over.
+    if (entering.current && !reduced && layout.marks.length) {
+      shownLayout.current = layout
+      setActive((prev) => ({ id: (prev?.id ?? 0) + 1, items: riseIn(layout.marks, plot), old: { marks: [], labels: [], rules: [], rings: [] }, motion: DECK_MOTION.entrance, dim: new Map() }))
+      return
+    }
     // Two speeds: a view switch moves at the look's pace; a data update (a filter tab, a
     // series checkbox, a resize) glides at the fast UI pace. Reduced motion shows the end at once.
+    // Nothing new to show: a running move goes on.
+    if (bleed && !reduced && shownLayout.current === layout) return
     if (reduced || shownLayout.current === layout) {
       drawn.current = layout.marks
       shownLayout.current = layout
@@ -202,10 +232,24 @@ export function MainChart({
       return
     }
     const old = shownLayout.current
-    const pace = viewChanged ? motion : UI_MOTION
-    const items = buildTransition(drawn.current, layout.marks)
+    const cross = bleed && viewChanged && (!sameThings(oldView, view) || layout.marks.some((m) => m.tone) || drawn.current.some((m) => m.tone))
+    const pace = cross ? { ...motion, ms: motion.ms + DECK_MOTION.fold, fold: DECK_MOTION.fold } : viewChanged ? motion : UI_MOTION
+    const items = cross
+      ? throughBands(
+          drawn.current,
+          layout.marks,
+          series.map((_, i) => sum(buckets.map((b) => b.values[i] ?? 0))),
+          plot
+        )
+      : buildTransition(drawn.current, layout.marks)
     const target = new Map(layout.marks.map((m) => [m.key, dimOf(bright, m)]))
-    const dim = new Map(items.map((it) => [it.key, [restDim.current.get(it.key) ?? 1, target.get(it.key) ?? 1] as [number, number]]))
+    const dim = new Map(
+      items.map((it) => {
+        const was = restDim.current.get(it.key.replace(/^old:/, "")) ?? 1
+        const next = target.get(it.key) ?? 1
+        return [it.key, it.kind === "fold" ? [was, was] : it.kind === "unfold" ? [next, next] : [was, next]] as [string, [number, number]]
+      })
+    )
     setActive((prev) => ({ id: (prev?.id ?? 0) + 1, items, old, motion: pace, dim }))
     shownLayout.current = layout
     // The selection's dimming is read when a switch starts; a selection change alone moves nothing.
@@ -239,7 +283,9 @@ export function MainChart({
           el.setAttribute("opacity", String(f.opacity * (d0 + (d1 - d0) * p)))
         }
         shown.set(item.key, f.opacity)
-        if (item.kind !== "exit") current.push({ key: item.key, product: item.product, slot: 0, ...f })
+        // Of a switch through bands, only the marks of the half on screen are there to start from.
+        const gone = item.kind === "exit" || ((item.kind === "fold" || item.kind === "unfold") && f.opacity === 0)
+        if (!gone) current.push({ key: item.key, product: item.product, slot: 0, tone: item.tone, ...f })
       }
       drawn.current = current
       // Labels that ride with a mark (race names) move with it: centered on its current frame.
@@ -255,6 +301,7 @@ export function MainChart({
       if (elapsed < switchMs(active.motion)) handle = requestAnimationFrame(tick)
       else {
         drawn.current = layout.marks
+        entering.current = false
         setActive(null)
       }
     }
@@ -291,14 +338,17 @@ export function MainChart({
   return (
     <svg
       ref={svgRef}
-      className="size-full"
+      className={`size-full ${deck ? "touch-pan-y" : ""}`}
+      {...(deck ? swipe : {})}
       role="img"
       aria-label={title}
       data-switching={active ? "true" : undefined}
       data-selected={bright ? "true" : undefined}
       onClick={(e) => {
         // A click on the empty chart clears the selection.
-        if (e.target === e.currentTarget) onSelect(null)
+        if (e.target !== e.currentTarget) return
+        setHovered(null)
+        onSelect(null)
       }}
     >
       {active && <Annotations key={`old-u-${active.id}`} part="under" layout={active.old} layer="old" />}
@@ -314,7 +364,7 @@ export function MainChart({
                 width={it.from.w}
                 height={it.from.h}
                 rx={it.from.rx}
-                opacity={it.kind === "enter" ? 0 : (active.dim.get(it.key)?.[0] ?? 1)}
+                opacity={it.kind === "enter" || it.kind === "unfold" ? 0 : (active.dim.get(it.key)?.[0] ?? 1)}
                 className={markClass(it)}
                 strokeWidth={it.tone === "was" ? 2 : undefined}
               />
@@ -343,7 +393,10 @@ export function MainChart({
                     else if (!m.tone && series[m.product]) onSelect({ kind: "series", series: series[m.product] })
                   }}
                   onPointerEnter={() => setHovered(group)}
-                  onPointerLeave={() => setHovered((k) => (k === group ? null : k))}
+                  onPointerLeave={(e) => {
+                    // A finger leaves as soon as it lifts: its details stay until the next tap.
+                    if (e.pointerType !== "touch") setHovered((k) => (k === group ? null : k))
+                  }}
                 />
               )
             })}

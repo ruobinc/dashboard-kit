@@ -2,6 +2,7 @@ import type * as React from "react"
 
 import type { LayoutName } from "../recipe.types"
 import { Stage, type StageProps } from "./Stage"
+import { DeckStage } from "./DeckStage"
 import { SplitStage } from "./SplitStage"
 import { WideStage } from "./WideStage"
 
@@ -15,4 +16,5 @@ export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNod
   timeline: Stage,
   particles: WideStage,
   faceoff: SplitStage,
+  deck: DeckStage,
 }

@@ -12,6 +12,7 @@ import { LIMITS, periodUnit } from "../recipe.types"
 import { faceoffFrame, layoutFaceoff, moveMs, type FaceoffFrame, type FaceoffMove } from "./faceoffLayout"
 import { textWidth, type Rect } from "./layout"
 import { placeTooltip } from "./tooltipPlace"
+import { useSwipe } from "./useSwipe"
 
 // The face-off layout's chart: the left half's color, mirrored bars around a center spine,
 // and a strip with one dot per day or month on its winner's side. React draws the texts and
@@ -65,7 +66,7 @@ export function FaceoffChart({
   const drawn = React.useRef<FaceoffFrame | null>(null)
   const last = React.useRef<{ sides: string; breakdown: string } | null>(null)
   const [hovered, setHovered] = React.useState<{ kind: "row" | "dot"; index: number } | null>(null)
-  const down = React.useRef<{ x: number; y: number } | null>(null)
+  const swipe = useSwipe(onStep, onTouch)
 
   React.useLayoutEffect(() => {
     const { center, dotSize } = layout
@@ -162,17 +163,7 @@ export function FaceoffChart({
         role="img"
         aria-label={`${names[0]} ${t.showcaseKit.versus} ${names[1]}`}
         data-faceoff={breakdown.id}
-        onPointerDown={(e) => {
-          onTouch()
-          down.current = { x: e.clientX, y: e.clientY }
-        }}
-        onPointerUp={(e) => {
-          const from = down.current
-          down.current = null
-          if (!from) return
-          const dx = e.clientX - from.x
-          if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - from.y)) onStep(dx < 0 ? 1 : -1)
-        }}
+        {...swipe}
         onClick={(e) => {
           if (e.target === e.currentTarget) setHovered(null)
         }}

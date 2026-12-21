@@ -9,7 +9,7 @@
 //     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
 //     exists, data/showcase.csv; without it, the synthetic sample, which fits).
 //   - The three candidates show different layouts, as many as fit: the ones whose keywords (LAYOUTS
-//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off). Without
+//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck). Without
 //     the timeline, Stage, Particles, Face-off.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
@@ -50,6 +50,12 @@ export const LAYOUTS = [
     title: "Face-off",
     grains: ["daily", "monthly"],
     keywords: ["compare", "comparison", "versus", "vs", "difference", "between", "head to head", "against", "workshop", "比較", "比べ", "対決", "違い", "差", "ワークショップ"],
+  },
+  {
+    name: "deck",
+    title: "Scene deck",
+    grains: ["daily", "monthly"],
+    keywords: ["keynote", "presentation", "present", "presenting", "speech", "slides", "slide", "story", "big screen", "発表", "プレゼン", "登壇", "講演", "スライド", "大画面"],
   },
 ]
 

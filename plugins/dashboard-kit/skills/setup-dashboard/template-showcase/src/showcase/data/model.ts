@@ -312,12 +312,13 @@ export class ShowcaseModel {
   }
 
   /** The buckets of a view, in display order. Unchecked series have value 0. */
-  buckets(view: ViewSpec, filter: Filter): Bucket[] {
+  /** `most`: fewer buckets than the form's own limit, on a screen with little height. */
+  buckets(view: ViewSpec, filter: Filter, most = Infinity): Bucket[] {
     if ("date" in view.by) return this.dateBuckets(view.by.date, filter)
     const order = view.by.order ?? (view.form === "bars" ? "name" : "size")
     // Bars keep every bucket: folding would break their order. A beeswarm keeps every
     // thing: an Other dot would look like an outlier (see LIMITS).
-    const max = view.form === "bars" || view.form === "beeswarm" ? Infinity : LIMITS.buckets[view.form]
+    const max = view.form === "bars" || view.form === "beeswarm" ? Infinity : Math.min(most, LIMITS.buckets[view.form])
     if (view.form === "bridge") return bridgeOrder(this.fieldBuckets(view.by.field, undefined, "size", filter, max, true, "change"))
     const previous = view.form === "dumbbell"
     return this.fieldBuckets(view.by.field, view.detail, order, filter, max, previous)

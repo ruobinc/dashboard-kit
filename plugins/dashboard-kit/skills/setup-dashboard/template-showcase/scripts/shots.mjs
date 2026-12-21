@@ -56,7 +56,7 @@ const overrides = { ...(values.look && { look: values.look }), ...(values.layout
 /** Something is drawn: marks, the particles' canvas or the face-off's halves. */
 const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff]"
 /** The layouts that also fit a phone. */
-const fitsPhone = layout === "particles" || layout === "faceoff"
+const fitsPhone = ["particles", "faceoff", "deck"].includes(layout)
 
 const browser = await chromium.launch()
 
@@ -93,7 +93,7 @@ for (const locale of ["en", "ja"]) {
   const count = await buttons.count()
   for (let i = 0; i < count; i++) {
     await buttons.nth(i).click()
-    await page.waitForTimeout(1300)
+    await page.waitForTimeout(layout === "deck" ? 1900 : 1300)
     const name = `view-${i + 1}`
     await shot(page, `${name}${suffix}-1440.png`)
     // Hover the largest mark inside the plot.
@@ -144,13 +144,13 @@ for (const locale of ["en", "ja"]) {
   await page.close()
 }
 
-// Particles and the face-off also fit a phone: every scene held sideways, the first one upright.
+// Particles, the face-off and the deck also fit a phone: every scene held sideways, the first one upright.
 if (fitsPhone) {
   const page = await open(844, 390, { locale: "ja" })
   const buttons = await switcher(page)
   for (let i = 0; i < (await buttons.count()); i++) {
     await buttons.nth(i).click()
-    await page.waitForTimeout(1300)
+    await page.waitForTimeout(layout === "deck" ? 1900 : 1300)
     await shot(page, `phone-${i + 1}-ja.png`)
   }
   await page.close()
@@ -218,11 +218,11 @@ if (layout === "timeline") {
 // Morph frames: every switch in order and back to the first, at 1/4, 1/2 and 3/4 of the
 // shown look's motion length.
 if (layout !== "timeline") {
-  const { LOOK_MOTION, PARTICLE_MOTION } = await load("src/showcase/looks.ts")
+  const { DECK_MOTION, LOOK_MOTION, PARTICLE_MOTION } = await load("src/showcase/looks.ts")
   const look = values.look ?? recipe.look
   const motion = LOOK_MOTION[look]
   if (!motion) throw new Error(`unknown look "${look}"`)
-  const ms = motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : 0)
+  const ms = motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : layout === "deck" ? DECK_MOTION.fold : 0)
   const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * ms))
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()

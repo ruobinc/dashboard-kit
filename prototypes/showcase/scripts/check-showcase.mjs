@@ -211,7 +211,7 @@ export function paletteProblems(name, p) {
 const GEOMETRY = ["x", "y", "x1", "x2", "y1", "y2", "width", "height", "rx", "ry", "r", "cx", "cy"]
 const GEOMETRY_HOMES = [/^src\/showcase\/chart\//, /^src\/showcase\/parts\/internal\.tsx$/]
 const POSITION_HOME = /^src\/showcase\/stage\//
-const TYPE_STEPS = ["caption", "body", "title", "heading", "figure", "hero"]
+const TYPE_STEPS = ["caption", "body", "title", "heading", "figure", "hero", "display"]
 const COLOR_PREFIXES = ["bg", "text", "fill", "stroke", "border", "ring", "outline", "divide", "decoration", "from", "via", "to", "shadow", "caret", "placeholder", "accent"]
 /** Suffixes of the color prefixes that are not colors. */
 const NOT_COLOR = new Set([

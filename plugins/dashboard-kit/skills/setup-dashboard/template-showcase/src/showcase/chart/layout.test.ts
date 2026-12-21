@@ -293,3 +293,12 @@ test("the bridge: steps float from where the one above ended, the net bar starts
   assert.ok(flat.marks.every((m) => m.w >= 2))
   assert.equal(flat.marks[0].tone, "flat")
 })
+
+test("bubbles in a row stay inside a wide, low area, apart, and keep areas true", () => {
+  const buckets = [90, 40, 10].map((v, i) => ({ id: String(i), values: [v * 0.6, v * 0.4] }))
+  const rect = { x: 10, y: 100, width: 1200, height: 200 }
+  const circles = bubbleCircles(buckets, rect, true)
+  for (const c of circles) assert.ok(c.cx - c.r >= 10 && c.cx + c.r <= 1210 && c.cy - c.r >= 100 && c.cy + c.r + 24 <= 300.001)
+  for (let i = 1; i < 3; i++) assert.ok(circles[i].cx - circles[i].r > circles[i - 1].cx + circles[i - 1].r)
+  assert.ok(Math.abs((circles[0].r / circles[1].r) ** 2 - 90 / 40) < 1e-9)
+})

@@ -23,8 +23,9 @@ function sceneName(scene: ParticleScene) {
  * choosing a scene, an arrow key or a press on the chart stops it there.
  */
 export function SceneBar() {
-  const { particles, scene, setScene, playing, setPlaying } = useShowcase()
-  if (!particles) return null
+  const { particles, deck, scene, setScene, playing, setPlaying } = useShowcase()
+  const scenes = particles ? particles.scenes.map((s) => ({ id: s.id, name: sceneName(s) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
+  if (!scenes) return null
   return (
     <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
       <ToggleGroup
@@ -35,13 +36,13 @@ export function SceneBar() {
         }}
         className="flex min-w-0 flex-1 items-center"
       >
-        {particles.scenes.map((s, i) => (
+        {scenes.map((s, i) => (
           <Toggle
             key={s.id}
             value={String(i)}
-            className="h-10 min-w-0 cursor-pointer truncate rounded-full px-4 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 short:h-9"
+            className="h-10 min-w-0 cursor-pointer truncate rounded-full px-4 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 portrait:px-2 portrait:text-caption short:h-9"
           >
-            {sceneName(s)}
+            {s.name}
           </Toggle>
         ))}
       </ToggleGroup>

@@ -57,6 +57,7 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge), so every switch shows something new (the timeline layout does not show the views, but the recipe still needs them;
    the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one; the
    face-off splits both sides by such a view, so choose one whose values both sides can have).
+   Order the views as a presenter would tell them, the date view first: the deck shows them in that order.
    Leave `look` and `layout` as they are for now.
 3. Run `npm run check:showcase` and fix the four files until it passes.
 
@@ -73,7 +74,8 @@ the What-if.
 
 It prints three templates, the recommended one first: each is a layout (`stage`: one chart that morphs between
 views; `timeline`: the ranking races through the period with a time scrubber; `particles`: the total as dots that fly into
-new groups; `faceoff`: two halves, one thing against another) and a look (always one dark), with
+new groups; `faceoff`: two halves, one thing against another; `deck`: the views as full-screen
+scenes with one huge figure each) and a look (always one dark), with
 a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal leaves
 the timeline out when the data has too few things to rank. Start `npm run dev` in the background so the user can
 also see their own data in each template at `http://localhost:3000/?look=<look>&layout=<layout>`.

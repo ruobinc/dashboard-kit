@@ -7,6 +7,7 @@ import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import type { Scale } from "./chart/views"
+import { sceneFact } from "./data/deck"
 import { ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
 import { openingPair, versusData } from "./data/versus"
@@ -52,9 +53,13 @@ const goalField = recipe.data.goal && "field" in recipe.data.goal ? recipe.data.
 /** Time between steps while playing: the whole period in about four seconds, each step long enough to glide. */
 const playStepMs = (steps: number) => Math.max(150, Math.min(450, 4200 / Math.max(1, steps)))
 
-/** Whether the screen is a phone's: fewer, larger dots. Re-read only when it changes size class. */
-function useSmallScreen() {
-  const query = "(max-height: 480px), (max-width: 767px)"
+/** A phone held either way: fewer, larger dots. */
+const PHONE = "(max-height: 480px), (max-width: 767px)"
+/** A phone held sideways: rows of names need height. */
+const LOW = "(max-height: 480px)"
+
+/** Whether the screen matches. Re-read only when that changes. */
+function useScreen(query: string) {
   return React.useSyncExternalStore(
     (onChange) => {
       const m = window.matchMedia(query)
@@ -76,8 +81,9 @@ export function ShowcaseApp() {
   const [scale, setScale] = React.useState<Scale>("amount")
   const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
   const [playing, setPlaying] = React.useState(false)
-  const [scene, setScene] = React.useState(0)
-  const small = useSmallScreen()
+  const [scene, setScene] = React.useState(Math.max(0, layout === "deck" ? recipe.views.findIndex((v) => v.id === viewFromUrl()) : 0))
+  const small = useScreen(PHONE)
+  const low = useScreen(LOW)
   const [without, setWithout] = React.useState<string | null>(null)
   const [lift, setLift] = React.useState<{ series: string; by: number } | null>(null)
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
@@ -119,7 +125,8 @@ export function ShowcaseApp() {
   const last = timeline ? timeline.last : 0
   // The timeline opens on the whole period, compared with its middle.
   const shownSpan = span ?? { from: Math.floor(last / 2), to: last }
-  const spec = timeline ? RACE_VIEW : (recipe.views.find((v) => v.id === view) ?? recipe.views[0])
+  // The deck shows the recipe's views as scenes.
+  const spec = timeline ? RACE_VIEW : layout === "deck" ? recipe.views[scene] : (recipe.views.find((v) => v.id === view) ?? recipe.views[0])
   // The timeline's lenses (stop J): index, one thing left out, the What-if lift. A lifted
   // series that is turned off lifts nothing; only fields the recipe declares move with it.
   // A lens only counts while it changes something on screen: a thing left out that is not
@@ -136,8 +143,8 @@ export function ShowcaseApp() {
     [scale, withoutHere, lift, liftIndex]
   )
   const buckets = React.useMemo(
-    () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race, adjust) : (model?.buckets(spec, filter) ?? [])),
-    [timeline, shownSpan.to, model, spec, filter, adjust]
+    () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race, adjust) : (model?.buckets(spec, filter, layout === "deck" && low && (spec.form === "dumbbell" || spec.form === "bridge") ? LIMITS.deckLowRows : undefined) ?? [])),
+    [timeline, shownSpan.to, model, spec, filter, adjust, low]
   )
   const race = React.useMemo(() => {
     if (!timeline) return undefined
@@ -190,7 +197,13 @@ export function ShowcaseApp() {
     },
     [versus, opening]
   )
-  const sceneCount = particles?.scenes.length ?? 0
+  const sceneCount = layout === "deck" && model ? recipe.views.length : (particles?.scenes.length ?? 0)
+  const deck = React.useMemo(() => {
+    if (layout !== "deck" || !model) return null
+    const { current, previous } = model.kpis(filter)
+    const field = recipe.data.measure.field
+    return { view: spec.id as ViewKey, fact: sceneFact(spec, spec === recipe.views[0], buckets, { now: current[field] ?? 0, was: previous[field] ?? 0 }) }
+  }, [model, filter, spec, buckets])
   React.useEffect(() => {
     if (!sceneCount && !versus) return
     // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.
@@ -256,6 +269,7 @@ export function ShowcaseApp() {
     setLift,
     adjust,
     particles,
+    deck,
     versus:
       versus && sides
         ? {
@@ -280,7 +294,7 @@ export function ShowcaseApp() {
       if (next && timeline && shownSpan.to >= timeline.last) setSpan({ ...shownSpan, to: Math.min(shownSpan.from + 1, timeline.last) })
       // A scene bar moves at once, so pressing play shows something.
       if (next && versus) nextOpponent(1)
-      if (next && particles) setScene((s) => (s + 1) % particles.scenes.length)
+      if (next && sceneCount) setScene((s) => (s + 1) % sceneCount)
       setPlaying(next)
     },
     toggleSeries: (series) => {
@@ -296,6 +310,11 @@ export function ShowcaseApp() {
         return next
       })
     },
+  }
+
+  const deckTouch = {
+    onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
+    onTouch: () => setPlaying(false),
   }
 
   const slots = Object.fromEntries(
@@ -339,7 +358,23 @@ export function ShowcaseApp() {
               />
             )
           ) : (
-            <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={timeline ? t.showcase.rankingTitle : t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} race={race} />
+            // The deck waits for its data: its first view rises into an empty screen.
+            (layout !== "deck" || model) && (
+              <MainChart
+                view={spec}
+                buckets={buckets}
+                series={model?.series ?? []}
+                plot={plot}
+                title={timeline ? t.showcase.rankingTitle : t.showcase.views[deck ? deck.view : view]}
+                motion={LOOK_MOTION[look]}
+                selection={selection}
+                onSelect={state.select}
+                scale={scale}
+                spotlight={spotlight}
+                race={race}
+                deck={deck ? deckTouch : undefined}
+              />
+            )
           )
         }
       />

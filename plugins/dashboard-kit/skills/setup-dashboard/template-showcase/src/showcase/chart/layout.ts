@@ -88,6 +88,8 @@ export type Formatters = {
   bridgeKey?: string
   /** The race: a thing's goal to date (only from a goal column), drawn as a thin mark on its row. */
   goal?: (bucket: Bucket) => number | undefined
+  /** The deck (stop O): the chart runs to the screen's edges, bars carry dates only and names are larger. */
+  bleed?: boolean
 }
 
 export const markKey = (product: number, slot: number) => `${product}:${slot}`
@@ -138,18 +140,19 @@ const TOP_ROOM = 24
 const MIN_LABEL_GAP = 64
 
 export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
+  const axis = fmt.bleed ? 0 : AXIS_LEFT
   const plot = {
-    x: rect.x + AXIS_LEFT,
+    x: rect.x + axis,
     y: rect.y + TOP_ROOM,
-    width: Math.max(0, rect.width - AXIS_LEFT),
+    width: Math.max(0, rect.width - axis),
     height: Math.max(0, rect.height - AXIS_BOTTOM - TOP_ROOM),
   }
   const max = Math.max(0, ...buckets.map(total))
   const step = niceStep(max)
-  const top = Math.max(step, Math.ceil(max / step - 1e-9) * step)
+  const top = fmt.bleed ? Math.max(max, 1e-9) : Math.max(step, Math.ceil(max / step - 1e-9) * step)
   const scale = (v: number) => (v / top) * plot.height
   const band = buckets.length ? plot.width / buckets.length : 0
-  const barWidth = band * 0.68
+  const barWidth = band * (fmt.bleed ? 0.9 : 0.68)
   const rx = Math.min(4, barWidth / 4)
 
   const marks: Mark[] = []
@@ -157,7 +160,7 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
   const rules: Rule[] = []
   const baseline = plot.y + plot.height
 
-  for (let v = 0; v <= top + 1e-9; v += step) {
+  for (let v = 0; !fmt.bleed && v <= top + 1e-9; v += step) {
     const y = baseline - scale(v)
     rules.push({ key: `tick-${v}`, x1: plot.x, y1: y, x2: plot.x + plot.width, y2: y })
     labels.push({
@@ -171,7 +174,10 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
     })
   }
 
-  const every = Math.max(1, Math.ceil(MIN_LABEL_GAP / Math.max(band, 1)))
+  // On the deck many days are named once a week, few bars each.
+  const gapEvery = Math.max(1, Math.ceil((fmt.bleed ? 48 : MIN_LABEL_GAP) / Math.max(band, 1)))
+  const every = fmt.bleed && buckets.length > 14 ? Math.max(7, gapEvery) : gapEvery
+  const large = fmt.bleed && every === 1 && band > 60
   const frames: Frame[] = []
   buckets.forEach((b, slot) => {
     const x = plot.x + slot * band + (band - barWidth) / 2
@@ -188,16 +194,17 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
     if (slot % every === 0) {
       labels.push({
         key: `bucket-${slot}`,
-        x: x + barWidth / 2,
+        // At the screen's edge the first name starts with its bar instead of leaving the screen.
+        x: fmt.bleed && slot === 0 && !large ? Math.max(x, plot.x + 6) : x + barWidth / 2,
         y: baseline + 18,
         text: fmt.bucket(b, slot),
-        anchor: "middle",
-        size: "caption",
-        tone: { kind: "muted" },
+        anchor: fmt.bleed && slot === 0 && !large ? "start" : "middle",
+        size: large ? "body" : "caption",
+        tone: { kind: large ? "ink" : "muted" },
       })
     }
   })
-  if (frames.length && fmt.unusualKey) unusualKey(plot.x, rect.y, fmt.unusualKey, "glow", labels, frames)
+  if (frames.length && fmt.unusualKey) unusualKey(plot.x + (fmt.bleed ? 24 : 0), rect.y, fmt.unusualKey, "glow", labels, frames)
   return { marks, labels, rules, rings: [], frames }
 }
 
@@ -359,8 +366,9 @@ export type BubbleCircle = { slot: number; total: number; cx: number; cy: number
  * 2. product circles get raw radii √value, placed with packSiblings, enclosed by E;
  * 3. one global factor s = min(R·(1 − padding) / (k·E)) scales every product circle;
  * 4. method circles are placed with packSiblings, and k fits the group into the rect.
+ * `inRow`: side by side instead, largest first, which fills a wide, low area (the deck).
  */
-export function bubbleCircles(buckets: Bucket[], rect: Rect): BubbleCircle[] {
+export function bubbleCircles(buckets: Bucket[], rect: Rect, inRow = false): BubbleCircle[] {
   type Inner = { product: number; value: number; x: number; y: number; r: number }
   const methods = buckets.map((b, slot) => {
     const inner: Inner[] = b.values.map((value, product) => ({ product, value, x: 0, y: 0, r: Math.sqrt(Math.max(0, value)) }))
@@ -391,6 +399,20 @@ export function bubbleCircles(buckets: Bucket[], rect: Rect): BubbleCircle[] {
     }
     k = Math.min(rect.width / (box.x1 - box.x0), rect.height / (box.y1 - box.y0))
   }
+  if (inRow) {
+    const gaps = maxRaw * BUBBLE_GAP * 2 * (present.length - 1)
+    k = Math.min(rect.width / (2 * sumOf(present.map((m) => m.raw)) + gaps), Math.max(0, rect.height - BUBBLE_LABEL) / (2 * maxRaw))
+    // Spare width goes between the circles; their middles share one line.
+    const spare = (rect.width / k - 2 * sumOf(present.map((m) => m.raw))) / (present.length + 1)
+    let x = spare
+    placed = methods.map((m) => {
+      if (m.raw === 0) return { x: 0, y: 0, r: 0, m }
+      const at = { x: x + m.raw, y: 0, r: m.raw, m }
+      x += 2 * m.raw + spare
+      return at
+    })
+    box = { x0: 0, x1: rect.width / k, y0: 0, y1: 0 }
+  }
   const cx0 = rect.x + rect.width / 2 - ((box.x0 + box.x1) / 2) * k
   const cy0 = rect.y + rect.height / 2 - ((box.y0 + box.y1) / 2) * k
   return placed.map((p) => {
@@ -417,7 +439,7 @@ export function bubbleCircles(buckets: Bucket[], rect: Rect): BubbleCircle[] {
 }
 
 export function layoutBubbles(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
-  const circles = bubbleCircles(buckets, rect)
+  const circles = bubbleCircles(buckets, rect, fmt.bleed && rect.width > 1.8 * rect.height)
   const marks: Mark[] = []
   const labels: Label[] = []
   const rings: Ring[] = []
@@ -442,6 +464,7 @@ const CAL_KEY = 24
 /** Room at the top of a day for its number. */
 const CAL_DAY = 24
 const CAL_PAD = 6
+const CAL_TIGHT = 48
 
 /** Monday = 0 … Sunday = 6, from "YYYY-MM-DD". */
 const mondayIndex = (day: string) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7
@@ -464,46 +487,52 @@ export function layoutCalendar(buckets: Bucket[], rect: Rect, fmt: Formatters): 
   }
   const offset = mondayIndex(buckets[0].id)
   const weeks = Math.ceil((offset + buckets.length) / 7)
-  const cellW0 = (rect.width - CAL_GAP * 6) / 7
-  const cellH0 = (rect.height - CAL_HEAD - CAL_GAP * (weeks - 1)) / weeks
+  // Weeks too low for a number over each bar (a phone held sideways) keep the bars, closer together.
+  const tight = (rect.height - CAL_HEAD - CAL_GAP * (weeks - 1)) / weeks < CAL_TIGHT
+  const gap = tight ? 3 : CAL_GAP
+  const head = tight ? 20 : CAL_HEAD
+  const pad = tight ? 3 : CAL_PAD
+  const cellW0 = (rect.width - gap * 6) / 7
+  const cellH0 = (rect.height - head - gap * (weeks - 1)) / weeks
   // Keep days roughly square: a one-week period does not stretch into columns.
   const cellH = Math.max(0, Math.min(cellH0, cellW0 * 1.1))
-  const cellW = Math.max(0, Math.min(cellW0, cellH0 * 1.8))
-  const gridW = cellW * 7 + CAL_GAP * 6
-  const gridH = CAL_HEAD + cellH * weeks + CAL_GAP * (weeks - 1)
+  const cellW = Math.max(0, Math.min(cellW0, cellH0 * (tight ? 4 : 1.8)))
+  const gridW = cellW * 7 + gap * 6
+  const gridH = head + cellH * weeks + gap * (weeks - 1)
   const x0 = rect.x + (rect.width - gridW) / 2
   const y0 = rect.y + (rect.height - gridH) / 2
 
   for (let col = 0; col < 7; col++) {
     // getUTCDay numbers, Monday first.
     const day = (col + 1) % 7
-    labels.push({ key: `weekday-${col}`, x: x0 + col * (cellW + CAL_GAP) + cellW / 2, y: y0 + 16, text: fmt.weekday?.(day) ?? "", anchor: "middle", size: "caption", tone: { kind: "muted" } })
+    labels.push({ key: `weekday-${col}`, x: x0 + col * (cellW + gap) + cellW / 2, y: y0 + head - 12, text: fmt.weekday?.(day) ?? "", anchor: "middle", size: "caption", tone: { kind: "muted" } })
   }
   const max = Math.max(0, ...buckets.map(total))
-  const fillMax = Math.max(0, cellH - CAL_DAY - CAL_PAD)
+  const dayRoom = tight ? pad : CAL_DAY
+  const fillMax = Math.max(0, cellH - dayRoom - pad)
   buckets.forEach((b, slot) => {
     const i = offset + slot
-    const x = x0 + (i % 7) * (cellW + CAL_GAP)
-    const y = y0 + CAL_HEAD + Math.floor(i / 7) * (cellH + CAL_GAP)
+    const x = x0 + (i % 7) * (cellW + gap)
+    const y = y0 + head + Math.floor(i / 7) * (cellH + gap)
     frames.push({ key: `day-${slot}`, x, y, w: cellW, h: cellH, rx: 8 })
     if (b.unusual) frames.push({ key: `glow-${b.id}`, x, y, w: cellW, h: cellH, rx: 8, tone: "ring" })
     const dayOfMonth = Number(b.id.slice(8, 10))
-    labels.push({
+    if (!tight) labels.push({
       key: `date-${slot}`,
       x: x + 8,
       y: y + 17,
-      text: slot === 0 || dayOfMonth === 1 ? fmt.bucket(b, slot) : String(dayOfMonth),
+      text: (slot === 0 || dayOfMonth === 1) && cellW >= 60 ? fmt.bucket(b, slot) : String(dayOfMonth),
       anchor: "start",
       size: "caption",
       tone: { kind: "muted" },
     })
-    const w = Math.max(0, cellW - CAL_PAD * 2)
-    let top = y + cellH - CAL_PAD
+    const w = Math.max(0, cellW - pad * 2)
+    let top = y + cellH - pad
     b.values.forEach((value, product) => {
       const h = max > 0 ? (value / max) * fillMax : 0
       top -= h
-      const gap = h > 2 ? 1 : 0
-      marks.push({ key: markKey(product, slot), product, slot, x: x + CAL_PAD, y: top, w, h: Math.max(0, h - gap), rx: Math.min(3, h / 2) })
+      const seam = h > 2 ? 1 : 0
+      marks.push({ key: markKey(product, slot), product, slot, x: x + pad, y: top, w, h: Math.max(0, h - seam), rx: Math.min(3, h / 2) })
     })
   })
   return { marks, labels, rules: [], rings: [], frames }
@@ -682,9 +711,9 @@ export function layoutBeeswarm(buckets: Bucket[], rect: Rect, fmt: Formatters): 
       key: `lane-${c.p}`,
       x: rect.x,
       y: cy + 4,
-      text: fitText(name, room),
+      text: fitText(name, room, fmt.bleed ? BODY_PX : CAPTION_PX),
       anchor: "start",
-      size: "caption",
+      size: fmt.bleed ? "body" : "caption",
       tone: { kind: "ink" },
       weight: "medium",
     })
@@ -737,7 +766,7 @@ export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): 
   const width = Math.max(0, rect.width - labelW - BELL_RIGHT)
   const sx = (v: number) => x0 + ((v - start) / (end - start)) * width
   const rowH = (rect.height - BELL_TOP - BELL_BOTTOM) / n
-  const r = Math.max(3, Math.min(6, rowH * 0.2))
+  const r = Math.max(3, fmt.bleed ? Math.min(14, rowH * 0.26) : Math.min(6, rowH * 0.2))
   const bottom = rect.y + rect.height - BELL_BOTTOM
 
   for (let v = start; v <= end + 1e-9 * end; v += step) {
@@ -762,9 +791,9 @@ export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): 
       key: `row-${slot}`,
       x: rect.x,
       y: cy + 4,
-      text: fitText(name, room),
+      text: fitText(name, room, fmt.bleed ? BODY_PX : CAPTION_PX),
       anchor: "start",
-      size: "caption",
+      size: fmt.bleed ? "body" : "caption",
       tone: { kind: "ink" },
       weight: "medium",
     })
@@ -846,9 +875,9 @@ export function layoutBridge(buckets: Bucket[], rect: Rect, fmt: Formatters): Ch
       key: `row-${slot}`,
       x: rect.x,
       y: cy + 4,
-      text: fitText(fmt.bucket(buckets[slot], slot), labelW - 16),
+      text: fitText(fmt.bucket(buckets[slot], slot), labelW - 16, fmt.bleed ? BODY_PX : CAPTION_PX),
       anchor: "start",
-      size: "caption",
+      size: fmt.bleed ? "body" : "caption",
       tone: { kind: "ink" },
       weight: net ? "medium" : undefined,
     })
