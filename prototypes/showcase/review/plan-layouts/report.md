@@ -7,6 +7,11 @@ The images are drawn outside the kit with throwaway HTML, using the kit's synthe
 28 before, the same numbers as the Stage) and the real look tokens from `src/globals.css`. They show arrangement,
 proportion and color, not motion or hover. The Japanese shots use the cloud machine's font, not Meiryo or Hiragino.
 
+**Revision 2 (owner's direction, 2026-12-21).** The owner chose: be surprised by **motion** first; use the screen
+**both** while talking and by touching it; move **half** way from today's screen (different at a glance, still
+readable as a work screen). Sections 3 and 7 follow this and win over section 2 where they differ. The three layouts can be
+tried in `prototype/index.html` (one file; open it in a browser); `images/motion-frames.png` shows moments of it.
+
 ## 1. The problem
 
 The kit has two layouts, Stage and Timeline. Both put a KPI panel and a series panel on the left, one chart in the
@@ -110,16 +115,17 @@ there.
 Left out: bento card grids and sidebar admin pages (the look of generated dashboards), maps (need place data), Sankey
 (already "later"), long scrolling stories (the owner chose visuals and touch over storytelling).
 
-## 3. Proposal: A, then B, then C (D–F are held)
+## 3. Proposal: C, then B, then A (D–F are held)
 
-These three differ most from today and from each other, and **all three fit almost any data set**, so a deal can always
-show three different arrangements. D and F need many things to rank; E overlaps the Timeline.
+The three differ most from today and from each other, and **all three fit almost any data set**, so a deal can always
+show three different arrangements. D and F need many things to rank; E overlaps the Timeline. The order changed with
+revision 2: motion leads, and the Particle field's motion is the strongest while its speed is already tested.
 
 | Step | Builds | Why in this order |
 |---|---|---|
-| 1 | The layout mechanism (section 4) and the **Scene deck** | It reuses the most, so it proves that a layout can have its own skeleton |
-| 2 | **Face-off** | One new form, no new technology |
-| 3 | **Particle field** | The largest effect, on a mechanism that already works; its speed is already tested (section 2C) |
+| 1 | The layout mechanism (section 4), the scene bar (section 7) and the **Particle field** | It answers "surprised by motion" best |
+| 2 | **Face-off** | One new form, on the same scene bar |
+| 3 | **Scene deck** | It reuses the existing forms and morph; it needs the scene bar and has the least new to prove |
 
 Each step ends like every Stop so far: images, a report, and a Sonnet trial on two data sets that are not the retail
 sample, because every added layout is one more thing Sonnet can choose or fill in wrongly.
@@ -173,3 +179,38 @@ Verdict: A, B and C are the right three and clearly distinct; each needed change
   layout.
 - **Variance bridge** (instead of the Ledger): **Skip as a layout.** Stop L already added the `bridge` view form, so it
   becomes a full-screen scene in the Scene deck without extra work.
+
+## 7. Revision 2: motion, talking and touching
+
+**Shared by all three: the scene bar.** Every layout has 3–5 named scenes. Play sends them one after another (3.2 s
+each); touching the chart stops it at that point, and everything can be touched there. Arrow keys step through the
+scenes; Face-off and the Scene deck also step with a sideways swipe. Nothing moves until the viewer asks, apart from one
+entrance when the layout opens. With reduced motion, scenes change at once.
+
+**What stays from a work screen ("half way"):** the total and its change against the previous period, the KPIs where there
+is room, the filter, the series key, names, dates, and the exact value on hover or tap.
+
+| Layout | Entrance | Between scenes | Under the finger |
+|---|---|---|---|
+| Particle field | Dots fly in from outside and form one ball | Every dot curves to its new group (1.05 s); the last scene stacks the same dots into days | Dragging pushes the dots aside and they spring back; a tap shows the value |
+| Face-off | The halves slide in, bars shoot out, the day dots drop | Bars split and rejoin as weekdays or payments (0.9 s, a small overshoot) | Tapping a name opens the list; the new opponent makes the center line give way and settle at 50:50, and the day dots change sides |
+| Scene deck | Blocks rise from below | Days fold into weekdays, fly out into stores, and gather into one dot per country (0.85 s) | A tap shows the value; the filter and the series key act in every scene |
+
+**Changes to section 2**
+
+- Scene deck: the last scene shows the change in percent per country from a center line, not the two totals. The small
+  changes are easier to see. It is a new form if we keep it.
+- Particle field: a "by day" scene, so it also answers a question about time.
+- Particle field on small screens: a dot is worth twice as much, which halves their number.
+- The entrance and the 1.05 s regrouping are outside today's motion rule (0.6–0.9 s). `DESIGN.md` needs a line for them.
+
+**Checked:** 1440 × 900 and a phone held sideways (iPhone 15 emulation, 734 × 343) in every scene; upright phone in every
+scene. Tap, drag, swipe, play and stop, the filter, the key and the opponent list work. 60 fps while regrouping 1,506 dots in headless
+Chromium without a graphics card. **Not checked:** a real iPhone, Safari, a screen reader, monthly data.
+
+**Questions for the next review**
+
+1. Does the motion explain the data (which part went where), or does it only decorate? Name the weakest transition.
+2. Is one scene bar for all three right, or does it make them feel alike again?
+3. Is the new build order right?
+4. Is half way kept: would a manager still accept each one as a work screen?
