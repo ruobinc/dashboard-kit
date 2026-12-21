@@ -91,3 +91,5 @@ Gemini reviewed eacd7ba. Every finding is fixed in revision 1.
 
 Test added: `layoutRace` (shadow per row, names follow the shadow, key above the rows). Checks: as in section 5, with
 119 tests.
+
+**Passed** — Gemini re-check of 1edc946: Pass, every rubric item 5, no findings left.

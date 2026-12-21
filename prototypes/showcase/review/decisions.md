@@ -527,6 +527,9 @@ after (report "Review" section).
 at "up to"), M1 (shadow too faint on dark looks, no key: now ink at 15% with a key line), L1 (entering names fade
 with their bar), L2 (play frames cover the whole period) fixed.
 
+**Passed** — Gemini re-check of revision 1 (1edc946), 2026-12-21: Pass, every rubric item 5, no findings left.
+Stop I is complete; Stop J (What-if, compare-without-one, the 100-based index, the goal gap) waits for the owner.
+
 **Later**
 
 - The synthetic retail data moves ranks by 1–2 places only; a livelier synthetic set would show the race better
