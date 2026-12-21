@@ -27,6 +27,7 @@ export function Tooltip({
   bucketTitle,
   series,
   plot,
+  shares,
 }: {
   mark: Mark
   bucket: Bucket
@@ -34,18 +35,28 @@ export function Tooltip({
   series: string
   /** The plot safe area: the details never leave it, so no panel covers them. */
   plot: Rect
+  /** A dumbbell shown in shares: the same bucket in shares of each period's total (views.ts). */
+  shares?: Bucket
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
   // A dumbbell dot stands for the bucket's total: now, with the change, and before.
   const was = sum(bucket.previous ?? [])
-  const change = mark.tone && was > 0 ? formatDelta(total / was - 1, { minimumFractionDigits: 1 }) : null
+  // In shares, a dumbbell dot is the bucket's share of the period's total, and the change is in points.
+  const nowShare = shares ? sum(shares.values) : 0
+  const wasShare = shares ? sum(shares.previous ?? []) : 0
+  const change =
+    mark.tone && shares
+      ? formatDelta(nowShare - wasShare, { kind: "points", minimumFractionDigits: 1 })
+      : mark.tone && was > 0
+        ? formatDelta(total / was - 1, { minimumFractionDigits: 1 })
+        : null
   const good = recipe.data.measure.good ?? "up"
   const changeTone = !change || change.direction === "flat" ? "fill-ink-muted" : change.direction === good ? "fill-positive" : "fill-negative"
   const share = mark.tone
-    ? withPeriod(t.showcase.tooltipPrevious).replace("{value}", measure.figure(was, Math.max(was, total)))
+    ? withPeriod(t.showcase.tooltipPrevious).replace("{value}", shares ? formatPercent(wasShare) : measure.figure(was, Math.max(was, total)))
     : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", measure.figure(total))
-  const head = mark.tone ? measure.figure(total, Math.max(was, total)) : `${seriesName(series)}  ${measure.figure(value, total)}`
+  const head = mark.tone ? (shares ? formatPercent(nowShare) : measure.figure(total, Math.max(was, total))) : `${seriesName(series)}  ${measure.figure(value, total)}`
   const changeText = change ? `  ${change.text}` : ""
   const width = Math.ceil(
     Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + textWidth(changeText, 12) + 16, textWidth(share, 12)) + PAD * 2

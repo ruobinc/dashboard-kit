@@ -1,6 +1,7 @@
 import { hierarchy, packEnclose, packSiblings, treemap, treemapSquarify } from "d3-hierarchy"
 
 import type { Bucket } from "../data/model.ts"
+import type { ChartForm } from "../recipe.types.ts"
 
 // Pure layout of the main chart's marks inside the plot safe area. Labels are
 // kept to axes, store and method names; values show on hover (MainChart). Every mark is a
@@ -78,8 +79,22 @@ export function niceStep(max: number, count = 4) {
   if (max <= 0) return 1
   const raw = max / count
   const power = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= raw) ?? 10
+  // A hair of tolerance: shares that sum to 1.0000000002 must still get the step of 1.
+  const step = [1, 2, 2.5, 5, 10].find((s) => s * power >= raw * (1 - 1e-9)) ?? 10
   return step * power
+}
+
+// Shares ------------------------------------------------------------------------
+
+const sumOf = (values: readonly number[]) => values.reduce((a, v) => a + v, 0)
+const part = (v: number, whole: number) => (whole > 0 ? v / whole : 0)
+
+/** The buckets in shares: each bar sums to 1; a dumbbell's totals are shares of the period's total. */
+export function toShares(form: ChartForm, buckets: Bucket[]): Bucket[] {
+  if (form === "bars") return buckets.map((b) => ({ ...b, values: b.values.map((v) => part(v, sumOf(b.values))) }))
+  const now = sumOf(buckets.map((b) => sumOf(b.values)))
+  const was = sumOf(buckets.map((b) => sumOf(b.previous ?? [])))
+  return buckets.map((b) => ({ ...b, values: b.values.map((v) => part(v, now)), previous: b.previous?.map((v) => part(v, was)) }))
 }
 
 // Stacked bars ---------------------------------------------------------------
@@ -98,7 +113,7 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
   }
   const max = Math.max(0, ...buckets.map(total))
   const step = niceStep(max)
-  const top = Math.max(step, Math.ceil(max / step) * step)
+  const top = Math.max(step, Math.ceil(max / step - 1e-9) * step)
   const scale = (v: number) => (v / top) * plot.height
   const band = buckets.length ? plot.width / buckets.length : 0
   const barWidth = band * 0.68

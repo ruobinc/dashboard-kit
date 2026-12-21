@@ -1,17 +1,19 @@
 import * as React from "react"
 
 import { source } from "@showcase-source"
-import { t } from "@/i18n"
+import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
+import type { Scale } from "./chart/views"
 import { ShowcaseModel, type Filter } from "./data/model"
 import { loadShowcase } from "./data/queries"
+import { displayValue } from "./format"
 import { LOOK_MOTION, LOOKS, type LookName } from "./looks"
 import { parts, slotParts, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import type { ViewKey } from "./recipe.types"
 import { Stage } from "./stage/Stage"
-import { toggleSelection, type Selection } from "./select"
+import { standing, toggleSelection, type Selection } from "./select"
 import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
 
 /** Dev only: ?look=<name> overrides recipe.ts, to preview the dealt candidates on the user's data. */
@@ -38,6 +40,7 @@ export function ShowcaseApp() {
   const [view, setView] = React.useState<ViewKey>(viewFromUrl() ?? recipe.views[0].id)
   const [chosen, setChosen] = React.useState<Selection | null>(null)
   const [peeked, setPeeked] = React.useState<string | null>(null)
+  const [scale, setScale] = React.useState<Scale>("amount")
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
   // A series turned off is never selected: nothing on screen could show it.
   const wanted: Selection | null = peeked != null && !hidden.has(peeked) ? { kind: "series", series: peeked } : chosen
@@ -75,6 +78,20 @@ export function ShowcaseApp() {
   )
   const spec = recipe.views.find((v) => v.id === view) ?? recipe.views[0]
   const buckets = React.useMemo(() => model?.buckets(spec, filter) ?? [], [model, spec, filter])
+  const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
+  // "You are here": the selected thing's place in the whole ranking, pinned on the chart.
+  const spot = selection?.kind === "thing" ? standing(ranked, selection.id) : null
+  const spotlight =
+    spot && selection?.kind === "thing"
+      ? {
+          id: selection.id,
+          name: displayValue(selection.id),
+          text: t.showcaseKit.standing
+            .replace("{rank}", formatNumber(spot.rank))
+            .replace("{count}", formatNumber(spot.count))
+            .replace("{top}", formatPercent(spot.top, { maximumFractionDigits: 0 })),
+        }
+      : null
 
   const state: ShowcaseState = {
     status,
@@ -86,6 +103,9 @@ export function ShowcaseApp() {
     selection,
     select: (next) => setChosen((current) => (next ? toggleSelection(current, next) : null)),
     peek: setPeeked,
+    scale,
+    setScale,
+    ranked,
     toggleSeries: (series) => {
       // Turning a series off also ends its preview and its selection.
       if (!hidden.has(series)) {
@@ -113,7 +133,7 @@ export function ShowcaseApp() {
       <Stage
         look={look}
         slots={slots}
-        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} />}
+        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} />}
       />
     </ShowcaseContext.Provider>
   )

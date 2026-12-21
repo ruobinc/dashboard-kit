@@ -104,6 +104,18 @@ export const en = {
     online: "Online",
   },
   showcase: showcaseText.en,
+  /** The showcase screen's own controls: the same for every data set. */
+  showcaseKit: {
+    scaleLabel: "Show values as",
+    amount: "Amount",
+    share: "Share",
+    find: "Find",
+    findLabel: "Find by name",
+    findPlaceholder: "Find by name…",
+    findClose: "Close search",
+    findNone: "No match",
+    standing: "{rank} of {count} · top {top}",
+  },
   qa: {
     title: "QA preview",
     description: "The dashboard at 375px, 1440px and 3440px (scaled to fit).",

@@ -14,6 +14,7 @@ import {
   layoutWaffle,
   markKey,
   textWidth,
+  toShares,
   niceUnit,
   WAFFLE_MAX_SQUARES,
   waffleCounts,
@@ -203,4 +204,21 @@ test("dumbbell: no previous total gives a flat link; the key sits above the rows
 test("text width counts Japanese characters as a full em", () => {
   assert.equal(textWidth("決済", 12), 24)
   assert.ok(textWidth("ab", 12) < textWidth("決済", 12))
+})
+
+test("shares: each bar sums to 1, a dumbbell compares shares of each period's total", () => {
+  const bars = toShares("bars", [{ id: "a", values: [1, 3] }, { id: "b", values: [0, 0] }])
+  assert.deepEqual(bars.map((b) => b.values), [[0.25, 0.75], [0, 0]])
+  const bells = toShares("dumbbell", [
+    { id: "a", values: [30, 10], previous: [10, 10] },
+    { id: "b", values: [60, 0], previous: [60, 20] },
+  ])
+  assert.deepEqual(bells.map((b) => b.values.reduce((x, v) => x + v, 0)), [0.4, 0.6])
+  assert.deepEqual(bells.map((b) => b.previous!.reduce((x, v) => x + v, 0)), [0.2, 0.8])
+})
+
+test("100% bars top out at 100%, even when the shares sum to a hair over 1", () => {
+  const bars = toShares("bars", [{ id: "a", values: [0.1, 0.2, 0.3, 0.4, 0.7, 0.9] }])
+  const out = layoutBars(bars, { x: 0, y: 0, width: 400, height: 300 }, { bucket: () => "", value: (v) => `${v}` })
+  assert.deepEqual(out.labels.filter((l) => l.key.startsWith("tick")).map((l) => l.text), ["0", "0.25", "0.5", "0.75", "1"])
 })

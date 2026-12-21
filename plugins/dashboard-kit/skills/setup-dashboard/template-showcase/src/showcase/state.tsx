@@ -1,6 +1,7 @@
 import * as React from "react"
 
-import type { Filter, ShowcaseModel } from "./data/model"
+import type { Scale } from "./chart/views"
+import type { Filter, RankItem, ShowcaseModel } from "./data/model"
 import type { ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
 
@@ -20,6 +21,11 @@ export type ShowcaseState = {
   select: (next: Selection | null) => void
   /** A short-lived selection while the pointer is on a series row; null when it leaves. */
   peek: (series: string | null) => void
+  /** Amounts or shares (views.ts); only bars and the dumbbell can show shares. */
+  scale: Scale
+  setScale: (scale: Scale) => void
+  /** Every ranked thing under the current filter, in rank order (for "you are here"). */
+  ranked: RankItem[]
 }
 
 export const ShowcaseContext = React.createContext<ShowcaseState | null>(null)

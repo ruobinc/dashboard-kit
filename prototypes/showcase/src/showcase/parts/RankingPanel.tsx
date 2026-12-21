@@ -1,6 +1,11 @@
+import { Search, X } from "lucide-react"
+import * as React from "react"
+
 import { formatPercent, t } from "@/i18n"
 
+import type { RankItem } from "../data/model"
 import { displayValue, measure } from "../format"
+import { findThings, rankingRows } from "../select"
 import { FloatingPanel } from "../stage/FloatingPanel"
 import { useShowcase } from "../state"
 import { ShareBar } from "./internal"
@@ -9,28 +14,72 @@ import { PanelMessage } from "./PanelMessage"
 /**
  * The top 8 of the ranking field. Bars are relative to the leader; the text gives the share of
  * the total. A row is a button: it selects that thing on the whole screen (select.ts).
+ * "You are here" (stop H): the search in the title row finds any thing by name, in rank order;
+ * picking one selects it. A selected thing ranked below 8 takes the last row with its own rank,
+ * so the viewer always sees where it stands.
  */
 export function RankingPanel() {
-  const { model, filter, status, selection, select } = useShowcase()
+  const { model, status, selection, select, ranked } = useShowcase()
+  const [query, setQuery] = React.useState<string | null>(null)
   if (!model) return <PanelMessage title={t.showcase.rankingTitle} status={status} />
-  const items = model.ranking(filter)
-  const lead = items[0]?.value ?? 0
+  const selectedId = selection?.kind === "thing" ? selection.id : null
+  const searching = query != null
+  const items = searching ? findThings(ranked, query, displayValue) : rankingRows(ranked, selectedId)
+  const lead = ranked[0]?.value ?? 0
   // Other rows dim only while the selected thing is in the list (a filter can take it out).
-  const lit = selection?.kind === "thing" && items.some((item) => item.id === selection.id) ? selection.id : null
+  const lit = !searching && selectedId != null && items.some((item) => item.id === selectedId) ? selectedId : null
   const dim = (id: string) => lit != null && lit !== id
+  const close = () => setQuery(null)
+  const pick = (item: RankItem) => {
+    close()
+    // Picking from the search always selects (a second pick of the same thing keeps it).
+    if (selectedId !== item.id) select({ kind: "thing", id: item.id })
+  }
+
+  const heading = searching ? (
+    <input
+      autoFocus
+      type="text"
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          // Esc closes the search only; the selection stays.
+          e.stopPropagation()
+          e.nativeEvent.stopImmediatePropagation()
+          close()
+        } else if (e.key === "Enter" && items[0]) pick(items[0])
+      }}
+      aria-label={t.showcaseKit.findLabel}
+      placeholder={t.showcaseKit.findPlaceholder}
+      className="h-7 min-w-0 flex-1 rounded-control border border-panel-border bg-transparent px-2 text-body text-ink outline-none placeholder:text-ink-muted focus-visible:ring-2 focus-visible:ring-accent"
+    />
+  ) : undefined
+  const action = (
+    <button
+      type="button"
+      onClick={() => setQuery(searching ? null : "")}
+      aria-label={searching ? t.showcaseKit.findClose : t.showcaseKit.find}
+      className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-control text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      {searching ? <X aria-hidden="true" className="size-4" /> : <Search aria-hidden="true" className="size-4" />}
+    </button>
+  )
+
   return (
-    <FloatingPanel title={t.showcase.rankingTitle}>
+    <FloatingPanel title={t.showcase.rankingTitle} heading={heading} action={action}>
+      {searching && items.length === 0 && <p className="text-caption text-ink-muted">{t.showcaseKit.findNone}</p>}
       <ol className="flex flex-col">
         {items.map((item, i) => (
-          <li key={item.id}>
+          <li key={item.id} className={!searching && i > 0 && item.rank !== items[i - 1].rank + 1 ? "border-t border-dashed border-panel-border" : ""}>
             <button
               type="button"
-              aria-pressed={selection?.kind === "thing" && selection.id === item.id}
-              onClick={() => select({ kind: "thing", id: item.id })}
+              aria-pressed={!searching && selectedId === item.id}
+              onClick={() => (searching ? pick(item) : select({ kind: "thing", id: item.id }))}
               data-dim={dim(item.id) ? "true" : undefined}
               className={`flex h-14 w-full cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim(item.id) ? "opacity-40" : ""}`}
             >
-              <span className="w-4 text-caption text-ink-muted tabular-nums">{i + 1}</span>
+              <span className="w-6 text-caption text-ink-muted tabular-nums">{item.rank}</span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate text-body font-medium">{displayValue(item.id)}</span>

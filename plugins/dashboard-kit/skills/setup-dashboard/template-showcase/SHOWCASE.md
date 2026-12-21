@@ -70,7 +70,7 @@ must never be the measure or a `{ sum }` KPI:
 | `series` | The colors: a text column with **3–6 values** that answers "made of what?" (product, channel, category) | Past 6: the top 5 plus Other |
 | `filter` | The top-bar tabs: a text column with **2–4 values** that people compare as separate worlds (region, device, priority). Leave it out if none fits | Past 4: the top 3 plus an Other tab |
 | `filterOrder` | When the tab values have an order people know: Low, Normal, High, Urgent; small to large; regions east to west (関東, 中部, 関西). **Always for Japanese values**: without it they are sorted by character code, which means nothing to a reader | Otherwise tabs are in alphabetical order (A–Z) |
-| `ranking` | The right panel: a text column with **many values** worth naming (store, page, agent), and an optional `detail` column with **one value per ranked thing** (a store's country, a page's section, an agent's team). A column that varies within one thing (a page's visitors' countries) is not a detail | Top 8 shown |
+| `ranking` | The right panel: a text column with **many values** worth naming (store, page, agent), and an optional `detail` column with **one value per ranked thing** (a store's country, a page's section, an agent's team). A column that varies within one thing (a page's visitors' countries) is not a detail | Top 8 shown; any thing can be found by name and pinned ("you are here") |
 
 Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; a weekday view only with
 `periodDays` 7, 14, 21 or 28; `filter` and `series` differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
@@ -198,4 +198,9 @@ glance; numbers are one hover away, never printed on the chart. Changing views m
 places in 0.6–0.9 s, with the motion of the chosen look, the marks starting one after another from the left. Every
 part follows the same filter; filter changes glide in under 0.3 s and the KPI figures roll to their new values.
 Clicking a mark, a series or a ranking row lights that item in every view and dims the rest; clicking it again, an
-empty spot or Esc clears it. Nothing else is added: no annotations, no explanations, no extra panels.
+empty spot or Esc clears it. The search in the ranking panel finds any thing by name; the chosen thing gets a pin
+on the chart with its place in the whole ranking ("7 of 45 · top 16%", the one label shown without a hover), and
+keeps the panel's last row when it ranks below 8. Bars and the dumbbell switch between amounts and shares (the
+series panel's switch): 100% bars show each bar's mix, the dumbbell shows each category's share of the period's
+total. Shares are fixed arithmetic in kit code, never in the recipe. Nothing else is added: no annotations, no
+explanations, no extra panels.

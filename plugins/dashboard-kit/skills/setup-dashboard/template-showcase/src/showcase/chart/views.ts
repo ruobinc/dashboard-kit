@@ -1,10 +1,11 @@
-import { t } from "@/i18n"
+import { formatPercent, t } from "@/i18n"
 
 import type { Bucket } from "../data/model"
 import { bucketName, measure, seriesName, weekdayLabel } from "../format"
 import { recipe } from "../recipe"
-import type { ViewSpec } from "../recipe.types"
+import type { ChartForm, ViewSpec } from "../recipe.types"
 import {
+  toShares,
   layoutBars,
   layoutBeeswarm,
   layoutBubbles,
@@ -17,11 +18,27 @@ import {
   type Rect,
 } from "./layout"
 
+/** How the chart shows values (stop H): the amounts, or each part's share of its whole. */
+export type Scale = "amount" | "share"
+
+/**
+ * The forms that can show shares: stacked bars become 100% bars (each bar's mix), and the
+ * dumbbell compares each category's share of the total in the two periods (the mix shift).
+ * Shares are fixed arithmetic on the summed measure, never written by the recipe.
+ */
+export const SHARE_FORMS: readonly ChartForm[] = ["bars", "dumbbell"]
+export const canShare = (view: ViewSpec) => SHARE_FORMS.includes(view.form)
+
+/** A share axis label: whole percents, one decimal only when the step needs it. */
+const shareAxis = (v: number) => formatPercent(v, { maximumFractionDigits: Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 1 : 0 })
+
 /** The layout of one view, with its labels formatted for the active locale. */
-export function layoutView(view: ViewSpec, buckets: Bucket[], plot: Rect, series: readonly string[] = []): ChartLayout {
+export function layoutView(view: ViewSpec, buckets: Bucket[], plot: Rect, series: readonly string[] = [], scale: Scale = "amount"): ChartLayout {
+  const shares = scale === "share" && canShare(view)
+  if (shares) buckets = toShares(view.form, buckets)
   const fmt: Formatters = {
     bucket: (b) => bucketName(view, b),
-    value: measure.axis,
+    value: shares ? shareAxis : measure.axis,
     series: (i) => seriesName(series[i] ?? ""),
     weekday: (day) => weekdayLabel(String(day)),
     unit: (v) => t.showcase.waffleUnit.replace("{value}", measure.figure(v)),

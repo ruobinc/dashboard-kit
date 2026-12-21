@@ -8,10 +8,12 @@ import type { ViewSpec } from "../recipe.types"
 import { ON_SERIES_FILL, SERIES_FILL, UI_MOTION, type LookMotion } from "../looks"
 import { recipe } from "../recipe"
 import { brightMarks, type Selection } from "../select"
-import { markGroup, type ChartLayout, type Label, type Mark, type Rect, type Rule } from "./layout"
+import { markGroup, toShares, type ChartLayout, type Label, type Mark, type Rect, type Rule } from "./layout"
 import { buildTransition, frameAt, labelOpacity, switchMs, type TransitionItem } from "./morph"
+import { Spotlight } from "./Spotlight"
+import { spotlightTarget } from "./tooltipPlace"
 import { Tooltip } from "./Tooltip"
-import { layoutView } from "./views"
+import { layoutView, type Scale } from "./views"
 
 // The main chart: one SVG over the whole stage. Resting marks are laid out inside
 // the plot safe area. There is no background grid (owner, 2026-12-20): only a view's
@@ -106,6 +108,8 @@ export function MainChart({
   motion,
   selection,
   onSelect,
+  scale,
+  spotlight,
 }: {
   view: ViewSpec
   buckets: Bucket[]
@@ -118,20 +122,30 @@ export function MainChart({
   selection: Selection | null
   /** A click on a mark selects its series; a click on the empty chart clears. */
   onSelect: (next: Selection | null) => void
+  /** Amounts or shares; a change morphs like a view switch. */
+  scale: Scale
+  /** "You are here": the selected thing's name and standing, pinned where it is a mark. */
+  spotlight: { id: string; name: string; text: string } | null
 }) {
   const [hovered, setHovered] = React.useState<string | null>(null)
   const reduced = useReducedMotion()
-  const layout = React.useMemo(() => layoutView(view, buckets, plot, series), [view, buckets, plot, series])
+  const layout = React.useMemo(() => layoutView(view, buckets, plot, series, scale), [view, buckets, plot, series, scale])
 
   // What is on screen now, so a switch during a switch starts from where marks are.
   const drawn = React.useRef<Mark[]>(layout.marks)
   const shownLayout = React.useRef<ChartLayout>(layout)
-  const lastView = React.useRef(view.id)
+  // A view switch, or a new way of showing values (amounts or shares), moves at the look's pace.
+  const lastView = React.useRef(`${view.id}:${scale}`)
   const [active, setActive] = React.useState<Switch | null>(null)
 
   const bright = React.useMemo(
     () => brightMarks(layout.marks, buckets, view, selection, series, recipe.data.ranking.field),
     [layout, buckets, view, selection, series]
+  )
+  // The pin goes over the selected thing only where it is a mark (bright marks of a thing selection).
+  const pin = React.useMemo(
+    () => (spotlight && selection?.kind === "thing" && bright ? spotlightTarget(layout.marks.filter((m) => bright(m)), view.form) : null),
+    [spotlight, selection, bright, layout, view.form]
   )
   // Each resting mark's dimming, so a switch starts from what the viewer sees.
   const restDim = React.useRef(new Map<string, number>())
@@ -144,8 +158,8 @@ export function MainChart({
   const svgRef = React.useRef<SVGSVGElement>(null)
 
   React.useLayoutEffect(() => {
-    const viewChanged = lastView.current !== view.id
-    lastView.current = view.id
+    const viewChanged = lastView.current !== `${view.id}:${scale}`
+    lastView.current = `${view.id}:${scale}`
     // Two speeds: a view switch moves at the look's pace; a data update (a filter tab, a
     // series checkbox, a resize) glides at the fast UI pace. Reduced motion shows the end at once.
     if (reduced || shownLayout.current === layout) {
@@ -163,7 +177,7 @@ export function MainChart({
     shownLayout.current = layout
     // The selection's dimming is read when a switch starts; a selection change alone moves nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, view, reduced, motion])
+  }, [layout, view, scale, reduced, motion])
 
   React.useEffect(() => {
     if (!active) return
@@ -283,6 +297,7 @@ export function MainChart({
       </g>
       {active && <Annotations key={`old-o-${active.id}`} part="over" layout={active.old} layer="old" />}
       <Annotations key={active ? `new-o-${active.id}` : "rest-o"} part="over" layout={layout} layer="new" hidden={active != null} />
+      {!active && pin && spotlight && <Spotlight target={pin} name={spotlight.name} text={spotlight.text} plot={plot} />}
       {!active && anchor && buckets[anchor.slot] && (
         <Tooltip
           mark={anchor}
@@ -290,6 +305,7 @@ export function MainChart({
           bucketTitle={bucketTitle(view, buckets[anchor.slot])}
           series={series[anchor.product] ?? ""}
           plot={plot}
+          shares={anchor.tone && scale === "share" ? toShares("dumbbell", buckets)[anchor.slot] : undefined}
         />
       )}
     </svg>

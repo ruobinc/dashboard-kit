@@ -1,10 +1,15 @@
 import { Checkbox } from "@base-ui/react/checkbox"
+import { Toggle } from "@base-ui/react/toggle"
+import { ToggleGroup } from "@base-ui/react/toggle-group"
 import { Check } from "lucide-react"
 
 import { formatPercent, t } from "@/i18n"
 
+import { canShare, type Scale } from "../chart/views"
 import { measure, seriesName } from "../format"
 import { ON_SERIES_TEXT, SERIES_BG } from "../looks"
+import { recipe } from "../recipe"
+import type { ViewKey } from "../recipe.types"
 import { FloatingPanel } from "../stage/FloatingPanel"
 import { useShowcase } from "../state"
 import { PanelMessage } from "./PanelMessage"
@@ -14,7 +19,7 @@ import { PanelMessage } from "./PanelMessage"
  * series in the chart (a peek, select.ts); the selected series' row stays bright.
  */
 export function SeriesPanel() {
-  const { model, filter, toggleSeries, status, selection, peek } = useShowcase()
+  const { model, filter, toggleSeries, status, selection, peek, view, scale, setScale } = useShowcase()
   if (!model) return <PanelMessage title={t.showcase.seriesTitle} status={status} />
   const items = model.seriesItems(filter)
   const max = Math.max(0, ...items.map((item) => item.value))
@@ -23,7 +28,7 @@ export function SeriesPanel() {
   const lit = selection?.kind === "series" && items.some((item) => item.selected && item.series === selection.series) ? selection.series : null
   const dim = (series: string) => lit != null && lit !== series
   return (
-    <FloatingPanel title={t.showcase.seriesTitle}>
+    <FloatingPanel title={t.showcase.seriesTitle} action={<ScaleSwitch view={view} scale={scale} setScale={setScale} />}>
       <ul className="flex flex-col">
         {items.map((item, i) => (
           <li
@@ -55,5 +60,37 @@ export function SeriesPanel() {
         ))}
       </ul>
     </FloatingPanel>
+  )
+}
+
+/**
+ * Amounts or shares (stop H). Only bars and the dumbbell can show shares (views.ts); on other
+ * views the switch shows "Amount" and is disabled, so it never claims what the chart does not show.
+ */
+function ScaleSwitch({ view, scale, setScale }: { view: ViewKey; scale: Scale; setScale: (scale: Scale) => void }) {
+  const spec = recipe.views.find((v) => v.id === view) ?? recipe.views[0]
+  const enabled = canShare(spec)
+  const shown = enabled ? scale : "amount"
+  return (
+    <ToggleGroup
+      aria-label={t.showcaseKit.scaleLabel}
+      value={[shown]}
+      disabled={!enabled}
+      onValueChange={(value) => {
+        const next = value[0] as Scale | undefined
+        if (next) setScale(next)
+      }}
+      className="flex shrink-0 items-center rounded-full border border-panel-border p-0.5 data-disabled:opacity-40"
+    >
+      {(["amount", "share"] as const).map((id) => (
+        <Toggle
+          key={id}
+          value={id}
+          className="h-6 cursor-pointer rounded-full px-2.5 text-caption font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-disabled:cursor-default data-pressed:bg-accent data-pressed:text-on-accent"
+        >
+          {t.showcaseKit[id]}
+        </Toggle>
+      ))}
+    </ToggleGroup>
   )
 }

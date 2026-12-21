@@ -87,6 +87,17 @@ export const ja: Messages = {
     online: "オンライン",
   },
   showcase: showcaseText.ja,
+  showcaseKit: {
+    scaleLabel: "値の見せ方",
+    amount: "実数",
+    share: "構成比",
+    find: "探す",
+    findLabel: "名前で探す",
+    findPlaceholder: "名前で探す…",
+    findClose: "検索を閉じる",
+    findNone: "見つかりません",
+    standing: "{count}件中{rank}位・上位{top}",
+  },
   qa: {
     title: "QA プレビュー",
     description: "ダッシュボードを 375px・1440px・3440px（縮小表示）で表示します。",

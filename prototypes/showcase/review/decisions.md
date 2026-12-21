@@ -458,3 +458,26 @@ The owner chose the order with the least rework: the motion and selection founda
 
 **Passed** — Gemini re-check of revision 1 (73705ef), 2026-12-21: Pass, every rubric item 4 or 5 (color and
 legibility 4; the rest 5). Stop G is complete; the next step waits for the owner.
+
+## Stop H — "You are here" and amounts or shares (2026-12-21)
+
+**Owner decisions**
+
+- Adopt the analysis-experience study's plan (owner, 2026-12-21: 「足しましょう」): this stop adds "you are here" and the
+  amount/share switch; the Comparison Timeline stop then brings What-if, the number rules (measure kind, partial
+  periods), the previous-period shadow, compare-without-one, the 100-based index and the goal gap (goal only from a
+  data column or a number the user gives). No PR to master for now (owner: 「マージ不要」).
+
+**Decided (built in this stop)**
+
+- "You are here": the ranking panel's search finds any thing by name (display name or raw value, width and case
+  ignored), in rank order; Enter or a click selects it, Esc closes the search and keeps the selection. The selected
+  thing gets a pin on the chart in views where it is a mark (views grouped by the ranking field): its name and
+  "rank of count · top n%" over the whole ranking under the current filter ("top" rounds up, so the leader is never
+  "top 0%"). It is the one chart label shown without a hover, because it answers the viewer's own question. A thing
+  ranked below 8 takes the panel's last row with its own rank, after a dashed line.
+- Amounts or shares: a two-way switch in the series panel's title row. Bars become 100% bars (each bar's mix); the
+  dumbbell compares each category's share of each period's total (the mix shift; hover shows the share, the change in
+  points and the previous share). Other forms keep amounts and the switch is disabled there, showing "Amount".
+  Switching moves at the look's pace, like a view switch. Shares are kit code on the summed measure, never written in
+  the recipe. The text of these controls is kit text (`showcaseKit` in the locale files), not per data set.

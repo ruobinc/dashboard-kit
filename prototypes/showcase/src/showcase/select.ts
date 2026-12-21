@@ -42,3 +42,33 @@ export function brightMarks(
   }
   return marks.some((m) => m.w * m.h > 0 && test(m)) ? test : null
 }
+
+/**
+ * "You are here" (stop H): where a thing stands in the whole ranking under the current
+ * filter. `top` is the smallest share of things it is among (rank 12 of 48 is the top 25%),
+ * so the leader of 48 is in the top 3%, never "top 0%". Null when the thing is not ranked.
+ */
+export function standing(ranking: readonly { id: string; rank: number }[], id: string): { rank: number; count: number; top: number } | null {
+  const item = ranking.find((r) => r.id === id)
+  if (!item || ranking.length === 0) return null
+  return { rank: item.rank, count: ranking.length, top: Math.ceil((item.rank / ranking.length) * 100) / 100 }
+}
+
+/**
+ * The rows of the ranking panel: the top `rows`, and when the selected thing is ranked lower,
+ * the top `rows - 1` and that thing in the last row, so the viewer always sees where it stands.
+ */
+export function rankingRows<T extends { id: string }>(ranking: readonly T[], selectedId: string | null, rows = 8): T[] {
+  const top = ranking.slice(0, rows)
+  if (selectedId == null || top.some((r) => r.id === selectedId)) return top
+  const chosen = ranking.find((r) => r.id === selectedId)
+  return chosen ? [...ranking.slice(0, rows - 1), chosen] : top
+}
+
+/** Things whose display name (or raw value) holds the query, case and width ignored, in rank order. */
+export function findThings<T extends { id: string }>(ranking: readonly T[], query: string, name: (id: string) => string, limit = 8): T[] {
+  const fold = (s: string) => s.normalize("NFKC").toLowerCase()
+  const q = fold(query.trim())
+  if (!q) return ranking.slice(0, limit)
+  return ranking.filter((r) => fold(name(r.id)).includes(q) || fold(r.id).includes(q)).slice(0, limit)
+}

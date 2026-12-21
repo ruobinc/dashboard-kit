@@ -23,7 +23,8 @@ export type Bucket = { id: string; values: number[]; detail?: string; previous?:
 export type Kpis = { current: Totals; previous: Totals }
 
 export type SeriesItem = { series: string; value: number; share: number | null; selected: boolean }
-export type RankItem = { id: string; detail: string; value: number; share: number }
+/** A thing of the ranking field: `rank` is its place by the measure, from 1. */
+export type RankItem = { id: string; detail: string; value: number; share: number; rank: number }
 
 const num = (v: Row[string]) => (typeof v === "number" ? v : Number(v ?? 0) || 0)
 const str = (v: Row[string]) => String(v ?? "")
@@ -216,11 +217,12 @@ export class ShowcaseModel {
     const { field, detail } = this.recipe.data.ranking
     const buckets = this.fieldBuckets(field, detail, "size", filter, Infinity)
     const total = sum(buckets.map((b) => sum(b.values)))
-    return buckets.slice(0, top).map((b) => ({
+    return buckets.slice(0, top).map((b, i) => ({
       id: b.id,
       detail: b.detail ?? "",
       value: sum(b.values),
       share: total ? sum(b.values) / total : 0,
+      rank: i + 1,
     }))
   }
 
