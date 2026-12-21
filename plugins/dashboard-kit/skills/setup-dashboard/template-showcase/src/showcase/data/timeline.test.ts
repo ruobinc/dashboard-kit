@@ -68,7 +68,8 @@ test("index: each thing against its own total at the same point last period; no 
   const race = t.race(1, 3, { index: true })
   assert.deepEqual(race.map((b) => b.id), ["B", "A"])
   assert.deepEqual(race[0].values, [4, 0])
-  assert.deepEqual([...t.ranks(1, { index: true })], [["B", 1], ["A", 2], ["C", 3]])
+  // C has no base, so no rank: the pin's count is the two that have one.
+  assert.deepEqual([...t.ranks(1, { index: true })], [["B", 1], ["A", 2]])
   assert.equal(t.max({ index: true }), undefined)
   // C has no index at day 2, so it is no mover in index mode.
   assert.ok(!t.movers(1, 3, 4, { index: true }).up.some((m) => m.id === "C"))

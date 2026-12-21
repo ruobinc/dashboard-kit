@@ -107,15 +107,16 @@ export class Timeline {
     return was > 0 ? (now / was) * 100 : null
   }
 
-  /** Thing indexes, best first (ties by name); things without a score (index mode) come last. */
+  /**
+   * Thing indexes, best first (ties by name). In index mode only things with an index count:
+   * one with nothing at this point last period has no base, so it has no rank either (the
+   * pin's "k of n" counts only what the race can show).
+   */
   private order(step: number, a: Adjust) {
-    const score = new Map(this.counted(a).map((t) => [t, this.score(t, step, a)]))
-    return [...score.keys()].sort((x, y) => {
-      const sx = score.get(x) ?? null
-      const sy = score.get(y) ?? null
-      if (sx === null || sy === null) return (sx === null ? 1 : 0) - (sy === null ? 1 : 0) || this.things[x].localeCompare(this.things[y])
-      return sy - sx || this.things[x].localeCompare(this.things[y])
-    })
+    const scored = this.counted(a)
+      .map((t) => ({ t, score: this.score(t, step, a) }))
+      .filter((x): x is { t: number; score: number } => x.score !== null)
+    return scored.sort((x, y) => y.score - x.score || this.things[x.t].localeCompare(this.things[y.t])).map((x) => x.t)
   }
 
   /** Every counted thing's rank at `step`, from 1. */
@@ -139,7 +140,6 @@ export class Timeline {
     const s = this.clamp(step)
     const m = this.measure
     return this.order(s, a)
-      .filter((t) => !a.index || this.score(t, s, a) !== null)
       .slice(0, top)
       .map((t) => ({
         id: this.things[t],
@@ -194,7 +194,7 @@ export class Timeline {
     const before = this.ranks(fa, a)
     const after = this.ranks(ta, a)
     const moves: Mover[] = this.counted(a)
-      .filter((t) => this.totalAt(t, fa, "cur", a) > 0 && (!a.index || (this.score(t, fa, a) !== null && this.score(t, ta, a) !== null)))
+      .filter((t) => this.totalAt(t, fa, "cur", a) > 0 && before.has(this.things[t]) && after.has(this.things[t]))
       .map((t) => {
         const id = this.things[t]
         const rank = after.get(id)!

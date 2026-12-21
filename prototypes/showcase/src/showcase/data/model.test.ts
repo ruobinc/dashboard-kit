@@ -503,6 +503,11 @@ test("goal and What-if: recipe rules", () => {
   ).join("\n")
   for (const expected of ["data.goal.total must be a number above 0", "whatIf.with: the measure always moves", 'whatIf.with: "payment" is in no KPI', '"nope" is not a field'])
     assert.ok(bad.includes(expected), `missing: ${expected}\n${bad}`)
+  const goalMoves = recipeProblems(
+    { ...base, data: { ...base.data, goal: { field: "transactions" } }, whatIf: { with: ["transactions"] } },
+    fields
+  ).join("\n")
+  assert.ok(goalMoves.includes("a goal never moves with an assumption"), goalMoves)
   const sameAsMeasure = recipeProblems({ ...base, data: { ...base.data, goal: { field: "sales" } } }, fields).join("\n")
   assert.ok(sameAsMeasure.includes("the goal field must be its own column"))
 })

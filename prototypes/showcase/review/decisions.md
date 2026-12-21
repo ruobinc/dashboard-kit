@@ -564,3 +564,11 @@ Stop I is complete; Stop J (What-if, compare-without-one, the 100-based index, t
   and the goal gap all follow. The figure is also the reset.
 - "Adjusted" badge in the KPI panel while a thing is left out or an assumption is on.
 - The retail worked example declares `goal: { total: 1_550_000 }` and `whatIf: { with: ["transactions", "units"] }`.
+
+**Passed** — Gemini review of ac1501a (2026-12-21): Pass, every rubric item 4 or 5. M1 (goal field in
+`whatIf.with`), M2 (index pin count; lenses that change nothing on screen kept "Adjusted"), L1 (report figure)
+fixed right after; L2 Later.
+
+**Later**
+
+- Index mode: show the index value (e.g. 116) in the hover details next to the amounts (Gemini L2).

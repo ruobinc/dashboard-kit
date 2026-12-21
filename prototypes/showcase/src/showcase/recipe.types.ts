@@ -200,6 +200,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     for (const f of recipe.whatIf.with) {
       known(f, "whatIf.with")
       if (f === data.measure.field) problems.push("whatIf.with: the measure always moves; list only other fields")
+      else if (goal && "field" in goal && f === goal.field) problems.push("whatIf.with: a goal never moves with an assumption; leave the goal field out")
       else if (fields.includes(f) && !kpiFields.includes(f)) problems.push(`whatIf.with: "${f}" is in no KPI, so moving it changes nothing`)
     }
   }

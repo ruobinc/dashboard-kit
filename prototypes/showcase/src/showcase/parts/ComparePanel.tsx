@@ -62,7 +62,9 @@ function GoalRow() {
 
 /** Leave the selected thing out of every sum, rank and KPI; the chip brings it back. */
 function WithoutRow() {
-  const { without, setWithout, selection } = useShowcase()
+  // The chip shows the thing left out only while it is under the current tab (ShowcaseApp).
+  const { adjust, setWithout, selection } = useShowcase()
+  const without = adjust.without ?? null
   const chip = "flex h-8 w-full cursor-pointer items-center gap-2 rounded-control border px-3 text-left text-body outline-none focus-visible:ring-2 focus-visible:ring-accent"
   if (without != null) {
     const name = displayValue(without)

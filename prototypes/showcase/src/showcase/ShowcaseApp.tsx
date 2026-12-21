@@ -103,14 +103,18 @@ export function ShowcaseApp() {
   const spec = timeline ? RACE_VIEW : (recipe.views.find((v) => v.id === view) ?? recipe.views[0])
   // The timeline's lenses (stop J): index, one thing left out, the What-if lift. A lifted
   // series that is turned off lifts nothing; only fields the recipe declares move with it.
-  const liftIndex = lift && model ? model.series.indexOf(lift.series) : -1
+  // A lens only counts while it changes something on screen: a thing left out that is not
+  // under the current tab, or a lifted series that is turned off, adjusts nothing (and the
+  // "Adjusted" badge and the chip follow that); they come back with the tab or the series.
+  const liftIndex = lift && model && filter.series.has(lift.series) ? model.series.indexOf(lift.series) : -1
+  const withoutHere = without != null && timeline?.things.includes(without) ? without : null
   const adjust = React.useMemo<Adjust>(
     () => ({
       index: scale === "index",
-      without,
+      without: withoutHere,
       lift: lift && liftIndex >= 0 && lift.by !== 0 ? { series: liftIndex, by: lift.by, fields: recipe.whatIf?.with ?? [] } : null,
     }),
-    [scale, without, lift, liftIndex]
+    [scale, withoutHere, lift, liftIndex]
   )
   const buckets = React.useMemo(
     () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race, adjust) : (model?.buckets(spec, filter) ?? [])),
