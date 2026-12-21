@@ -14,6 +14,8 @@ const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
 const { recipeProblems, summingNotes, periodUnit } = await load("src/showcase/recipe.types.ts")
 const { periodTextProblems } = await load("scripts/check-showcase.mjs")
 const { ShowcaseModel, NET, sum } = await load("src/showcase/data/model.ts")
+const { particleScenes, dotAmount, wholeParts, splitDots } = await load("src/showcase/data/particles.ts")
+const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
 const { buildSyntheticRecords } = await load("src/showcase/data/synthetic.ts")
 
@@ -61,6 +63,18 @@ for (const name of names) {
         close(sum(model.seriesItems(filter).filter((s) => s.selected).map((s) => s.value)), total)
         if (total > 0) close(sum(model.ranking(filter, 1000).map((r) => r.share)), 1)
       }
+    }
+
+    // The particles layout needs nothing from the recipe: every scene holds the same dots.
+    const total = model.kpis({ value: null, series: new Set(model.series) }).current[field]
+    const scenes = particleScenes(model)
+    assert.ok(scenes.length >= 3 && scenes.length <= LIMITS.particles.scenes, `${scenes.length} scenes`)
+    const counts = wholeParts(scenes[0].buckets[0].values, Math.round(total / dotAmount(total)))
+    for (const scene of scenes) {
+      close(sum(scene.buckets.map((b) => sum(b.values))), total)
+      assert.ok(scene.kind === "date" || scene.buckets.length <= LIMITS.particles.groups, scene.id)
+      const cells = splitDots(scene.buckets, counts)
+      counts.forEach((n, s) => assert.equal(sum(cells.map((row) => row[s])), n))
     }
   })
 }

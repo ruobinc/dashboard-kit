@@ -6,10 +6,12 @@ import type { LookName } from "./looks.ts"
  * The layout (stop I): how the screen plays. "stage": one large chart that morphs between the
  * recipe's views. "timeline": the ranking field races through the period with a time scrubber,
  * last period's pace as a shadow, and the movers between two moments (the views are not used).
+ * "particles": no panels; the total as dots of one amount that regroup scene by scene (by the
+ * filter, the series, field views and the dates; the recipe adds nothing).
  * Chosen by the user from the dealt candidates, like the look.
  */
-export type LayoutName = "stage" | "timeline"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline"]
+export type LayoutName = "stage" | "timeline" | "particles"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -163,6 +165,11 @@ export const LIMITS = {
   buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, bridge: 8, race: 10 },
   /** The timeline needs this many things in the ranking field to race, and this many steps (days or months). */
   timeline: { things: 6, steps: 6 },
+  /**
+   * Particles: at most this many dots (60 frames a second without a graphics card; 3,000 was 48),
+   * half as many on a small screen, groups per scene (then Other) and scenes.
+   */
+  particles: { dots: 1600, smallDots: 800, groups: 8, scenes: 5 },
   /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */
   beeswarmMin: 12,
 } as const

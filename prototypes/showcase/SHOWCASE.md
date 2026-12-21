@@ -159,6 +159,7 @@ recipe (`layout` and `look`).
 |---|---|---|---|
 | `stage` | One large chart that morphs between the recipe's 2–6 views; the ranking panel on the right | Always | `looks/<look>.png` |
 | `timeline` | The ranking field races through the period: ranked bars (the series stacked in each) reorder as a time scrubber plays the period day by day (or month by month); a faint band behind each bar is the same thing at the same point of the previous period; the right panel lists the things that climbed or fell most since the scrubber's "compare from" mark. The KPIs and the series panel show the period up to the scrubber, compared with the previous period up to the same point | The purpose is change over time or which items lead, and the ranking field has **6 or more** values over a period of **6 or more** days or months | `looks/<look>.timeline.png` |
+| `particles` | No panels: the total as up to about 1,600 dots, each one the same round amount, that fly into new groups scene by scene. The scenes come from the recipe as it is: the whole, the `filter` values, the `series`, up to two of the `{ field }` views, then the days or months (five at most). A dot keeps its color in every scene. Holding or dragging pushes the dots aside; a tap or hover shows the value; play sends the scenes one after another. Also fits a phone, held either way | Always. Best when the question is what the total is made of, or when people will touch the screen | `looks/<look>.particles.png` |
 
 The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
 stage), but the timeline screen does not show them. Clicking a bar picks that thing (its pin shows its rank at the
@@ -169,6 +170,12 @@ ranking field is too short.
 
 `docs/gallery/support-desk-timeline.png` shows it on the support-desk example (`npm run example -- support-desk`,
 then `?layout=timeline`): agents who handle many tickets climb and fall as the days play.
+
+The particles layout needs no entry of its own. Three choices you already make decide how good it is: the `filter`
+(2–4 values make the first regrouping), a `{ field }` view with **3–8 values** (a scene of its own; a field with many
+things, such as 45 stores, is left out when Other would hold more than half), and the `series` order by size (the
+bands). It has no filter tabs, because the filter is a scene, and no ranking panel. The name of a scene is the
+view's name, `filterLabel` for the filter; keep them to 5 characters in ja so five fit on a phone.
 
 Every number in the timeline is still a sum (section 2): a total "up to a date" is a running sum of a flow, so it
 is honest only because the measure and the `{ sum }` KPIs are flows. Never use the timeline to show a stock.

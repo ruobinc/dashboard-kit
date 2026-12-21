@@ -149,6 +149,13 @@ export const en = {
     moversTitle: "Movers",
     moversSince: "Since {date}",
     moversNone: "No rank changes in this span",
+    sceneWhole: "All",
+    sceneSeries: "Mix",
+    sceneDays: "By day",
+    sceneMonths: "By month",
+    dotUnit: "● = {value}",
+    dotLabel: "One dot",
+    dotsLabel: "{count} dots, by group",
   },
   qa: {
     title: "QA preview",

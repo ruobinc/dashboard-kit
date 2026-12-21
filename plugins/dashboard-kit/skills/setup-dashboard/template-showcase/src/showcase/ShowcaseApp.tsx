@@ -4,12 +4,14 @@ import { source } from "@showcase-source"
 import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
+import { ParticleChart } from "./chart/ParticleChart"
 import type { Scale } from "./chart/views"
-import { ShowcaseModel, type Filter } from "./data/model"
+import { ShowcaseModel, sum, type Filter } from "./data/model"
+import { dotAmount, particleScenes, wholeParts } from "./data/particles"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
-import { LOOK_MOTION, LOOKS, type LookName } from "./looks"
+import { LOOK_MOTION, LOOKS, SCENE_MS, type LookName } from "./looks"
 import { parts, SLOT_PARTS, type PartName, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import { LAYOUTS, LIMITS, type LayoutName, type ViewKey, type ViewSpec } from "./recipe.types"
@@ -48,6 +50,19 @@ const goalField = recipe.data.goal && "field" in recipe.data.goal ? recipe.data.
 /** Time between steps while playing: the whole period in about four seconds, each step long enough to glide. */
 const playStepMs = (steps: number) => Math.max(150, Math.min(450, 4200 / Math.max(1, steps)))
 
+/** Whether the screen is a phone's: fewer, larger dots. Re-read only when it changes size class. */
+function useSmallScreen() {
+  const query = "(max-height: 480px), (max-width: 767px)"
+  return React.useSyncExternalStore(
+    (onChange) => {
+      const m = window.matchMedia(query)
+      m.addEventListener("change", onChange)
+      return () => m.removeEventListener("change", onChange)
+    },
+    () => window.matchMedia(query).matches
+  )
+}
+
 export function ShowcaseApp() {
   const [status, setStatus] = React.useState<LoadState>("loading")
   const [model, setModel] = React.useState<ShowcaseModel | null>(null)
@@ -59,6 +74,8 @@ export function ShowcaseApp() {
   const [scale, setScale] = React.useState<Scale>("amount")
   const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
   const [playing, setPlaying] = React.useState(false)
+  const [scene, setScene] = React.useState(0)
+  const small = useSmallScreen()
   const [without, setWithout] = React.useState<string | null>(null)
   const [lift, setLift] = React.useState<{ series: string; by: number } | null>(null)
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
@@ -146,6 +163,31 @@ export function ShowcaseApp() {
     }, playStepMs(timeline.steps.length))
     return () => window.clearInterval(id)
   }, [playing, timeline])
+  // The particles layout: its scenes, and dots of one amount for them all.
+  const particles = React.useMemo(() => {
+    if (layout !== "particles" || !model) return null
+    const scenes = particleScenes(model)
+    const totals = scenes[0].buckets[0].values
+    const unit = dotAmount(sum(totals), small ? LIMITS.particles.smallDots : LIMITS.particles.dots)
+    return { scenes, unit, counts: wholeParts(totals, Math.round(sum(totals) / unit)) }
+  }, [model, small])
+  const sceneCount = particles?.scenes.length ?? 0
+  React.useEffect(() => {
+    if (!sceneCount) return
+    // The arrow keys step through the scenes; inside the scene bar they move its focus as usual.
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button")) return
+      setPlaying(false)
+      setScene((s) => (s + (e.key === "ArrowRight" ? 1 : sceneCount - 1)) % sceneCount)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [sceneCount])
+  React.useEffect(() => {
+    if (!playing || !sceneCount) return
+    const id = window.setInterval(() => setScene((s) => (s + 1) % sceneCount), SCENE_MS)
+    return () => window.clearInterval(id)
+  }, [playing, sceneCount])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
   // The ranking the pin reads: in the timeline, the ranks at "up to", as the bars and the movers show them.
   const pinRanks = React.useMemo(
@@ -193,9 +235,17 @@ export function ShowcaseApp() {
     lift,
     setLift,
     adjust,
+    particles,
+    scene,
+    setScene: (next) => {
+      setPlaying(false)
+      setScene(next)
+    },
     setPlaying: (next) => {
       // Play from the end starts again at "compare from".
       if (next && timeline && shownSpan.to >= timeline.last) setSpan({ ...shownSpan, to: Math.min(shownSpan.from + 1, timeline.last) })
+      // A scene bar moves at once, so pressing play shows something.
+      if (next && particles) setScene((s) => (s + 1) % particles.scenes.length)
       setPlaying(next)
     },
     toggleSeries: (series) => {
@@ -226,7 +276,25 @@ export function ShowcaseApp() {
       <Skeleton
         look={look}
         slots={slots}
-        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={timeline ? t.showcase.rankingTitle : t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} race={race} />}
+        chart={(plot) =>
+          layout === "particles" ? (
+            particles && (
+              <ParticleChart
+                scenes={particles.scenes}
+                scene={scene}
+                counts={particles.counts}
+                series={model?.series ?? []}
+                plot={plot}
+                motion={LOOK_MOTION[look]}
+                selection={selection}
+                onSelect={state.select}
+                onTouch={() => setPlaying(false)}
+              />
+            )
+          ) : (
+            <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={timeline ? t.showcase.rankingTitle : t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} race={race} />
+          )
+        }
       />
     </ShowcaseContext.Provider>
   )

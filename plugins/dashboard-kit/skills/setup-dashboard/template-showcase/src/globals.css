@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone held sideways: the showcase's wide layouts drop what does not fit. */
+@custom-variant short (@media (max-height: 480px));
 
 /* Geist (Latin, variable weight) is the bundled text font. Geist Serif (Latin only) is
    used for headings in the Editorial Paper look alone. Japanese text and anything they lack
@@ -170,6 +172,8 @@
   --text-heading--line-height: 1.75rem;
   --text-figure: 2rem;
   --text-figure--line-height: 2.5rem;
+  --text-hero: clamp(2rem, 8vh, 4.5rem);
+  --text-hero--line-height: 1.1;
   --radius-panel: 1rem;
   --radius-control: 0.5rem;
 }

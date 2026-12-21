@@ -2,6 +2,7 @@ import * as React from "react"
 
 import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
+import type { ParticleScene } from "./data/particles"
 import type { Adjust, Timeline } from "./data/timeline"
 import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
@@ -35,6 +36,11 @@ export type ShowcaseState = {
   setSpan: (span: { from: number; to: number }) => void
   playing: boolean
   setPlaying: (playing: boolean) => void
+  /** The particles layout: its scenes, the dots per series and the amount of one dot; null in other layouts. */
+  particles: { scenes: ParticleScene[]; counts: number[]; unit: number } | null
+  /** Index of the shown scene (particles). */
+  scene: number
+  setScene: (scene: number) => void
   /** Timeline (stop J): a ranked thing left out of every sum, or null. */
   without: string | null
   setWithout: (id: string | null) => void

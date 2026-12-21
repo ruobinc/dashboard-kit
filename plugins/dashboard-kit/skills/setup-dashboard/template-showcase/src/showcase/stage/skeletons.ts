@@ -2,6 +2,7 @@ import type * as React from "react"
 
 import type { LayoutName } from "../recipe.types"
 import { Stage, type StageProps } from "./Stage"
+import { WideStage } from "./WideStage"
 
 /**
  * One skeleton per layout: the only files that decide placement. Layouts may share one (the
@@ -11,4 +12,5 @@ import { Stage, type StageProps } from "./Stage"
 export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNode> = {
   stage: Stage,
   timeline: Stage,
+  particles: WideStage,
 }

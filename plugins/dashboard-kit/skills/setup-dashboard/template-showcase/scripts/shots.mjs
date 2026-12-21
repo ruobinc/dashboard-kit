@@ -12,6 +12,8 @@
 //   hover-<view>-1440.png      the hover detail on a mark of each view, en (hover-<view>-ja-1440.png in ja)
 //   morph-frames-1440.png      every switch at a quarter, half and three quarters of the look's
 //                              motion length (looks.ts), e.g. 213, 425 and 638 ms of 850 (needs page.clock)
+//                              (the particles layout: its scenes; also phone-<n>-ja.png, every scene on a phone held
+//                              sideways, and phone-upright-ja.png)
 //   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
 //                              period, nine frames 500 ms apart (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
@@ -50,14 +52,17 @@ const layout = values.layout ?? recipe.layout ?? "stage"
 /** The dev-only overrides this run asked for, added to every page's query. */
 const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
 
+/** Something is drawn: marks, or the particles' canvas. */
+const READY = "svg rect[data-key], canvas[data-dots]"
+
 const browser = await chromium.launch()
 
 async function open(width, height, params = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
   const query = new URLSearchParams({ ...params, ...overrides }).toString()
   await page.goto(`${base}/${query ? `?${query}` : ""}`)
-  await page.waitForSelector("svg rect[data-key]")
-  await page.waitForTimeout(300)
+  await page.waitForSelector(READY)
+  await page.waitForTimeout(layout === "particles" ? 1800 : 300)
   return page
 }
 
@@ -65,7 +70,7 @@ async function switcher(page) {
   // The view switcher is the toggle group in the footer (the timeline layout has no views:
   // its footer holds the scrubber, so it counts as one view that is never clicked).
   if (layout === "timeline") return { count: async () => 1, nth: () => ({ click: async () => {} }) }
-  return page.locator("footer button")
+  return page.locator("footer button[aria-pressed]")
 }
 
 const saved = []
@@ -83,7 +88,7 @@ for (const locale of ["en", "ja"]) {
   const count = await buttons.count()
   for (let i = 0; i < count; i++) {
     await buttons.nth(i).click()
-    await page.waitForTimeout(1100)
+    await page.waitForTimeout(1300)
     const name = `view-${i + 1}`
     await shot(page, `${name}${suffix}-1440.png`)
     // Hover the largest mark inside the plot.
@@ -95,7 +100,17 @@ for (const locale of ["en", "ja"]) {
       }
       return best
     })
-    if (box) {
+    if (layout === "particles") {
+      // Hover a dot: the canvas has no marks to find, so try points across the plot until details show.
+      const { width, height } = page.viewportSize()
+      find: for (const y of [0.55, 0.4, 0.75]) for (const x of [0.5, 0.25, 0.75, 0.4]) {
+        await page.mouse.move(width * x, height * y)
+        await page.waitForTimeout(80)
+        if (await page.locator('g[role="presentation"]').count()) break find
+      }
+      await page.screenshot({ path: join(out, `hover-${name}${suffix}-1440.png`) })
+      saved.push(`hover-${name}${suffix}-1440.png`)
+    } else if (box) {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
       await page.waitForTimeout(150)
       await page.screenshot({ path: join(out, `hover-${name}${suffix}-1440.png`) })
@@ -118,17 +133,33 @@ for (const locale of ["en", "ja"]) {
   const buttons = await switcher(page)
   for (let i = 0; i < Math.min(2, await buttons.count()); i++) {
     await buttons.nth(i).click()
-    await page.waitForTimeout(1100)
+    await page.waitForTimeout(1300)
     await shot(page, `view-${i + 1}-ja-1920.png`)
   }
   await page.close()
 }
 
+// The particles layout also fits a phone: every scene held sideways, the first one upright.
+if (layout === "particles") {
+  const page = await open(844, 390, { locale: "ja" })
+  const buttons = await switcher(page)
+  for (let i = 0; i < (await buttons.count()); i++) {
+    await buttons.nth(i).click()
+    await page.waitForTimeout(1300)
+    await shot(page, `phone-${i + 1}-ja.png`)
+  }
+  await page.close()
+  const upright = await open(390, 844, { locale: "ja" })
+  await shot(upright, "phone-upright-ja.png")
+  await upright.close()
+}
+
 // Linked filtering: second filter tab, last series unchecked, in both languages.
+// (The particles layout has no tabs or checkboxes: its first series is lit instead.)
 for (const locale of ["en", "ja"]) {
   const page = await open(1440, 900, { locale })
   const tabs = page.locator("header button")
-  if ((await tabs.count()) > 1) await tabs.nth(1).click()
+  if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : 1).click()
   const boxes = page.locator('[role="checkbox"]')
   const n = await boxes.count()
   if (n > 1) await boxes.nth(n - 1).click()
@@ -162,7 +193,7 @@ if (layout === "timeline") {
   await page.clock.install()
   await page.goto(`${base}/?${new URLSearchParams({ locale: "en", ...overrides })}`)
   await page.clock.runFor(500)
-  await page.waitForSelector("svg rect[data-key]")
+  await page.waitForSelector(READY)
   // "Compare from" to the start, so the play runs the whole period (about 4 s) across the frames.
   await page.locator('footer input[type="range"]').first().focus()
   await page.keyboard.press("Home")
@@ -181,17 +212,18 @@ if (layout === "timeline") {
 // Morph frames: every switch in order and back to the first, at 1/4, 1/2 and 3/4 of the
 // shown look's motion length.
 if (layout !== "timeline") {
-  const { LOOK_MOTION } = await load("src/showcase/looks.ts")
+  const { LOOK_MOTION, PARTICLE_MOTION } = await load("src/showcase/looks.ts")
   const look = values.look ?? recipe.look
   const motion = LOOK_MOTION[look]
   if (!motion) throw new Error(`unknown look "${look}"`)
-  const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * motion.ms))
+  const ms = motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : 0)
+  const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * ms))
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()
   await page.clock.install()
   await page.goto(`${base}/?${new URLSearchParams({ locale: "en", ...overrides })}`)
-  await page.clock.runFor(500)
-  await page.waitForSelector("svg rect[data-key]")
+  await page.clock.runFor(2000)
+  await page.waitForSelector(READY)
   const buttons = await switcher(page)
   const count = await buttons.count()
   const names = await buttons.allTextContents()
@@ -205,10 +237,10 @@ if (layout !== "timeline") {
       await page.clock.runFor(at - t)
       t = at
       const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } })
-      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of ${motion.ms} (${look})` })
+      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of ${ms} (${look})` })
     }
     from = target
-    await page.clock.runFor(motion.ms + 450 - t)
+    await page.clock.runFor(ms + 450 - t)
   }
   await contactSheet(context, frames, "morph-frames-1440.png")
   await context.close()

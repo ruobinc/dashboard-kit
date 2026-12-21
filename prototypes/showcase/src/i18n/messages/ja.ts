@@ -131,6 +131,13 @@ export const ja: Messages = {
     moversTitle: "順位の動き",
     moversSince: "{date}から",
     moversNone: "この間に順位の動きはありません",
+    sceneWhole: "全体",
+    sceneSeries: "内訳",
+    sceneDays: "日ごと",
+    sceneMonths: "月ごと",
+    dotUnit: "● = {value}",
+    dotLabel: "粒ひとつ",
+    dotsLabel: "{count}個の粒（グループ別）",
   },
   qa: {
     title: "QA プレビュー",

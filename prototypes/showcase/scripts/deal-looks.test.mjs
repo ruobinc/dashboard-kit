@@ -52,5 +52,12 @@ test("a goal puts the timeline first, whatever the words", () => {
   assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" })[0].layout, "stage")
   assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead", goal: true })[0].layout, "timeline")
   // No timeline (too little data): the goal changes nothing.
-  assert.ok(deal(looks, { purpose: "x", goal: true, timeline: false }).every((c) => c.layout === "stage"))
+  assert.ok(deal(looks, { purpose: "x", goal: true, timeline: false }).every((c) => c.layout !== "timeline"))
+})
+
+test("a deal shows three different layouts, the one the purpose asks for first", () => {
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives" }).map((c) => c.layout), ["stage", "timeline", "particles"])
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" })[0].layout, "particles")
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Change over time" })[0].layout, "timeline")
+  assert.deepEqual(deal(looks, { purpose: "x", timeline: false }).map((c) => c.layout), ["stage", "particles", "stage"])
 })

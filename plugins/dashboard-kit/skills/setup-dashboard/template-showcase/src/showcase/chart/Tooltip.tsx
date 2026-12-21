@@ -30,6 +30,7 @@ export function Tooltip({
   shares,
   avoid,
   bridge,
+  exact,
 }: {
   mark: Mark
   bucket: Bucket
@@ -43,6 +44,8 @@ export function Tooltip({
   avoid?: Box | null
   /** A bridge step: the head is the change itself, signed, with its rate. */
   bridge?: boolean
+  /** The value and the total in full (the particles layout prints no other figures). */
+  exact?: boolean
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
@@ -64,14 +67,14 @@ export function Tooltip({
   const previousText = mark.tone === "ghost" ? t.showcaseKit.racePrevious : withPeriod(t.showcase.tooltipPrevious)
   const share = mark.tone
     ? previousText.replace("{value}", shares ? formatPercent(wasShare) : measure.figure(was, Math.max(was, total)))
-    : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", measure.figure(total))
+    : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", exact ? measure.full(total) : measure.figure(total))
   const head = bridge
     ? signedFigure(total - was, Math.abs(total - was))
     : mark.tone
     ? shares
       ? formatPercent(nowShare)
       : measure.figure(total, Math.max(was, total))
-    : `${seriesName(series)}  ${measure.figure(value, total)}`
+    : `${seriesName(series)}  ${exact ? measure.full(value) : measure.figure(value, total)}`
   const changeText = change ? `  ${change.text}` : ""
   // An unusual day (stop L): how far its total is from its usual weekday.
   const odd = bucket.unusual ? formatDelta(total / bucket.unusual.usual - 1, { maximumFractionDigits: 0 }) : null

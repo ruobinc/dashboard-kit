@@ -1,0 +1,58 @@
+import { Toggle } from "@base-ui/react/toggle"
+import { ToggleGroup } from "@base-ui/react/toggle-group"
+import { Pause, Play } from "lucide-react"
+
+import { t } from "@/i18n"
+
+import { periodUnit } from "../recipe.types"
+import { recipe } from "../recipe"
+import type { ParticleScene } from "../data/particles"
+import type { ViewKey } from "../recipe.types"
+import { useShowcase } from "../state"
+
+function sceneName(scene: ParticleScene) {
+  if (scene.kind === "whole") return t.showcaseKit.sceneWhole
+  if (scene.kind === "filter") return t.showcase.filterLabel
+  if (scene.kind === "series") return t.showcaseKit.sceneSeries
+  if (scene.kind === "date") return periodUnit(recipe) === "month" ? t.showcaseKit.sceneMonths : t.showcaseKit.sceneDays
+  return t.showcase.views[scene.id as ViewKey]
+}
+
+/**
+ * The wide layouts' scenes and play. Playing shows one scene after another and starts over;
+ * choosing a scene, an arrow key or a press on the chart stops it there.
+ */
+export function SceneBar() {
+  const { particles, scene, setScene, playing, setPlaying } = useShowcase()
+  if (!particles) return null
+  return (
+    <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
+      <ToggleGroup
+        aria-label={t.showcase.viewsLabel}
+        value={[String(scene)]}
+        onValueChange={(value) => {
+          if (value[0] !== undefined) setScene(Number(value[0]))
+        }}
+        className="flex min-w-0 flex-1 items-center"
+      >
+        {particles.scenes.map((s, i) => (
+          <Toggle
+            key={s.id}
+            value={String(i)}
+            className="h-10 min-w-0 cursor-pointer truncate rounded-full px-4 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 short:h-9"
+          >
+            {sceneName(s)}
+          </Toggle>
+        ))}
+      </ToggleGroup>
+      <button
+        type="button"
+        onClick={() => setPlaying(!playing)}
+        aria-label={playing ? t.showcaseKit.pause : t.showcaseKit.play}
+        className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:size-9"
+      >
+        {playing ? <Pause aria-hidden="true" className="size-4" /> : <Play aria-hidden="true" className="size-4" />}
+      </button>
+    </div>
+  )
+}

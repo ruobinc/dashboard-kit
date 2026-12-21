@@ -23,6 +23,16 @@ export const UI_MOTION: LookMotion = { ms: 280, ease: "crisp", stagger: 0 }
 /** Number roll of the KPI figures on a data update: the fast speed too. */
 export const ROLL_MS = 280
 
+/**
+ * The particles layout's motion (stop M): a scene change takes the look's own time and easing
+ * plus `extraMs`, because the dots start over a longer stagger and curve on their way (`arc`:
+ * the bend, as a share of the distance). The entrance plays once.
+ */
+export const PARTICLE_MOTION = { extraMs: 200, stagger: 0.35, arc: 0.16, entrance: { ms: 1500, stagger: 0.45, arc: 0.25 } } as const
+
+/** Time per scene while a scene bar plays. */
+export const SCENE_MS = 3200
+
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.
   "editorial-paper": { ms: 850, ease: "calm" },

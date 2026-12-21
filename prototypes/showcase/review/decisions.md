@@ -617,3 +617,15 @@ need 21+ days, so every weekday has 4 peers) fixed in revision 1.
 Later:
 - Bridge grouped by the series field: morph its rows from the series marks instead of a cross-fade (M2).
 - Bridge step tones close to a series color in some looks: consider an outline or another cue (L2).
+
+## Stop M — Particles, the third layout (2026-12-21)
+
+- Owner (2026-12-21): liked the playable prototypes of Particle field, Face-off and Scene deck. Built in that order;
+  Gemini reviews at the end of the stage, not per stop.
+- `layout: "particles"`: the total as at most 1,600 dots of one round amount (800 on a phone); at most five scenes and
+  eight groups per scene; no new recipe entry; no filter tabs (the filter is a scene).
+- Only a press or a drag pushes dots; passing the pointer never does (Gemini, plan revision 2).
+- The deal shows as many different layouts as fit the data.
+
+Later:
+- Pulse matrix, Rank ribbon (`review/plan-layouts/report.md` section 8). Mosaic and Split map wait for the owner's answer.

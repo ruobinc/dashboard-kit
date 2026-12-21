@@ -24,6 +24,8 @@ The skeleton decides placement; nothing else does.
 - 4–5: every panel sits in its Stage slot at the slot's fixed size, at 1280, 1440 and 1920; chart marks stay
   inside the plot safe area; no panel covers a mark, a label or another panel; the bottom switcher and the top
   bar are centered on the stage.
+- The particles layout has no panels: 4–5 when the headline, the key and the scene bar keep clear of the dots at
+  every size, a phone held either way included, and every group's name is readable under it.
 - 3 or lower: a panel moved, grew or shrank to fit its content; a mark or label under a panel; a gap that differs
   between slots; content scrolling inside the stage.
 

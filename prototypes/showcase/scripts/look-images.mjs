@@ -33,9 +33,14 @@ for (const look of readLooks()) {
     if (values.layout && values.layout !== layout) continue
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" })
     await page.goto(`${values.url}/?look=${look.name}&layout=${layout}&locale=en`)
-    await page.waitForSelector("svg rect[data-key]")
+    await page.waitForSelector(layout === "particles" ? "canvas[data-dots]" : "svg rect[data-key]")
     await page.evaluate(() => document.fonts.ready)
-    await page.waitForTimeout(layout === "stage" ? 400 : 1200)
+    await page.waitForTimeout(layout === "stage" ? 400 : layout === "particles" ? 1800 : 1200)
+    // The whole looks alike on any data; the second scene shows what the layout does.
+    if (layout === "particles") {
+      await page.locator("footer button").nth(1).click()
+      await page.waitForTimeout(1500)
+    }
     await page.mouse.move(0, 0)
     const image = sampleImage(layout, look.name)
     await page.screenshot({ path: join(root, image) })

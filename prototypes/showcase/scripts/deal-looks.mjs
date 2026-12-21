@@ -8,9 +8,9 @@
 //     timeline needs a period of at least LIMITS.timeline.steps days or months and at least
 //     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
 //     exists, data/showcase.csv; without it, the synthetic sample, which fits).
-//   - When the timeline fits, the three candidates spread over both layouts: Stage, Timeline,
-//     Stage; when the purpose speaks of change over time (looks/../layouts keywords below),
-//     Timeline, Stage, Timeline.
+//   - The three candidates show different layouts, as many as fit: the ones whose keywords (LAYOUTS
+//     below) the purpose names come first, else Stage, Timeline, Particles. Without the timeline,
+//     Stage, Particles, Stage.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -19,7 +19,7 @@
 //     in the purpose and what to show; ties keep the order of looks.ts. The best-ranked
 //     candidate is marked as recommended.
 // The images are fixed samples: looks/<name>.png (Stage) and looks/<name>.timeline.png
-// (Timeline). To see the user's own data, open the dev server with ?look=<name>&layout=<layout>.
+// (Timeline), looks/<name>.particles.png. To see the user's own data, open the dev server with ?look=<name>&layout=<layout>.
 
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -30,7 +30,7 @@ import { lookFrontMatter } from "./check-showcase.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 
-/** The layouts, the date grains each one fits, and the words that make the timeline the first pick. */
+/** The layouts, the date grains each one fits, and the words that put each one first. */
 export const LAYOUTS = [
   { name: "stage", title: "Stage", grains: ["daily", "monthly"], keywords: [] },
   {
@@ -38,6 +38,12 @@ export const LAYOUTS = [
     title: "Timeline",
     grains: ["daily", "monthly"],
     keywords: ["trend", "growth", "grow", "race", "ranking", "rank", "change", "momentum", "over time", "progress", "推移", "伸び", "成長", "順位", "変化", "追い上げ", "競争", "ランキング"],
+  },
+  {
+    name: "particles",
+    title: "Particles",
+    grains: ["daily", "monthly"],
+    keywords: ["made of", "breakdown", "composition", "mix", "share", "split", "whole", "touch", "event", "exhibition", "内訳", "構成", "割合", "全体", "触", "展示会", "イベント"],
   },
 ]
 
@@ -117,8 +123,8 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   const layouts = LAYOUTS.filter((l) => l.grains.includes(grain) && (l.name !== "timeline" || timeline))
   if (layouts.length === 0) throw new Error(`no layout fits ${grain} data`)
   const text = `${purpose} ${show}`
-  // The layouts in turn; the timeline first when the purpose speaks of change over time, or
-  // when the user gave a goal (only the timeline shows it).
+  // The layouts in turn, best match first (ties in LAYOUTS order); the timeline first when the user
+  // gave a goal (only the timeline shows it).
   const first = (l) => (goal && l.name === "timeline" ? 100 : 0) + score(l, text)
   const order = [...layouts].sort((a, b) => first(b) - first(a))
   const ranked = looks
@@ -169,7 +175,7 @@ async function main() {
     )
   )
   if (goal && cards.some((c) => c.layout !== "timeline"))
-    console.log("\nNote: only the Timeline shows the goal and the What-if. Tell the user before they pick a Stage.")
+    console.log("\nNote: only the Timeline shows the goal and the What-if. Tell the user before they pick another layout.")
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
