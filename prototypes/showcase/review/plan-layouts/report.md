@@ -12,6 +12,9 @@ proportion and color, not motion or hover. The Japanese shots use the cloud mach
 readable as a work screen). Sections 3 and 7 follow this and win over section 2 where they differ. The three layouts can be
 tried in `prototype/index.html` (one file; open it in a browser); `images/motion-frames.png` shows moments of it.
 
+**Revision 3 (after Gemini's review of revision 2).** Section 8 has the triage, the fixes and two more playable layouts,
+Mosaic and Split map. It wins over sections 2, 3 and 7 where they differ.
+
 ## 1. The problem
 
 The kit has two layouts, Stage and Timeline. Both put a KPI panel and a series panel on the left, one chart in the
@@ -208,9 +211,53 @@ is room, the filter, the series key, names, dates, and the exact value on hover 
 scene. Tap, drag, swipe, play and stop, the filter, the key and the opponent list work. 60 fps while regrouping 1,506 dots in headless
 Chromium without a graphics card. **Not checked:** a real iPhone, Safari, a screen reader, monthly data.
 
-**Questions for the next review**
+## 8. Revision 3: Gemini's review of revision 2 (e64723f)
 
-1. Does the motion explain the data (which part went where), or does it only decorate? Name the weakest transition.
-2. Is one scene bar for all three right, or does it make them feel alike again?
-3. Is the new build order right?
-4. Is half way kept: would a manager still accept each one as a work screen?
+Verdict: the right three, in the right order; two transitions moved marks by their index, not by the data.
+
+| Finding | Sorted | What was done or decided |
+|---|---|---|
+| Particle field: a passing mouse pushes the dots away, so they are hard to read | Fix | Only a press or a drag pushes |
+| Scene deck, weekdays → stores: blocks fly to unrelated stores | Fix | The days first join into one band per product (a true sum), then each band splits into stores |
+| Face-off, products → weekdays: a product seems to become a weekday | Fix | The old bars go back into the spine and new ones come out (0.62 s plus a short stagger). Changing the opponent still glides |
+| Face-off: the scene bar is the wrong control | Fix | The breakdown is a switch at the top center; Play steps through the opponents |
+| Face-off: ties; no scale | Fix | A tie is a neutral dot counted in the center (the sample has none, so it is not seen). Dollar ticks under the bars |
+| Face-off: faint grid lines | Skip | The owner's rule is no background grid lines; ticks do the job |
+| Scene deck, change scene: no scale, absolute size hidden | Fix | Percent ticks; the area of a dot is the current amount |
+| Scene titles must not be free text | Fix | Fixed templates in en and ja filled by kit code, each with a length limit that `check:showcase` tests with the longest name |
+| Step 1 is too big for one commit | Fix | First commit: skeleton per layout and the checks, with no visible change. Second: the Particle field |
+| Safari, iOS and monthly data | Fix | Part of closing step 1. A real iPhone needs the owner |
+
+### The five new ideas
+
+| Idea | Sorted | Why |
+|---|---|---|
+| Mosaic: the same total re-cut along another field | **Adopt, playable** | A full-bleed surface unlike the others. It opens the chart type we put aside on 2026-12-20 (marimekko), now as a layout, because the re-cut is the point |
+| Quadrant, here **Split map**: size across, growth up | **Adopt, playable** | Its motion is true: a region bursts into its countries, a country into its stores. It replaces the "Later" of section 6 |
+| Pulse matrix: things × hours, rows reorder | **Later, first in line** | It needs data in which things have different rhythms. In the kit's samples every row has the same one, so a prototype would show nothing |
+| Rank ribbon | Later | Close to the Timeline's race; 28 days give only four weekly steps. Look again with monthly data |
+| Contribution ladder | Skip | The `bridge` form, the deck's change scene and the Timeline's leave-one-out already answer it |
+
+### How many layouts
+
+Gemini's answer to this question was not in the text we received, so this is our proposal. **Stop at eight**, the year's
+goal: Stage and Timeline, then Particle field, Face-off, Scene deck, Mosaic, Split map, and one open place. More
+variety after that comes from looks, which are values only and cannot be filled in wrongly.
+
+A layout enters the kit only if (1) it passes the thumbnail test, (2) it needs at most one new recipe entry, and (3)
+Sonnet fills it in correctly on two data sets that are not the retail sample. One that fails (3) twice is left out. The
+AI never chooses among all eight: the deal offers three that fit the data.
+
+### New layouts, as rules
+
+| | Mosaic | Split map |
+|---|---|---|
+| Data | The series, and 2–4 fields with 2–8 values (the rest fold into Other) | A measure with a full previous period, and 2–3 nested fields (region ⊃ country ⊃ store) |
+| Between scenes | Columns level out to the overall mix, are re-cut while level, then spread again: the area of a color never changes | Each circle flies out of its parent; circle areas add up to the same total in every scene |
+| Under the finger | A tap widens a column; the key puts one series on the baseline, so it can be compared | A tap shows both periods; the key lights a region |
+| Watch | A widened column breaks "width = amount" until it is tapped again; many narrow columns on an upright phone | Circles can cover each other (Germany covers Canada in the sample), names are dropped when they would collide; the horizontal axis does not start at zero |
+
+**Checked for revision 3:** every scene of all five at 1440 × 900, 734 × 343 and 390 × 700 without a page error;
+in iPhone 15 emulation (held sideways) tap, drag, swipe, play, the key, the filter, the opponent list and the layout list; 60 fps while regrouping the
+dots in headless Chromium. Testing also showed that values vanished as soon as a finger was lifted; they now stay.
+**Not checked:** a real iPhone, Safari, a screen reader, monthly data. No kit code changed, so the kit's checks were not run.
