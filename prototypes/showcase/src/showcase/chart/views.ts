@@ -52,6 +52,7 @@ export function layoutView(
     weekday: (day) => weekdayLabel(String(day)),
     unit: (v) => t.showcase.waffleUnit.replace("{value}", measure.figure(v)),
     dumbbellKey: t.showcase.dumbbellKey,
+    raceKey: t.showcaseKit.raceKey,
     good: recipe.data.measure.good ?? "up",
   }
   switch (view.form) {

@@ -122,8 +122,13 @@ export function ShowcaseApp() {
     return () => window.clearInterval(id)
   }, [playing, timeline])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
+  // The ranking the pin reads: in the timeline, the ranks at "up to", as the bars and the movers show them.
+  const pinRanks = React.useMemo(
+    () => (timeline ? [...timeline.ranks(shownSpan.to)].map(([id, rank]) => ({ id, rank })) : ranked),
+    [timeline, shownSpan.to, ranked]
+  )
   // "You are here": the selected thing's place in the whole ranking, pinned on the chart.
-  const spot = selection?.kind === "thing" ? standing(ranked, selection.id) : null
+  const spot = selection?.kind === "thing" ? standing(pinRanks, selection.id) : null
   const spotlight =
     spot && selection?.kind === "thing"
       ? {

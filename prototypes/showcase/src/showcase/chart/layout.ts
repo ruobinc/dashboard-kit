@@ -77,6 +77,8 @@ export type Formatters = {
   raceMax?: number
   /** Race: each row's rank, shown before its name (from the buckets' order when missing). */
   rank?: (bucket: Bucket, index: number) => number
+  /** The race's key: what the shadow behind each bar is. */
+  raceKey?: string
 }
 
 export const markKey = (product: number, slot: number) => `${product}:${slot}`
@@ -735,6 +737,8 @@ export function layoutDumbbell(buckets: Bucket[], rect: Rect, fmt: Formatters): 
 const RACE_LABEL_MAX = 200
 const RACE_RIGHT = 16
 const RACE_TOP = 8
+/** Room above the rows for the race's key. */
+const RACE_KEY = 20
 const RACE_BOTTOM = 28
 /** The shadow band reaches this far above and below its bar. */
 const GHOST_PAD = 5
@@ -763,17 +767,18 @@ export function layoutRace(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
   const top = Math.max(step, Math.ceil(most / step - 1e-9) * step)
   const sx = (v: number) => (v / top) * width
   const bottom = rect.y + rect.height - RACE_BOTTOM
-  const rowH = (bottom - rect.y - RACE_TOP) / Math.max(n, LIMIT_ROWS)
+  const top0 = RACE_TOP + (fmt.raceKey ? RACE_KEY : 0)
+  const rowH = (bottom - rect.y - top0) / Math.max(n, LIMIT_ROWS)
   const barH = Math.max(6, Math.min(28, rowH * 0.5))
   const rx = Math.min(4, barH / 4)
 
   for (let v = 0; v <= top + 1e-9 * top; v += step) {
     const x = x0 + sx(v)
-    rules.push({ key: `tick-${v}`, x1: x, y1: rect.y + RACE_TOP, x2: x, y2: bottom })
+    rules.push({ key: `tick-${v}`, x1: x, y1: rect.y + top0, x2: x, y2: bottom })
     labels.push({ key: `tick-${v}`, x, y: bottom + 18, text: fmt.value(v, top), anchor: "middle", size: "caption", tone: { kind: "muted" } })
   }
   buckets.forEach((b, slot) => {
-    const cy = rect.y + RACE_TOP + rowH * (slot + 0.5)
+    const cy = rect.y + top0 + rowH * (slot + 0.5)
     const y = cy - barH / 2
     const was = sumOf(b.previous ?? [])
     marks.push({ key: `ghost:@${b.id}`, product: -1, slot, x: x0, y: y - GHOST_PAD, w: sx(was), h: barH + GHOST_PAD * 2, rx: rx + 2, tone: "ghost" })
@@ -799,6 +804,7 @@ export function layoutRace(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
       weight: "medium",
     })
   })
+  if (fmt.raceKey) labels.push({ key: "race-key", x: x0, y: rect.y + 14, text: fmt.raceKey, anchor: "start", size: "caption", tone: { kind: "muted" } })
   return { marks, labels, rules, rings: [] }
 }
 

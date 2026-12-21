@@ -10,6 +10,7 @@ import {
   layoutBubbles,
   layoutCalendar,
   layoutDumbbell,
+  layoutRace,
   layoutTreemap,
   layoutWaffle,
   markKey,
@@ -221,4 +222,22 @@ test("100% bars top out at 100%, even when the shares sum to a hair over 1", () 
   const bars = toShares("bars", [{ id: "a", values: [0.1, 0.2, 0.3, 0.4, 0.7, 0.9] }])
   const out = layoutBars(bars, { x: 0, y: 0, width: 400, height: 300 }, { bucket: () => "", value: (v) => `${v}` })
   assert.deepEqual(out.labels.filter((l) => l.key.startsWith("tick")).map((l) => l.text), ["0", "0.25", "0.5", "0.75", "1"])
+})
+
+test("the race: rows in order with a shadow each, names follow the shadow, the key sits above the rows", () => {
+  const race: Bucket[] = [
+    { id: "a", values: [30, 20], previous: [40, 10] },
+    { id: "b", values: [10, 5], previous: [5, 5] },
+  ]
+  const { marks, labels } = layoutRace(race, rect, { ...fmt, raceMax: 60, raceKey: "key", rank: (_b, i) => i + 1 })
+  const ghosts = marks.filter((m) => m.tone === "ghost")
+  assert.deepEqual(ghosts.map((g) => g.key), ["ghost:@a", "ghost:@b"])
+  const name = labels.find((l) => l.key === "row-a")
+  assert.equal(name?.follow, "ghost:@a")
+  const key = labels.find((l) => l.key === "race-key")
+  assert.ok(key && key.y < ghosts[0].y, "the key is above the first row")
+  // The shadow is the previous total on the same scale as the bars.
+  const bars = marks.filter((m) => !m.tone && m.key.endsWith(":@a"))
+  const barsWidth = bars.reduce((w, m) => w + m.w, 0)
+  assert.ok(Math.abs(ghosts[0].w - barsWidth) < 3, `${ghosts[0].w} vs ${barsWidth}`)
 })

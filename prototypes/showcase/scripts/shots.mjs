@@ -13,7 +13,7 @@
 //   morph-frames-1440.png      every switch at a quarter, half and three quarters of the look's
 //                              motion length (looks.ts), e.g. 213, 425 and 638 ms of 850 (needs page.clock)
 //   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
-//                              compared span, nine frames (needs page.clock)
+//                              period, nine frames 500 ms apart (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
 
 import { mkdirSync } from "node:fs"
@@ -155,7 +155,7 @@ async function contactSheet(context, frames, name) {
   saved.push(name)
 }
 
-// Timeline: the race played from the start of the compared span, nine frames spread over the play.
+// Timeline: the race played from the start of the period, nine frames spread over the play.
 if (layout === "timeline") {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()
@@ -163,6 +163,10 @@ if (layout === "timeline") {
   await page.goto(`${base}/?${new URLSearchParams({ locale: "en", ...overrides })}`)
   await page.clock.runFor(500)
   await page.waitForSelector("svg rect[data-key]")
+  // "Compare from" to the start, so the play runs the whole period (about 4 s) across the frames.
+  await page.locator('footer input[type="range"]').first().focus()
+  await page.keyboard.press("Home")
+  await page.clock.runFor(500)
   await page.locator("footer button").first().click()
   const frames = []
   for (let i = 1; i <= 9; i++) {

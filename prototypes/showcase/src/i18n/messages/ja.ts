@@ -105,6 +105,7 @@ export const ja: Messages = {
     toThumb: "ここまで",
     paceNote: "前期の同じ時点比",
     racePrevious: "前期の同じ時点：{value}",
+    raceKey: "■ 前期の同じ時点",
     moversTitle: "順位の動き",
     moversSince: "{date}から",
     moversNone: "この間に順位の動きはありません",

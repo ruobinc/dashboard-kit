@@ -10,9 +10,9 @@ a shadow, and a panel names who climbed and who fell. Everything is kit code; a 
 | Part | What the viewer sees | Images |
 |---|---|---|
 | Race | The top 10 things of the ranking field as bars, the series stacked in each, rank and name on the left. The axis is fixed to the largest total any thing reaches in either period, so the bars grow as time plays | `timeline/view-1-*` |
-| Play | The play button runs the period step by step (days, or months for monthly data) in about 4 s; at each step the bars glide to their new ranks and the names ride with them. Play again at the end restarts from "compare from". Reduced motion: the bars jump | `timeline/play-frames-1440.png` (nine frames, 500 ms apart), `interact/reduced-motion-*` |
+| Play | The play button runs the period step by step (days, or months for monthly data) in about 4 s; at each step the bars glide to their new ranks and the names ride with them. Play again at the end restarts from "compare from". Reduced motion: the bars jump | `timeline/play-frames-1440.png` (the whole period from "compare from" at the start, nine frames 500 ms apart; the first frame catches the jump back to the start), `interact/reduced-motion-*` |
 | Scrubber | Two marks: "compare from" (hollow) and "up to" (filled). Dragging or the keyboard (Tab, arrows, Home/End) moves them and pauses play; the date on the right is "up to" | `interact/span-keyboard-en.png` (focus ring on "up to") |
-| Shadow | A faint band behind each bar: the same thing's running total at the same point of the previous period. Hover on it: total now, change, "Same point last period: …" / 「前期の同じ時点：…」 | `interact/hover-ghost-*` |
+| Shadow | A faint band (ink at 15%) behind each bar, named by a one-line key above the rows ("■ Same point last period" / 「■ 前期の同じ時点」): the same thing's running total at the same point of the previous period. Hover on it: total now, change, "Same point last period: …" / 「前期の同じ時点：…」 | `interact/hover-ghost-*` |
 | Movers | The right panel: the 4 biggest climbers and 4 biggest fallers between the two marks, with their rank now and the places moved. A row selects the thing (pin on the race, the rest dimmed). The arrow color follows `measure.good` (more tickets is bad news) | `interact/select-mover-ja.png`, `docs/gallery/support-desk-timeline.png` |
 | KPIs and series | Up to the scrubber, against the previous period up to the same point ("vs the same point last period" / 「前期の同じ時点比」). At the end they equal the stage's numbers | `timeline/view-1-*` |
 | Linking | Filter tabs and series checkboxes change the race, the movers and the KPIs together; clicking a bar segment selects the series (Stop G selection) | `timeline/filtered-*`, `interact/filtered-aurora-night-en.png`, `interact/select-bar-en.png` |
@@ -60,7 +60,7 @@ a shadow, and a panel names who climbed and who fell. Everything is kit code; a 
 | `npm run lint` | OK |
 | `npm run lint:design` | 0 errors, 0 warnings |
 | `npm run check:theme` | OK (68 tokens) |
-| `npm test` | 118 pass, 0 fail |
+| `npm test` | 119 pass, 0 fail |
 | `npm run check:showcase` | OK (rules 1–3, 5–9; 8 looks, each with both sample images) |
 | `npm run build` / `check:package` | OK |
 | `node scripts/sync-template.mjs --check` | template-showcase matches (153 files) |
@@ -77,3 +77,17 @@ No console errors in any shot run.
 
 What-if (an assumption slider; numbers recompute only as the recipe declares), compare-without-one, the 100-based
 index and the goal gap (goal only from a data column or a number the user gives), on the timeline.
+
+## Review (Gemini: Pass after fixes; High 1, Medium 1, Low 2 — revision 1)
+
+Gemini reviewed eacd7ba. Every finding is fixed in revision 1.
+
+| # | Finding | Fix |
+|---|---|---|
+| H1 | With "up to" before the end, the pin showed the thing's rank at the end of the period, not the rank the bars and the movers show | In the timeline the pin reads the ranks at "up to" (`ShowcaseApp.tsx`, `timeline.ranks(span.to)`). Checked in the browser: at Dec 7, Kobe Market is 3rd in the bars and the movers, and the pin says "3 of 45 · top 7%" / 「45件中3位・上位7%」 (`interact/pin-midway-*`) |
+| M1 | The shadow (ink at 10%) almost vanished on the dark looks, and nothing said what it is | Ink at 15%, and a one-line key above the rows like the dumbbell's (`raceKey` kit text, `layoutRace`); all eight `looks/*.timeline.png` retaken |
+| L1 | A name entering the top 10 appeared at full opacity before its bar | Riding names take their bar's opacity frame by frame (`MainChart.tsx`) |
+| L2 | The last five play frames were the same end screen | `npm run shots` moves "compare from" to the start before playing, so the nine frames cover the whole period |
+
+Test added: `layoutRace` (shadow per row, names follow the shadow, key above the rows). Checks: as in section 5, with
+119 tests.

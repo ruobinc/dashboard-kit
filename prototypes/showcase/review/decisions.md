@@ -523,6 +523,10 @@ after (report "Review" section).
 - The worked examples keep the stage layout (their gallery shots show views); `docs/gallery/support-desk-timeline*`
   show the timeline on the support-desk example, whose agents move the most (order changes in 27 of 28 days).
 
+**Revision 1 (Gemini: Pass after fixes)** — H1 (the pin read the end-of-period rank while the bars showed the rank
+at "up to"), M1 (shadow too faint on dark looks, no key: now ink at 15% with a key line), L1 (entering names fade
+with their bar), L2 (play frames cover the whole period) fixed.
+
 **Later**
 
 - The synthetic retail data moves ranks by 1–2 places only; a livelier synthetic set would show the race better

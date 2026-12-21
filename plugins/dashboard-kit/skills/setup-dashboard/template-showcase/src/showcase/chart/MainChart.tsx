@@ -35,7 +35,7 @@ function labelClass(label: Label) {
 function markClass(m: { product: number; tone?: Mark["tone"] }) {
   if (m.tone === "now") return "fill-ink"
   if (m.tone === "was") return "fill-stage stroke-ink-muted"
-  if (m.tone === "ghost") return "fill-ink/10"
+  if (m.tone === "ghost") return "fill-ink/15"
   return SERIES_FILL[m.product] ?? ""
 }
 
@@ -202,6 +202,7 @@ export function MainChart({
       const elapsed = now - start
       const p = Math.min(1, elapsed / active.motion.ms)
       const current: Mark[] = []
+      const shown = new Map<string, number>()
       for (const item of active.items) {
         const f = frameAt(item, elapsed, active.motion)
         const el = rects.current.get(item.key)
@@ -214,6 +215,7 @@ export function MainChart({
           const [d0, d1] = active.dim.get(item.key) ?? [1, 1]
           el.setAttribute("opacity", String(f.opacity * (d0 + (d1 - d0) * p)))
         }
+        shown.set(item.key, f.opacity)
         if (item.kind !== "exit") current.push({ key: item.key, product: item.product, slot: 0, ...f })
       }
       drawn.current = current
@@ -221,6 +223,8 @@ export function MainChart({
       for (const el of followers) {
         const m = current.find((c) => c.key === el.dataset.follow)
         if (m) el.setAttribute("y", String(m.y + m.h / 2 + 4))
+        // A thing entering the top rows fades in with its bar, so its name never sits on a neighbor's.
+        el.setAttribute("opacity", String(shown.get(el.dataset.follow ?? "") ?? 1))
       }
       const o = labelOpacity(elapsed, active.motion)
       for (const g of oldLayer) g.setAttribute("opacity", String(o.old))

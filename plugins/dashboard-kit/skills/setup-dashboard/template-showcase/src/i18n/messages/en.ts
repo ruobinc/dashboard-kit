@@ -123,6 +123,7 @@ export const en = {
     toThumb: "Up to",
     paceNote: "vs the same point last period",
     racePrevious: "Same point last period: {value}",
+    raceKey: "■ Same point last period",
     moversTitle: "Movers",
     moversSince: "Since {date}",
     moversNone: "No rank changes in this span",
