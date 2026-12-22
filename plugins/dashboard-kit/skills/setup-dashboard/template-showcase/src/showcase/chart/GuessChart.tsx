@@ -142,7 +142,7 @@ export function GuessChart({
   // On a phone held sideways the words stand in one row: the frame needs the height.
   const inRow = low && wide
   const band = inRow ? 32 : 30 + lines * 20 + (low ? 0 : 14)
-  const tick = niceStep(target[known], low ? 2 : 3)
+  const tick = niceStep(target[known], low ? 2 : 4)
   const ticks = Array.from({ length: Math.floor(target[known] / tick) + 1 }, (_, i) => i * tick)
   const axis = Math.ceil(Math.max(...ticks.map((v) => textWidth(measure.axis(v, ticks.at(-1)), 12)))) + 14
   const side = wide ? 24 : 12

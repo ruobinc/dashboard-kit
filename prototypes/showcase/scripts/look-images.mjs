@@ -36,7 +36,7 @@ for (const look of readLooks()) {
     await page.goto(`${values.url}/?look=${look.name}&layout=${layout}&locale=en`)
     await page.waitForSelector({ particles: "canvas[data-dots]", faceoff: "svg[data-faceoff]", splitmap: "svg[data-splitmap]", drop: "canvas[data-drop]", magnets: "canvas[data-magnets]", guess: "svg[data-guess]" }[layout] ?? "svg rect[data-key]")
     await page.evaluate(() => document.fonts.ready)
-    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck", "mosaic", "splitmap", "guess"].includes(layout) ? 1800 : layout === "drop" || layout === "magnets" ? 6500 : 1200)
+    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck", "mosaic", "splitmap", "guess"].includes(layout) ? 1800 : layout === "drop" ? 6500 : layout === "magnets" ? 3000 : 1200)
     // The whole looks alike on any data; the second scene shows what the layout does.
     if (["particles", "mosaic", "splitmap"].includes(layout)) {
       await page.locator("footer button").nth(1).click()
@@ -45,7 +45,7 @@ for (const look of readLooks()) {
     // The magnets: the mix, where most of them stand.
     if (layout === "magnets") {
       await page.locator("footer button[aria-pressed]").last().click()
-      await page.waitForTimeout(6500)
+      await page.waitForTimeout(3000)
     }
     // The guess: drawn and answered.
     if (layout === "guess") await drawGuess(page)

@@ -13,21 +13,24 @@ export type Property = {
   key: string
   /** Per thing; null when it has none (nothing before, nothing to divide by). */
   values: (number | null)[]
-  /** Per thing, 0–1: the share of things that have less of it, 1 for the most. */
+  /** Per thing, 0–1: how much it has of it against the others, 1 for the most. */
   pull: number[]
 }
 export type MagnetScene = { id: "growth" | "sizeGrowth" | "mix"; /** Property ids, in the order of the places. */ on: string[] }
 export type Magnets = Things & { properties: Property[]; scenes: MagnetScene[] }
 
 /**
- * The pull per value: by order, not by distance, so one far-out thing does not leave all the others
- * with none. Equal values pull equally; all zeros when nothing tells the things apart.
+ * The pull per value: half by order, half by amount. By amount alone one far-out thing would leave all the others
+ * with none; by order alone nobody would see that it is far out. Equal values pull equally; all zeros when nothing
+ * tells the things apart.
  */
 export function pulls(values: readonly (number | null)[]): number[] {
   const known = values.filter((v) => v !== null)
   const less = values.map((v) => (v === null ? 0 : known.filter((o) => o < v - 1e-12).length))
   const most = Math.max(...less)
-  return less.map((n) => (most > 0 ? n / most : 0))
+  const low = Math.min(...known)
+  const span = Math.max(...known) - low
+  return values.map((v, i) => (most > 0 && v !== null ? less[i] / most / 2 + (v - low) / span / 2 : 0))
 }
 
 /** Null without its rows (another layout) or with too few things. */

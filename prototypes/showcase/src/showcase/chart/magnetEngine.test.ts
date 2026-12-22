@@ -20,14 +20,16 @@ function order(e: MagnetEngine, x: number, y: number) {
 test("the more a thing has of it, the closer it lies; nothing lies in another or on a magnet", () => {
   const e = new MagnetEngine(field, radii, [magnet("a", 1030, 380, rank)])
   e.settle()
-  assert.ok(order(e, 1030, 380) > 0.85)
+  assert.ok(order(e, 1030, 380) > 0.95)
+  const near = e.balls.map((b) => Math.hypot(b.x - Math.max(997, Math.min(1063, b.x)), b.y - 380) - b.r)
+  assert.ok(near[39] < Math.min(...near) + 3)
   const far = (from: number) => e.balls.slice(from, from + 10).reduce((s, b) => s + Math.hypot(b.x - 1030, b.y - 380), 0) / 10
   assert.ok(far(30) < far(20) && far(20) < far(10) && far(10) < far(0))
   for (const b of e.balls) {
     assert.ok(b.x - b.r >= -1 && b.x + b.r <= 1201 && b.y - b.r >= 99 && b.y + b.r <= 661)
     const nearest = Math.max(1030 - 33, Math.min(1030 + 33, b.x))
     assert.ok(Math.hypot(b.x - nearest, b.y - 380) > b.r + 15)
-    for (const o of e.balls) if (o !== b) assert.ok(Math.hypot(o.x - b.x, o.y - b.y) > (o.r + b.r) * 0.85)
+    for (const o of e.balls) if (o !== b) assert.ok(Math.hypot(o.x - b.x, o.y - b.y) > o.r + b.r)
   }
 })
 
@@ -56,7 +58,7 @@ test("it comes to rest, whatever the crowd", () => {
     const e = new MagnetEngine(field, magnetRadii(field, am), places.map((p, j) => magnet(`m${j}`, p.x * 1200, 100 + p.y * 560, am.map((_, i) => scatterOf(i, j)))))
     let t = 0
     while (e.step(t) && t < 20_000) t += 1000 / 60
-    assert.ok(t < 8000, `${n}: ${t}`)
+    assert.ok(t < 3000, `${n}: ${t}`)
   }
 })
 

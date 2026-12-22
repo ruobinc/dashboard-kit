@@ -25,8 +25,9 @@ const magnets = (now: (i: number, kind: string) => number, was: (i: number, kind
   return magnetsData(new ShowcaseModel(data, recipe))
 }
 
-test("the pull goes by order: the most has 1, the least 0, equals the same, unknown 0", () => {
-  assert.deepEqual(pulls([5, 1, 1000, 1, null]), [2 / 3, 0, 1, 0, 0])
+test("the pull goes by order and amount: the most has 1, the least 0, equals the same, unknown 0", () => {
+  assert.deepEqual(pulls([5, 1, 1000, 1, null]).map((v) => Math.round(v * 100)), [34, 0, 100, 0, 0])
+  assert.deepEqual(pulls([0, 9, 10]), [0, 0.7, 1])
   assert.deepEqual(pulls([3, 3, 3]), [0, 0, 0])
 })
 

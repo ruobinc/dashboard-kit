@@ -60,7 +60,7 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    Then order the other views as a presenter would tell them; when the user picks the deck, put the date view first, because the deck
    shows them in that order. When fields nest (region, country, store), give each step its own view: the split map
    is made of them.
-   Leave `look` and `layout` as they are for now.
+   Keep the `look` that `recipe.ts` came with and name no `layout` for now.
 3. Run `npm run check:showcase` and fix the four files until it passes.
 
 ## 4. Deal three templates → stop 1
@@ -76,7 +76,7 @@ option fits, pass only their words. When they named two things to show, repeat `
 recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
 the What-if.
 
-It prints three templates, the recommended one first: each is a layout (`stage`: one chart that morphs between
+It prints three templates with a line on what each layout does, the recommended one first: each is a layout (`stage`: one chart that morphs between
 views; `timeline`: the ranking races through the period with a time scrubber; `particles`: the total as dots that fly into
 new groups; `faceoff`: two halves, one thing against another; `deck`: the views as full-screen
 scenes with one huge figure each; `splitmap`: circles by size and growth that split from region into country into store;

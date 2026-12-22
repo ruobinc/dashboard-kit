@@ -32,6 +32,7 @@ export function Tooltip({
   bridge,
   exact,
   fresh,
+  dot,
 }: {
   mark: Mark
   bucket: Bucket
@@ -49,6 +50,8 @@ export function Tooltip({
   exact?: boolean
   /** The thing had nothing in the period before (split map): say so instead of a value of zero. */
   fresh?: boolean
+  /** The series whose color the mark has, when it stands for a total (drop). */
+  dot?: number
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
@@ -102,7 +105,9 @@ export function Tooltip({
         {bucketTitle}
       </text>
       <circle cx={x + PAD + 5} cy={y + PAD + LINE + 10} r={5} className={
-          bridge && change && change.direction !== "flat"
+          dot !== undefined
+            ? SERIES_FILL[dot]
+            : bridge && change && change.direction !== "flat"
             ? change.direction === good
               ? "fill-positive"
               : "fill-negative"

@@ -2,6 +2,7 @@
 // Checks the showcase prototype (src/showcase/). Read-only.
 //
 //   npm run check:showcase            pass / fail
+//   npm run check:showcase -- --layout drop   the recipe as if it named that layout (also previewed by ?layout=drop)
 //   npm run check:showcase -- --report   also prints each look's color numbers as a Markdown table
 //
 // Rules (review/stop-1-plan/report.md section 6):
@@ -421,7 +422,9 @@ export function lookFileProblems(names, looks, readFile = (p) => (existsSync(joi
 /** Rule 8: the recipe's look and data choices. */
 export async function recipeFileProblems(paletteNames) {
   const problems = []
-  const { recipe } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
+  const { recipe: own } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
+  const as = process.argv.indexOf("--layout")
+  const recipe = as > 0 ? { ...own, layout: process.argv[as + 1] } : own
   const { recipeProblems, summingNotes, periodUnit } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
   const { showcaseCsvFields, showcaseTableauFields } = await import(pathToFileURL(join(root, "src/lib/data/fields.ts")).href)
   if (!paletteNames.includes(recipe.look)) problems.push(`recipe.ts: unknown look "${recipe.look}" (known: ${paletteNames.join(", ")})`)

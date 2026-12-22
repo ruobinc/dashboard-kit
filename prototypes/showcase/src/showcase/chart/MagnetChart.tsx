@@ -8,7 +8,7 @@ import { recipe } from "../recipe"
 import type { KpiKey } from "../recipe.types"
 import type { Selection } from "../select"
 import { Overlay } from "../stage/Overlay"
-import { bodyAt, nameSize } from "./balls"
+import { bodyAt, nameOn } from "./balls"
 import { textWidth, type Rect } from "./layout"
 import { freePlace, MagnetEngine, magnetPlaces, magnetRadii, type Magnet } from "./magnetEngine"
 import { RowsTooltip } from "./RowsTooltip"
@@ -116,6 +116,8 @@ export function MagnetChart({
   }, [pills, standing, field, plot])
   const radii = React.useMemo(() => magnetRadii(field, data.list.map((x) => x.now)), [field, data])
 
+  /** Smaller fields of force where the plot is low (a phone held sideways). */
+  const halo = Math.max(0.35, Math.min(1, field.height / 440))
   const lit = selection?.kind === "series" ? data.roots.indexOf(selection.series) : -1
   const [hot, setHot] = React.useState<{ index: number; box: Rect } | null>(null)
   const nodes = React.useRef(new Map<string, SVGGElement>())
@@ -129,7 +131,8 @@ export function MagnetChart({
         // The field around a magnet that pulls.
         g.fillStyle = accent
         g.globalAlpha = 0.05
-        for (const out of [18, 40, 68]) {
+        for (const size of [18, 40, 68]) {
+          const out = size * halo
           g.beginPath()
           g.roundRect(m.x - m.width / 2 - out, m.y - PILL / 2 - out, m.width + 2 * out, PILL + 2 * out, PILL / 2 + out)
           g.fill()
@@ -156,12 +159,23 @@ export function MagnetChart({
         g.fillStyle = css.getPropertyValue(`--series-${root + 1}`)
         g.beginPath()
         g.arc(b.x, b.y, b.r, 0, 2 * Math.PI)
-        g.fill()
-        const size = nameSize((s) => textWidth(names[i], s), b.r, 13)
-        if (size) {
-          g.font = `600 ${size}px ${css.fontFamily}`
-          g.fillStyle = css.getPropertyValue(`--on-series-${root + 1}`)
-          g.fillText(names[i], b.x, b.y)
+        // Nothing to compare for a magnet that stands here (no period before): only an outline, so it does not read as "little of it".
+        const unknown = data.properties.some((p) => p.values[i] === null && e.magnets.some((m) => m.on && m.id === p.id))
+        if (unknown) {
+          g.globalAlpha *= 0.25
+          g.fill()
+          g.globalAlpha /= 0.25
+          g.strokeStyle = g.fillStyle
+          g.lineWidth = 2
+          g.setLineDash([5, 4])
+          g.stroke()
+          g.setLineDash([])
+        } else g.fill()
+        const name = nameOn(textWidth, names[i], b.r, 13)
+        if (name) {
+          g.font = `600 ${name.size}px ${css.fontFamily}`
+          g.fillStyle = css.getPropertyValue(unknown ? "--ink" : `--on-series-${root + 1}`)
+          name.lines.forEach((text, k) => g.fillText(text, b.x, b.y + (k - (name.lines.length - 1) / 2) * name.size * 1.15))
         }
         if (b.held || hot?.index === i) {
           g.strokeStyle = css.getPropertyValue("--ink")
@@ -172,7 +186,7 @@ export function MagnetChart({
         }
       })
     },
-    [data, names, lit, hot]
+    [data, names, lit, hot, halo]
   )
 
   const show = (p: Point | null) => {

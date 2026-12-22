@@ -15,6 +15,8 @@
 //                              (the particles layout: its scenes; also phone-<n>-ja.png, every scene on a phone held
 //                              sideways, and phone-upright-ja.png; the faceoff layout: its breakdowns, then two
 //                              changes of opponent; the same phone images)
+//                              (the guess layout: filtered-*.png is a half-drawn guess and waiting-view-* the scene
+//                              before drawing; the magnets layout: ratio-magnet-1440.png, a ratio KPI's magnet alone)
 //   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
 //                              period, nine frames 500 ms apart (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
@@ -69,7 +71,7 @@ const bodies = layout === "drop" || layout === "magnets"
 
 const guess = layout === "guess"
 
-const SETTLE = bodies ? 6000 : layout === "deck" ? 1900 : 1300
+const SETTLE = layout === "magnets" ? 3000 : bodies ? 6000 : layout === "deck" ? 1900 : 1300
 
 const browser = await chromium.launch()
 
@@ -126,7 +128,8 @@ for (const locale of ["en", "ja"]) {
     if (layout === "particles" || bodies || guess) {
       // Hover a dot or a ball: the canvas has no marks to find, so try points across the plot until details show.
       const { width, height } = page.viewportSize()
-      find: for (const y of [0.55, 0.4, 0.75, 0.8]) for (const x of [0.5, 0.25, 0.75, 0.4, 0.45, 0.55]) {
+      // (The guess: a day of the answered half, where both lines are.)
+      find: for (const y of [0.55, 0.4, 0.75, 0.8]) for (const x of guess ? [0.8] : [0.5, 0.25, 0.75, 0.4, 0.45, 0.55]) {
         await page.mouse.move(width * x, height * y)
         await page.waitForTimeout(80)
         if (await page.locator('g[role="presentation"]').count()) break find
@@ -139,6 +142,19 @@ for (const locale of ["en", "ja"]) {
       await page.screenshot({ path: join(out, `hover-${name}${suffix}-1440.png`) })
       saved.push(`hover-${name}${suffix}-1440.png`)
     }
+  }
+  await page.close()
+}
+
+// The magnets: the property nobody placed yet that the recipe chose (a ratio KPI), alone.
+if (layout === "magnets") {
+  const page = await open(1440, 900, { locale: "en" })
+  const ratio = page.locator('[data-magnet^="kpi:"]').last()
+  if (await ratio.count()) {
+    for (const on of await page.locator('[data-magnet][aria-pressed="true"]').all()) await on.press("Enter")
+    await ratio.press("Enter")
+    await page.waitForTimeout(SETTLE)
+    await shot(page, "ratio-magnet-1440.png")
   }
   await page.close()
 }

@@ -7,7 +7,7 @@ import { OTHER } from "../data/model"
 import { displayValue, measure } from "../format"
 import type { Selection } from "../select"
 import { Overlay } from "../stage/Overlay"
-import { bodyAt, nameSize } from "./balls"
+import { bodyAt, nameOn } from "./balls"
 import { DropEngine, dropShape } from "./dropEngine"
 import { fitText, textWidth, type Rect } from "./layout"
 import { Tooltip } from "./Tooltip"
@@ -25,6 +25,7 @@ type Detail = { kind: "ball" | "bin"; index: number; box: Rect }
 function binName(scene: DropScene, bin: DropBin, rose: boolean) {
   if (bin.id === OTHER) return t.showcase.other
   if (scene.kind === "whole") return t.showcaseKit.sceneWhole
+  if (scene.kind === "feature") return t.showcaseKit.dropMore.replace("{name}", displayValue(bin.id))
   if (scene.kind !== "growth") return displayValue(bin.id)
   if (bin.id === "new") return t.showcaseKit.splitNew
   const names = rose
@@ -70,7 +71,6 @@ export function DropChart({
 
   const paint = React.useCallback(
     (g: CanvasRenderingContext2D, e: DropEngine, css: CSSStyleDeclaration) => {
-      const font = (size: number) => `600 ${size}px ${css.fontFamily}`
       e.balls.forEach((b, i) => {
         const { root } = drop.balls[i]
         // Above the plot a ball passes under the headline: it is fainter there, so the text stays readable.
@@ -80,11 +80,11 @@ export function DropChart({
         g.beginPath()
         g.arc(b.x, b.y, b.r, 0, 2 * Math.PI)
         g.fill()
-        const size = nameSize((s) => textWidth(names[i], s), b.r)
-        if (size) {
-          g.font = font(size)
+        const name = nameOn(textWidth, names[i], b.r)
+        if (name) {
+          g.font = `600 ${name.size}px ${css.fontFamily}`
           g.fillStyle = css.getPropertyValue(`--on-series-${root + 1}`)
-          g.fillText(names[i], b.x, b.y)
+          name.lines.forEach((text, k) => g.fillText(text, b.x, b.y + (k - (name.lines.length - 1) / 2) * name.size * 1.15))
         }
         if (b.held) {
           g.strokeStyle = css.getPropertyValue("--ink")
@@ -172,6 +172,7 @@ export function DropChart({
           bucketTitle={detail.kind === "ball" ? `${names[detail.index]} · ${rootName(drop.balls[detail.index].root)}` : binName(shown, shown.bins[detail.index], drop.rose)}
           series=""
           fresh={about.was <= 0}
+          dot={detail.kind === "ball" ? drop.balls[detail.index].root : undefined}
           plot={{ ...plot, x: plot.x + 12, width: plot.width - 24 }}
         />
       )}

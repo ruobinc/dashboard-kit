@@ -158,6 +158,7 @@ export const ja: Messages = {
     sceneGrowth: "伸び",
     sceneFeature: "特徴",
     dropColor: "色：ほかより多い内訳",
+    dropMore: "{name}が多め",
     dropFeature: "{name}が多め",
     dropKey: "大きい玉ほど多い・つかんで投げられます",
     dropShake: "玉をかき混ぜる",

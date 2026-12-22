@@ -2,7 +2,8 @@ import { scatterOf, separate, type Body } from "./balls.ts"
 import type { Rect } from "./layout.ts"
 
 // The things of the magnets layout: each one is drawn to every placed magnet, the harder the more it
-// has of what the magnet stands for, and pushes its neighbors aside. Plain numbers in fixed steps, no
+// has of what the magnet stands for. The strongest choose their places first and the others take what is
+// free, so that closer really means more; on their way the things push one another a little. Plain numbers in fixed steps, no
 // DOM: MagnetChart.tsx asks for each frame and paints it.
 
 /** Seconds per step. */
@@ -20,21 +21,27 @@ const AWAY = 0.95
 const FAR = { one: { pull: 0.35, power: 1.6 }, many: { pull: 0.12, power: 2.6 } }
 /** The share of the field the things cover together. */
 const FILL = 0.26
-/**
- * How hard the things push one another: hardly while they travel, so a strong one gets past the weak ones that lie
- * in its way and really ends up closer; fully from `firm` seconds on.
- */
-const PUSH = { travel: 0.03, soft: 0.7, firm: 1.7 }
-/** Seconds of the travel that a drag holds. */
-const DRAGGED = 0.8
-/** Around its place a thing leans a little to its own side, so a line of places becomes a crowd. */
-const LEAN = 0.22
+/** While a magnet is dragged the places are sought anew every so many steps. */
+const SEEK = 4
+/** Around its place a weak thing leans a little to its own side, so a line of places becomes a crowd. */
+const LEAN = 0.16
+/** Space between two things, px. */
+const GAP = 2
 /** Space around a magnet, px. */
 const AROUND = 5
+/** How many places a thing looks at, at most. */
+const SEEDS = 400
 
 /** `width`, `height`: its pill, which the things keep clear of. */
 export type Magnet = { id: string; x: number; y: number; width: number; height: number; on: boolean; pull: readonly number[] }
+type Point = { x: number; y: number }
 type MagnetBody = Magnet & { toX: number; toY: number }
+
+/** How far a point is from a magnet's pill, a line with round ends. */
+function clearOf(m: Magnet, p: Point) {
+  const half = Math.max(0, (m.width - m.height) / 2)
+  return Math.hypot(p.x - Math.max(m.x - half, Math.min(m.x + half, p.x)), p.y - m.y) - m.height / 2
+}
 
 /** One scale for all: a thing's area is its amount. No thing is wider than about a quarter of the field's shorter side. */
 export function magnetRadii(field: Rect, amounts: readonly number[]): number[] {
@@ -59,6 +66,66 @@ export function freePlace(taken: readonly { x: number; y: number }[]): { x: numb
   return spots.reduce((a, b) => (room(b) > room(a) + 1e-9 ? b : a))
 }
 
+/**
+ * Where every thing comes to lie, strongest first: the free place nearest to where the magnets want it. With one
+ * magnet a place that is closer to it than a stronger thing costs extra.
+ */
+export function magnetSlots(field: Rect, radii: readonly number[], magnets: readonly Magnet[]): Point[] {
+  const on = magnets.filter((m) => m.on)
+  const middle = { x: field.x + field.width / 2, y: field.y + field.height / 2 }
+  const away = (axis: "x" | "y") => (on.length ? middle[axis] + (middle[axis] - on.reduce((a, m) => a + m[axis], 0) / on.length) * AWAY : middle[axis])
+  const far = { x: away("x"), y: away("y") }
+  const { pull, power } = on.length > 1 ? FAR.many : FAR.one
+  const strength = radii.map((_, i) => Math.max(0, ...on.map((m) => m.pull[i] ?? 0)))
+  const spread = Math.min(field.width, field.height) * LEAN
+  const slots: Point[] = radii.map(() => middle)
+  // The placed ones by cell, so a place asks only those around it.
+  const cell = 2 * Math.max(...radii) + GAP
+  const cells = new Map<number, number[]>()
+  const cellOf = (p: Point, dx = 0, dy = 0) => (Math.floor((p.x - field.x) / cell) + dx) * 4096 + Math.floor((p.y - field.y) / cell) + dy
+  let nearest = 0
+  // Neighbors often stand in the way twice: the last one that did is asked first.
+  let blocker = -1
+  const meets = (o: number, p: Point, r: number) => Math.hypot(slots[o].x - p.x, slots[o].y - p.y) < radii[o] + r + GAP
+  for (const i of radii.map((_, i) => i).sort((a, b) => strength[b] - strength[a] || radii[b] - radii[a])) {
+    const r = radii[i]
+    let weight = pull
+    let x = far.x * pull
+    let y = far.y * pull
+    for (const m of on) {
+      const k = (m.pull[i] ?? 0) ** power
+      weight += k
+      x += m.x * k
+      y += m.y * k
+    }
+    const lean = 2 * spread * (1 - strength[i])
+    const inside = (p: Point): Point => ({ x: Math.max(field.x + r, Math.min(field.x + field.width - r, p.x)), y: Math.max(field.y + r, Math.min(field.y + field.height - r, p.y)) })
+    const want = inside({ x: x / weight + (scatterOf(i, 2) - 0.5) * lean, y: y / weight + (scatterOf(i, 3) - 0.5) * lean })
+    let best = want
+    let least = Infinity
+    const look = (p: Point) => {
+      const cost = Math.hypot(p.x - want.x, p.y - want.y) + (on.length === 1 ? 6 * Math.max(0, nearest - clearOf(on[0], p) + r) : 0)
+      if (cost >= least || on.some((m) => clearOf(m, p) < r + AROUND) || (blocker >= 0 && meets(blocker, p, r))) return
+      blocker = -1
+      for (let dx = -1; dx <= 1 && blocker < 0; dx++) for (let dy = -1; dy <= 1 && blocker < 0; dy++) blocker = cells.get(cellOf(p, dx, dy))?.find((o) => meets(o, p, r)) ?? -1
+      if (blocker >= 0) return
+      best = p
+      least = cost
+    }
+    // Around it in a sunflower's order, then more coarsely; when all of that is taken, anywhere in the field.
+    const reach = Math.max(5, r * 0.3)
+    for (const wide of [reach, 4 * reach]) {
+      for (let k = 0; k < SEEDS && wide * Math.sqrt(k) < least; k++) look(inside({ x: want.x + wide * Math.sqrt(k) * Math.cos(k * 2.39996), y: want.y + wide * Math.sqrt(k) * Math.sin(k * 2.39996) }))
+      if (least < Infinity) break
+    }
+    if (least === Infinity) for (let y = field.y + r; y <= field.y + field.height - r; y += reach) for (let x = field.x + r; x <= field.x + field.width - r; x += reach) look({ x, y })
+    slots[i] = best
+    cells.set(cellOf(best), [...(cells.get(cellOf(best)) ?? []), i])
+    if (on.length === 1) nearest = Math.max(nearest, clearOf(on[0], best) - r)
+  }
+  return slots
+}
+
 export class MagnetEngine {
   readonly balls: (Body & { px: number; py: number })[]
   magnets: MagnetBody[]
@@ -66,8 +133,11 @@ export class MagnetEngine {
   private pointer: { x: number; y: number } | null = null
   private last: number | null = null
   private left = 0
-  private age = 0
   private rest = 0
+  /** Where every thing goes; null when the magnets have changed. */
+  private slots: Point[] | null = null
+  private stale = false
+  private steps = 0
 
   /** The things start all over the field and gather. */
   constructor(field: Rect, radii: readonly number[], magnets: readonly Magnet[]) {
@@ -77,7 +147,7 @@ export class MagnetEngine {
   }
 
   private wake() {
-    this.age = this.rest = 0
+    this.rest = 0
   }
 
   /** New magnets, or a new size: the magnets glide to their places and the things follow. */
@@ -88,6 +158,7 @@ export class MagnetEngine {
       const old = this.magnets.find((o) => o.id === m.id)
       return { ...m, x: old?.x ?? m.x, y: old?.y ?? m.y, toX: m.x, toY: m.y }
     })
+    this.slots = null
     this.wake()
   }
 
@@ -98,16 +169,13 @@ export class MagnetEngine {
     m.on = true
     m.x = m.toX = at.x
     m.y = m.toY = at.y
-    // The things follow, and already make some room for one another.
-    this.age = Math.min(this.age, DRAGGED)
+    this.stale = true
     this.rest = 0
   }
 
   grab(i: number, at: { x: number; y: number }) {
     this.balls[i].held = true
     this.pointer = at
-    // The others keep their places and only make way.
-    this.age = PUSH.firm
     this.rest = 0
   }
 
@@ -147,75 +215,53 @@ export class MagnetEngine {
 
   private advance(): boolean {
     const { field } = this
-    this.age += STEP
     for (const m of this.magnets) {
       m.x += (m.toX - m.x) * 0.16
       m.y += (m.toY - m.y) * 0.16
     }
-    const on = this.magnets.filter((m) => m.on)
-    // A large crowd would go on shifting for long: from the third second on the pull fades, and it lies still.
-    const calm = this.balls.some((b) => b.held) ? 1 : Math.max(0, Math.min(1, (6 - this.age) / 3))
-    const middle = { x: field.x + field.width / 2, y: field.y + field.height / 2 }
-    const away = (axis: "x" | "y") => (on.length ? middle[axis] + (middle[axis] - on.reduce((a, m) => a + m[axis], 0) / on.length) * AWAY : middle[axis])
-    const far = { x: away("x"), y: away("y") }
-    const spread = Math.min(field.width, field.height) * LEAN
-    const { pull, power } = on.length > 1 ? FAR.many : FAR.one
+    if (this.stale && this.steps++ % SEEK === 0) {
+      this.slots = null
+      this.stale = false
+    }
+    // Places are sought where the magnets will stand.
+    const slots = (this.slots ??= magnetSlots(field, this.balls.map((b) => b.r), this.magnets.map((m) => ({ ...m, x: m.toX, y: m.toY }))))
     this.balls.forEach((b, i) => {
       if (b.held && this.pointer) {
         b.x = this.pointer.x
         b.y = this.pointer.y
         return
       }
-      let weight = pull
-      let x = far.x * weight
-      let y = far.y * weight
-      for (const m of on) {
-        const k = (m.pull[i] ?? 0) ** power
-        weight += k
-        x += m.x * k
-        y += m.y * k
-      }
-      b.vx += ((x / weight + (scatterOf(i, 2) - 0.5) * 2 * spread - b.x) * SPRING - b.vx * DAMPING) * STEP
-      b.vy += ((y / weight + (scatterOf(i, 3) - 0.5) * 2 * spread - b.y) * SPRING - b.vy * DAMPING) * STEP
-      b.x += b.vx * STEP * calm
-      b.y += b.vy * STEP * calm
+      b.vx += ((slots[i].x - b.x) * SPRING - b.vx * DAMPING) * STEP
+      b.vy += ((slots[i].y - b.y) * SPRING - b.vy * DAMPING) * STEP
+      b.x += b.vx * STEP
+      b.y += b.vy * STEP
     })
-    const from = this.balls.map((b) => [b.x, b.y])
-    const push = PUSH.travel + (1 - PUSH.travel) * Math.max(0, Math.min(1, (this.age - PUSH.soft) / (PUSH.firm - PUSH.soft))) ** 2
-    for (let pass = 0; pass < PASSES; pass++) {
-      separate(this.balls, 1.5, push)
+    // On their way they slip past one another, so a strong one gets past the weak; a held one makes the others give way.
+    const held = this.balls.some((b) => b.held)
+    const from = held ? this.balls.map((b) => [b.x, b.y]) : null
+    for (let pass = 0; held && pass < PASSES; pass++) {
+      separate(this.balls, GAP / 2)
       for (const b of this.balls) {
         if (b.held) continue
-        for (const m of on) {
-          // The pill is a line with round ends: push straight away from its nearest point.
-          const half = Math.max(0, (m.width - m.height) / 2)
-          const nearest = Math.max(m.x - half, Math.min(m.x + half, b.x))
-          const dx = b.x - nearest
-          const dy = b.y - m.y
-          const d = Math.hypot(dx, dy)
-          const over = m.height / 2 + b.r + AROUND - d
-          if (over <= 0) continue
-          b.x += d > 0.01 ? (dx / d) * over : 0
-          b.y += d > 0.01 ? (dy / d) * over : over
-        }
         b.x = Math.max(field.x + b.r, Math.min(field.x + field.width - b.r, b.x))
         b.y = Math.max(field.y + b.r, Math.min(field.y + field.height - b.r, b.y))
       }
     }
-    let move = this.balls.some((b) => b.held) ? Infinity : 0
+    let move = held ? Infinity : 0
     for (const m of this.magnets) move = Math.max(move, Math.hypot(m.toX - m.x, m.toY - m.y))
     this.balls.forEach((b, i) => {
-      // What a neighbor or a magnet stopped pulls no more: else a crowd would press its middle together.
-      const ax = (b.x - from[i][0]) / STEP
-      const ay = (b.y - from[i][1]) / STEP
-      if (b.vx * ax < 0) b.vx = Math.abs(ax) > Math.abs(b.vx) ? 0 : b.vx + ax
-      if (b.vy * ay < 0) b.vy = Math.abs(ay) > Math.abs(b.vy) ? 0 : b.vy + ay
+      // What a neighbor stopped pulls no more: else a crowd would press its middle together.
+      if (from) {
+        const ax = (b.x - from[i][0]) / STEP
+        const ay = (b.y - from[i][1]) / STEP
+        if (b.vx * ax < 0) b.vx = Math.abs(ax) > Math.abs(b.vx) ? 0 : b.vx + ax
+        if (b.vy * ay < 0) b.vy = Math.abs(ay) > Math.abs(b.vy) ? 0 : b.vy + ay
+      }
       move = Math.max(move, Math.hypot(b.x - b.px, b.y - b.py))
       b.px = b.x
       b.py = b.y
     })
-    // A tight crowd trembles: after a while a little is still enough.
-    this.rest = move < (this.age > 4 ? 0.8 : 0.2) ? this.rest + STEP : 0
+    this.rest = move < 0.2 ? this.rest + STEP : 0
     return this.rest < 0.4
   }
 }

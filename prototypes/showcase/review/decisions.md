@@ -751,3 +751,17 @@ wait for Gemini; its opinion is worked in when it comes.
   KPIs, so the recipe gets no new entry. Weekend share, a magnet in the prototype, is Later: it needs daily rows per thing.
 - Guess: Stop V (`review/stop-v-guess/`). The total stays hidden until the answer; the score stands beside "the same pace as before", so it says
   whether the data or the guess was unusual. Weekends are shaded: they carry meaning, they are no grid.
+
+### Sonnet trial 3 (2026-12-22, Stop W)
+
+Sonnet built Drop, Magnets and Guess from two data sets it had not seen (`review/stop-w-sonnet-trial-3/`), so all three stay
+dealt. Magnets now give places strongest first, so "closer means more" holds. The pull is half rank, half amount.
+
+Later:
+
+- A KPI has no neutral tone (minutes per ride +0.4% is shown as good).
+- Drop's Growth bins hide the size of a change (−39% lies beside −4%).
+- Guess shows no single things (stations, farms).
+- A fifth series gets no magnet: four at most.
+- The profile could warn about unusual or missing days.
+- English amounts in Guess's answer are rounded coarsely.

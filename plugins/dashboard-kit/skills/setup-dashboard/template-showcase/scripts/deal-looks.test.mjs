@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { deal, mentions, readLooks } from "./deal-looks.mjs"
+import { deal, LAYOUTS, mentions, readLooks } from "./deal-looks.mjs"
 
 const looks = readLooks()
 
@@ -76,6 +76,10 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.deepEqual(deal(looks, { purpose: "展示会で触ってもらう" }).slice(0, 2).map((c) => c.layout), ["particles", "drop"])
   assert.equal(deal(looks, { purpose: "似た店舗を探したい" })[0].layout, "magnets")
   assert.equal(deal(looks, { purpose: "Which depots are alike and in what" })[0].layout, "magnets")
+  // What is asked of the data counts more than where it is shown.
+  assert.equal(deal(looks, { purpose: "Event or keynote", show: "産地の展示会で来場者に触ってもらう画面にしたい。似た農園どうしがどう集まるか、農園ごとの性格の違いを見せたい" })[0].layout, "magnets")
+  assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time. I want them to guess first how the rides went on, then see it. After that they should play with the stations by hand and sort them." })[0].layout, "guess")
+  for (const l of LAYOUTS) assert.ok(l.summary, l.name)
   assert.equal(deal(looks, { purpose: "研修の参加者に売上を予想してもらう" })[0].layout, "guess")
   assert.equal(deal(looks, { purpose: "A quiz that surprises the audience" })[0].layout, "guess")
   // The user's own words count beside the option.

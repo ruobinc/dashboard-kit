@@ -58,6 +58,22 @@ export function nameSize(width: (size: number) => number, r: number, max = 15): 
   return 0
 }
 
+/**
+ * A name across a body: its lines and font size, null when it does not fit. A name of several words may take two
+ * lines when that shows it, or shows it larger.
+ */
+export function nameOn(width: (text: string, size: number) => number, name: string, r: number, max = 15): { lines: string[]; size: number } | null {
+  const one = nameSize((size) => width(name, size), r, max)
+  if (one === max) return { lines: [name], size: one }
+  const words = name.split(" ")
+  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")])
+  const widest = (lines: string[], size: number) => Math.max(...lines.map((s) => width(s, size)))
+  const lines = splits.sort((a, b) => widest(a, 10) - widest(b, 10))[0]
+  // Two lines are wider apart from the middle, where the circle is narrower.
+  const two = lines ? nameSize((size) => widest(lines, size) * 1.14, r, max) : 0
+  return two > one && r > two * 1.4 ? { lines, size: two } : one ? { lines: [name], size: one } : null
+}
+
 /** A number from 0 to 1 that looks random but is the same every time. */
 export const scatterOf = (i: number, salt = 0) => {
   const v = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453

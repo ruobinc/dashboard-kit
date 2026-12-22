@@ -88,7 +88,7 @@ a detail must have one value per bucket, the data must cover the whole previous 
 period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`).
 Folds into Other are printed as notes.
 
-The ranking should stay full under every tab: if a tab leaves fewer than 8 values to rank (a region with only 3
+In the layouts with a ranking panel (`stage`, `timeline`) the ranking should stay full under every tab: if a tab leaves fewer than 8 values to rank (a region with only 3
 offices), rank a field that every tab has (departments) instead.
 
 `fields.ts`: the keys are your logical names (use the column names, in camelCase when they have underscores).
@@ -215,8 +215,10 @@ things, a ball has the color of the series it stands out in, and the headline sa
 
 The magnets need no entry of their own. The things are chosen as in the drop layout. The magnets are growth, size, up to two
 **ratio KPIs** (`divide`; a plain sum would only repeat the size) and the shares of the four largest series, so a good
-ratio KPI is worth a magnet. A property that is the same for every thing is left out. The pull goes by rank, not by distance:
-the one with the most lies closest, even when it is far ahead. Their names are the KPI names and the series names: keep them short.
+ratio KPI is worth a magnet. A property that is the same for every thing is left out. The pull goes half by rank, half by amount,
+and the strongest thing always gets the place closest to a lone magnet. A thing without a period before is only an outline while the growth magnet
+stands. Keep the names of the things to about 12 letters or 6 Japanese characters (in `values`; ask before you shorten the
+user's own names): longer ones do not fit on small circles, here and in the drop layout, and show on hover only. Their names are the KPI names and the series names: keep them short.
 
 The guess needs no entry of its own. Half of the period is hidden, with days in whole weeks (14 of 28); weekends are shaded, because
 people guess by them. Prefer a period in which something happens in the second half, and a measure people have a feeling for (sales,

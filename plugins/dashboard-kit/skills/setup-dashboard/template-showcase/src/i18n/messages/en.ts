@@ -176,6 +176,7 @@ export const en = {
     sceneGrowth: "Growth",
     sceneFeature: "Stands out",
     dropColor: "Color: what it has more of than the others",
+    dropMore: "More {name}",
     dropFeature: "stands out in {name}",
     dropKey: "Larger ball: more · Grab one and throw it",
     dropShake: "Shake the balls",

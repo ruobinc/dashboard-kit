@@ -31,40 +31,49 @@ import { lookFrontMatter } from "./check-showcase.mjs"
 const root = fileURLToPath(new URL("..", import.meta.url))
 
 /**
- * The layouts, the date grains each one fits, and the words that put each one first. `related`:
+ * The layouts, the date grains each one fits, and the words that put each one first: `keywords` say what is asked
+ * of the data and count double, `place` where or how it is shown. `related`:
  * words that make it the second or third candidate, before the layouts that nothing speaks for.
  */
 export const LAYOUTS = [
-  { name: "stage", title: "Stage", grains: ["daily", "monthly"], keywords: [] },
+  { name: "stage", title: "Stage", summary: "One large chart that morphs between the views; panels for KPIs, series and ranking", grains: ["daily", "monthly"], keywords: [] },
   {
     name: "timeline",
     title: "Timeline",
+    summary: "The ranking races through the period with a time scrubber",
     grains: ["daily", "monthly"],
     keywords: ["trend", "growth", "grow", "race", "ranking", "rank", "change", "momentum", "over time", "progress", "推移", "伸び", "成長", "順位", "変化", "追い上げ", "競争", "ランキング"],
   },
   {
     name: "particles",
     title: "Particles",
+    summary: "The total as dots of one amount that fly into new groups",
     grains: ["daily", "monthly"],
-    keywords: ["made of", "breakdown", "composition", "mix", "share", "split", "whole", "touch", "event", "exhibition", "内訳", "構成", "割合", "全体", "触", "展示会", "イベント"],
+    keywords: ["made of", "breakdown", "composition", "mix", "share", "split", "whole", "内訳", "構成", "割合", "全体"],
+    place: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
   },
   {
     name: "faceoff",
     title: "Face-off",
+    summary: "Two things, one per half of the screen, bar against bar",
     grains: ["daily", "monthly"],
-    keywords: ["compare", "comparison", "versus", "vs", "difference", "between", "head to head", "against", "workshop", "比較", "比べ", "対決", "違い", "差", "ワークショップ"],
+    keywords: ["compare", "comparison", "versus", "vs", "difference", "between", "head to head", "against", "比較", "比べ", "対決", "違い", "差"],
+    place: ["workshop", "ワークショップ"],
   },
   {
     name: "deck",
     title: "Scene deck",
+    summary: "The views as full-screen scenes, one statement and one huge figure each",
     grains: ["daily", "monthly"],
-    keywords: ["keynote", "presentation", "present", "presenting", "speech", "slides", "slide", "story", "big screen", "発表", "プレゼン", "登壇", "講演", "スライド", "大画面"],
+    keywords: [],
+    place: ["keynote", "presentation", "present", "presenting", "speech", "slides", "slide", "story", "big screen", "発表", "プレゼン", "登壇", "講演", "スライド", "大画面"],
   },
   {
     // Kept and checked, but never dealt: the owner did not like it (review/decisions.md, 2026-12-22).
     name: "mosaic",
     dealt: false,
     title: "Mosaic",
+    summary: "The total as one surface, cut into columns again and again",
     grains: ["daily", "monthly"],
     keywords: ["proportion", "portfolio", "mix by", "cross", "segment", "customer base", "market share", "構成", "構成比", "比率", "シェア", "ポートフォリオ", "掛け合わせ", "偏り"],
     related: ["made of", "breakdown"],
@@ -72,6 +81,7 @@ export const LAYOUTS = [
   {
     name: "splitmap",
     title: "Split map",
+    summary: "Circles by size and growth that split from group to thing",
     grains: ["daily", "monthly"],
     keywords: ["size and growth", "growth and size", "outlier", "stand out", "spread", "scatter", "positioning", "quadrant", "winners and losers", "underperform", "規模", "成長率", "伸び率", "ばらつき", "バラつき", "外れ", "位置づけ", "散らばり"],
     related: ["items lead"],
@@ -79,6 +89,7 @@ export const LAYOUTS = [
   {
     name: "drop",
     title: "Drop",
+    summary: "Every thing a ball in the bin it belongs to; the scenes sort them anew, a thrown ball flies home (viewers do not sort by hand)",
     grains: ["daily", "monthly"],
     keywords: ["play", "playful", "hands-on", "try it", "sort", "sorting", "classify", "weight", "heavy", "kiosk", "体験", "遊", "仕分け", "分類", "重さ", "来場者"],
     related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
@@ -86,6 +97,7 @@ export const LAYOUTS = [
   {
     name: "magnets",
     title: "Magnets",
+    summary: "Every thing drawn to magnets for its properties; viewers move the magnets and see what is alike",
     grains: ["daily", "monthly"],
     keywords: ["similar", "alike", "profile", "character", "characteristic", "traits", "cluster", "explore", "exploring", "find out", "似", "性格", "特徴", "傾向", "タイプ", "探", "分析"],
     related: ["workshop", "discover", "touch", "ワークショップ", "触"],
@@ -93,10 +105,12 @@ export const LAYOUTS = [
   {
     name: "guess",
     title: "Guess",
+    summary: "Viewers draw the second half of the period, then the real line answers (totals and tabs, no single things)",
     grains: ["daily", "monthly"],
     // Not "forecast" or "予測": this layout asks people, it predicts nothing.
-    keywords: ["guess", "quiz", "surprise", "audience", "icebreaker", "予想して", "予想させ", "クイズ", "当てて", "答え合わせ", "意外"],
-    related: ["workshop", "training", "touch", "event", "exhibition", "ワークショップ", "研修", "参加者", "触", "展示会", "イベント"],
+    keywords: ["guess", "guess first", "quiz", "surprise", "audience", "icebreaker", "予想して", "予想させ", "クイズ", "当てて", "答え合わせ", "意外"],
+    place: ["workshop", "ワークショップ"],
+    related: ["training", "touch", "event", "exhibition", "研修", "参加者", "触", "展示会", "イベント"],
   },
 ]
 
@@ -178,7 +192,7 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   const text = `${purpose} ${show}`
   // The layouts in turn, best match first (ties in LAYOUTS order); the timeline first when the user
   // gave a goal (only the timeline shows it).
-  const first = (l) => (goal && l.name === "timeline" ? 100 : 0) + score(l, text)
+  const first = (l) => (goal && l.name === "timeline" ? 100 : 0) + 2 * score(l, text) + score({ keywords: l.place ?? [] }, text)
   const near = (l) => score({ keywords: l.related ?? [] }, text)
   const [best, ...others] = [...layouts].sort((a, b) => first(b) - first(a) || (first(a) > 0 ? near(b) - near(a) : 0))
   const order = [best, ...others.sort((a, b) => first(b) - first(a) || near(b) - near(a))]
@@ -194,6 +208,7 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
     return {
       layout: layout.name,
       layoutTitle: layout.title,
+      layoutSummary: layout.summary,
       look: look.name,
       title: look.title,
       tone: look.tone,
@@ -222,11 +237,11 @@ async function main() {
     console.log(JSON.stringify(cards, null, 2))
     return
   }
-  console.log("| # | Layout | Look | Tone | In one line | Sample image | Live preview (dev server) |")
-  console.log("|---|---|---|---|---|---|---|")
+  console.log("| # | Layout | What it does | Look | Tone | The look in one line | Sample image | Live preview (dev server) |")
+  console.log("|---|---|---|---|---|---|---|---|")
   cards.forEach((c, i) =>
     console.log(
-      `| ${i + 1} | ${c.layoutTitle} | ${c.title}${c.recommended ? " (Recommended)" : ""} | ${c.tone} | ${c.summary} | \`${c.image}\` | http://localhost:3000/?look=${c.look}&layout=${c.layout} |`
+      `| ${i + 1} | ${c.layoutTitle} | ${c.layoutSummary} | ${c.title}${c.recommended ? " (Recommended)" : ""} | ${c.tone} | ${c.summary} | \`${c.image}\` | http://localhost:3000/?look=${c.look}&layout=${c.layout} |`
     )
   )
   if (goal && cards.some((c) => c.layout !== "timeline"))
