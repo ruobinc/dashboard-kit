@@ -28,11 +28,23 @@ test("the circles of every level cover the same area, stay on the screen, and st
     const [a, b, c, isNew, same, tiny] = things.circles
     assert.ok(a.x > b.x && b.x > c.x && b.y > things.zero && a.y < things.zero && c.y < a.y)
     assert.ok(Math.abs(same.y - things.zero) < 1e-9)
-    // New things, and a tiny one far beyond the rest, stand on the upper edge; the edge says so.
-    assert.equal(isNew.y, c.y)
+    // A tiny one far beyond the rest stands on the upper edge, and the edge says so. A new one is no
+    // riser: it stands in its own lane above the axis, which is named.
     assert.equal(tiny.y, c.y)
-    assert.ok(things.yTicks.at(-1)!.open)
+    assert.ok(isNew.y + isNew.r <= things.top && things.top <= c.y - 0.5 * c.r)
+    assert.deepEqual(things.yTicks.slice(-2).map((k) => k.kind), ["beyond", "new"])
   }
+})
+
+test("one thing that doubled does not press the others into a row", () => {
+  const list = [[200, 100], [100, 99], [90, 87], [80, 82], [70, 67]]
+  const groups = list.map(([now, was], i) => ({ id: `T${i}`, now, was, root: 0 }))
+  const l = layoutSplitMap({ levels: [{ id: "x", kind: "field", groups }], leaves: [], roots: [] }, 0, areas[0], names)
+  const ys = l.circles.map((c) => c.y)
+  const rest = ys.slice(1)
+  assert.ok((Math.max(...rest) - Math.min(...rest)) / (Math.max(...ys) - Math.min(...ys)) > 0.2)
+  // The order of the changes stays.
+  assert.ok(ys[0] < ys[4] && ys[4] < ys[2] && ys[2] < ys[1] && ys[1] < l.zero && l.zero < ys[3])
 })
 
 test("names never cover one another and stay inside", () => {

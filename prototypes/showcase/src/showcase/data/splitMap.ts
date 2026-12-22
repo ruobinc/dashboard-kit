@@ -5,8 +5,8 @@ import type { ShowcaseData } from "./queries.ts"
 
 // The split map layout's data: nested groups of one thing (a region's countries, a country's
 // stores), each with its total now and in the period before. The recipe adds nothing: which
-// fields nest is read from the data. The levels go from few groups to many; when the data has
-// fewer than three, the whole comes first, as one group.
+// fields nest is read from the data. The levels go from few groups to many; when nothing
+// is above the things, the whole comes first, as one group.
 
 export type SplitGroup = { id: string; now: number; was: number; /** Its group in the coloring level; 0 without one. */ root: number }
 export type SplitLevel = { id: string; kind: "whole" | "filter" | "series" | "field"; groups: SplitGroup[] }
@@ -98,7 +98,7 @@ export function splitMap(data: ShowcaseData, recipe: Recipe): SplitMap | null {
     const map = i === 0 ? null : rootOf(c)
     return { id: c.id, kind: c.kind, groups: tallies[i].map((g) => ({ ...g, root: Math.max(0, colors.indexOf(map?.get(g.id) ?? g.id)) })) }
   })
-  if (levels.length < LIMITS.splitmap.levels) levels.unshift({ id: "whole", kind: "whole", groups: [{ id: "whole", now: sum(now.map(amount)), was: sum(was.map(amount)), root: 0 }] })
+  if (levels.length === 1) levels.unshift({ id: "whole", kind: "whole", groups: [{ id: "whole", now: sum(now.map(amount)), was: sum(was.map(amount)), root: 0 }] })
   const above = path.map((c) => (c.field === leafField ? null : nests(rows, leafField, c.field)))
   const offset = levels.length - path.length
   const leaves = levels.at(-1)!.groups.map((g) => ({

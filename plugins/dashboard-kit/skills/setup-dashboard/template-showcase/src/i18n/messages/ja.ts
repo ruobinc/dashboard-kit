@@ -149,6 +149,8 @@ export const ja: Messages = {
     howToRead: "見方",
     splitKey: "右ほど大きい・上ほど伸びた",
     splitBeyond: "{value} 以上",
+    splitNew: "新規",
+    splitNothingBefore: "新規（前の期間は実績なし）",
     splitSmallUp: "小さい・伸びた",
     splitLargeUp: "大きい・伸びた",
     splitSmallDown: "小さい・減った",

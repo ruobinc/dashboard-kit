@@ -57,7 +57,9 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge), so every switch shows something new (the timeline layout does not show the views, but the recipe still needs them;
    the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one; the
    face-off splits both sides by such a view, so choose one whose values both sides can have).
-   Order the views as a presenter would tell them, the date view first: the deck shows them in that order.
+   Then order the other views as a presenter would tell them; when the user picks the deck, put the date view first, because the deck
+   shows them in that order. When fields nest (region, country, store), give each step its own view: the split map
+   is made of them.
    Leave `look` and `layout` as they are for now.
 3. Run `npm run check:showcase` and fix the four files until it passes.
 
@@ -68,8 +70,9 @@ npm run deal -- --purpose "<purpose>" --show "<what to show most>" --grain <dail
 ```
 
 `--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, even when the
-user writes in another language; when the user answered in their own words, pass the closest option. When they named
-two things to show, pass both, the first one first. When the
+user writes in another language, **followed by the user's own words as they wrote them**, in their language: the words
+decide between layouts that no option names (`--show "Which items lead. どの店舗が大きく伸びたか"`). When no purpose
+option fits, pass only their words. When they named two things to show, repeat `--show`, the first one first. When the
 recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
 the What-if.
 

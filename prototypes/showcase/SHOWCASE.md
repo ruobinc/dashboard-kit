@@ -191,14 +191,16 @@ only one such view gets a scene, the ranking field's first, then in your order),
 bands). It has no filter tabs, because the filter is a scene, and no ranking panel. The name of a scene is the
 view's name, `filterLabel` for the filter; keep them to 5 characters in ja so five fit on a phone.
 
-The mosaic needs no entry of its own either. Its cuts follow the same rules as the particles' scenes: a field with many
-things is left out when Other would hold more than half. It has no filter tabs, because the filter is a cut.
+The mosaic needs no entry of its own either. A cut has up to 14 columns, then Other; a field is left out when Other would
+hold more than half. Columns stand by size; give a view with ordered groups (age bands) `order: "name"`. The picture is as good as
+the differences: choose as `series` the field whose mix differs most between the groups (`check:showcase` notes a flat one). It has no filter tabs, because the filter is a cut.
 
 The split map needs no entry of its own. The kit reads from the data which fields nest: every store lies in one country,
 every country in one region. The candidates are the `filter`, the `series` and the fields of your `{ field }` views, so give
 every step of a hierarchy a view (the retail example has `country` and `store`). It shows the longest chain, three levels
-at most, the ranking field last when it can; a field that crosses the others (payment type) is no level. With fewer than
-three levels it opens on the whole, as one circle. The top level gives the colors (six at most); when nothing sits above the
+at most, the ranking field last when it can; a field that crosses the others (payment type) is no level. When nothing
+sits above the things it opens on the whole, as one circle. A thing with nothing in the period before is no riser: it
+stands in a lane of its own, named "New". The growth scale closes up further out, so one outlier leaves the others apart. The top level gives the colors (six at most); when nothing sits above the
 things, all circles have one color, and `check:showcase` says so. It has no filter tabs, no ranking panel and no Other.
 
 The face-off has one optional entry, `versus: { field }`: whose values meet (default: the ranking field). Name a field

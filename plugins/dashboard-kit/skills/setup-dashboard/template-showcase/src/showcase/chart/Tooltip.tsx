@@ -31,6 +31,7 @@ export function Tooltip({
   avoid,
   bridge,
   exact,
+  fresh,
 }: {
   mark: Mark
   bucket: Bucket
@@ -46,6 +47,8 @@ export function Tooltip({
   bridge?: boolean
   /** The value and the total in full (the particles layout prints no other figures). */
   exact?: boolean
+  /** The thing had nothing in the period before (split map): say so instead of a value of zero. */
+  fresh?: boolean
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
@@ -65,7 +68,9 @@ export function Tooltip({
   const changeTone = !change || change.direction === "flat" ? "fill-ink-muted" : change.direction === good ? "fill-positive" : "fill-negative"
   // A race row's shadow (timeline): the thing's total now, and at the same point of the last period.
   const previousText = mark.tone === "ghost" ? t.showcaseKit.racePrevious : withPeriod(t.showcase.tooltipPrevious)
-  const share = mark.tone
+  const share = fresh
+    ? t.showcaseKit.splitNothingBefore
+    : mark.tone
     ? previousText.replace("{value}", shares ? formatPercent(wasShare) : measure.figure(was, Math.max(was, total)))
     : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", exact ? measure.full(total) : measure.figure(total))
   const head = bridge

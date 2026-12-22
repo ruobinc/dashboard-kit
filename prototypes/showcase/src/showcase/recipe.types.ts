@@ -181,8 +181,8 @@ export const LIMITS = {
   particles: { dots: 1600, smallDots: 800, groups: 8, scenes: 5 },
   /** Split map: levels, and how many things tell something (fewer: use the stage) and stay apart. */
   splitmap: { levels: 3, least: 4, things: 80 },
-  /** Mosaic: cuts in the scene bar. */
-  mosaic: { scenes: 5 },
+  /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
+  mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */
   deckLowRows: 6,
   /** Face-off: rows per breakdown (then Other) and breakdowns in the switch. */

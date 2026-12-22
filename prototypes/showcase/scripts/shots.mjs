@@ -100,7 +100,7 @@ for (const locale of ["en", "ja"]) {
     const name = `view-${i + 1}`
     await shot(page, `${name}${suffix}-1440.png`)
     // Hover the largest mark inside the plot.
-    const box = await page.$$eval("svg rect[data-key], svg rect[data-row]", (rects) => {
+    const box = await page.$$eval("svg rect[data-key], svg rect[data-row], svg circle[data-key]", (rects) => {
       let best = null
       for (const r of rects) {
         const b = r.getBoundingClientRect()
@@ -167,6 +167,11 @@ if (fitsPhone) {
 for (const locale of ["en", "ja"]) {
   const page = await open(1440, 900, { locale })
   const tabs = page.locator("header button")
+  // The split map: a lit group shows best among the circles of the last level.
+  if (layout === "splitmap") {
+    await (await switcher(page)).last().click()
+    await page.waitForTimeout(SETTLE)
+  }
   if (layout === "faceoff") await page.keyboard.press("ArrowRight")
   else if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : layout === "mosaic" ? 2 : layout === "splitmap" ? 0 : 1).click()
   const boxes = page.locator('[role="checkbox"]')

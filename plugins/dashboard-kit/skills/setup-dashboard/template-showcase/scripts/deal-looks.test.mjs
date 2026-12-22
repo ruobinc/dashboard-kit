@@ -68,6 +68,12 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.equal(deal(looks, { purpose: "Sales meeting", show: "market share by segment" })[0].layout, "mosaic")
   assert.equal(deal(looks, { purpose: "店舗の規模と伸び率" })[0].layout, "splitmap")
   assert.equal(deal(looks, { purpose: "Sales meeting", show: "outliers among the stores" })[0].layout, "splitmap")
+  // The skill's own options bring the mosaic and the split map too, next to the closest layout.
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" }).map((c) => c.layout), ["particles", "mosaic", "stage"])
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" }).map((c) => c.layout), ["stage", "splitmap", "timeline"])
+  // The user's own words count beside the option.
+  assert.equal(deal(looks, { purpose: "区の図書館会議", show: "What the total is made of. 区や図書館ごとの構成比の違いを見せたい" })[0].layout, "mosaic")
+  assert.equal(deal(looks, { purpose: "Network meeting", show: "Which items lead. which depots stand out: how big they are and how much they grew" })[0].layout, "splitmap")
   // A workshop leans to the face-off, but what to show decides.
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time" })[0].layout, "timeline")
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "What the total is made of" })[0].layout, "particles")

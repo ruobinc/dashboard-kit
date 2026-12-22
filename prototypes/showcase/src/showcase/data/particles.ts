@@ -38,8 +38,8 @@ export function filterScene(model: ShowcaseModel): ParticleScene[] {
   return [{ id: "filter", kind: "filter", view: spec({ field }), buckets }]
 }
 
-/** Up to `count` scenes that group by a field of the recipe's views, each with a few groups. */
-export function fieldScenes(model: ShowcaseModel, count: number): ParticleScene[] {
+/** Up to `count` scenes that group by a field of the recipe's views, each with at most `groups` groups (then Other). */
+export function fieldScenes(model: ShowcaseModel, count: number, groups: number = MAX_GROUPS): ParticleScene[] {
   const { recipe } = model
   const scenes: ParticleScene[] = []
   const seen = new Set<string>()
@@ -50,11 +50,11 @@ export function fieldScenes(model: ShowcaseModel, count: number): ParticleScene[
     // Ordered fields (hours, steps) are not groups of a whole.
     if (!("field" in v.by) || v.by.order === "number" || v.by.field === recipe.data.series || seen.has(v.by.field)) continue
     seen.add(v.by.field)
-    const view: ViewSpec = { ...spec({ field: v.by.field }, v.id), detail: v.detail }
-    const buckets = foldTiny(model.buckets(view, everything(model)).map(amounts))
+    const view: ViewSpec = { ...spec(v.by.order === "name" ? { field: v.by.field, order: "name" } : { field: v.by.field }, v.id), detail: v.detail }
+    const buckets = foldTiny(model.buckets({ ...view, form: "treemap" }, everything(model), groups).map(amounts))
     const total = sum(buckets.flatMap((b) => b.values))
     const other = buckets.find((b) => b.id === OTHER)
-    if (buckets.length < 2 || buckets.length > MAX_GROUPS || (other && sum(other.values) > total * MAX_OTHER)) continue
+    if (buckets.length < 2 || buckets.length > groups || (other && sum(other.values) > total * MAX_OTHER)) continue
     scenes.push({ id: v.id, kind: "field", view, buckets })
   }
   return scenes

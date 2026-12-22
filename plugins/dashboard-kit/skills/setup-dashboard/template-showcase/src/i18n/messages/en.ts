@@ -167,6 +167,8 @@ export const en = {
     howToRead: "How to read it",
     splitKey: "Right: larger · Up: growing",
     splitBeyond: "≥ {value}",
+    splitNew: "New",
+    splitNothingBefore: "New: nothing in the period before",
     splitSmallUp: "Small, growing",
     splitLargeUp: "Large, growing",
     splitSmallDown: "Small, shrinking",

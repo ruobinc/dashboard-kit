@@ -682,3 +682,16 @@ Later:
 Later:
 - Circles with nearly the same size and change lie on one another (Canada over Germany in the retail data); hovering the
   edge or a tap still reaches the lower one. Nudging them apart would move them off their true place.
+
+## Stop S — Sonnet builds Mosaic and Split map from scratch (2026-12-22)
+
+- Two fresh Sonnet sessions, two unseen data sets: all four screens built, numbers right; nine fixes to the kit.
+- The deal hears the user's own words, not only the option texts.
+- Split map: new things stand in a lane "New"; the growth scale is even near zero and closes up further out; it opens on the
+  top groups. This changes Stop R, whose images show the first version.
+- Mosaic: 14 columns, then Other.
+
+Later:
+- A rate's change ("late share 4.0%, −1.1%") is relative and reads like points, on every layout.
+- A KPI without a good or bad direction (kg per parcel) needs a neutral tone.
+- `shots.mjs` leaves older images in its output folder.

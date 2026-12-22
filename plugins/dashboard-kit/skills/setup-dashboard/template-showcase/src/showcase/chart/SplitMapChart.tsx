@@ -116,8 +116,8 @@ export function SplitMapChart({
   const { area } = layout
   const percent = (v: number) => `${v > 1e-9 ? "+" : v < -1e-9 ? "−" : ""}${formatPercent(Math.abs(v), { maximumFractionDigits: 1 })}`
   const corners = [
-    { text: t.showcaseKit.splitSmallUp, x: area.x + 6, y: area.y + 12, anchor: "start" },
-    { text: t.showcaseKit.splitLargeUp, x: area.x + area.width, y: area.y + 12, anchor: "end" },
+    { text: t.showcaseKit.splitSmallUp, x: area.x + 6, y: layout.top + 12, anchor: "start" },
+    { text: t.showcaseKit.splitLargeUp, x: area.x + area.width, y: layout.top + 12, anchor: "end" },
     { text: t.showcaseKit.splitSmallDown, x: area.x + 6, y: area.y + area.height - 6, anchor: "start" },
     { text: t.showcaseKit.splitLargeDown, x: area.x + area.width, y: area.y + area.height - 6, anchor: "end" },
   ] as const
@@ -158,8 +158,8 @@ export function SplitMapChart({
               </text>
             ))}
           {layout.yTicks.map((tick) => (
-            <text key={tick.value} x={area.x - 8} y={tick.y + 4} textAnchor="end" className="fill-ink-muted text-caption tabular-nums">
-              {tick.open ? t.showcaseKit.splitBeyond.replace("{value}", percent(tick.value)) : percent(tick.value)}
+            <text key={`${tick.kind}:${tick.value}`} x={area.x - 8} y={tick.y + 4} textAnchor="end" className="fill-ink-muted text-caption tabular-nums">
+              {tick.kind === "new" ? t.showcaseKit.splitNew : tick.kind === "beyond" ? t.showcaseKit.splitBeyond.replace("{value}", percent(tick.value)) : percent(tick.value)}
             </text>
           ))}
           {layout.xTicks.map((tick) => (
@@ -183,8 +183,10 @@ export function SplitMapChart({
         <g ref={(el) => void (texts.current[1] = el)} className="pointer-events-none">
           {layout.labels.map((l) => {
             const { id, root } = shown.groups[l.group]
+            // Beside a lit group the other names go: they would lie on its circles.
+            if (lit >= 0 && root !== lit) return null
             return (
-              <text key={id} x={l.x} y={l.y} textAnchor="middle" className={`font-medium ${l.inside ? `${ON_SERIES_FILL[root]} text-body` : "fill-ink text-caption"} ${lit >= 0 && root !== lit ? "opacity-40" : ""}`}>
+              <text key={id} x={l.x} y={l.y} textAnchor="middle" className={`font-medium ${l.inside ? `${ON_SERIES_FILL[root]} text-body` : "fill-ink text-caption"}`}>
                 {names[l.group]}
               </text>
             )
@@ -221,6 +223,7 @@ export function SplitMapChart({
               bucket={{ id: shown.groups[detail].id, values: [shown.groups[detail].now], previous: [shown.groups[detail].was] }}
               bucketTitle={`${names[detail]}${parent(detail)}`}
               series=""
+              fresh={shown.groups[detail].was <= 0}
               plot={{ ...plot, x: plot.x + 12, width: plot.width - 24 }}
             />
           </>
@@ -231,7 +234,7 @@ export function SplitMapChart({
         {shown.groups.map((g, i) => (
           <li key={g.id}>
             {names[i]} {measure.figure(g.now)}
-            {layout.growth[i] !== null && ` (${formatDelta(layout.growth[i]!, { minimumFractionDigits: 1 }).text})`}
+            {layout.growth[i] !== null ? ` (${formatDelta(layout.growth[i]!, { minimumFractionDigits: 1 }).text})` : ` (${t.showcaseKit.splitNew})`}
           </li>
         ))}
       </ul>

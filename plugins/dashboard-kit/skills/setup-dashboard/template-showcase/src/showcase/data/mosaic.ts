@@ -35,5 +35,5 @@ export function mosaicScenes(model: ShowcaseModel): MosaicScene[] {
   const month = periodUnit(recipe) === "month"
   // Weekdays only in whole weeks: elsewhere some come once more than others and look wider.
   const last = month || recipe.data.periodDays! % 7 === 0 ? [dateScene(model, month ? "month" : "weekday")] : []
-  return [...first, ...fieldScenes(model, LIMITS.mosaic.scenes - first.length - last.length), ...last]
+  return [...first, ...fieldScenes(model, LIMITS.mosaic.scenes - first.length - last.length, LIMITS.mosaic.columns), ...last]
 }

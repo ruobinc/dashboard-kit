@@ -7,7 +7,9 @@ import { EASES, easeInOut } from "./morph.ts"
 // Geometry and motion of the split map, pure. A circle's area is its total, on one scale for
 // all levels, so the circles of every level add up to the same area. Across: the total again,
 // on a square-root scale (small things would huddle on a plain one). Up: the change from the
-// period before. Every thing has one circle; in a level above, the circles of a group lie on
+// period before, on a scale that is even near zero and closes up further out, so that one thing
+// that doubled does not press all others into a row. Things that had nothing before have no
+// change: they stand in a lane of their own above the axis. Every thing has one circle; in a level above, the circles of a group lie on
 // one another as one, and fly apart from there.
 
 export type Circle = { x: number; y: number; r: number }
@@ -24,7 +26,9 @@ export type SplitLayout = {
   /** Whether the groups differ enough in size to be called small and large. */
   sized: boolean
   xTicks: { x: number; value: number }[]
-  yTicks: { y: number; value: number; /** Things beyond the axis stand on this edge. */ open: boolean }[]
+  yTicks: { y: number; value: number; /** beyond: things past the axis stand on this edge. new: the lane of the new things. */ kind: "value" | "beyond" | "new" }[]
+  /** The upper edge of the axis: under the lane of the new things, when there are some. */
+  top: number
   area: Rect
 }
 
@@ -34,6 +38,8 @@ const COVER = 0.15
 const MINOR = 0.005
 /** The largest is at least this many times the smallest, before the corners say small and large. */
 const SIZED = 1.5
+/** The changes a tick may name. */
+const ROUND = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10]
 
 export function layoutSplitMap(map: SplitMap, level: number, plot: Rect, names: string[]): SplitLayout {
   const small = plot.height < 300 || plot.width < 600
@@ -50,29 +56,39 @@ export function layoutSplitMap(map: SplitMap, level: number, plot: Rect, names: 
   // Room for the circles that stand highest and lowest.
   const widest = Math.max(...radius)
   const pad = Math.min(widest, area.height * 0.42)
-  const top = area.y + pad
+  const fresh = radius.filter((_, i) => growth[i] === null)
+  const lane = fresh.length ? 2 * Math.min(Math.max(...fresh), area.height * 0.16) + 8 : 0
+  const top = area.y + lane + Math.min(pad, area.height * 0.42 - lane / 2)
   const bottom = area.y + area.height - pad
-  const yOf = (v: number) => bottom - ((Math.max(low, Math.min(high, v)) - low) / (high - low)) * (bottom - top)
+  const usual = [...major].map(Math.abs).sort((a, b) => a - b)[Math.floor(major.length / 2)] ?? 0
+  const bend = (v: number) => Math.asinh(v / Math.max(0.02, usual))
+  const yOf = (v: number) => bottom - ((bend(Math.max(low, Math.min(high, v))) - bend(low)) / (bend(high) - bend(low))) * (bottom - top)
 
   const roots = groups.map((g) => Math.sqrt(g.now))
   const [least, most] = [Math.min(...roots), Math.max(...roots)]
   const side = Math.min(widest, area.width * 0.42)
   const xOf = (now: number) => (most - least < 1e-9 ? area.x + area.width / 2 : area.x + side + ((Math.sqrt(now) - least) / (most - least)) * (area.width - 2 * side))
-  // New things (nothing before) stand on the upper edge.
-  const circles = groups.map((g, i) => ({ x: xOf(g.now), y: yOf(growth[i] ?? high), r: radius[i] }))
+  const newY = area.y + (lane - 8) / 2
+  const circles = groups.map((g, i) => ({ x: xOf(g.now), y: growth[i] === null ? newY : yOf(growth[i]!), r: radius[i] }))
 
   const sorted = groups.map((g) => g.now).sort((a, b) => a - b)
   const half = Math.floor(sorted.length / 2)
   const middle = groups.length < 3 ? null : xOf(sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2)
 
-  const step = tickStep(high - low, small ? 2 : 4)
-  const yTicks: SplitLayout["yTicks"] = []
-  for (let i = Math.ceil(low / step - 1e-9); i * step <= high + 1e-9; i++) yTicks.push({ y: yOf(i * step), value: i * step, open: false })
+  // Zero first, then outward the round changes that have room.
+  const yTicks: SplitLayout["yTicks"] = [{ y: yOf(0), value: 0, kind: "value" }]
+  for (const sign of [1, -1])
+    for (const v of ROUND) {
+      const y = yOf(sign * v)
+      if (sign * v <= high + 1e-9 && sign * v >= low - 1e-9 && yTicks.every((k) => Math.abs(k.y - y) >= (small ? 24 : 40))) yTicks.push({ y, value: sign * v, kind: "value" })
+    }
+  yTicks.sort((a, b) => b.y - a.y)
   // The edge is named when something stands beyond it.
   if (growth.some((v) => v !== null && v > high + 1e-9)) {
     while (yTicks.length && yTicks[yTicks.length - 1].y - yOf(high) < 18) yTicks.pop()
-    yTicks.push({ y: yOf(high), value: high, open: true })
+    yTicks.push({ y: yOf(high), value: high, kind: "beyond" })
   }
+  if (lane) yTicks.push({ y: newY, value: 0, kind: "new" })
   const xTicks: SplitLayout["xTicks"] = []
   if (groups.length > 1 && most - least > 1e-9) {
     const [from, to] = [least ** 2, most ** 2]
@@ -80,17 +96,17 @@ export function layoutSplitMap(map: SplitMap, level: number, plot: Rect, names: 
     for (let v = Math.ceil(from / across) * across; v <= to + 1e-9; v += across)
       if (!xTicks.length || xOf(v) - xTicks[xTicks.length - 1].x > 64) xTicks.push({ x: xOf(v), value: v })
   }
-  return { circles, growth, labels: placeLabels(circles, growth, names, area, yOf(0), middle), zero: yOf(0), middle, sized: most ** 2 >= least ** 2 * SIZED, xTicks, yTicks, area }
+  return { circles, growth, labels: placeLabels(circles, growth, names, area, yOf(0), middle, small), zero: yOf(0), middle, sized: most ** 2 >= least ** 2 * SIZED, xTicks, yTicks, area, top: area.y + lane }
 }
 
 /** Groups up to this many are all named, if there is room; of more, only those that stand out. */
-const ALL_NAMED = 14
+const ALL_NAMED = { large: 24, small: 14 }
 
 /** Names: inside a circle that holds them, else beside it, where nothing is covered. Large and extreme groups first. */
-function placeLabels(circles: Circle[], growth: (number | null)[], names: string[], area: Rect, zero: number, middle: number | null): SplitLabel[] {
+function placeLabels(circles: Circle[], growth: (number | null)[], names: string[], area: Rect, zero: number, middle: number | null, small: boolean): SplitLabel[] {
   const bySize = circles.map((_, i) => i).sort((a, b) => circles[b].r - circles[a].r)
   const byGrowth = [...bySize].sort((a, b) => (growth[b] ?? 9) - (growth[a] ?? 9))
-  const order = circles.length <= ALL_NAMED ? bySize : [...new Set([bySize[0], byGrowth[0], byGrowth.at(-1)!, bySize[1], byGrowth[1], byGrowth.at(-2)!, bySize[2], ...bySize.filter((i) => circles[i].r * 2 > textWidth(names[i], 14) + 10)])]
+  const order = circles.length <= ALL_NAMED[small ? "small" : "large"] ? bySize : [...new Set([bySize[0], byGrowth[0], byGrowth.at(-1)!, bySize[1], byGrowth[1], byGrowth.at(-2)!, bySize[2], ...bySize.filter((i) => circles[i].r * 2 > textWidth(names[i], 14) + 10)])]
   const taken: Rect[] = []
   const out: SplitLabel[] = []
   const apart = (a: Rect, b: Rect) => a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y

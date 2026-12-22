@@ -30,7 +30,10 @@ import { lookFrontMatter } from "./check-showcase.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 
-/** The layouts, the date grains each one fits, and the words that put each one first. */
+/**
+ * The layouts, the date grains each one fits, and the words that put each one first. `related`:
+ * words that make it the second or third candidate, before the layouts that nothing speaks for.
+ */
 export const LAYOUTS = [
   { name: "stage", title: "Stage", grains: ["daily", "monthly"], keywords: [] },
   {
@@ -61,13 +64,15 @@ export const LAYOUTS = [
     name: "mosaic",
     title: "Mosaic",
     grains: ["daily", "monthly"],
-    keywords: ["proportion", "portfolio", "mix by", "cross", "segment", "customer base", "market share", "構成比", "比率", "シェア", "ポートフォリオ", "掛け合わせ", "偏り"],
+    keywords: ["proportion", "portfolio", "mix by", "cross", "segment", "customer base", "market share", "構成", "構成比", "比率", "シェア", "ポートフォリオ", "掛け合わせ", "偏り"],
+    related: ["made of", "breakdown"],
   },
   {
     name: "splitmap",
     title: "Split map",
     grains: ["daily", "monthly"],
     keywords: ["size and growth", "growth and size", "outlier", "stand out", "spread", "scatter", "positioning", "quadrant", "winners and losers", "underperform", "規模", "成長率", "伸び率", "ばらつき", "バラつき", "外れ", "位置づけ", "散らばり"],
+    related: ["items lead"],
   },
 ]
 
@@ -150,7 +155,9 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   // The layouts in turn, best match first (ties in LAYOUTS order); the timeline first when the user
   // gave a goal (only the timeline shows it).
   const first = (l) => (goal && l.name === "timeline" ? 100 : 0) + score(l, text)
-  const order = [...layouts].sort((a, b) => first(b) - first(a))
+  const near = (l) => score({ keywords: l.related ?? [] }, text)
+  const [best, ...others] = [...layouts].sort((a, b) => first(b) - first(a) || (first(a) > 0 ? near(b) - near(a) : 0))
+  const order = [best, ...others.sort((a, b) => first(b) - first(a) || near(b) - near(a))]
   const ranked = looks
     .map((look, order) => ({ ...look, order, score: score(look, text) }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
@@ -178,14 +185,14 @@ async function main() {
   const { values } = parseArgs({
     options: {
       purpose: { type: "string", default: "" },
-      show: { type: "string", default: "" },
+      show: { type: "string", multiple: true, default: [] },
       grain: { type: "string", default: "daily" },
       json: { type: "boolean", default: false },
     },
   })
   const timeline = await timelineFits()
   const goal = timeline && (await hasGoal())
-  const cards = deal(readLooks(), { ...values, timeline, goal })
+  const cards = deal(readLooks(), { ...values, show: values.show.join(". "), timeline, goal })
   for (const c of cards) if (!existsSync(join(root, c.image))) console.error(`warning: ${c.image} is missing`)
   if (values.json) {
     console.log(JSON.stringify(cards, null, 2))
