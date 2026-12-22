@@ -779,3 +779,11 @@ three candidates, bring all of it to master, then the third round of ideas.
 
 Later: Deck, grab two points to measure; Drop, a ball held over another bin shows both totals as if it belonged there; contrast of the change on
 the Face-off's left half; the thin moment between two deck scenes. (The change of a rate, Later until now, is done.)
+
+### Third round of prototypes, and Stop Y (2026-12-22)
+
+- Seven playable ideas in `review/plan-layouts-4/`: Cut, Drops, Ribbons, Strings and Hand of cards rebuilt, Zipper, Balloons. They wait for the
+  owner and Gemini. The before/after curtain is not a layout.
+- Dive in is the Split map's zoom, and the Rubber band a tool of the Split map, the Drop and the Magnets layout (`review/stop-y-dive-and-band/`).
+
+Later: the rubber band in the Particle field.

@@ -107,3 +107,21 @@ export function splitMap(data: ShowcaseData, recipe: Recipe): SplitMap | null {
   }))
   return { levels, leaves, roots: colors }
 }
+
+/** The groups a group is made of, one level below, as their indexes there. */
+export const childrenOf = (map: SplitMap, level: number, group: number): number[] =>
+  level + 1 < map.levels.length ? [...new Set(map.leaves.filter((l) => l.group[level] === group).map((l) => l.group[level + 1]))].sort((a, b) => a - b) : []
+
+/**
+ * The map as seen from inside one group: the levels below it hold only what the group is made
+ * of. The things keep their places in the list; those outside have the group −1 there.
+ */
+export function splitInside(map: SplitMap, level: number, group: number): SplitMap {
+  const inner = map.leaves.filter((l) => l.group[level] === group)
+  const kept = map.levels.map((l, i) => l.groups.map((_, g) => g).filter((g) => i <= level || inner.some((leaf) => leaf.group[i] === g)))
+  return {
+    ...map,
+    levels: map.levels.map((l, i) => ({ ...l, groups: kept[i].map((g) => l.groups[g]) })),
+    leaves: map.leaves.map((leaf) => ({ ...leaf, group: leaf.group.map((g, i) => kept[i].indexOf(i > level && leaf.group[level] !== group ? -1 : g)) })),
+  }
+}
