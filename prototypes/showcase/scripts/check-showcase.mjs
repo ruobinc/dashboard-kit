@@ -739,6 +739,42 @@ export async function dataFit(recipe, fields, shown = {}) {
       if (Math.max(...off) < 0.05) notes.push("guess: in every scene the second part repeats the first (less than 5% off), so the answer is no surprise; another measure, a longer period or another layout tells more")
     }
   }
+  if (recipe.layout === "zipper") {
+    const { swing, zipperData } = await load("src/showcase/data/zipper.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const zipper = zipperData(model)
+    if (!zipper) errors.push(`layout "zipper" needs ${LIMITS.zipper.steps} or more days or months and two tabs, things or series that sold in them`)
+    else if (zipper.pairs.every((p) => swing(p.gap) === 0)) notes.push("zipper: in every pair one is ahead from start to end, so the teeth only open to one side; a field whose values are closer to one another tells more")
+  }
+  if (recipe.layout === "cards") {
+    const { apartness, cardsData, openingCards } = await load("src/showcase/data/cards.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const cards = cardsData(model)
+    if (!cards) errors.push(`layout "cards" needs ${LIMITS.cards.least} or more things in the compared field and a way to split them: a series, weekdays or a view that crosses them`)
+    else if (Math.max(...cards.scenes.map((s) => apartness(s, ...openingCards(s)))) < 0.08) notes.push("cards: even the two most different things have nearly the same mix, so little is left when they are laid on one another; another series or view tells more")
+  }
+  if (recipe.layout === "strings") {
+    const { stringsData } = await load("src/showcase/data/strings.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const strings = stringsData(model)
+    const { least, days, months } = LIMITS.strings
+    if (!strings) errors.push(`layout "strings" needs ${least} or more lines without gaps over ${days} days or ${months} months (both periods together)`)
+    else if (strings.scenes.every((s) => s.best === null)) notes.push("strings: no two lines move alike beyond their weekdays and their growth, so every string rings alone; use another layout")
+  }
+  if (recipe.layout === "balloons") {
+    const { balloonsData } = await load("src/showcase/data/balloons.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    if (!balloonsData(model)) errors.push(`layout "balloons" needs a field with ${LIMITS.balloons.least} or more things that sold in the period`)
+  }
+  if (recipe.layout === "droplets") {
+    const { dropletsData } = await load("src/showcase/data/droplets.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, things } = LIMITS.droplets
+    const drops = dropletsData(data, recipe)
+    if (!drops) errors.push(`layout "droplets" needs a field with ${least} or more things that sold in the period`)
+    else if (drops.all.length > things) errors.push(`layout "droplets": ${drops.all.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
+    else if (drops.scenes.length < 2) notes.push("droplets: nothing sits above or below the things, so a drop cannot be cut; a field above them (their region, their type) as filter shows more")
+  }
   return { errors, notes }
 }
 

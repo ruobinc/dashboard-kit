@@ -44,6 +44,12 @@ export const SCORES = {
   magnets: ({ things, telling }) => ({ score: Math.min(0.9, 0.1 + 0.1 * telling) - (things < 10 ? 0.1 : 0), why: `${things} things differ clearly in ${telling} properties` }),
   // At most a middle score: it needs people who play along, so the user's words decide.
   guess: ({ surprise }) => ({ score: 0.2 + 0.35 * clamp((surprise - 0.05) / 0.2), why: `the second part is up to ${percent(surprise)} off the pace of the first` }),
+  zipper: ({ swing, changes }) => ({ score: changes ? 0.45 + 0.4 * clamp(swing / 0.5) : 0.2, why: changes ? `the lead changes hands ${changes === 1 ? "once" : `${changes} times`} between two of them` : "in every pair one leads from start to end" }),
+  cards: ({ apart }) => ({ score: 0.15 + 0.65 * clamp((apart - 0.04) / 0.3), why: `the two most different mixes are ${percent(apart)} apart` }),
+  // Nothing moves alike in half of the data sets: then the strings have nothing to say.
+  strings: ({ match, shifted }) => ({ score: match === null ? 0.05 : 0.4 + 0.4 * clamp((match - 0.5) / 0.45) + (shifted ? 0.1 : 0), why: match === null ? "no two lines move alike" : `two lines move alike (${match.toFixed(2)} of 1)${shifted ? ", some steps apart" : ""}` }),
+  balloons: ({ races, asked }) => ({ score: 0.3 + 0.45 * clamp(races / Math.max(1, Math.min(asked, 6))), why: `${races} of ${asked} could pass the one above with 25% more or less` }),
+  droplets: ({ things, levels }) => ({ score: 0.3 + 0.15 * clamp(levels - 1) + 0.15 * clamp(levels - 2) + 0.1 * clamp((things - 4) / 10), why: `${things} things to add up${levels > 1 ? `, in ${levels} levels to cut` : ", in no groups"}` }),
 }
 
 /** The facts SCORES asks for, read from a model that was loaded for the layout. */
@@ -102,6 +108,30 @@ async function measure(layout, model, load) {
     const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts")
     const guess = guessData(model)
     return { surprise: Math.max(...guess.scenes.map((s) => scoreOf(samePace(s.values, guess.known, guess.unit), s.values.slice(guess.known)).error)) }
+  }
+  if (layout === "zipper") {
+    const { leadChanges, swing, zipperData } = await load("src/showcase/data/zipper.ts")
+    const [best] = zipperData(model).pairs.map((p) => ({ swing: swing(p.gap), changes: leadChanges(p.gap).length })).sort((a, b) => b.swing - a.swing)
+    return best
+  }
+  if (layout === "cards") {
+    const { apartness, cardsData, openingCards } = await load("src/showcase/data/cards.ts")
+    return { apart: Math.max(...cardsData(model).scenes.map((s) => apartness(s, ...openingCards(s)))) }
+  }
+  if (layout === "strings") {
+    const { stringsData } = await load("src/showcase/data/strings.ts")
+    const found = stringsData(model).scenes.flatMap((s) => (s.best ? [s.best] : []))
+    return { match: found.length ? Math.max(...found.map((b) => b.match)) : null, shifted: found.some((b) => b.lag !== 0) }
+  }
+  if (layout === "balloons") {
+    const { balloonsData } = await load("src/showcase/data/balloons.ts")
+    const things = balloonsData(model).scenes[0].things.slice(0, 12)
+    return { races: things.slice(1).filter((o, i) => things[i].now / o.now <= 1.25).length, asked: things.length - 1 }
+  }
+  if (layout === "droplets") {
+    const { dropletsData } = await load("src/showcase/data/droplets.ts")
+    const { all, scenes } = dropletsData(model.data, recipe)
+    return { things: all.length, levels: scenes.length }
   }
   return {}
 }

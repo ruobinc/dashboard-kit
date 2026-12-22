@@ -16,7 +16,8 @@
 //                              sideways, and phone-upright-ja.png; the faceoff layout: its breakdowns, then two
 //                              changes of opponent; the same phone images)
 //                              (the guess layout: filtered-*.png is a half-drawn guess and waiting-view-* the scene
-//                              before drawing; the magnets layout: ratio-magnet-1440.png, a ratio KPI's magnet alone)
+//                              before drawing; the magnets layout: ratio-magnet-1440.png, a ratio KPI's magnet alone;
+//                              the layouts in plays.ts: filtered-*.png is what their own button does)
 //   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
 //                              period, nine frames 500 ms apart (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
@@ -58,20 +59,23 @@ const layout = values.layout ?? recipe.layout ?? "stage"
 const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
 
 /** Something is drawn: marks, the particles' canvas or the face-off's halves. */
-const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets], svg[data-guess]"
+const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets], svg[data-guess], canvas[data-zipper], canvas[data-cards], canvas[data-strings], canvas[data-balloons], canvas[data-droplets]"
+/** The layouts that play with one thing (plays.ts): each moves by itself when it opens. */
+const PLAYED = ["zipper", "cards", "strings", "balloons", "droplets"]
 /** The layouts that also fit a phone. */
-const fitsPhone = ["particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess"].includes(layout)
+const fitsPhone = ["particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", ...PLAYED].includes(layout)
 
 /** Until a view switch has ended and its names are back: the deck goes the longer way. */
 /** What the drop and the magnets layout add to the look's time in the morph frames: the bodies move for about two seconds. */
 const DROP_FALL_MS = 1200
 
 /** Weight and pull take their own time to come to rest. */
+const played = PLAYED.includes(layout)
 const bodies = layout === "drop" || layout === "magnets"
 
 const guess = layout === "guess"
 
-const SETTLE = layout === "magnets" ? 3000 : bodies ? 6000 : layout === "deck" ? 1900 : 1300
+const SETTLE = played ? 5000 : layout === "magnets" ? 3000 : bodies ? 6000 : layout === "deck" ? 1900 : 1300
 
 const browser = await chromium.launch()
 
@@ -80,7 +84,7 @@ async function open(width, height, params = {}) {
   const query = new URLSearchParams({ ...params, ...overrides }).toString()
   await page.goto(`${base}/${query ? `?${query}` : ""}`)
   await page.waitForSelector(READY)
-  await page.waitForTimeout(bodies ? 6000 : fitsPhone ? 1800 : 300)
+  await page.waitForTimeout(bodies ? 6000 : played ? 5000 : fitsPhone ? 1800 : 300)
   return page
 }
 
@@ -125,11 +129,11 @@ for (const locale of ["en", "ja"]) {
       }
       return best
     })
-    if (layout === "particles" || bodies || guess) {
+    if (layout === "particles" || bodies || guess || played) {
       // Hover a dot or a ball: the canvas has no marks to find, so try points across the plot until details show.
       const { width, height } = page.viewportSize()
       // (The guess: a day of the answered half, where both lines are.)
-      find: for (const y of [0.55, 0.4, 0.75, 0.8]) for (const x of guess ? [0.8] : [0.5, 0.25, 0.75, 0.4, 0.45, 0.55]) {
+      find: for (const y of [0.55, 0.4, 0.75, 0.8, 0.65, 0.45]) for (const x of guess ? [0.8] : [0.5, 0.25, 0.75, 0.4, 0.45, 0.55]) {
         await page.mouse.move(width * x, height * y)
         await page.waitForTimeout(80)
         if (await page.locator('g[role="presentation"]').count()) break find
@@ -196,7 +200,7 @@ if (fitsPhone) {
 }
 
 // Linked filtering: second filter tab, last series unchecked, in both languages.
-// (Particles, the mosaic, the split map, the drop and the magnets layout have no tabs or checkboxes: a series is lit instead. The guess has neither: a line half drawn. The face-off has neither: it meets the next opponent.)
+// (Particles, the mosaic, the split map, the drop and the magnets layout have no tabs or checkboxes: a series is lit instead. The guess has neither: a line half drawn. Those in plays.ts have neither. The face-off has neither: it meets the next opponent.)
 for (const locale of ["en", "ja"]) {
   const page = await open(1440, 900, { locale })
   const tabs = page.locator("header button")
@@ -206,12 +210,14 @@ for (const locale of ["en", "ja"]) {
     await page.waitForTimeout(SETTLE)
   }
   if (guess) await drawGuess(page, { settle: 0, share: 0.6 })
+  // What the layout's own button does.
+  else if (played) await page.locator("footer button:not([aria-pressed])").first().click()
   else if (layout === "faceoff") await page.keyboard.press("ArrowRight")
   else if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : layout === "mosaic" ? 2 : layout === "splitmap" || bodies ? 0 : 1).click()
   const boxes = page.locator('[role="checkbox"]')
   const n = await boxes.count()
   if (n > 1) await boxes.nth(n - 1).click()
-  await page.waitForTimeout(layout === "faceoff" ? 1300 : 500)
+  await page.waitForTimeout(layout === "faceoff" ? 1300 : played ? 5000 : 500)
   await shot(page, locale === "en" ? "filtered-1440.png" : `filtered-${locale}-1440.png`)
   await page.close()
 }
@@ -265,7 +271,7 @@ if (layout !== "timeline") {
   const motion = LOOK_MOTION[look]
   if (!motion) throw new Error(`unknown look "${look}"`)
   // The guess: its move is the real line running over a drawing, in every scene.
-  const ms = guess ? GUESS_MOTION.reveal : motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : layout === "deck" ? DECK_MOTION.fold : layout === "mosaic" ? MOSAIC_MOTION.level : layout === "splitmap" ? SPLIT_MOTION.extraMs : bodies ? DROP_FALL_MS : 0)
+  const ms = guess ? GUESS_MOTION.reveal : motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : layout === "deck" ? DECK_MOTION.fold : layout === "mosaic" ? MOSAIC_MOTION.level : layout === "splitmap" ? SPLIT_MOTION.extraMs : bodies || played ? DROP_FALL_MS : 0)
   const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * ms))
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()
@@ -293,7 +299,7 @@ if (layout !== "timeline") {
       frames.push({ png, label: `${guess ? names[target] : `${names[from]} → ${names[target]}`} · ${at} ms of ${ms} (${look})` })
     }
     from = target
-    await page.clock.runFor(ms + (bodies ? 4000 : 450) - t)
+    await page.clock.runFor(ms + (bodies || played ? 4000 : 450) - t)
   }
   // The face-off's main move is another opponent, not another breakdown.
   // (On a focused button the arrow keys keep their usual meaning.)

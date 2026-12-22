@@ -15,7 +15,8 @@
 //     (LAYOUTS below) count double, `place` once, and a layout whose picture would say little of
 //     this data loses one. Between equals the data decides, by the score; without a CSV, the order below.
 //   - The second and third answer another question than the ones before them (`family`), unless the
-//     user's words ask for them. The Mosaic is never dealt.
+//     user's words ask for them. The layouts that set two things side by side (Face-off, Zipper, Hand of
+//     cards) never meet in one deal. The Mosaic is never dealt.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -127,7 +128,55 @@ export const LAYOUTS = [
     place: ["workshop", "ワークショップ"],
     related: ["training", "touch", "event", "exhibition", "研修", "参加者", "触", "展示会", "イベント"],
   },
+  {
+    name: "zipper",
+    family: "pair",
+    title: "Zipper",
+    summary: "Two things along the period: the zipper opens as wide as their totals have drifted apart",
+    grains: ["daily", "monthly"],
+    keywords: ["gap", "widen", "widening", "narrow", "catch up", "catching up", "overtake", "lead changed", "when did", "差が開", "差の開", "差が縮", "逆転", "追いつ", "いつから"],
+    related: ["over time", "推移"],
+  },
+  {
+    name: "cards",
+    family: "pair",
+    title: "Hand of cards",
+    summary: "Every thing a card with its mix; two laid on one another leave only what differs",
+    grains: ["daily", "monthly"],
+    keywords: ["what differs", "differ in", "differs from", "unlike", "typical", "product mix", "mix of each", "どこが違", "何が違", "中身の違い", "売れ筋の違い"],
+    related: ["compare", "difference", "touch", "比較", "違い", "触"],
+  },
+  {
+    name: "strings",
+    family: "rhythm",
+    title: "Strings",
+    summary: "Every line over time a string; pluck one and those that move alike ring with it, also some days later",
+    grains: ["daily", "monthly"],
+    keywords: ["move alike", "move together", "in step", "correlation", "correlate", "related", "lag", "days later", "spread to", "rhythm", "連動", "相関", "遅れて", "波及", "同じ動き", "似た動き", "リズム"],
+    related: ["touch", "触"],
+  },
+  {
+    name: "balloons",
+    family: "try",
+    title: "Balloons",
+    summary: "Every thing on a string as long as its value; pull one to see whom it would pass, and at what growth",
+    grains: ["daily", "monthly"],
+    keywords: ["what if", "if it grew", "what would it take", "how much more", "target", "reach first", "next rank", "もし", "あといくら", "あとどれ", "どれだけ伸び", "抜くには", "目標"],
+    related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
+  },
+  {
+    name: "droplets",
+    family: "things",
+    title: "Droplets",
+    summary: "Every group a drop of water; run any of them together to add them up, cut one to see its parts",
+    grains: ["daily", "monthly"],
+    keywords: ["add up", "added up", "combine", "combined", "together make", "sum of", "merge", "subtotal", "合わせると", "足すと", "足し", "合計する", "組み合わせ", "まとめると"],
+    related: ["made of", "touch", "event", "exhibition", "触", "展示会", "イベント"],
+  },
 ]
+
+/** Families of which one candidate is enough, whatever the words say: each of them sets two things side by side. */
+const ONCE = ["pair"]
 
 /** A candidate's sample image: the look on the layout. */
 export const sampleImage = (layout, look) => (layout === "stage" ? `looks/${look}.png` : `looks/${look}.${layout}.png`)
@@ -216,8 +265,10 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   const rest = others.sort((a, b) => first(b) - first(a) || near(b) - near(a) || fit(b) - fit(a))
   const order = [best]
   const seen = new Set([best.family])
-  for (const l of rest) if (order.length < count && (first(l) > 0 || near(l) > 0 || !seen.has(l.family))) seen.add(order[order.push(l) - 1].family)
-  for (const l of rest) if (order.length < count && !order.includes(l)) order.push(l)
+  // Two answers to the same question, side by side, are no choice.
+  const twice = (l) => ONCE.includes(l.family) && seen.has(l.family)
+  for (const l of rest) if (order.length < count && !twice(l) && (first(l) > 0 || near(l) > 0 || !seen.has(l.family))) seen.add(order[order.push(l) - 1].family)
+  for (const l of rest) if (order.length < count && !order.includes(l) && !twice(l)) order.push(l)
   const ranked = looks
     .map((look, order) => ({ ...look, order, score: score(look, text) }))
     .sort((a, b) => b.score - a.score || a.order - b.order)

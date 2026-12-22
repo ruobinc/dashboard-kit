@@ -70,7 +70,7 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.equal(deal(looks, { purpose: "店舗の規模と伸び率" })[0].layout, "splitmap")
   assert.equal(deal(looks, { purpose: "Sales meeting", show: "outliers among the stores" })[0].layout, "splitmap")
   // The skill's own options bring the split map too, next to the closest layout.
-  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" }).map((c) => c.layout), ["particles", "stage", "timeline"])
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" }).map((c) => c.layout), ["particles", "droplets", "stage"])
   assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" }).map((c) => c.layout), ["stage", "splitmap", "timeline"])
   // Something to play with: the drop layout; a fair keeps the particles first and brings it beside them.
   assert.equal(deal(looks, { purpose: "来場者が店舗を仕分けて遊べる画面" })[0].layout, "drop")
@@ -91,8 +91,21 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "What the total is made of" })[0].layout, "particles")
 })
 
+test("the layouts to play with come by their own words, and only one of them sets two things side by side", () => {
+  const first = (purpose) => deal(looks, { purpose })[0].layout
+  assert.equal(first("いつから2つの国の差が開いたか"), "zipper")
+  assert.equal(first("When did Canada catch up"), "zipper")
+  assert.equal(first("売れ筋の違いを店舗ごとに見たい"), "cards")
+  assert.equal(first("地域どうしの連動と、遅れて出る動き"), "strings")
+  assert.equal(first("What if Osaka grew: whom would it pass"), "balloons")
+  assert.equal(first("この店とあの店を合わせるといくらか"), "droplets")
+  const pairs = ["faceoff", "zipper", "cards"]
+  for (const purpose of ["compare the gap between two and what differs", "2つの比較で、差が開いた時期と、どこが違うか", ""])
+    assert.ok(deal(looks, { purpose }).filter((c) => pairs.includes(c.layout)).length <= 1, purpose)
+})
+
 test("a layout the data does not fit is never dealt, and one that would say little steps back", () => {
-  const all = Object.fromEntries(["particles", "faceoff", "splitmap", "drop", "magnets", "guess"].map((n) => [n, { error: "below zero" }]))
+  const all = Object.fromEntries(["particles", "faceoff", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets"].map((n) => [n, { error: "below zero" }]))
   assert.deepEqual(deal(looks, { purpose: "guess", fits: all }).map((c) => c.layout), ["stage", "timeline", "deck"])
   // The user's own word still beats a weak score; the place alone does not.
   assert.equal(deal(looks, { purpose: "Workshop with a quiz", fits: { guess: { score: 0.1, why: "" } } })[0].layout, "guess")
@@ -113,5 +126,8 @@ test("the scores follow what was measured", () => {
   assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.05, sizes: 5, nested: true }).score < WEAK)
   assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.77, sizes: 10, nested: true }).score > 0.6)
   assert.ok(SCORES.magnets({ things: 14, telling: 1 }).score < WEAK && SCORES.magnets({ things: 20, telling: 7 }).score > 0.7)
+  assert.ok(SCORES.zipper({ swing: 0, changes: 0 }).score < WEAK && SCORES.zipper({ swing: 0.6, changes: 2 }).score > 0.7)
+  assert.ok(SCORES.strings({ match: null, shifted: false }).score < WEAK && SCORES.strings({ match: 0.9, shifted: true }).score > 0.7)
+  assert.ok(SCORES.cards({ apart: 0.02 }).score < WEAK && SCORES.cards({ apart: 0.4 }).score > 0.7)
   assert.ok(SCORES.particles({ told: 0, asked: 2 }).score < WEAK)
 })

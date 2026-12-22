@@ -20,6 +20,11 @@ const { splitMap } = await load("src/showcase/data/splitMap.ts")
 const { dropData } = await load("src/showcase/data/drop.ts")
 const { magnetsData } = await load("src/showcase/data/magnets.ts")
 const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts")
+const { zipperData } = await load("src/showcase/data/zipper.ts")
+const { cardsData } = await load("src/showcase/data/cards.ts")
+const { stringsData } = await load("src/showcase/data/strings.ts")
+const { balloonsData } = await load("src/showcase/data/balloons.ts")
+const { amountOf, dropletsData } = await load("src/showcase/data/droplets.ts")
 const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
 const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -140,6 +145,30 @@ for (const name of names) {
       assert.equal(pace.length, guess.steps.length - guess.known)
       assert.ok(Number.isFinite(scoreOf(pace, s.values.slice(guess.known)).error), s.id)
     }
+
+    // The layouts that play with one thing: whatever they show adds up to the same total.
+    const modelOf = async (layout) => {
+      const own = { ...recipe, layout }
+      assert.deepEqual(recipeProblems(own, Object.keys(showcaseCsvFields)), [])
+      return new ShowcaseModel(await loadShowcase(source, own), own)
+    }
+    const zipper = zipperData(await modelOf("zipper"))
+    assert.ok(zipper && zipper.pairs.length > 0 && zipper.pairs.length <= LIMITS.zipper.pairs, "no pair")
+    for (const p of zipper.pairs) close(p.gap.at(-1), sum(p.values[0]) - sum(p.values[1]))
+    const cards = cardsData(await modelOf("cards"))
+    assert.ok(cards && cards.scenes.length > 0 && cards.cards.length <= LIMITS.cards.things, "no cards")
+    for (const s of cards.scenes) for (const shares of s.shares) close(sum(shares), 1)
+    const strings = stringsData(await modelOf("strings"))
+    assert.ok(strings, "no strings")
+    for (const s of strings.scenes) for (const l of s.lines) close(sum(l.shape.map((v) => v * v)) / l.shape.length, 1)
+    const balloons = balloonsData(await modelOf("balloons"))
+    assert.ok(balloons && balloons.scenes.length <= LIMITS.balloons.scenes, "no balloons")
+    close(balloons.total, total)
+    for (const s of balloons.scenes) close(sum(s.things.map((o) => o.now)), total)
+    const dropletsModel = await modelOf("droplets")
+    const droplets = dropletsData(dropletsModel.data, dropletsModel.recipe)
+    assert.ok(droplets && droplets.scenes.length > 0, "no droplets")
+    for (const s of droplets.scenes) close(sum(s.sets.map((set) => amountOf(droplets.now, set))), total)
 
     // The face-off: every breakdown and the days add up to each thing's total.
     const faceoff = { ...recipe, layout: "faceoff" }
