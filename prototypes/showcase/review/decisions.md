@@ -907,3 +907,7 @@ Gemini's code review of the pull request (27 points): 21 fixed, 5 not, 1 later; 
 - Magnets: beside the growth magnet, things that shrank carry a small ▼.
 - Balloons: the result is "→ Past Juices, to no. 5"; "if" stands only in the line above it.
 - `npm run shots` took the layout buttons for scenes and so shot scenes twice; it counts the scenes only.
+
+### What made this one grow (2026-12-22, prototype)
+
+The owner agreed to the order: first a movement that shows what one thing's change is made of, then flow, trails, spiral, dice. It is a new direction, so three playable ideas come before any build: stepping stones, tug of war, jack-in-the-box (`review/plan-why/`). Waiting for the owner's pick.
