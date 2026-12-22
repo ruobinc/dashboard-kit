@@ -728,3 +728,17 @@ Later:
 - Six more ideas are playable in `review/plan-layouts-3/`: Knock-out, Rubber band, Water, Hand of cards, Coil, Dice. The owner
   likes them (08:09: "the second set is good too"). They are candidates, built after the eight adopted ones.
 - Dropped: Orbit. Not a layout: Lens. Not proposed: Spotlight wall. Later: Map.
+
+### Gemini's review of e64723f, checked again against the kit (2026-12-22)
+
+The text that came on 2026-12-22 is the review already sorted in `plan-layouts/report.md` section 8. Every "Fix" was looked
+up in the kit:
+
+- Done: only a press pushes the dots; stores leave true bands, not weekdays; the Face-off's bars close before new ones
+  open; its breakdown is a switch at the top center and Play steps through the opponents; ties count in the middle; dollar
+  ticks under the bars; the deck's change scene is the dumbbell with value ticks; scene titles are templates; monthly data.
+- Missed, now fixed: the deck's title had no limit, so a long name ran under the filter tabs. It now ends in "…", and
+  `check:showcase` notes names longer than about 42 / 23 characters.
+
+Order of work (owner, 08:13): build Drop, Magnets and Guess first, then think of the next round of ideas. Building does not
+wait for Gemini; its opinion is worked in when it comes.

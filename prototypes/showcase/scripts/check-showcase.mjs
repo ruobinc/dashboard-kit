@@ -439,9 +439,28 @@ export async function recipeFileProblems(paletteNames) {
   if (shown.model) {
     const texts = await numberTexts(recipe, shown.model)
     for (const note of numberFitNotes(showcaseText, texts)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
-    for (const note of valueNameNotes(showcaseText, shownValues(recipe, shown.model), recipe)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+    const values = shownValues(recipe, shown.model)
+    for (const note of valueNameNotes(showcaseText, values, recipe)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+    if (recipe.layout === "deck") for (const note of deckNameNotes(showcaseText, values)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
   }
   return problems
+}
+
+/**
+ * What the deck's statement ("Largest: …") leaves for a name beside the filter tabs on a
+ * 1280 px screen: [en characters, ja width].
+ */
+export const DECK_NAME_FITS = [42, 23]
+
+/** Notes for names a deck scene may state that would be cut there. */
+export function deckNameNotes(text, values) {
+  const names = new Set(Object.entries(values).flatMap(([role, ids]) => (/^view (?!.* detail$)/.test(role) ? ids : [])))
+  return ["en", "ja"].flatMap((locale, i) =>
+    [...names]
+      .map((id) => text[locale].values[id] ?? id)
+      .filter((name) => nameWidth(name, locale) > DECK_NAME_FITS[i])
+      .map((name) => `${locale}: "${name}" is longer than about ${DECK_NAME_FITS[i]}; the deck's statement would cut it (give it a shorter name in ${locale}.values)`)
+  )
 }
 
 /**

@@ -52,7 +52,8 @@ function Fact({ fact }: { fact: SceneFact }) {
   const rolled = useRoll(value)
   return (
     <>
-      <h2 className="look-heading text-figure font-semibold max-md:text-heading short:text-body">{sceneTitle(fact)}</h2>
+      {/* The filter tabs (440 px at most) share this line; a longer name ends in "…" and is whole on the chart's hover. */}
+      <h2 className="look-heading line-clamp-1 max-w-lg text-figure font-semibold max-md:text-heading xl:max-w-3xl short:max-w-sm short:text-body portrait:line-clamp-2 portrait:max-w-full">{sceneTitle(fact)}</h2>
       <p className={`look-figure -ml-1 text-display whitespace-nowrap tabular-nums ${tone}`}>{text(rolled ?? value)}</p>
       <p className="text-title text-ink-muted tabular-nums max-md:text-body short:text-caption">{note(fact)}</p>
     </>
