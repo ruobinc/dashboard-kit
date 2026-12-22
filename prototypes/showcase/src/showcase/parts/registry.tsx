@@ -54,6 +54,7 @@ export const SLOT_PARTS: Record<LayoutName, Partial<Record<SlotName, PartName>>>
   particles: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   faceoff: { sideA: "versusLeft", sideB: "versusRight", breakdown: "breakdownSwitch", title: "versusTitle", bar: "versusBar" },
   splitmap: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
+  drop: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   mosaic: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   deck: { headline: "deckHeadline", filter: "deckFilter", key: "seriesKey", bar: "sceneBar" },
 }

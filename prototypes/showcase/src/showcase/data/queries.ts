@@ -1,4 +1,5 @@
 import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
+import { dropFields } from "./drop.ts"
 import { splitFields } from "./splitMap.ts"
 import { periodLength, periodUnit, summedFields, versusField, type Recipe } from "../recipe.types.ts"
 
@@ -26,7 +27,7 @@ export type ShowcaseRows = {
   previousDays?: Row[]
   /** The timeline layout's rows: date × ranking field × filter × series, both periods. */
   timeline?: Row[]
-  /** The split map's rows: every field that may be a level (splitMap.ts), now and in the period before. */
+  /** The split map's rows: every field that may be a level (splitMap.ts), now and in the period before; the drop layout's hold the ranking field too. */
   split?: Row[]
   previousSplit?: Row[]
   /** The face-off's rows: date × versus field × series, both periods. */
@@ -145,8 +146,8 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       if ("field" in v.by && v.by.field !== versus && v.by.field !== series)
         queries[`versus:${v.by.field}`] = { name: `versus ${v.by.field}`, dimensions: [{ field: versus }, { field: v.by.field }], measures: only, filters: current }
   }
-  if (recipe.layout === "splitmap") {
-    const dimensions = splitFields(recipe).map(({ field }) => ({ field }))
+  if (recipe.layout === "splitmap" || recipe.layout === "drop") {
+    const dimensions = (recipe.layout === "drop" ? dropFields(recipe) : splitFields(recipe).map((c) => c.field)).map((field) => ({ field }))
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
     queries.split = { name: "split", dimensions, measures: only, filters: current }
     queries.previousSplit = { name: "previous split", dimensions, measures: only, filters: [{ field: date, ...periods.previous }] }

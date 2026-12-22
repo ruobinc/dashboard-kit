@@ -12,10 +12,11 @@ import type { LookName } from "./looks.ts"
  * "faceoff": two things of one field (`versus`), one per half of the screen, with mirrored bars.
  * "deck": one view at a time, edge to edge, under one statement in very large type.
  * "splitmap": size against growth; the circles of a group fly out of it (region, country, store).
+ * "drop": every thing is a ball that falls into the bin it belongs to; balls can be thrown.
  * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -181,6 +182,8 @@ export const LIMITS = {
   particles: { dots: 1600, smallDots: 800, groups: 8, scenes: 5 },
   /** Split map: levels, and how many things tell something (fewer: use the stage) and stay apart. */
   splitmap: { levels: 3, least: 4, things: 80 },
+  /** Drop: how many things make a pile (fewer: use the stage) and stay large enough to grab; bins (then Other) and scenes. */
+  drop: { least: 6, things: 80, bins: 12, phoneBins: 8, narrowBins: 4, scenes: 4 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */

@@ -5,6 +5,7 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
+import { DropChart } from "./chart/DropChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import { SplitMapChart } from "./chart/SplitMapChart"
@@ -12,13 +13,14 @@ import type { Scale } from "./chart/views"
 import { sceneFact } from "./data/deck"
 import { ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
+import { dropData } from "./data/drop"
 import { mosaicScenes } from "./data/mosaic"
 import { splitMap } from "./data/splitMap"
 import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
-import { LOOK_MOTION, LOOKS, SCENE_MS, type LookName } from "./looks"
+import { DROP_SCENE_MS, LOOK_MOTION, LOOKS, SCENE_MS, type LookName } from "./looks"
 import { parts, SLOT_PARTS, type PartName, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import { LAYOUTS, LIMITS, type LayoutName, type ViewKey, type ViewSpec } from "./recipe.types"
@@ -61,6 +63,8 @@ const playStepMs = (steps: number) => Math.max(150, Math.min(450, 4200 / Math.ma
 const PHONE = "(max-height: 480px), (max-width: 767px)"
 /** A phone held sideways: rows of names need height. */
 const LOW = "(max-height: 480px)"
+/** A phone held upright: few bins fit side by side. */
+const NARROW = "(max-width: 560px)"
 
 /** Whether the screen matches. Re-read only when that changes. */
 function useScreen(query: string) {
@@ -88,6 +92,7 @@ export function ShowcaseApp() {
   const [scene, setScene] = React.useState(Math.max(0, layout === "deck" ? recipe.views.findIndex((v) => v.id === viewFromUrl()) : 0))
   const small = useScreen(PHONE)
   const low = useScreen(LOW)
+  const narrow = useScreen(NARROW)
   const [without, setWithout] = React.useState<string | null>(null)
   const [lift, setLift] = React.useState<{ series: string; by: number } | null>(null)
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
@@ -186,6 +191,8 @@ export function ShowcaseApp() {
   }, [model, small])
   const mosaic = React.useMemo(() => (layout === "mosaic" && model ? { scenes: mosaicScenes(model) } : null), [model])
   const split = React.useMemo(() => (layout === "splitmap" && model ? splitMap(model.data, recipe) : null), [model])
+  const drop = React.useMemo(() => (layout === "drop" && model ? dropData(model, LIMITS.drop[narrow ? "narrowBins" : small ? "phoneBins" : "bins"]) : null), [model, narrow, small])
+  const [shakes, setShakes] = React.useState(0)
   // The face-off: any two things, opening on the largest pair that makes a contest.
   const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
   const [pair, setPair] = React.useState<[string, string] | null>(null)
@@ -203,7 +210,7 @@ export function ShowcaseApp() {
     },
     [versus, opening]
   )
-  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic)?.scenes.length ?? 0)
+  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic ?? drop)?.scenes.length ?? 0)
   const deck = React.useMemo(() => {
     if (layout !== "deck" || !model) return null
     const { current, previous } = model.kpis(filter)
@@ -224,7 +231,7 @@ export function ShowcaseApp() {
   }, [sceneCount, versus, nextOpponent])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
-    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), SCENE_MS)
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
   }, [playing, sceneCount, versus, nextOpponent])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
@@ -277,6 +284,13 @@ export function ShowcaseApp() {
     particles,
     mosaic,
     split,
+    drop: drop && {
+      ...drop,
+      shake: () => {
+        setPlaying(false)
+        setShakes((n) => n + 1)
+      },
+    },
     deck,
     versus:
       versus && sides
@@ -320,7 +334,7 @@ export function ShowcaseApp() {
     },
   }
 
-  /** Swiping through the scenes (deck, mosaic, split map); any press stops playing. */
+  /** Swiping through the scenes (deck, mosaic, split map, drop); any press stops playing. */
   const sceneTouch = {
     onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
     onTouch: () => setPlaying(false),
@@ -354,6 +368,8 @@ export function ShowcaseApp() {
             )
           ) : layout === "splitmap" ? (
             split && <SplitMapChart map={split} level={scene} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
+          ) : layout === "drop" ? (
+            drop && <DropChart drop={drop} scene={scene} shakes={shakes} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

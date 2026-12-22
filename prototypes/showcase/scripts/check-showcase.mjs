@@ -681,6 +681,16 @@ async function dataFileProblems(recipe, fields, shown) {
     else if (map.leaves.length > things) errors.push(`layout "splitmap": ${map.leaves.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
     else if (map.roots.length === 0) notes.push("splitmap: no filter or series groups the things, so all circles have one color; a field above the ranking field (its region, its type) as filter shows more")
   }
+  if (recipe.layout === "drop") {
+    const { dropData } = await load("src/showcase/data/drop.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, things } = LIMITS.drop
+    const drop = dropData(model)
+    if (!drop) errors.push(`layout "drop" needs a field with ${least} or more things that sold in the period`)
+    else if (drop.balls.length > things) errors.push(`layout "drop": ${drop.balls.length} things are too many to grab (${things} at most); rank a coarser field, or use another layout`)
+    else if (!drop.scenes.some((s) => s.kind === "filter" || s.kind === "field"))
+      notes.push("drop: no field groups the things, so the bins are only growth and where a thing stands out; a field with one value per thing (its region, its type) as filter shows more")
+  }
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }

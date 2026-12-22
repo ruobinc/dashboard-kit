@@ -3,6 +3,7 @@ import * as React from "react"
 import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
 import type { SceneFact } from "./data/deck"
+import type { Drop } from "./data/drop"
 import type { MosaicScene } from "./data/mosaic"
 import type { ParticleScene } from "./data/particles"
 import type { SplitMap } from "./data/splitMap"
@@ -48,9 +49,11 @@ export type ShowcaseState = {
   mosaic: { scenes: MosaicScene[] } | null
   /** The split map layout: its levels and things; null in other layouts. */
   split: SplitMap | null
+  /** The drop layout: its balls and bins, and the shake button; null in other layouts. */
+  drop: (Drop & { shake: () => void }) | null
   /** The deck layout: the shown scene's view and its statement; null in other layouts. */
   deck: { view: ViewKey; fact: SceneFact | null } | null
-  /** Index of the shown scene (particles, deck, mosaic), level (split map) or breakdown (face-off). */
+  /** Index of the shown scene (particles, deck, mosaic, drop), level (split map) or breakdown (face-off). */
   scene: number
   setScene: (scene: number) => void
   /** Timeline (stop J): a ranked thing left out of every sum, or null. */

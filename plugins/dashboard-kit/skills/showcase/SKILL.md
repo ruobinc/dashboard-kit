@@ -79,7 +79,8 @@ the What-if.
 It prints three templates, the recommended one first: each is a layout (`stage`: one chart that morphs between
 views; `timeline`: the ranking races through the period with a time scrubber; `particles`: the total as dots that fly into
 new groups; `faceoff`: two halves, one thing against another; `deck`: the views as full-screen
-scenes with one huge figure each; `splitmap`: circles by size and growth that split from region into country into store)
+scenes with one huge figure each; `splitmap`: circles by size and growth that split from region into country into store;
+`drop`: every thing a ball that falls into bins and can be grabbed and thrown)
 and a look (always one dark), with a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal leaves
 the timeline out when the data has too few things to rank. Start `npm run dev` in the background so the user can
 also see their own data in each template at `http://localhost:3000/?look=<look>&layout=<layout>`.

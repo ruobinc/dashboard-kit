@@ -742,3 +742,8 @@ up in the kit:
 
 Order of work (owner, 08:13): build Drop, Magnets and Guess first, then think of the next round of ideas. Building does not
 wait for Gemini; its opinion is worked in when it comes.
+
+### Built from the adopted ideas
+
+- Drop: Stop T (`review/stop-t-drop/`). "Stands out" (share against the total's share) replaces the plain largest series, which
+  is often the same for every thing. Bin totals show on touch, not on the chart: no value labels on charts.

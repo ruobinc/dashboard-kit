@@ -9,7 +9,7 @@
 //     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
 //     exists, data/showcase.csv; without it, the synthetic sample, which fits).
 //   - The three candidates show different layouts, as many as fit: the ones whose keywords (LAYOUTS
-//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck, Split map; the Mosaic is never dealt). Without
+//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck, Split map, Drop; the Mosaic is never dealt). Without
 //     the timeline, Stage, Particles, Face-off.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
@@ -75,6 +75,13 @@ export const LAYOUTS = [
     grains: ["daily", "monthly"],
     keywords: ["size and growth", "growth and size", "outlier", "stand out", "spread", "scatter", "positioning", "quadrant", "winners and losers", "underperform", "規模", "成長率", "伸び率", "ばらつき", "バラつき", "外れ", "位置づけ", "散らばり"],
     related: ["items lead"],
+  },
+  {
+    name: "drop",
+    title: "Drop",
+    grains: ["daily", "monthly"],
+    keywords: ["play", "playful", "hands-on", "try it", "sort", "sorting", "classify", "weight", "heavy", "kiosk", "体験", "遊", "仕分け", "分類", "重さ", "来場者"],
+    related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
   },
 ]
 

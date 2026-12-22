@@ -51,6 +51,8 @@ export const SPLIT_MOTION = { extraMs: 250, stagger: 0.3, arc: 0.1, entrance: { 
 
 /** Time per scene while a scene bar plays. */
 export const SCENE_MS = 3200
+/** The same for the drop layout: the balls fall and come to rest first. */
+export const DROP_SCENE_MS = 5200
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.

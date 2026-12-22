@@ -239,7 +239,7 @@ export function textWidth(text: string, size = CAPTION_PX) {
 }
 
 /** The text, or as much of it as fits in `width` with "…", or "" when under 6 characters would fit. */
-function fitText(text: string, width: number, size = CAPTION_PX) {
+export function fitText(text: string, width: number, size = CAPTION_PX) {
   if (textWidth(text, size) <= width) return text
   let out = ""
   for (const ch of text) {

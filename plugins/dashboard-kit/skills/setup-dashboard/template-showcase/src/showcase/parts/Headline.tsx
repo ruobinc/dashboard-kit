@@ -9,7 +9,7 @@ import { useRoll } from "./useRoll"
 
 /** The wide layouts' headline: title, the measure's total and change, and one row with the KPIs and the period. */
 export function Headline() {
-  const { model, filter, status, particles, mosaic, split } = useShowcase()
+  const { model, filter, status, particles, mosaic, split, drop } = useShowcase()
   const { current, previous } = model ? model.kpis(filter) : { current: {}, previous: {} }
   const field = recipe.data.measure.field
   const total = useRoll(model ? (current[field] ?? 0) : null)
@@ -38,10 +38,10 @@ export function Headline() {
                 </div>
               )
             })}
-            {(mosaic || split) && (
+            {(mosaic || split || drop) && (
               <div className="text-ink-muted">
                 <dt className="sr-only">{t.showcaseKit.howToRead}</dt>
-                <dd>{split ? t.showcaseKit.splitKey : t.showcaseKit.mosaicKey}</dd>
+                <dd>{drop ? `${t.showcaseKit.dropKey}${drop.colors === "feature" ? ` · ${t.showcaseKit.dropColor}` : ""}` : split ? t.showcaseKit.splitKey : t.showcaseKit.mosaicKey}</dd>
               </div>
             )}
             {particles && (

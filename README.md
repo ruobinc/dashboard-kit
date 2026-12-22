@@ -56,6 +56,12 @@ Split map, in two of them (every look has one: `looks/<look>.splitmap.png`); it 
 |---|---|
 | ![Swiss Poster split map](prototypes/showcase/looks/swiss-poster.splitmap.png) | ![Obsidian Stage split map](prototypes/showcase/looks/obsidian-stage.splitmap.png) |
 
+Drop, in two of them (every look has one: `looks/<look>.drop.png`); it also fits a phone:
+
+| Tactile Pop | Aurora Night (dark) |
+|---|---|
+| ![Tactile Pop drop](prototypes/showcase/looks/tactile-pop.drop.png) | ![Aurora Night drop](prototypes/showcase/looks/aurora-night.drop.png) |
+
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 
 | Swiss Poster | Aurora Night (dark) |

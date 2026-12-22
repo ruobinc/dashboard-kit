@@ -17,6 +17,7 @@ const { ShowcaseModel, NET, sum } = await load("src/showcase/data/model.ts")
 const { particleScenes, dotAmount, wholeParts, splitDots } = await load("src/showcase/data/particles.ts")
 const { mosaicScenes } = await load("src/showcase/data/mosaic.ts")
 const { splitMap } = await load("src/showcase/data/splitMap.ts")
+const { dropData } = await load("src/showcase/data/drop.ts")
 const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
 const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -100,6 +101,21 @@ for (const name of names) {
     for (const level of split.levels) {
       close(sum(level.groups.map((g) => g.now)), total)
       close(sum(level.groups.map((g) => g.was)), sum(split.levels[0].groups.map((g) => g.was)))
+    }
+
+    // The drop layout: every scene holds every ball once and adds up to the same total, now and before.
+    const asDrop = { ...recipe, layout: "drop" }
+    const dropModel = new ShowcaseModel(await loadShowcase(source, asDrop), asDrop)
+    for (const most of [LIMITS.drop.bins, LIMITS.drop.narrowBins]) {
+      const drop = dropData(dropModel, most)
+      assert.ok(drop && drop.balls.length <= LIMITS.drop.things, "nothing to drop")
+      assert.ok(drop.scenes.length >= 2 && drop.scenes.length <= LIMITS.drop.scenes, `${drop.scenes.length} scenes`)
+      for (const scene of drop.scenes) {
+        assert.ok(scene.bins.length <= most, scene.id)
+        assert.deepEqual(scene.bins.flatMap((b) => b.balls).sort((a, b) => a - b), drop.balls.map((_, i) => i))
+        close(sum(scene.bins.map((b) => b.now)), total)
+        for (const b of scene.bins) close(sum(b.balls.map((i) => drop.balls[i].was)), b.was)
+      }
     }
 
     // The face-off: every breakdown and the days add up to each thing's total.

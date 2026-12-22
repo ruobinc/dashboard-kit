@@ -1,19 +1,22 @@
 import { Toggle } from "@base-ui/react/toggle"
 import { ToggleGroup } from "@base-ui/react/toggle-group"
-import { Pause, Play } from "lucide-react"
+import { Pause, Play, Shuffle } from "lucide-react"
 
 import { t } from "@/i18n"
 
 import { periodUnit } from "../recipe.types"
 import { recipe } from "../recipe"
+import type { DropScene } from "../data/drop"
 import type { ParticleScene } from "../data/particles"
 import type { ViewKey } from "../recipe.types"
 import { useShowcase } from "../state"
 
-function sceneName(scene: Pick<ParticleScene, "id" | "kind"> & { view?: ParticleScene["view"] }) {
+function sceneName(scene: { id: string; kind: ParticleScene["kind"] | DropScene["kind"]; view?: ParticleScene["view"] }) {
   if (scene.kind === "whole") return t.showcaseKit.sceneWhole
   if (scene.kind === "filter") return t.showcase.filterLabel
   if (scene.kind === "series") return t.showcaseKit.sceneSeries
+  if (scene.kind === "growth") return t.showcaseKit.sceneGrowth
+  if (scene.kind === "feature") return t.showcaseKit.sceneFeature
   if (scene.kind === "date" && scene.view && "date" in scene.view.by && scene.view.by.date === "weekday") return t.showcaseKit.weekday
   if (scene.kind === "date") return periodUnit(recipe) === "month" ? t.showcaseKit.sceneMonths : t.showcaseKit.sceneDays
   return t.showcase.views[scene.id as ViewKey]
@@ -24,8 +27,8 @@ function sceneName(scene: Pick<ParticleScene, "id" | "kind"> & { view?: Particle
  * choosing a scene, an arrow key or a press on the chart stops it there.
  */
 export function SceneBar() {
-  const { particles, mosaic, split, deck, scene, setScene, playing, setPlaying } = useShowcase()
-  const cuts = split?.levels ?? (particles ?? mosaic)?.scenes
+  const { particles, mosaic, split, drop, deck, scene, setScene, playing, setPlaying } = useShowcase()
+  const cuts = split?.levels ?? (particles ?? mosaic ?? drop)?.scenes
   const scenes = cuts ? cuts.map((s) => ({ id: s.id, name: sceneName(s) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
   return (
@@ -48,6 +51,17 @@ export function SceneBar() {
           </Toggle>
         ))}
       </ToggleGroup>
+      {drop && (
+        <button
+          type="button"
+          onClick={drop.shake}
+          aria-label={t.showcaseKit.dropShake}
+          title={t.showcaseKit.dropShake}
+          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:size-9"
+        >
+          <Shuffle aria-hidden="true" className="size-4" />
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setPlaying(!playing)}
