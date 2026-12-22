@@ -37,10 +37,26 @@ layouts agreed with a script of its own.
 | Which layout to score when there are two; a look that advises against the purpose; days the screen leaves out | Low | Fixed in the skill |
 | The buttons of an earlier choice stood inside the pick page | Low | Fixed |
 
-Later: a name covered by a neighbor's circle in the split map (English "Shibuya"); the magnets' growth has no line between rise and fall; `npm run shots` takes the same
-scene twice when a layout has fewer scenes than the recipe has views; SHOWCASE.md is long (about 46 KB).
+The layout thread fixed what the trial found in its files: a name covered by a neighbor's circle in the split map, the magnets' growth without a mark for what
+fell, the doubled "if" of the balloons, and `npm run shots` counting the layout buttons as scenes.
+
+## The second trial, after the fixes
+
+Another fresh Sonnet run: return costs of nine plants over 24 months, English, "which plants cost more than before, and which cause is behind it". It went all the way,
+all checks passed and its numbers agreed with a script of its own. This time the user was told before the choice that the split map does not show the cause and that Stage does, for the
+whole and each tab only; it kept both, then changed the look and swapped a button from words.
+
+| Finding | Severity | Decision |
+| --- | --- | --- |
+| The balloons' limits did not say that the change since before shows only for the thing one touches | High | Fixed, for the balance too |
+| A thing picked in the ranking does not change the bridge: "which cause is behind Coventry" stays open | Medium | Later: the bridge for the picked thing. Both trials asked for it |
+| The series panel's title is cut after about 11 characters, SHOWCASE.md said 20 | Medium | Fixed in SHOWCASE.md |
+| How to join labels and the user's words; how to swap a button; earlier screenshots overwritten; a total with many decimals | Low | Fixed |
+| The "chosen" message covers the line on the columns for as long as it stands | Low | Not: the choice is made by then |
+
+Later: SHOWCASE.md is long (about 46 KB).
 
 ## Not checked
 
-The fixes after the trial were checked on its data, not by a second fresh run. The skill's questions were answered from the trial's instructions, not by a person. No real
+The fixes after the second trial were not run by a third. The skill's questions were answered from the trial's instructions, not by a person. No real
 phone, no Safari.

@@ -5,10 +5,11 @@ import { LAYOUTS, type LayoutName, type Recipe } from "./recipe.types.ts"
 
 /**
  * "filter": no tabs that narrow the whole screen. "kpis": the KPIs are not on the screen. "time": says nothing
- * about how things moved through the period. "before": does not compare with the period before. "items": totals
+ * about how things moved through the period. "before": does not compare with the period before. "beforeTouch": compares
+ * only in the details of the thing that is touched. "items": totals
  * and tabs only, no single things. "phone": needs a screen 1280 px wide.
  */
-export type Lack = "filter" | "kpis" | "time" | "before" | "items" | "phone"
+export type Lack = "filter" | "kpis" | "time" | "before" | "beforeTouch" | "items" | "phone"
 
 /** The most troublesome first: the pick page shows the first ones beside its button. */
 export const LACKS: Record<LayoutName, readonly Lack[]> = {
@@ -25,10 +26,10 @@ export const LACKS: Record<LayoutName, readonly Lack[]> = {
   zipper: ["filter", "before", "kpis"],
   cards: ["filter", "before", "time", "kpis"],
   strings: ["filter", "before", "kpis"],
-  balloons: ["filter", "time", "kpis"],
+  balloons: ["beforeTouch", "filter", "time", "kpis"],
   droplets: ["filter", "time", "kpis"],
   knockout: ["filter", "before", "time", "kpis"],
-  balance: ["filter", "time", "kpis"],
+  balance: ["beforeTouch", "filter", "time", "kpis"],
   water: ["filter", "before", "kpis"],
 }
 

@@ -96,9 +96,9 @@ would take to bring it down"). Pass none when none fits:
 | `present` | telling it scene by scene from a big screen |
 | `guess` | letting people guess before they see |
 
-`--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, **followed by the user's own
+`--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, **then a full stop and the user's own
 words as they wrote them**, in their language: the words decide which look comes first, and the layouts when there is no `--ask`. When no option fits, pass only their words. When they
-named two things to show, repeat `--show`, the first one first.
+named two things to show, repeat `--show`, the first one first, each with its own part of the sentence; a part that no label fits stands alone.
 
 The script tries every layout on the data and prints them by group: `recommended` (three), `first` (shown at once with them), `on request`
 (they fit too; one press on the page shows them), and those that say little or do not fit, with the reason. **Never re-order, add or
@@ -158,10 +158,11 @@ the change, run the checks again, and show the new screenshots. Layouts, looks a
 |---|---|
 | "As a split map instead", "the dark one" | `npm run pick -- --layout splitmap`, `npm run pick -- --look obsidian-stage` |
 | "I want to switch between the two" | `npm run pick -- --layout splitmap --switch splitmap,timeline` (two or three layouts) |
+| "Swap the second one for the balloons" | `npm run pick -- --switch splitmap,balloons` (the whole new list; the look and the rest stay) |
 | "Take the buttons away" | `npm run pick -- --switch none` |
 | "Show me the others again" | `npm run pick` with the words of step 4 again, and the link to the pick page |
 
-When a change leaves a layout, say what leaves the screen with it: the goal and the What-if are only in the Timeline, and a filter tab
+Take the new screenshots into a folder of their own, so the earlier ones stay, and score again only what the change touches. When a change leaves a layout, say what leaves the screen with it: the goal and the What-if are only in the Timeline, and a filter tab
 comes off where a layout has none (the screen says so too). Keep them in the recipe, for a way back.
 
 Publishing as a Tableau Data App is optional: when the user asks, hand over to the `tableau-data-app-authoring`

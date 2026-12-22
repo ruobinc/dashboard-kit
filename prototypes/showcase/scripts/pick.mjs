@@ -121,7 +121,7 @@ async function main() {
   writeFileSync(CANDIDATES, JSON.stringify({ ...found, read }, null, 2))
 
   const names = Object.fromEntries(LAYOUTS.map((l) => [l.name, l.title]))
-  console.log(`Read: ${read.columns.map((c) => `${c.role} = ${c.column}`).join(", ")}; ${read.period.from} to ${read.period.to}; ${read.rows} rows; total ${read.total}${read.sample ? " (sample data)" : ""}`)
+  console.log(`Read: ${read.columns.map((c) => `${c.role} = ${c.column}`).join(", ")}; ${read.period.from} to ${read.period.to}; ${read.rows} rows; total ${Math.round(read.total * 100) / 100}${read.sample ? " (sample data)" : ""}`)
   console.log("\n| | Layout | Score | In this data | 日本語 |\n|---|---|---|---|---|")
   for (const [group, list] of [["first", found.first], ["on request", found.rest], ["says little", found.weak]])
     for (const c of list) console.log(`| ${c.recommended ? "recommended" : group} | ${names[c.layout]} (${c.layout}) | ${c.score.toFixed(2)} | ${c.why?.en ?? ""} | ${c.why?.ja ?? ""} |`)

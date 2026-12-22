@@ -893,6 +893,7 @@ Sonnet then went the whole way on a file it had not seen. It got through and eve
 - "What made it grow" is a question of its own (`--ask drove`): only a bridge by the series answers it, in the Stage and the deck, for the whole and each tab. The page says so
   on every other layout, but only when it was asked.
 - When the wish has two halves and one layout answers one of them, the skill says so before the choice and names the layout for the other half.
+- Later: the bridge for the thing picked in the ranking ("which cause is behind this one plant"). Two trials with different data asked for it.
 
 ### Small fixes after the pick page's trial (2026-12-22)
 
