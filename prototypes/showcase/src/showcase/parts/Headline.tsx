@@ -24,7 +24,7 @@ export function Headline() {
         <h1 className="look-heading text-title font-semibold">{t.showcase.title}</h1>
         <div aria-live="polite">
           <p className="min-h-5 text-body font-medium">{saying?.lead}</p>
-          <p className="look-figure min-h-[1lh] text-hero tabular-nums">{saying?.value}</p>
+          <p className="look-figure min-h-[1lh] text-hero tabular-nums portrait:min-h-[2lh]">{saying?.value}</p>
           <p className="min-h-5 max-w-3xl text-body text-ink-muted portrait:min-h-10 short:text-caption">{saying?.note}</p>
         </div>
       </div>

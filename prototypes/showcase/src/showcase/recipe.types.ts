@@ -20,8 +20,8 @@ import type { LookName } from "./looks.ts"
  * "strings": every line over time a string; the ones that move alike ring together.
  * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings" | "balloons"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -161,7 +161,7 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
 /** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
-export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings"]
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons"]
 
 // Limits the screen is designed for.
 // - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
@@ -202,6 +202,8 @@ export const LIMITS = {
   cards: { least: 3, things: 12 },
   /** Strings: how many lines are worth comparing and stay apart, and the steps (both periods) it takes to tell a match from chance. */
   strings: { least: 3, lines: 9, days: 28, months: 12 },
+  /** Balloons: how many things make a race, about how many are easy to take in, and scenes. */
+  balloons: { least: 3, good: 8, scenes: 4 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */
