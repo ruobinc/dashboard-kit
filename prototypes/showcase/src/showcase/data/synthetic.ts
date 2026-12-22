@@ -149,10 +149,31 @@ const COUNTRY_TREND: Record<string, number> = {
   "South Korea": -0.0025,
 }
 
+/**
+ * Weather, for the strings layout's sample only (the others keep their rows): a front that keeps people
+ * at home crosses the countries one after another, so they move alike some days apart.
+ * Country → its front and the days until the front arrives.
+ */
+const FRONTS: Record<string, [front: number, days: number]> = {
+  "United Kingdom": [0, 0],
+  France: [0, 1],
+  Germany: [0, 2],
+  "South Korea": [0, 3],
+  Japan: [0, 4],
+  "United States": [1, 0],
+  Canada: [1, 0],
+}
+function weather(country: string, day: number) {
+  const front = FRONTS[country]
+  if (!front) return 1
+  const swell = (i: number, salt: number) => Math.sin(i * (0.7 + 0.16 * salt) + salt * 2.1) * Math.sin(i * 0.37 + salt) + 0.6 * Math.sin(i * (2.1 - 0.23 * salt) + salt * 5)
+  return 1 + 0.24 * swell(day - front[1], front[0] + 1)
+}
+
 /** Rows per store × day × hour. */
 const ROWS_PER_HOUR = 2
 
-export function buildSyntheticRecords(seed = 20261214): SyntheticRecord[] {
+export function buildSyntheticRecords(seed = 20261214, withWeather = false): SyntheticRecord[] {
   const random = mulberry32(seed)
   const stores = buildStores()
   const records: SyntheticRecord[] = []
@@ -164,7 +185,7 @@ export function buildSyntheticRecords(seed = 20261214): SyntheticRecord[] {
       const trend = 1 + (DAYS - offset) * (COUNTRY_TREND[store.country] ?? 0.002)
       const region = store.region as (typeof REGIONS)[number]
       HOURS.forEach((hour, h) => {
-        const expected = 9 * store.size * HOUR_CURVE[h] * WEEKDAY_CURVE[weekday] * trend
+        const expected = (withWeather ? weather(store.country, DAYS - offset) : 1) * 9 * store.size * HOUR_CURVE[h] * WEEKDAY_CURVE[weekday] * trend
         for (let k = 0; k < ROWS_PER_HOUR; k++) {
           const transactions = Math.max(1, Math.round((expected / ROWS_PER_HOUR) * (0.6 + random() * 0.8)))
           const product = pick(random, MIX[region])

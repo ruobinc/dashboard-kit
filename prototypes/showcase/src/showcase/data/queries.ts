@@ -32,6 +32,8 @@ export type ShowcaseRows = {
   previousSplit?: Row[]
   /** The face-off's rows: date × versus field × series, both periods. */
   versus?: Row[]
+  /** The strings' rows: date × versus field × filter × series, both periods. */
+  strings?: Row[]
   /** The face-off's other breakdowns: versus field × a view's field, current period, keyed by that field. */
   versusGroups?: Record<string, Row[]>
 }
@@ -149,6 +151,14 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       if ("field" in v.by && v.by.field !== versus && v.by.field !== series)
         queries[`versus:${v.by.field}`] = { name: `versus ${v.by.field}`, dimensions: [{ field: versus }, { field: v.by.field }], measures: only, filters: current }
   }
+  if (recipe.layout === "strings") {
+    queries.strings = {
+      name: "strings",
+      dimensions: unique([{ field: date, grain: "day" }, { field: versusField(recipe) }, ...split]),
+      measures: [{ field: recipe.data.measure.field, aggregation: "sum" }],
+      filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
+    }
+  }
   if (recipe.layout === "splitmap" || recipe.layout === "drop" || recipe.layout === "magnets") {
     const dimensions = (recipe.layout === "splitmap" ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
@@ -177,6 +187,7 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
     else if (k === "timeline") rows.timeline = results[i]
     else if (k === "split") rows.split = results[i]
     else if (k === "previousSplit") rows.previousSplit = results[i]
+    else if (k === "strings") rows.strings = results[i]
     else if (k === "versus") rows.versus = results[i]
     else if (k.startsWith("versus:")) (rows.versusGroups ??= {})[k.slice("versus:".length)] = results[i]
     else if (k === "previousDays") rows.previousDays = results[i]

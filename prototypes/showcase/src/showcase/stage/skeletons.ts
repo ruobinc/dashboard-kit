@@ -24,4 +24,5 @@ export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNod
   guess: WideStage,
   zipper: WideStage,
   cards: WideStage,
+  strings: WideStage,
 }

@@ -1,6 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle"
 import { ToggleGroup } from "@base-ui/react/toggle-group"
-import { Layers2, MoveHorizontal, Pause, Play, RotateCcw, Shuffle } from "lucide-react"
+import { Layers2, MoveHorizontal, Music2, Pause, Play, RotateCcw, Shuffle } from "lucide-react"
 
 import { t } from "@/i18n"
 
@@ -37,7 +37,7 @@ export function SceneBar() {
   const scenes = play ? playScenes(play) : cuts ? cuts.map((s) => ({ id: s.id, name: "kind" in s ? sceneName(s) : magnetScene(s.id) })) : guess ? guess.data.scenes.map((s) => ({ id: s.id, name: s.kind === "whole" ? t.showcaseKit.sceneWhole : displayValue(s.id) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
   const own = drop ? t.showcaseKit.dropShake : magnets ? t.showcaseKit.magnetReset : guess ? t.showcaseKit.guessAgain : play ? playAct(play) : null
-  const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : RotateCcw
+  const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : play?.layout === "strings" ? Music2 : RotateCcw
   return (
     <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
       <ToggleGroup

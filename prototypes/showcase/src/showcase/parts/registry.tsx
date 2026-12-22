@@ -63,6 +63,7 @@ export const SLOT_PARTS: Record<LayoutName, Partial<Record<SlotName, PartName>>>
   guess: { headline: "headline", key: "guessKey", bar: "sceneBar" },
   zipper: { headline: "headline", key: "playKey", bar: "sceneBar" },
   cards: { headline: "headline", key: "playKey", bar: "sceneBar" },
+  strings: { headline: "headline", key: "playKey", bar: "sceneBar" },
   mosaic: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   deck: { headline: "deckHeadline", filter: "deckFilter", key: "seriesKey", bar: "sceneBar" },
 }

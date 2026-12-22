@@ -9,6 +9,7 @@ import { CardsChart } from "./chart/CardsChart"
 import { DropChart } from "./chart/DropChart"
 import { MagnetChart } from "./chart/MagnetChart"
 import { GuessChart } from "./chart/GuessChart"
+import { StringsChart } from "./chart/StringsChart"
 import { ZipperChart } from "./chart/ZipperChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
@@ -430,6 +431,8 @@ export function ShowcaseApp() {
             )
           ) : layout === "cards" ? (
             play?.layout === "cards" && <CardsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "strings" ? (
+            play?.layout === "strings" && <StringsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

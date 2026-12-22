@@ -17,10 +17,11 @@ import type { LookName } from "./looks.ts"
  * "guess": half of the period is hidden; the viewer draws it, then the real line runs over it.
  * "zipper": how far two things have drifted apart, as a zipper that opens along the period.
  * "cards": every thing a card with its mix; two laid on one another leave only what differs.
+ * "strings": every line over time a string; the ones that move alike ring together.
  * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -160,7 +161,7 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
 /** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
-export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards"]
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings"]
 
 // Limits the screen is designed for.
 // - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
@@ -199,6 +200,8 @@ export const LIMITS = {
   zipper: { steps: 6, among: 8, pairs: 3 },
   /** Hand of cards: how many things make a hand, and how many cards fit in it (the largest). */
   cards: { least: 3, things: 12 },
+  /** Strings: how many lines are worth comparing and stay apart, and the steps (both periods) it takes to tell a match from chance. */
+  strings: { least: 3, lines: 9, days: 28, months: 12 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */
