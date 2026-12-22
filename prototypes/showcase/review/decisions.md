@@ -722,3 +722,9 @@ Later:
   3. What does the reaction tell me about the data?
   4. Is it unlike the others at a glance?
 - An idea with a weak answer to any of the four is not made playable.
+
+### Round 3 of ideas (2026-12-22)
+
+- Six more ideas are playable in `review/plan-layouts-3/`: Knock-out, Rubber band, Water, Hand of cards, Coil, Dice. Not yet seen
+  by the owner, not adopted.
+- Dropped: Orbit. Not a layout: Lens. Not proposed: Spotlight wall. Later: Map.
