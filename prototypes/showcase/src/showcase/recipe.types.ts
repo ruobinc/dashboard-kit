@@ -15,10 +15,12 @@ import type { LookName } from "./looks.ts"
  * "drop": every thing is a ball that falls into the bin it belongs to; balls can be thrown.
  * "magnets": every thing drawn to magnets that stand for its properties; the viewer moves them.
  * "guess": half of the period is hidden; the viewer draws it, then the real line runs over it.
+ * "zipper": how far two things have drifted apart, as a zipper that opens along the period.
+ * "cards": every thing a card with its mix; two laid on one another leave only what differs.
  * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -158,7 +160,7 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
 /** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
-export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess"]
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards"]
 
 // Limits the screen is designed for.
 // - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
@@ -193,6 +195,10 @@ export const LIMITS = {
   magnets: { least: 8, things: 150, ratios: 2, series: 4 },
   /** Guess: the days or months it takes to see a part and draw the rest, and scenes. */
   guess: { steps: 6, scenes: 5 },
+  /** Zipper: the days or months it takes, how many of the largest things may meet, and pairs in the scene bar. */
+  zipper: { steps: 6, among: 8, pairs: 3 },
+  /** Hand of cards: how many things make a hand, and how many cards fit in it (the largest). */
+  cards: { least: 3, things: 12 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */

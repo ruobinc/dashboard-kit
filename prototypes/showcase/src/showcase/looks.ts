@@ -57,6 +57,10 @@ export const DROP_SCENE_MS = 5200
 export const GUESS_MOTION = { reveal: 1900, wait: 700, draw: 1300 } as const
 /** The same for the guess layout: waiting, drawing, the real line, and time to read. */
 export const GUESS_SCENE_MS = 7000
+/** The zipper layout: how far it opens by itself (a share of the period), and how long play takes to open it, in ms. */
+export const ZIPPER_MOTION = { ajar: 0.14, play: 4600 } as const
+/** The same for the layouts that play with one thing (plays.ts). */
+export const PLAY_SCENE_MS = 7000
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.

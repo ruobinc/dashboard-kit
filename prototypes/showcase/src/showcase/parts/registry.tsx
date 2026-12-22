@@ -7,6 +7,7 @@ import { DeckFilter } from "./FilterTabs"
 import { GuessKey } from "./GuessKey"
 import { Headline } from "./Headline"
 import { KpiPanel } from "./KpiPanel"
+import { PlayKey } from "./PlayKey"
 import { RankingPanel } from "./RankingPanel"
 import { SceneBar } from "./SceneBar"
 import { Scrubber } from "./Scrubber"
@@ -33,6 +34,7 @@ export const parts = {
   headline: Headline,
   seriesKey: SeriesKey,
   guessKey: GuessKey,
+  playKey: PlayKey,
   sceneBar: SceneBar,
   versusLeft: VersusLeft,
   versusRight: VersusRight,
@@ -59,6 +61,8 @@ export const SLOT_PARTS: Record<LayoutName, Partial<Record<SlotName, PartName>>>
   drop: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   magnets: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   guess: { headline: "headline", key: "guessKey", bar: "sceneBar" },
+  zipper: { headline: "headline", key: "playKey", bar: "sceneBar" },
+  cards: { headline: "headline", key: "playKey", bar: "sceneBar" },
   mosaic: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   deck: { headline: "deckHeadline", filter: "deckFilter", key: "seriesKey", bar: "sceneBar" },
 }

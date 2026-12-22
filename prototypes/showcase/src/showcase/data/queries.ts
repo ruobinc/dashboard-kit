@@ -96,6 +96,9 @@ export function previousGroupings(recipe: Recipe): { field: string; detail?: str
 export const showsDays = (recipe: Recipe) =>
   periodUnit(recipe) === "day" && recipe.views.some((v) => "date" in v.by && v.by.date === "day")
 
+/** The layouts that ask for the compared field day by day (versus.ts). */
+const VERSUS_LAYOUTS: readonly string[] = ["faceoff", "zipper", "cards"]
+
 export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Query> {
   const { date, filter, series } = recipe.data
   const measures: Measure[] = summedFields(recipe).map((field) => ({ field, aggregation: "sum" }))
@@ -133,7 +136,7 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
   }
-  if (recipe.layout === "faceoff") {
+  if (recipe.layout !== undefined && VERSUS_LAYOUTS.includes(recipe.layout)) {
     const versus = versusField(recipe)
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
     queries.versus = {
@@ -142,7 +145,7 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       measures: only,
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
-    for (const v of recipe.views)
+    if (recipe.layout !== "zipper") for (const v of recipe.views)
       if ("field" in v.by && v.by.field !== versus && v.by.field !== series)
         queries[`versus:${v.by.field}`] = { name: `versus ${v.by.field}`, dimensions: [{ field: versus }, { field: v.by.field }], measures: only, filters: current }
   }
@@ -168,7 +171,7 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))
-  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {}, ...(recipe.layout === "faceoff" && { versusGroups: {} }) }
+  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {}, ...(queries.versus && { versusGroups: {} }) }
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
     else if (k === "timeline") rows.timeline = results[i]

@@ -1,6 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle"
 import { ToggleGroup } from "@base-ui/react/toggle-group"
-import { Pause, Play, RotateCcw, Shuffle } from "lucide-react"
+import { Layers2, MoveHorizontal, Pause, Play, RotateCcw, Shuffle } from "lucide-react"
 
 import { t } from "@/i18n"
 
@@ -10,6 +10,7 @@ import { displayValue } from "../format"
 import type { DropScene } from "../data/drop"
 import type { MagnetScene } from "../data/magnets"
 import type { ParticleScene } from "../data/particles"
+import { playAct, playScenes } from "../plays"
 import type { ViewKey } from "../recipe.types"
 import { useShowcase } from "../state"
 
@@ -31,11 +32,12 @@ const magnetScene = (id: MagnetScene["id"]) => ({ growth: t.showcaseKit.sceneGro
  * choosing a scene, an arrow key or a press on the chart stops it there.
  */
 export function SceneBar() {
-  const { particles, mosaic, split, drop, magnets, guess, act, deck, scene, setScene, playing, setPlaying } = useShowcase()
+  const { particles, mosaic, split, drop, magnets, guess, play, act, deck, scene, setScene, playing, setPlaying } = useShowcase()
   const cuts = split?.levels ?? (particles ?? mosaic ?? drop ?? magnets)?.scenes
-  const scenes = cuts ? cuts.map((s) => ({ id: s.id, name: "kind" in s ? sceneName(s) : magnetScene(s.id) })) : guess ? guess.data.scenes.map((s) => ({ id: s.id, name: s.kind === "whole" ? t.showcaseKit.sceneWhole : displayValue(s.id) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
+  const scenes = play ? playScenes(play) : cuts ? cuts.map((s) => ({ id: s.id, name: "kind" in s ? sceneName(s) : magnetScene(s.id) })) : guess ? guess.data.scenes.map((s) => ({ id: s.id, name: s.kind === "whole" ? t.showcaseKit.sceneWhole : displayValue(s.id) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
-  const own = drop ? t.showcaseKit.dropShake : magnets ? t.showcaseKit.magnetReset : guess ? t.showcaseKit.guessAgain : null
+  const own = drop ? t.showcaseKit.dropShake : magnets ? t.showcaseKit.magnetReset : guess ? t.showcaseKit.guessAgain : play ? playAct(play) : null
+  const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : RotateCcw
   return (
     <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
       <ToggleGroup
@@ -64,7 +66,7 @@ export function SceneBar() {
           title={own}
           className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:size-9"
         >
-          {drop ? <Shuffle aria-hidden="true" className="size-4" /> : <RotateCcw aria-hidden="true" className="size-4" />}
+          <Icon aria-hidden="true" className="size-4" />
         </button>
       )}
       <button
