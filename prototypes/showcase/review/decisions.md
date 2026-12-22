@@ -601,3 +601,181 @@ Sonnet ran the showcase skill on new data (a hotel chain's bookings), both layou
 **Passed** — Gemini review of d27a6da (2026-12-21): Pass after fixes. H1 (hover details over a top row's pin),
 L1 (goal reason with a filter and a thing left out), L2 (1280 × 720 select shot) fixed in revision 1.
 Gemini re-check of 5c0a741 (2026-12-21): Pass, every rubric item 4 or 5, no findings. Stop K passed.
+
+## Stop L — Conditional analysis (2026-12-21)
+
+- `bridge` view form: what drove the change, up to 8 categories, may group by the series field, folds by size of
+  change, ends in a net bar from zero; good/bad tones by `measure.good`.
+- Unusual days: fixed rule in kit code (same-weekday peers in both periods, modified z ≥ 3.5, ≥ 4 peers, ≥ 25% from
+  the median, at most one day per week or none), glow on day bars, ring on calendar days, note in the hover.
+- Concentration: "Top 8 of N: X% of the total" under the ranking when N ≥ 10; ranking rows 52 px.
+
+**Passed** — Claude review (not Gemini; the owner paused Gemini reviews on 2026-12-21) of c00a995 against
+RUBRIC.md: every item 4 or 5, no Critical or High. M1 (series selection lights its bridge row) and L1 (unusual days
+need 21+ days, so every weekday has 4 peers) fixed in revision 1.
+
+Later:
+- Bridge grouped by the series field: morph its rows from the series marks instead of a cross-fade (M2).
+- Bridge step tones close to a series color in some looks: consider an outline or another cue (L2).
+
+## Stop M — Particles, the third layout (2026-12-21)
+
+- Owner (2026-12-21): liked the playable prototypes of Particle field, Face-off and Scene deck. Built in that order;
+  Gemini reviews at the end of the stage, not per stop.
+- `layout: "particles"`: the total as at most 1,600 dots of one round amount (800 on a phone); at most five scenes and
+  eight groups per scene; no new recipe entry; no filter tabs (the filter is a scene).
+- Only a press or a drag pushes dots; passing the pointer never does (Gemini, plan revision 2).
+- The deal shows as many different layouts as fit the data.
+
+Later:
+- Pulse matrix, Rank ribbon (`review/plan-layouts/report.md` section 8). Mosaic and Split map wait for the owner's answer.
+
+## Stop N — Face-off, the fourth layout (2026-12-21)
+
+- `layout: "faceoff"`, one optional recipe entry `versus: { field }` (default: the ranking field; retail: `country`).
+- Opens on the largest two neighbors that make a contest, not blindly on the two largest.
+- Marks never morph between breakdowns: they close into the spine and reopen. Opponents glide.
+- Light looks fill the left half with the accent; dark looks tint the stage with 24% accent, to stay dark.
+- The skill's question offers "How two of them compare" instead of "Let Claude decide from the data" (four options at
+  most; the user can always answer in their own words).
+
+Later:
+- A fresh Sonnet run on data sets it has not seen, for Particles, Face-off and Scene deck together.
+
+## Stop O — Scene deck, the fifth layout (2026-12-21)
+
+- `layout: "deck"`, no new recipe entry: the scenes are `views` in the recipe's order.
+- The statement of a scene is kit text chosen by the view's form; recipes never write it.
+- On the deck, views of different things meet in one band per series; the Stage keeps its switch.
+- New type step `display` (48–208 px), for the deck's figure only.
+
+Later:
+- Use the way through bands on the Stage as well.
+- Dumbbell and bridge on a phone held sideways: something better than a large Other row.
+
+## Stop P — Sonnet builds the new layouts from scratch (2026-12-22)
+
+- Two fresh Sonnet sessions, two unseen data sets, three layouts each: all six screens built, numbers right.
+- The owner chose to add **Mosaic** and **Split map** (quadrant) as layouts six and seven.
+- Particles: the ranking field gets the first field scene. Face-off: opens on a contest among the ten largest; the split
+  by series goes when the compared things share none.
+
+Later:
+- The word that counts things in ja (件), from the recipe's text.
+- A `check:showcase` note when one thing's change stands far out and no view shows it.
+- The deck's bridge tooltip covers a row name. Two close navies in Editorial Paper.
+
+## Stop Q — Mosaic, the sixth layout (2026-12-22)
+
+- `layout: "mosaic"`, no new recipe entry. Between cuts the columns pass through the overall mix.
+- A widened column is marked as such, because its width no longer is its amount.
+- `hero` type is also limited by the width of the screen (11vw).
+
+## Stop R — Split map, the seventh layout (2026-12-22)
+
+- `layout: "splitmap"`, no new recipe entry: which fields nest is read from the data, not asked of the recipe.
+- The owner-facing name is 「分裂マップ」: a region's circle splits into its countries. It is not a screen in four parts.
+- Across is a square-root scale of the total, up is the change; the area of a circle is its total on one scale for all levels.
+- The corners say "small" and "large" only when the largest is at least 1.5 times the smallest.
+- A dimmed circle covers what lies under it, so overlapping colors never mix.
+
+Later:
+- Circles with nearly the same size and change lie on one another (Canada over Germany in the retail data); hovering the
+  edge or a tap still reaches the lower one. Nudging them apart would move them off their true place.
+
+## Stop S — Sonnet builds Mosaic and Split map from scratch (2026-12-22)
+
+- Two fresh Sonnet sessions, two unseen data sets: all four screens built, numbers right; nine fixes to the kit.
+- The deal hears the user's own words, not only the option texts.
+- Split map: new things stand in a lane "New"; the growth scale is even near zero and closes up further out; it opens on the
+  top groups. This changes Stop R, whose images show the first version.
+- Mosaic: 14 columns, then Other.
+
+Later:
+- A rate's change ("late share 4.0%, −1.1%") is relative and reads like points, on every layout.
+- A KPI without a good or bad direction (kg per parcel) needs a neutral tone.
+- `shots.mjs` leaves older images in its output folder.
+
+## The owner on the five layouts, and what comes next (2026-12-22)
+
+- The owner likes Particles, Face-off, Scene deck and Split map: "fun to touch". **Not the Mosaic.**
+- The Mosaic is no longer dealt (`dealt: false` in `scripts/deal-looks.mjs`) nor shown in the README. Its code, tests and
+  images stay, so it can come back; a user who names it still gets it.
+- No limit of eight layouts. A layout stays when Sonnet builds it correctly from data it has not seen.
+- Next: many ideas, ranked by difficulty and effect, the promising ones to touch first (`review/plan-layouts-2/`).
+  Building starts after the owner has seen them.
+
+### The owner adopts all eight ideas (2026-12-22, 02:15)
+
+"I want to adopt all of them! Exactly this! Remember the taste and keep thinking."
+
+- Adopted, in build order: Drop, Magnets, Guess first, Balance, Trail, Strings, Dive, Flow. Gemini gives an opinion on the
+  plan first; then they are built one at a time.
+- The taste, used to judge every new idea from now on. What the owner said or chose:
+  - The first impression is surprise by motion; what wins is that it is fun to touch.
+  - It works both while presenting and in the hand, and is still readable as a work screen.
+  - Shape and color first, few words on the chart, values on touch.
+  - Variety comes from the arrangement and the interaction, not from the look.
+- Four questions for a new idea. They are our reading of the choices, not the owner's words:
+  1. What do I grab?
+  2. How does it react?
+  3. What does the reaction tell me about the data?
+  4. Is it unlike the others at a glance?
+- An idea with a weak answer to any of the four is not made playable.
+
+### Round 3 of ideas (2026-12-22)
+
+- Six more ideas are playable in `review/plan-layouts-3/`: Knock-out, Rubber band, Water, Hand of cards, Coil, Dice. The owner
+  likes them (08:09: "the second set is good too"). They are candidates, built after the eight adopted ones.
+- Dropped: Orbit. Not a layout: Lens. Not proposed: Spotlight wall. Later: Map.
+
+### Gemini's review of e64723f, checked again against the kit (2026-12-22)
+
+The text that came on 2026-12-22 is the review already sorted in `plan-layouts/report.md` section 8. Every "Fix" was looked
+up in the kit:
+
+- Done: only a press pushes the dots; stores leave true bands, not weekdays; the Face-off's bars close before new ones
+  open; its breakdown is a switch at the top center and Play steps through the opponents; ties count in the middle; dollar
+  ticks under the bars; the deck's change scene is the dumbbell with value ticks; scene titles are templates; monthly data.
+- Missed, now fixed: the deck's title had no limit, so a long name ran under the filter tabs. It now ends in "…", and
+  `check:showcase` notes names longer than about 42 / 23 characters.
+
+Order of work (owner, 08:13): build Drop, Magnets and Guess first, then think of the next round of ideas. Building does not
+wait for Gemini; its opinion is worked in when it comes.
+
+### Built from the adopted ideas
+
+- Drop: Stop T (`review/stop-t-drop/`). "Stands out" (share against the total's share) replaces the plain largest series, which
+  is often the same for every thing. Bin totals show on touch, not on the chart: no value labels on charts.
+- Magnets: Stop U (`review/stop-u-magnets/`). The pull goes by rank; properties come from the measure, the series and the ratio
+  KPIs, so the recipe gets no new entry. Weekend share, a magnet in the prototype, is Later: it needs daily rows per thing.
+- Guess: Stop V (`review/stop-v-guess/`). The total stays hidden until the answer; the score stands beside "the same pace as before", so it says
+  whether the data or the guess was unusual. Weekends are shaded: they carry meaning, they are no grid.
+
+### Sonnet trial 3 (2026-12-22, Stop W)
+
+Sonnet built Drop, Magnets and Guess from two data sets it had not seen (`review/stop-w-sonnet-trial-3/`), so all three stay
+dealt. Magnets now give places strongest first, so "closer means more" holds. The pull is half rank, half amount.
+
+Later:
+
+- A KPI has no neutral tone (minutes per ride +0.4% is shown as good).
+- Drop's Growth bins hide the size of a change (−39% lies beside −4%).
+- Guess shows no single things (stations, farms).
+- A fifth series gets no magnet: four at most.
+- The profile could warn about unusual or missing days.
+- English amounts in Guess's answer are rounded coarsely.
+
+### Gemini's two reviews and the order of work (2026-12-22, Stop X)
+
+Sorted in `review/stop-x-gemini-and-deal/report.md`. The owner set the order (10:00): fix misleading numbers, let the data choose the
+three candidates, bring all of it to master, then the third round of ideas.
+
+- Numbers that can mislead come before anything new.
+- The deal scores every layout on the data (`scripts/layout-fit.mjs`). A new layout needs a score there.
+- Dive in becomes the Split map's zoom, and Rubber band a shared tool to circle things. Strings and Hand of cards are redesigned so
+  that touching them tells something, and are shown with the third round. The first prototypes stay.
+- Gemini's order for the rest: Knock-out, Balance, Water, Flow, Trails, Coil, Dice.
+
+Later: Deck, grab two points to measure; Drop, a ball held over another bin shows both totals as if it belonged there; contrast of the change on
+the Face-off's left half; the thin moment between two deck scenes. (The change of a rate, Later until now, is done.)

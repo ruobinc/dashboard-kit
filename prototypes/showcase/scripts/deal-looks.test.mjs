@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { deal, mentions, readLooks } from "./deal-looks.mjs"
+import { deal, LAYOUTS, mentions, readLooks } from "./deal-looks.mjs"
+import { SCORES, WEAK } from "./layout-fit.mjs"
 
 const looks = readLooks()
 
@@ -52,5 +53,65 @@ test("a goal puts the timeline first, whatever the words", () => {
   assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" })[0].layout, "stage")
   assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead", goal: true })[0].layout, "timeline")
   // No timeline (too little data): the goal changes nothing.
-  assert.ok(deal(looks, { purpose: "x", goal: true, timeline: false }).every((c) => c.layout === "stage"))
+  assert.ok(deal(looks, { purpose: "x", goal: true, timeline: false }).every((c) => c.layout !== "timeline"))
+})
+
+test("a deal shows three different layouts, the one the purpose asks for first", () => {
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives" }).map((c) => c.layout), ["stage", "timeline", "particles"])
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" })[0].layout, "particles")
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "Change over time" })[0].layout, "timeline")
+  assert.deepEqual(deal(looks, { purpose: "x", timeline: false }).map((c) => c.layout), ["stage", "particles", "faceoff"])
+  assert.equal(deal(looks, { purpose: "Customer demo for executives", show: "How two of them compare" })[0].layout, "faceoff")
+  assert.equal(deal(looks, { purpose: "2つの国の比較" })[0].layout, "faceoff")
+  assert.equal(deal(looks, { purpose: "社内発表" })[0].layout, "deck")
+  assert.ok(deal(looks, { purpose: "Event or keynote" }).slice(0, 2).some((c) => c.layout === "deck"))
+  // The mosaic is set aside: no words bring it.
+  for (const purpose of ["商品の構成比と偏り", "market share by segment", "mosaic"]) assert.ok(deal(looks, { purpose }).every((c) => c.layout !== "mosaic"), purpose)
+  assert.equal(deal(looks, { purpose: "店舗の規模と伸び率" })[0].layout, "splitmap")
+  assert.equal(deal(looks, { purpose: "Sales meeting", show: "outliers among the stores" })[0].layout, "splitmap")
+  // The skill's own options bring the split map too, next to the closest layout.
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" }).map((c) => c.layout), ["particles", "stage", "timeline"])
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" }).map((c) => c.layout), ["stage", "splitmap", "timeline"])
+  // Something to play with: the drop layout; a fair keeps the particles first and brings it beside them.
+  assert.equal(deal(looks, { purpose: "来場者が店舗を仕分けて遊べる画面" })[0].layout, "drop")
+  assert.deepEqual(deal(looks, { purpose: "展示会で触ってもらう" }).slice(0, 2).map((c) => c.layout), ["particles", "drop"])
+  assert.equal(deal(looks, { purpose: "似た店舗を探したい" })[0].layout, "magnets")
+  assert.equal(deal(looks, { purpose: "Which depots are alike and in what" })[0].layout, "magnets")
+  // What is asked of the data counts more than where it is shown.
+  assert.equal(deal(looks, { purpose: "Event or keynote", show: "産地の展示会で来場者に触ってもらう画面にしたい。似た農園どうしがどう集まるか、農園ごとの性格の違いを見せたい" })[0].layout, "magnets")
+  assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time. I want them to guess first how the rides went on, then see it. After that they should play with the stations by hand and sort them." })[0].layout, "guess")
+  for (const l of LAYOUTS) assert.ok(l.summary, l.name)
+  assert.equal(deal(looks, { purpose: "研修の参加者に売上を予想してもらう" })[0].layout, "guess")
+  assert.equal(deal(looks, { purpose: "A quiz that surprises the audience" })[0].layout, "guess")
+  // The user's own words count beside the option.
+  assert.equal(deal(looks, { purpose: "区の図書館会議", show: "What the total is made of. 区や図書館ごとの構成比の違いを見せたい" })[0].layout, "particles")
+  assert.equal(deal(looks, { purpose: "Network meeting", show: "Which items lead. which depots stand out: how big they are and how much they grew" })[0].layout, "splitmap")
+  // A workshop leans to the face-off, but what to show decides.
+  assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time" })[0].layout, "timeline")
+  assert.equal(deal(looks, { purpose: "Workshop or training", show: "What the total is made of" })[0].layout, "particles")
+})
+
+test("a layout the data does not fit is never dealt, and one that would say little steps back", () => {
+  const all = Object.fromEntries(["particles", "faceoff", "splitmap", "drop", "magnets", "guess"].map((n) => [n, { error: "below zero" }]))
+  assert.deepEqual(deal(looks, { purpose: "guess", fits: all }).map((c) => c.layout), ["stage", "timeline", "deck"])
+  // The user's own word still beats a weak score; the place alone does not.
+  assert.equal(deal(looks, { purpose: "Workshop with a quiz", fits: { guess: { score: 0.1, why: "" } } })[0].layout, "guess")
+  assert.notEqual(deal(looks, { purpose: "keynote", fits: { deck: { score: 0.1, why: "" }, stage: { score: 0.5, why: "" } } })[0].layout, "deck")
+})
+
+test("without words for a layout the data decides, with three kinds of questions", () => {
+  const score = (s) => ({ score: s, why: "" })
+  const fits = { stage: score(0.5), timeline: score(0.2), particles: score(0.4), faceoff: score(0.75), deck: score(0.6), splitmap: score(0.9), drop: score(0.7), magnets: score(0.8), guess: score(0.5) }
+  assert.deepEqual(deal(looks, { purpose: "Customer demo", fits }).map((c) => c.layout), ["splitmap", "faceoff", "deck"])
+  // Words still come first.
+  assert.equal(deal(looks, { purpose: "Customer demo", show: "Change over time", fits })[0].layout, "timeline")
+})
+
+test("the scores follow what was measured", () => {
+  assert.ok(SCORES.timeline({ moved: 9, top: 10 }).score > 0.9 && SCORES.timeline({ moved: 0, top: 10 }).score < WEAK)
+  assert.ok(SCORES.guess({ surprise: 0.03 }).score < WEAK && SCORES.guess({ surprise: 0.5 }).score > 0.5)
+  assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.05, sizes: 5, nested: true }).score < WEAK)
+  assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.77, sizes: 10, nested: true }).score > 0.6)
+  assert.ok(SCORES.magnets({ things: 14, telling: 1 }).score < WEAK && SCORES.magnets({ things: 20, telling: 7 }).score > 0.7)
+  assert.ok(SCORES.particles({ told: 0, asked: 2 }).score < WEAK)
 })

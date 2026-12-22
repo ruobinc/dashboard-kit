@@ -24,6 +24,21 @@ The skeleton decides placement; nothing else does.
 - 4–5: every panel sits in its Stage slot at the slot's fixed size, at 1280, 1440 and 1920; chart marks stay
   inside the plot safe area; no panel covers a mark, a label or another panel; the bottom switcher and the top
   bar are centered on the stage.
+- The particles layout has no panels: 4–5 when the headline, the key and the scene bar keep clear of the dots at
+  every size, a phone held either way included, and every group's name is readable under it.
+- The face-off has no panels: 4–5 when both names, totals and all row names read at a glance, the two halves tell
+  apart at thumbnail size, and nothing covers the spine; 2 when a row name is cut or a bar hides a number.
+- The mosaic has no panels: 4–5 when every column of 5% or more has its name, and the widths, not the names, say what is
+  large; 2 when all columns look alike in every cut.
+- The split map has no panels: 4–5 when the largest and the most changed circles have their names, no name lies on a line or
+  another circle, and the level reads at thumbnail size; 2 when most circles lie on one another.
+- The drop layout has no panels: 4–5 when every bin has its name, the large balls have theirs, and the piles stay clear of the headline at
+  rest. Small balls without a name are right: their names show on hover.
+- The magnets have no panels: 4–5 when every magnet and the large circles have their names and no circle covers a magnet's name. Small circles without
+  a name are right.
+- The guess has no panels: 4–5 when the frame to draw in is seen at once, the answer's sentence reads at a glance and nothing shows the total before.
+- The deck has no panels: 4–5 when the statement and its figure read from across a room, the figure never touches the
+  filter tabs or the key, and the chart reaches both edges; 2 when two scenes say the same thing.
 - 3 or lower: a panel moved, grew or shrank to fit its content; a mark or label under a panel; a gap that differs
   between slots; content scrolling inside the stage.
 
@@ -65,6 +80,11 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
 - 4–5: switching views moves the same keyed marks to their new places and shapes in 0.6–0.9 s with no flash,
   jump or blank frame; labels leave before the move and return after it; with `prefers-reduced-motion: reduce`
   the new view shows at once; nothing moves on its own.
+- The particles and the split map take about 1.1 s, the mosaic up to 1.3 s and the deck up to 1.4 s, because their marks go through a common state: that is their
+  right time, not a fault. Dots may cross the headline on their way, and marks may shrink into the spine (face-off) or
+  the floor (deck) and rise again.
+- The balls of the drop layout fall and rest in about 4 s, the things of the magnets glide in about 1 s, the real line of the guess runs 1.9 s: that is
+  their right time. Balls may cross the headline on their way; they are fainter there.
 - 3 or lower: marks disappearing and reappearing instead of moving; a frame where marks overlap labels badly;
   motion longer than 0.9 s or looping.
 
@@ -73,6 +93,10 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
 - 4–5: the series checkboxes and the filter tabs change the main chart, the KPIs and the ranking together, at
   once; the active filter is visible in the controls; everything works from the keyboard. A recipe without a
   filter has no tabs: score the checkboxes alone, and say so in the evidence (no tabs is not a problem).
+- Layouts without checkboxes: score what the layout has instead. Particles: the color key lights one series in every
+  scene. Mosaic: the color key puts one series on the baseline in every cut. Split map: the color key lights one top group in every level. Drop and magnets: the color key lights one group; a moved magnet moves every thing. Guess: the answer changes the headline from the first half to the whole,
+  and every scene keeps its own answer. Face-off: a new opponent changes both totals, the bars and the wins together. Deck: the tabs change the
+  statement, the figure and the chart together, and the color key lights a series.
 - 3 or lower: a part that ignores a filter; a filter state that cannot be seen or undone.
 
 ### 7. Honesty
@@ -81,6 +105,7 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
   filters); changes compare equal-length periods and say which, in the data's own grain (days for daily data, months for
   monthly data); only flows are summed (never an average or a count at a point in time, `SHOWCASE.md` section 2);
   values come from the data, never typed in.
+- Magnets: with one magnet, the circle closest to it has the most of its property (hover to compare); a thing without a value is only an outline.
 - 3 or lower: any two numbers on screen that should agree and do not; a period text that names the wrong grain;
   a total built by summing averages or point-in-time counts.
 

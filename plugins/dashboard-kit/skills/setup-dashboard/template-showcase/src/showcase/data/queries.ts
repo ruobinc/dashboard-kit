@@ -1,12 +1,16 @@
 import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
-import { periodLength, periodUnit, summedFields, type Recipe } from "../recipe.types.ts"
+import { splitFields } from "./splitMap.ts"
+import { thingFields } from "./things.ts"
+import { periodLength, periodUnit, summedFields, versusField, type Recipe } from "../recipe.types.ts"
 
 // The showcase's queries, built from the recipe. Every query sums the measure and
 // the KPI fields; ratios are computed later from the sums.
 // - base:     date (day) × filter × series, current period (KPIs, series panel, date views)
 // - previous: filter × series, previous period (KPI deltas)
 // - one per grouping field (field views and the ranking): field × detail × filter × series
-// - one per dumbbell grouping: the same, previous period
+// - one per dumbbell or bridge grouping: the same, previous period
+// - unusual days: date (day) × filter × series, previous period, when a view shows days
+// - face-off layout: date (day) × versus field × series over both periods, and versus field × each view's field
 // - timeline layout: date (day) × ranking field × filter × series, over both periods
 
 export type Period = { from: string; to: string }
@@ -17,10 +21,19 @@ export type ShowcaseRows = {
   previous: Row[]
   /** Keyed by groupKey(field, detail). */
   groups: Record<string, Row[]>
-  /** Previous-period groups for dumbbell views, keyed by groupKey(field, detail). */
+  /** Previous-period groups for dumbbell and bridge views, keyed by groupKey(field, detail). */
   previousGroups: Record<string, Row[]>
+  /** Previous-period days, for unusual days (stop L): date × filter × series. Only with a day view. */
+  previousDays?: Row[]
   /** The timeline layout's rows: date × ranking field × filter × series, both periods. */
   timeline?: Row[]
+  /** The split map's rows: every field that may be a level (splitMap.ts), now and in the period before; those of the drop and magnets layouts hold the ranking field too. */
+  split?: Row[]
+  previousSplit?: Row[]
+  /** The face-off's rows: date × versus field × series, both periods. */
+  versus?: Row[]
+  /** The face-off's other breakdowns: versus field × a view's field, current period, keyed by that field. */
+  versusGroups?: Record<string, Row[]>
 }
 
 /** `asOf`: the latest date in the data; `since`: the earliest. */
@@ -72,12 +85,16 @@ export function groupings(recipe: Recipe): { field: string; detail?: string }[] 
   return [...out.values()]
 }
 
-/** The groupings that also need the previous period: dumbbell views, each once. */
+/** The groupings that also need the previous period: dumbbell and bridge views, each once. */
 export function previousGroupings(recipe: Recipe): { field: string; detail?: string }[] {
   const out = new Map<string, { field: string; detail?: string }>()
-  for (const v of recipe.views) if (v.form === "dumbbell" && "field" in v.by) out.set(groupKey(v.by.field, v.detail), { field: v.by.field, detail: v.detail })
+  for (const v of recipe.views) if ((v.form === "dumbbell" || v.form === "bridge") && "field" in v.by) out.set(groupKey(v.by.field, v.detail), { field: v.by.field, detail: v.detail })
   return [...out.values()]
 }
+
+/** Whether a view shows single days (bars or calendar by { date: "day" }): unusual days light up there. */
+export const showsDays = (recipe: Recipe) =>
+  periodUnit(recipe) === "day" && recipe.views.some((v) => "date" in v.by && v.by.date === "day")
 
 export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Query> {
   const { date, filter, series } = recipe.data
@@ -99,6 +116,14 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
     const key = groupKey(g.field, g.detail)
     queries[`prevgroup:${key}`] = { name: `previous ${key}`, dimensions: groupDims(g), measures, filters: [{ field: date, ...periods.previous }] }
   }
+  if (showsDays(recipe)) {
+    queries.previousDays = {
+      name: "previous days",
+      dimensions: [{ field: date, grain: "day" }, ...split],
+      measures: [{ field: recipe.data.measure.field, aggregation: "sum" }],
+      filters: [{ field: date, ...periods.previous }],
+    }
+  }
   if (recipe.layout === "timeline") {
     const { field } = recipe.data.ranking
     queries.timeline = {
@@ -107,6 +132,26 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       measures,
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
+  }
+  if (recipe.layout === "faceoff") {
+    const versus = versusField(recipe)
+    const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
+    queries.versus = {
+      name: "versus",
+      dimensions: [{ field: date, grain: "day" }, { field: versus }, { field: series }],
+      measures: only,
+      filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
+    }
+    for (const v of recipe.views)
+      if ("field" in v.by && v.by.field !== versus && v.by.field !== series)
+        queries[`versus:${v.by.field}`] = { name: `versus ${v.by.field}`, dimensions: [{ field: versus }, { field: v.by.field }], measures: only, filters: current }
+  }
+  if (recipe.layout === "splitmap" || recipe.layout === "drop" || recipe.layout === "magnets") {
+    const dimensions = (recipe.layout === "splitmap" ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
+    const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
+    // The magnets also pull by the ratio KPIs.
+    queries.split = { name: "split", dimensions, measures: recipe.layout === "magnets" ? measures : only, filters: current }
+    queries.previousSplit = { name: "previous split", dimensions, measures: only, filters: [{ field: date, ...periods.previous }] }
   }
   return queries
 }
@@ -123,10 +168,15 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))
-  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {} }
+  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {}, ...(recipe.layout === "faceoff" && { versusGroups: {} }) }
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
     else if (k === "timeline") rows.timeline = results[i]
+    else if (k === "split") rows.split = results[i]
+    else if (k === "previousSplit") rows.previousSplit = results[i]
+    else if (k === "versus") rows.versus = results[i]
+    else if (k.startsWith("versus:")) (rows.versusGroups ??= {})[k.slice("versus:".length)] = results[i]
+    else if (k === "previousDays") rows.previousDays = results[i]
     else if (k === "previous") rows.previous = results[i]
     else if (k.startsWith("prevgroup:")) rows.previousGroups[k.slice("prevgroup:".length)] = results[i]
     else rows.groups[k.slice("group:".length)] = results[i]

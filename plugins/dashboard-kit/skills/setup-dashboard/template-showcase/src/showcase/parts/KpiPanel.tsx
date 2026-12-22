@@ -46,7 +46,7 @@ export function KpiPanel() {
                   <Rolled value={now} format={(v) => formatKpi(v, k)} />
                 </dd>
                 <dd className="w-16 text-right">
-                  <Delta current={now} previous={kpiValue(k, previous)} good={k.good} />
+                  <Delta current={now} previous={kpiValue(k, previous)} good={k.good} points={k.format === "percent"} />
                 </dd>
               </div>
             )

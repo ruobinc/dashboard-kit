@@ -38,7 +38,8 @@ It prints every column: date, number or text; how many distinct values; ranges, 
 (the list you need for display names). For the date it says whether the data is **daily or monthly**. Decide from
 that output, not from guesses. The data needs:
 
-- **one date column** (`YYYY-MM-DD`, or a date-time whose first 10 characters are that) covering at least twice the
+- **one date column** (`YYYY-MM-DD`, or a date-time whose first 10 characters are that; months written `YYYY-MM`
+  get `-01` added in `data/showcase.csv`) covering at least twice the
   period you show, so the screen can compare with the period before. Daily data (many dates a month) uses
   `periodDays`; monthly data (one date a month, such as an HR or finance export) uses `periodMonths`. Weekly or
   quarterly data does not fit: tell the user;
@@ -57,7 +58,15 @@ must never be the measure or a `{ sum }` KPI:
   still be the **denominator** of a rate: `exits / headcount` over 12 months is exits per person-month, an
   honest average monthly rate (name it so: "Exit rate / mo").
 
-`check:showcase` prints a note when a summed field's name looks like either kind.
+- **Counts of different people** (`unique_users`, `listeners`, `active_customers`): one person counts again on every
+  row, so a sum over days is too high. Leave the column out and tell the user.
+
+`check:showcase` prints a note when a summed field's name looks like one of the first two kinds.
+
+**A column of your own** may be added to `data/showcase.csv` when each row's value follows from that row alone: a
+part of the measure (`visits_65plus`: the visits on rows of that age, else 0) when there are too few numbers for two
+KPIs, or an average turned back into its sum (`wait_minutes` = average wait × visits) so that it can be divided
+again. Never estimate. Tell the user which columns you added: the Tableau source needs the same calculated fields.
 
 ## 3. Choose the roles (`recipe.data`)
 
@@ -79,7 +88,7 @@ a detail must have one value per bucket, the data must cover the whole previous 
 period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`).
 Folds into Other are printed as notes.
 
-The ranking should stay full under every tab: if a tab leaves fewer than 8 values to rank (a region with only 3
+In the layouts with a ranking panel (`stage`, `timeline`) the ranking should stay full under every tab: if a tab leaves fewer than 8 values to rank (a region with only 3
 offices), rank a field that every tab has (departments) instead.
 
 `fields.ts`: the keys are your logical names (use the column names, in camelCase when they have underscores).
@@ -92,7 +101,8 @@ be confirmed before publishing.
 Every view splits the measure into buckets, and each bucket into the series colors. Pick **3–6 views** (2 is
 allowed); the first one opens the screen, so make it the one that tells the most (usually the date view). Give the
 screen **different forms**, so each switch shows the data from a new side: one date view, one view of the things
-(treemap or beeswarm), one of a few categories (bubbles or waffle), and a dumbbell when the change matters.
+(treemap or beeswarm), one of a few categories (bubbles or waffle), and a dumbbell or a bridge when the change
+matters.
 
 | Your data has | What the viewer should see | Form | `by` |
 |---|---|---|---|
@@ -108,12 +118,25 @@ screen **different forms**, so each switch shows the data from a new side: one d
 | A few categories (channels, methods, types, 3–8) | parts at a glance | `bubbles` | `{ field }`; past 8, the smallest fold into Other |
 | A few categories (3–8), when counting matters | how many of a fixed amount each one is | `waffle` | `{ field }`; each square is one round amount (the key at the top left says how much), at most about 150 squares for the largest; past 8, the smallest fold into Other. When the largest is more than about 50 times the smallest, the small ones round to a square or none: use bubbles or bars |
 | Up to 12 categories (countries, teams, departments) | what grew and what shrank since the previous period | `dumbbell` | `{ field }`; previous total (outlined) and current total (filled), with a key above the rows (`dumbbellKey`), the line in good- or bad-news color (`measure.good`); past 12, the smallest fold into Other. Shows totals, so the series colors rest here |
+| Up to 8 categories, or the series themselves (products, channels, ticket types) | what drove the change: which parts added and which took away | `bridge` | `{ field }`; the only form that may group by the series field. Each row is one category's change from the previous period, a step that starts where the one above ended, largest rise first; the last row is the net change (a bar from zero). Steps are in good- or bad-news color (`measure.good`); past 8, the smallest *changes* fold into Other. The measure is summed, so a bridge is always additive; never use it for an average |
 
 Pie, donut, radar, gauge, 3D and Sankey charts are never used. A `calendar` is not a color heatmap: it keeps the
 series colors and fills each day, so the bars of the day view fold into weeks when the user switches.
 
-Do not group a view by the series field (every bucket would be one color) or by the filter field (one bucket per
-tab). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`, `page`, `channel`).
+Do not group a view by the series field (every bucket would be one color), except a `bridge`, or by the filter field
+(one bucket per tab). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`,
+`page`, `channel`).
+
+Two more things show up by themselves, by fixed rules in kit code; the recipe never turns them on or tunes them:
+
+- **Unusual days** (daily recipes of 21 days or more, so each weekday has at least 4 other days to compare with;
+  on a `{ date: "day" }` bars or calendar view): a day whose total is far from its own weekday's other days, in
+  both periods, gets a soft glow (a ring on the calendar) and a key at the top; its hover details say how far
+  ("+61% vs a usual Tuesday"). The rule: modified z-score of 3.5 or more against at least 4 days of the same weekday, and at least 25% from their median. When more than one day a
+  week qualifies, the series is just uneven and nothing glows. Many data sets have no unusual day: that is the
+  honest answer, not a bug.
+- **Concentration** (10 or more things in the ranking field): a line under the ranking rows says how much of the
+  total the top 8 hold ("Top 8 of 45: 31% of the total").
 
 ## 5. Choose the KPIs (`recipe.kpis`)
 
@@ -145,16 +168,78 @@ recipe (`layout` and `look`).
 |---|---|---|---|
 | `stage` | One large chart that morphs between the recipe's 2–6 views; the ranking panel on the right | Always | `looks/<look>.png` |
 | `timeline` | The ranking field races through the period: ranked bars (the series stacked in each) reorder as a time scrubber plays the period day by day (or month by month); a faint band behind each bar is the same thing at the same point of the previous period; the right panel lists the things that climbed or fell most since the scrubber's "compare from" mark. The KPIs and the series panel show the period up to the scrubber, compared with the previous period up to the same point | The purpose is change over time or which items lead, and the ranking field has **6 or more** values over a period of **6 or more** days or months | `looks/<look>.timeline.png` |
+| `particles` | No panels: the total as up to about 1,600 dots, each one the same round amount, that fly into new groups scene by scene. The scenes come from the recipe as it is: the whole, the `filter` values, the `series`, up to two of the `{ field }` views, then the days or months (five at most). A dot keeps its color in every scene. Holding or dragging pushes the dots aside; a tap or hover shows the value; play sends the scenes one after another. Also fits a phone, held either way | Always. Best when the question is what the total is made of, or when people will touch the screen | `looks/<look>.particles.png` |
+| `faceoff` | The screen in two halves, one thing of a field in each: totals on top, mirrored bars from a center spine on one shared scale, and a dot per day (or month) on the winner's side. Tap a name to choose another opponent, swipe or play to meet one after another; the winner pushes the center line. The switch splits both by the `series`, by weekday, or by a `{ field }` view that crosses the compared field (three at most). Also fits a phone, held either way | The question is how two of them differ: countries, teams, channels, plans. Needs **2 or more** values in the compared field; best with up to about 20 that people know by name | `looks/<look>.faceoff.png` |
+| `deck` | The recipe's views as full-screen scenes: one statement, one figure in the largest type the screen allows, and the chart from edge to edge under it. The filter tabs stay in sight, a name in the color key lights that series in every scene. Between views of different things the marks join into one band per series and leave it again. Play, arrow keys or a swipe step through. Also fits a phone, held either way | Always. Best when someone presents the screen: a keynote, a big screen, a meeting | `looks/<look>.deck.png` |
+| `mosaic` | (Not dealt; only when the user asks for it by name.) The total as one surface without panels, cut into columns: a column's width is its share of the total, the height of a color its share of the column. Every scene cuts the same total along another field: the `filter`, up to four `{ field }` views, then the weekdays or months (five at most). Between scenes the columns level out to the overall mix and part again. A tap widens a column; a name in the color key puts that series on the baseline, where its columns can be compared. Also fits a phone, held either way | The question is how the mix differs: products by country, reasons by team. Needs **two or more** cuts; flat when every group has the same mix (`check:showcase` says so) | `looks/<look>.mosaic.png` |
+| `splitmap` | Size against growth, without panels: every circle stands further right the larger it is and higher the more it grew since the period before; its area is its total. A few things far off the rest stand on an edge marked "≥" or "≤", so the others get the height; new things have a lane above, things with nothing now a dashed mark in a lane below. Where circles lie on one another ("+1" when one is all but hidden), pressing again brings the next one to the front. It opens on the top groups (regions); then every circle splits into the ones below it (countries, then stores), which fly to their own places and keep the color of their top group. A tap or hover shows the values; a name in the color key lights that group; swipe, arrow keys or play change the level. Also fits a phone, held either way | The question is which things are large, which grow, and which stand out from their group. Needs a `{ field }` view with **4 to 80** things; best when a filter or the series sits above it | `looks/<look>.splitmap.png` |
+| `drop` | Every thing (a store, an agent) is a ball that falls into the bin it belongs to; its area is its total, and the larger ball pushes the smaller ones aside. The bins are sorted anew scene by scene: by the fields that hold the things (region, country), by growth against the total, by the series each one has more of than the others do. A ball can be grabbed and thrown, and flies home to its bin; a button shakes them all. A pile's height is no total (large balls leave gaps): the thick bar on the floor under each bin is. A tap or hover shows the values of a ball or, on its name, of a bin; a name in the color key lights that group; arrow keys, a swipe beside the balls or play change the scene. Also fits a phone, held either way | People will touch the screen, or the question is which kind of things there are and how the big and the small ones spread over them. Needs **6 to 80** things | `looks/<look>.drop.png` |
+| `magnets` | Every thing (a store, an agent) is a circle, and every magnet stands for one property: growth, size, a ratio KPI, the share of a series. The more a thing has of it against the others, the closer it is drawn. The viewer drags the magnets, puts more in from the shelf at the bottom or takes them away, and sees which things move together. Three arrangements to start from: growth alone, size against growth, the series against one another. Hover or tap a circle for its values and a line to every magnet that pulls it. Also fits a phone, held either way | The question is which things are alike, and in what; people explore together (a workshop, an analysis meeting). Needs **8 to 150** things that differ in more than size | `looks/<look>.magnets.png` |
+| `guess` | The period as one line, cut in two: the first half is drawn, the second half is an empty frame. The viewer draws the rest in it with a finger or the mouse; then the real line runs over the drawing, a bar at every step shows the gap (in the color of good or bad news), and one sentence says how close it was, against going on at the same pace. The headline shows the first half until then. The scenes are the whole and the `filter` values (the `series`, when there is no filter). Play draws "the same pace as before" by itself and answers it, scene by scene. Hover or tap a day for the values; arrow keys draw too. Also fits a phone, held either way | People should think before they see: a workshop, a training, an audience that believes it knows the numbers. Needs **6 or more** days or months; dull when the second half repeats the first (`check:showcase` says so) | `looks/<look>.guess.png` |
 
 The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
 stage), but the timeline screen does not show them. Clicking a bar picks that thing (its pin shows its rank at the
 scrubber's "up to"); the series panel's switch shows the race as amounts or as an **index** (each thing against
-its own total at the same point last period = 100, so a small store that grew fast leads). The deal leaves the
-timeline out when the data has too few things to rank; `check:showcase` fails a timeline recipe whose period or
+its own total at the same point last period = 100, so a small store that grew fast leads). The deal tries
+every layout on `data/showcase.csv` (`scripts/layout-fit.mjs`): it leaves out those that do not fit, and the data
+decides between those the user's words do not. An amount below zero (returns, corrections) fits only `stage`,
+`timeline` and `deck`: the others draw areas or bars from zero. `check:showcase` fails a timeline recipe whose period or
 ranking field is too short.
 
 `docs/gallery/support-desk-timeline.png` shows it on the support-desk example (`npm run example -- support-desk`,
 then `?layout=timeline`): agents who handle many tickets climb and fall as the days play.
+
+The particles layout needs no entry of its own. Three choices you already make decide how good it is: the `filter`
+(2–4 values make the first regrouping), a `{ field }` view with **3–8 values** (a scene of its own; a field with many
+things, such as 45 stores, is left out when Other would hold more than half; with a `filter`
+only one such view gets a scene, the ranking field's first, then in your order), and the `series` order by size (the
+bands). It has no filter tabs, because the filter is a scene, and no ranking panel. The name of a scene is the
+view's name, `filterLabel` for the filter; keep them to 5 characters in ja so five fit on a phone.
+
+The mosaic needs no entry of its own either. A cut has up to 14 columns, then Other; a field is left out when Other would
+hold more than half. Columns stand by size; give a view with ordered groups (age bands) `order: "name"`. The picture is as good as
+the differences: choose as `series` the field whose mix differs most between the groups (`check:showcase` notes a flat one). It has no filter tabs, because the filter is a cut.
+
+The split map needs no entry of its own. The kit reads from the data which fields nest: every store lies in one country,
+every country in one region. The candidates are the `filter`, the `series` and the fields of your `{ field }` views, so give
+every step of a hierarchy a view (the retail example has `country` and `store`). It shows the longest chain, three levels
+at most, the ranking field last when it can; a field that crosses the others (payment type) is no level. When nothing
+sits above the things it opens on the whole, as one circle. A thing with nothing in the period before is no riser: it
+stands in a lane of its own, named "New". The growth scale closes up further out, so one outlier leaves the others apart. The top level gives the colors (six at most); when nothing sits above the
+things, all circles have one color, and `check:showcase` says so. It has no filter tabs, no ranking panel and no Other.
+
+The drop layout needs no entry of its own. The balls are the ranking field's values (when there are fewer than 6 or more
+than 80, those of another `{ field }` view). A field sorts them when every thing has one value of it, so give each step above the
+things a view or make it the `filter`. Two scenes come from the measure alone: **Growth** (against the total's own change)
+and **Stands out** (the series whose share in the thing is highest against its share in the total). It holds up to 12 bins side by side, 8 on a phone held
+sideways and 4 on one held upright, then Other; a scene that would be mostly Other is left out. When nothing sits above the
+things, a ball has the color of the series it stands out in, and the headline says so. The names of the bins stand side by side: keep them to 12 characters.
+
+The magnets need no entry of their own. The things are chosen as in the drop layout. The magnets are growth, size, up to two
+**ratio KPIs** (`divide`; a plain sum would only repeat the size) and the shares of the four largest series, so a good
+ratio KPI is worth a magnet. A property that is the same for every thing is left out. The pull goes half by rank, half by amount,
+and the strongest thing always gets the place closest to a lone magnet. A thing without a period before is only an outline while the growth magnet
+stands. Keep the names of the things to about 12 letters or 6 Japanese characters (in `values`; ask before you shorten the
+user's own names): longer ones do not fit on small circles, here and in the drop layout, and show on hover only. Their names are the KPI names and the series names: keep them short.
+
+The guess needs no entry of its own. Half of the period is hidden, with days in whole weeks (14 of 28); weekends are shaded, because
+people guess by them. Prefer a period in which something happens in the second half, and a measure people have a feeling for (sales,
+visitors), not a ratio. Better and worse follow `measure.good`. The total is hidden until the answer, so do not write it into the title.
+It has no color per series, no filter tabs (the scenes are the tabs) and no ranking panel.
+
+The face-off has one optional entry, `versus: { field }`: whose values meet (default: the ranking field). Name a field
+when people compare something other than the ranked things: the retail example ranks 45 stores but compares countries
+(`versus: { field: "country" }`). It may be any text field except the series. A `{ field }` view becomes a breakdown
+only when both sides can have its values: payment types cross countries, stores do not. It has no filter tabs, no KPIs
+and no ranking panel. The screen opens on the first two neighbors among the ten largest that make a contest (the loser wins at
+least a fifth of the days). Things that have one series value each (an artist's genre) are not split by the series.
+When people compare things, also give the recipe a dumbbell of that field: it shows at once which of them grew. With `measure.good: "down"` the smaller value wins a day.
+
+The deck needs no entry of its own: its scenes are your `views`, in your order, so put them in the order a presenter
+would tell them, and give the first place to the total over time. The statement of a scene is written by the kit from
+the view's form: the first scene the total and its change; bars, calendar, treemap, bubbles and waffle the largest one
+and its share; a beeswarm the median; a dumbbell the change of the total; a bridge the net change and its largest
+step. Never put such a sentence into the texts yourself.
 
 Every number in the timeline is still a sum (section 2): a total "up to a date" is a running sum of a flow, so it
 is honest only because the measure and the `{ sum }` KPIs are flows. Never use the timeline to show a stock.
@@ -188,7 +273,7 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters | "Sales", "Product mix", "Top stores" |
 | `tooltipPrevious`, `waffleUnit`, `dumbbellKey` | Chart text of the dumbbell and waffle forms: the previous total in the hover details (`{days}` or `{months}`, and `{value}`), the waffle key (`{value}` is one square), the dumbbell key. Keep them in every data set, also without those forms | "Previous {days} days: {value}", "■ = {value}", "○ Previous   ● Current" / "前{days}日間：{value}", "○ 前の期間　● 今の期間" |
 | `filterLabel`, `allFilter` | The tabs' label and the first tab. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
-| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). When the CSV values are English, translate them in `ja`, but leave proper names (stores, people, page titles) as they are. When they are Japanese, give **every** value the screen shows an `en` name in `en.values`, proper names too, romanized (渋谷店 → "Shibuya", 大阪市 → "Osaka"), and leave `ja.values` out for them, so the English screen has no Japanese in it. `check:showcase` notes Japanese values without an English name. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
+| `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). When the CSV values are English, translate them in `ja`, but leave proper names (stores, people, page titles) as they are. When they are Japanese, give **every** value the screen shows an `en` name in `en.values`, proper names too, romanized (渋谷店 → "Shibuya", 大阪市 → "Osaka"), and leave `ja.values` out for them, so the English screen has no Japanese in it. `check:showcase` notes Japanese values without an English name. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too. In the `deck` layout a name can be the headline: about 42 / 23 characters | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
 
 No numbers, claims or explanations in the text: the screen shows shape and color first, and exact numbers on hover.
 
@@ -235,7 +320,8 @@ empty spot or Esc clears it. The search in the ranking panel finds any thing by 
 on the chart with its place in the whole ranking ("7 of 45 · top 16%", the one label shown without a hover), and
 keeps the panel's last row when it ranks below 8. Bars and the dumbbell switch between amounts and shares (the
 series panel's switch): 100% bars show each bar's mix, the dumbbell shows each category's share of the period's
-total. Shares are fixed arithmetic in kit code, never in the recipe. In the timeline layout the same chart plays
+total. Shares are fixed arithmetic in kit code, never in the recipe. A bridge shows what drove the change; an
+unusual day glows on its own, and the ranking says how much its top rows hold. In the timeline layout the same chart plays
 through time instead: the bars glide to their new ranks at each step, the names ride with them, and the scrubber's
 two marks choose the span the movers panel compares; the Compare panel shows the goal gap, leaves one thing out and
 lifts one series by an assumption, all fixed arithmetic in kit code. Nothing else is added: no annotations, no explanations, no

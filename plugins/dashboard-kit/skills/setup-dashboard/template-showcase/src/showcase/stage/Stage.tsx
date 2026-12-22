@@ -12,9 +12,10 @@ import type { SlotName } from "../parts/registry"
 //   leftTop 240 high · leftBottom 280 high · right 536 high
 //   top bar 56 high · bottom bar 48 high (switcher 560 wide, centered)
 
-type StageProps = {
+/** What every layout's skeleton gets (skeletons.ts picks one per layout). */
+export type StageProps = {
   look: LookName
-  slots: Record<SlotName, React.ReactNode>
+  slots: Partial<Record<SlotName, React.ReactNode>>
   /** Draws the main chart for the plot safe area (in stage coordinates). */
   chart: (plot: Rect) => React.ReactNode
 }

@@ -9,6 +9,7 @@ import {
   toShares,
   layoutBars,
   layoutBeeswarm,
+  layoutBridge,
   layoutBubbles,
   layoutCalendar,
   layoutDumbbell,
@@ -38,6 +39,13 @@ export const canShare = (view: ViewSpec) => SHARE_FORMS.includes(view.form)
 /** A share axis label: whole percents, one decimal only when the step needs it. */
 const shareAxis = (v: number) => formatPercent(v, { maximumFractionDigits: Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 1 : 0 })
 
+/** How far each form runs toward the screen's edges on the deck: bars all the way; names and pins stay on screen. */
+function bleedRect(form: ChartForm, plot: Rect): Rect {
+  const phone = plot.width < 900
+  const side = form === "bars" ? 0 : phone ? 12 : form === "treemap" || form === "dumbbell" || form === "bridge" ? 24 : 64
+  return { ...plot, x: plot.x + side, width: Math.max(0, plot.width - 2 * side) }
+}
+
 /** The layout of one view, with its labels formatted for the active locale. */
 export function layoutView(
   view: ViewSpec,
@@ -46,8 +54,11 @@ export function layoutView(
   series: readonly string[] = [],
   scale: Scale = "amount",
   /** The timeline's race: its fixed axis end, each row's rank and goal to date. */
-  race: Pick<Formatters, "raceMax" | "rank" | "goal"> = {}
+  race: Pick<Formatters, "raceMax" | "rank" | "goal"> = {},
+  /** The deck: the chart runs edge to edge. */
+  bleed = false
 ): ChartLayout {
+  if (bleed) plot = bleedRect(view.form, plot)
   const shares = scale === "share" && canShare(view)
   const index = scale === "index" && view.form === "race"
   if (shares) buckets = toShares(view.form, buckets)
@@ -63,8 +74,11 @@ export function layoutView(
     weekday: (day) => weekdayLabel(String(day)),
     unit: (v) => t.showcase.waffleUnit.replace("{value}", measure.figure(v)),
     dumbbellKey: t.showcase.dumbbellKey,
+    bridgeKey: t.showcaseKit.bridgeKey,
+    unusualKey: t.showcaseKit.unusualKey,
     raceKey: index ? t.showcaseKit.raceKeyIndex : t.showcaseKit.raceKey,
     good: recipe.data.measure.good ?? "up",
+    bleed,
   }
   switch (view.form) {
     case "treemap":
@@ -79,6 +93,8 @@ export function layoutView(
       return layoutBeeswarm(buckets, plot, fmt)
     case "dumbbell":
       return layoutDumbbell(buckets, plot, fmt)
+    case "bridge":
+      return layoutBridge(buckets, plot, fmt)
     case "race":
       return layoutRace(buckets, plot, { ...fmt, ...race })
     default:

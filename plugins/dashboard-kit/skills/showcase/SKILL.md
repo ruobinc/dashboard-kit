@@ -22,7 +22,7 @@ From the arguments and the message, take:
   | Header | Question | Options |
   |---|---|---|
   | Purpose | What is the screen for? | Customer demo for executives · Product or technical demo · Workshop or training · Event or keynote |
-  | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · Let Claude decide from the data |
+  | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · How two of them compare |
 
 - **Goal**: only if the user mentions one (a number for the period, or a goal column in the data). Never ask
   for it and never invent it; it shows only in the timeline layout (`data.goal`, SHOWCASE.md section 6).
@@ -51,10 +51,16 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    fit: say so and stop.
 2. Write the four files (SHOWCASE.md section 1) and `locale` and `currency` in `src/dashboard.config.ts`. Let
    **what to show most** decide the first view: change over time → the date view; what the total is made of → a
-   treemap; which items lead → the ranking field's view; what grew or shrank → a dumbbell. Use different forms
-   across the views (SHOWCASE.md section 4: bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell), so every
-   switch shows something new (the timeline layout does not show the views, but the recipe still needs them).
-   Leave `look` and `layout` as they are for now.
+   treemap; which items lead → the ranking field's view; what grew or shrank → a dumbbell; what drove the change →
+   a bridge (it may group by the series field); how two of them compare → the ranking field's view, and `versus` when
+   people compare a different field than the ranked one (SHOWCASE.md section 6). Use different forms across the views (SHOWCASE.md section 4: bars,
+   calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge), so every switch shows something new (the timeline layout does not show the views, but the recipe still needs them;
+   the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one; the
+   face-off splits both sides by such a view, so choose one whose values both sides can have).
+   Then order the other views as a presenter would tell them; when the user picks the deck, put the date view first, because the deck
+   shows them in that order. When fields nest (region, country, store), give each step its own view: the split map
+   is made of them.
+   Keep the `look` that `recipe.ts` came with and name no `layout` for now.
 3. Run `npm run check:showcase` and fix the four files until it passes.
 
 ## 4. Deal three templates → stop 1
@@ -64,20 +70,30 @@ npm run deal -- --purpose "<purpose>" --show "<what to show most>" --grain <dail
 ```
 
 `--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, even when the
-user writes in another language; when the user answered in their own words, pass the closest option. When the
+user writes in another language, **followed by the user's own words as they wrote them**, in their language: the words
+decide between layouts that no option names (`--show "Which items lead. どの店舗が大きく伸びたか"`). When no purpose
+option fits, pass only their words. When they named two things to show, repeat `--show`, the first one first. When the
 recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
 the What-if.
 
-It prints three templates, the recommended one first: each is a layout (`stage`: one chart that morphs between
-views; `timeline`: the ranking races through the period with a time scrubber) and a look (always one dark), with
-a fixed sample image (`looks/<look>.png` or `looks/<look>.timeline.png`) and a one-line summary. The deal leaves
-the timeline out when the data has too few things to rank. Start `npm run dev` in the background so the user can
+It prints three templates with a line on what each layout does, the recommended one first: each is a layout (`stage`: one chart that morphs between
+views; `timeline`: the ranking races through the period with a time scrubber; `particles`: the total as dots that fly into
+new groups; `faceoff`: two halves, one thing against another; `deck`: the views as full-screen
+scenes with one huge figure each; `splitmap`: circles by size and growth that split from region into country into store;
+`drop`: every thing a ball that falls into bins and can be grabbed and thrown;
+`magnets`: things drawn to magnets that stand for growth, size, a ratio or a share, and that the viewer moves; `guess`: the
+viewer draws the second half of the period, then the real line answers)
+and a look (always one dark), with a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal tries every layout on
+`data/showcase.csv`: it leaves out those that do not fit (amounts below zero, too few or too many things; it says
+why), and between layouts that the user's words do not decide, the data does. "In this data" is what it measured.
+So deal only after the four files pass `check:showcase`. Start `npm run dev` in the background so the user can
 also see their own data in each template at `http://localhost:3000/?look=<look>&layout=<layout>`.
 
 Show the three: give each image as a path the user can open from where they started (the deal prints paths inside
 `PROJECT`; prefix them with the subfolder when step 2 made one), or show it if this app can show images, with its
-layout, title and summary, and the live link. When the deal printed the goal note, say in one line that a Stage
-template leaves out the goal (and the What-if). Then **stop** and ask with AskUserQuestion: one question, the three
+layout, title and summary, one short clause on why it fits this data (from "In this data", in plain words), and the live link.
+Pass on every "Note:" line. When the deal printed the goal note, say in one line that only the
+Timeline shows the goal (and the What-if). Then **stop** and ask with AskUserQuestion: one question, the three
 templates as options in the deal's order, the first marked "(Recommended)"; add the currency question here when
 step 1 left it open. Never pick for the user, never add a fourth.
 
@@ -107,7 +123,7 @@ anything under 4 after two rounds as a remaining issue. Then **stop**.
 After the report, take change requests directly ("bigger title", "another view", "the dark look after all"): make
 the change, run the checks again, and show the new screenshots. To change the template, deal again only if the
 user asks for other candidates; otherwise set the layout or look they name. When a change leaves the timeline for
-the Stage, tell the user that the goal and the What-if leave the screen (keep them in the recipe, for a way back).
+another layout, tell the user that the goal and the What-if leave the screen (keep them in the recipe, for a way back).
 
 Publishing as a Tableau Data App is optional: when the user asks, hand over to the `tableau-data-app-authoring`
 skill (tableau-plugin) with `npm run build` into `dist/` and `tableauDataSourceName` in `src/lib/data/fields.ts`.

@@ -3,7 +3,7 @@ import * as React from "react"
 
 import { formatPercent, t } from "@/i18n"
 
-import type { RankItem } from "../data/model"
+import { sum, type RankItem } from "../data/model"
 import { displayValue, measure } from "../format"
 import { findThings, rankingRows } from "../select"
 import { FloatingPanel } from "../stage/FloatingPanel"
@@ -17,7 +17,14 @@ import { PanelMessage } from "./PanelMessage"
  * "You are here" (stop H): the search in the title row finds any thing by name, in rank order;
  * picking one selects it. A selected thing ranked below 8 takes the last row with its own rank,
  * so the viewer always sees where it stands.
+ * Concentration (stop L): with 10 or more things, a line under the rows says how much of the
+ * total the top 8 hold ("Top 8 of 45: 31% of the total"): a long tail or a few giants.
  */
+/** Rows of the ranking (select.ts rankingRows). */
+const ROWS = 8
+/** The concentration line shows from this many things: with fewer, the rows already show the whole. */
+const CONCENTRATION_MIN = 10
+
 export function RankingPanel() {
   const { model, status, selection, select, ranked } = useShowcase()
   const [query, setQuery] = React.useState<string | null>(null)
@@ -27,6 +34,8 @@ export function RankingPanel() {
   const searching = query != null
   const items = searching ? findThings(ranked, query, displayValue) : rankingRows(ranked, selectedId)
   const lead = ranked[0]?.value ?? 0
+  // Concentration (stop L): how much of the whole the top rows hold, when there are many things.
+  const topShare = ranked.length >= CONCENTRATION_MIN ? sum(ranked.slice(0, ROWS).map((r) => r.share)) : null
   // Other rows dim only while the selected thing is in the list (a filter can take it out).
   const lit = !searching && selectedId != null && items.some((item) => item.id === selectedId) ? selectedId : null
   const dim = (id: string) => lit != null && lit !== id
@@ -92,7 +101,7 @@ export function RankingPanel() {
                 aria-pressed={!searching && selectedId === item.id}
                 onClick={() => (searching ? pick(item) : select({ kind: "thing", id: item.id }))}
                 data-dim={dim(item.id) ? "true" : undefined}
-                className={`flex h-14 w-full cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim(item.id) ? "opacity-40" : ""}`}
+                className={`flex h-13 w-full cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim(item.id) ? "opacity-40" : ""}`}
               >
                 <span className="w-6 text-caption text-ink-muted tabular-nums">{item.rank}</span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -110,6 +119,11 @@ export function RankingPanel() {
             </li>
           ))}
         </ol>
+        {!searching && topShare != null && (
+          <p className="mt-2 border-t border-panel-border pt-2 text-caption text-ink-muted tabular-nums" data-part="concentration">
+            {t.showcaseKit.concentration.replace("{n}", String(ROWS)).replace("{count}", String(ranked.length)).replace("{share}", formatPercent(topShare, { maximumFractionDigits: 0 }))}
+          </p>
+        )}
       </FloatingPanel>
     </div>
   )

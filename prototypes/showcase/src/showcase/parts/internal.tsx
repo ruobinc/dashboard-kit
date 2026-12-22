@@ -4,11 +4,12 @@ import { SERIES_BG } from "../looks"
 
 /**
  * Change vs the previous period, with ▲▼ and a sign. Always one decimal ("+13.0%", "+10.2%"),
- * so changes in one column line up. `good` says which direction is good news.
+ * so changes in one column line up. `good` says which direction is good news. A rate (`points`)
+ * changes in percentage points: "4.0% ▼ −1.1%" would read as 5.1% before.
  */
-export function Delta({ current, previous, good = "up" }: { current: number | null; previous: number | null; good?: "up" | "down" }) {
-  if (current == null || previous == null || previous === 0) return <span className="text-caption text-ink-muted">–</span>
-  const { text, direction } = formatDelta(current / previous - 1, { minimumFractionDigits: 1 })
+export function Delta({ current, previous, good = "up", points = false }: { current: number | null; previous: number | null; good?: "up" | "down"; points?: boolean }) {
+  if (current == null || previous == null || (previous === 0 && !points)) return <span className="text-caption text-ink-muted">–</span>
+  const { text, direction } = points ? formatDelta(current - previous, { kind: "points" }) : formatDelta(current / previous - 1, { minimumFractionDigits: 1 })
   const tone = direction === "flat" ? "text-ink-muted" : direction === good ? "text-positive" : "text-negative"
   return <span className={`text-caption font-medium tabular-nums ${tone}`}>{text}</span>
 }

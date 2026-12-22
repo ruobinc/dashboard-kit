@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone held sideways: the showcase's wide layouts drop what does not fit. */
+@custom-variant short (@media (max-height: 480px));
 
 /* Geist (Latin, variable weight) is the bundled text font. Geist Serif (Latin only) is
    used for headings in the Editorial Paper look alone. Japanese text and anything they lack
@@ -170,6 +172,10 @@
   --text-heading--line-height: 1.75rem;
   --text-figure: 2rem;
   --text-figure--line-height: 2.5rem;
+  --text-hero: clamp(2rem, min(8vh, 11vw), 4.5rem);
+  --text-hero--line-height: 1.1;
+  --text-display: clamp(3rem, min(19vh, 10.5vw), 13rem);
+  --text-display--line-height: 1.05;
   --radius-panel: 1rem;
   --radius-control: 0.5rem;
 }
@@ -183,6 +189,10 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-on-accent: var(--on-accent);
+  --color-side-a: var(--side-a);
+  --color-on-side-a: var(--on-side-a);
+  --color-bar-a: var(--bar-a);
+  --color-bar-b: var(--bar-b);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);
@@ -203,6 +213,22 @@
    here; the surface tokens hold no color values of their own (var() and color-mix only).
    --accent, --positive and --negative override the starter's values inside the showcase
    only. Checked by `npm run check:showcase` (rules 6 and 7). */
+/* The face-off layout's two halves, from each look's own tokens. A light look's left half is
+   its accent. A dark look stays dark: its left half is the stage with 24% accent, and the
+   accent moves to the bars. The second list must name every dark look (rule 7). */
+[data-look] {
+  --side-a: var(--accent);
+  --on-side-a: var(--on-accent);
+  --bar-a: var(--on-accent);
+  --bar-b: var(--accent);
+}
+[data-look="obsidian-stage"], [data-look="blueprint"], [data-look="aurora-night"] {
+  --side-a: color-mix(in srgb, var(--accent) 24%, var(--stage));
+  --on-side-a: var(--ink);
+  --bar-a: var(--accent);
+  --bar-b: var(--ink);
+}
+
 [data-look="editorial-paper"] {
   /* Editorial Paper: warm paper, ink and slate with rose and mauve (the Dusk series from
      Color Hunt f1f6f9394867212a3e9ba4b5 + f67280c06c846c5b7b355c7d on a warmer paper stage).

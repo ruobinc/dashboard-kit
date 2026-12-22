@@ -37,6 +37,9 @@ for (const col of Object.keys(rows[0])) {
     // The grain decides the period (SHOWCASE.md section 3): daily → periodDays; monthly → periodMonths.
     const grain = dates <= months ? `monthly (one date per month, ${months} months): use periodMonths` : `${dates} dates over ${months} months: daily, use periodDays (or periodMonths for whole months)`
     console.log(`${col}: date, ${days[0]} to ${days.at(-1)}, ${grain}`)
+  } else if (values.every((v) => /^\d{4}-\d{2}$/.test(v))) {
+    const months = [...counts.keys()].sort()
+    console.log(`${col}: date, ${months[0]} to ${months.at(-1)}, monthly (${months.length} months): use periodMonths`)
   } else if (values.every(isNumber)) {
     const nums = values.map(Number)
     const whole = nums.every(Number.isInteger)

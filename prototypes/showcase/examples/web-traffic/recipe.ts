@@ -23,5 +23,6 @@ export const recipe: ShowcaseRecipe = {
     { id: "page", form: "treemap", by: { field: "page" }, detail: "section" },
     { id: "section", form: "bubbles", by: { field: "section" } },
     { id: "country", form: "dumbbell", by: { field: "country" } },
+    { id: "change", form: "bridge", by: { field: "channel" } },
   ],
 }

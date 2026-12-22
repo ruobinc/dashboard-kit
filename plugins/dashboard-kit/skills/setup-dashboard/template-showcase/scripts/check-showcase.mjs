@@ -2,6 +2,7 @@
 // Checks the showcase prototype (src/showcase/). Read-only.
 //
 //   npm run check:showcase            pass / fail
+//   npm run check:showcase -- --layout drop   the recipe as if it named that layout (also previewed by ?layout=drop)
 //   npm run check:showcase -- --report   also prints each look's color numbers as a Markdown table
 //
 // Rules (review/stop-1-plan/report.md section 6):
@@ -16,8 +17,8 @@
 //      at the look's own --panel-alpha); series distance (OKLab, also under simulated color
 //      blindness); no backdrop-blur outside FloatingPanel. Every look in looks.ts has a block
 //      in globals.css, a looks/<name>.md of at most 8 KB (front matter: name, title, tone,
-//      summary, keywords; tone matches the stage), a looks/<name>.png and a
-//      looks/<name>.timeline.png (the sample on each layout); at least one light and one dark look.
+//      summary, keywords; tone matches the stage), and a sample image per layout
+//      in recipe.types.ts LAYOUTS (looks/<name>.png for the stage, looks/<name>.<layout>.png); at least one light and one dark look.
 //   8  recipe.ts names a known look and passes recipeProblems() (fields from
 //      fields.ts, period, view and KPI limits; see SHOWCASE.md); fields.ts lists the same
 //      keys for CSV and Tableau; the period texts use {days} or {months} to match the recipe.
@@ -52,7 +53,14 @@ export const TOKENS = [
 /** The other tokens of a look block: the surface, type and backdrop (no color values of their own). */
 export const SURFACE_TOKENS = ["panel-alpha", "panel-blur", "panel-radius", "panel-shadow", "heading-font", "figure-weight", "backdrop"]
 
+/** Tokens derived for the face-off's halves (globals.css, one rule for all looks). */
+export const SIDE_TOKENS = ["side-a", "on-side-a", "bar-a", "bar-b"]
+/** A dark look's left half: this share of its accent over its stage. */
+const DARK_SIDE = 0.24
+
 export const THRESHOLDS = {
+  /** A bar of the face-off on its half. */
+  barOnSide: 2.5,
   inkOnPanel: 7,
   text: 4.5,
   seriesDistance: 0.1,
@@ -183,6 +191,12 @@ export function paletteProblems(name, p) {
   need(m.mutedOnPanel, T.text, "ink-muted on panel contrast")
   need(m.mutedOnStage, T.text, "ink-muted on stage contrast")
   need(m.onAccent, T.text, "on-accent on accent contrast")
+  // The face-off's halves: a light look's bars are its accent and on-accent; a dark look's left half is tinted.
+  const dark = luminance(p.stage) < 0.2
+  const side = dark ? blend(p.accent, p.stage, DARK_SIDE) : p.accent
+  need(contrast(dark ? p.ink : p["on-accent"], side), T.text, "face-off text on the left half")
+  need(contrast(dark ? p.accent : p["on-accent"], side), T.barOnSide, "face-off bars on the left half")
+  need(contrast(dark ? p.ink : p.accent, p.stage), T.barOnSide, "face-off bars on the right half")
   need(m.positive, T.text, "positive on panel contrast")
   need(m.negative, T.text, "negative on panel contrast")
   m.onSeries.forEach((v, i) => need(v, T.text, `on-series-${i + 1} on series-${i + 1} contrast`))
@@ -198,7 +212,7 @@ export function paletteProblems(name, p) {
 const GEOMETRY = ["x", "y", "x1", "x2", "y1", "y2", "width", "height", "rx", "ry", "r", "cx", "cy"]
 const GEOMETRY_HOMES = [/^src\/showcase\/chart\//, /^src\/showcase\/parts\/internal\.tsx$/]
 const POSITION_HOME = /^src\/showcase\/stage\//
-const TYPE_STEPS = ["caption", "body", "title", "heading", "figure"]
+const TYPE_STEPS = ["caption", "body", "title", "heading", "figure", "hero", "display"]
 const COLOR_PREFIXES = ["bg", "text", "fill", "stroke", "border", "ring", "outline", "divide", "decoration", "from", "via", "to", "shadow", "caret", "placeholder", "accent"]
 /** Suffixes of the color prefixes that are not colors. */
 const NOT_COLOR = new Set([
@@ -261,7 +275,7 @@ export function sourceProblems(rel, text) {
     }
     // Rule 6
     const color = base.match(new RegExp(`^(${COLOR_PREFIXES.join("|")})-([a-z][a-z0-9-]*?)(\\/\\d+)?$`))
-    if (color && !TOKENS.includes(color[2]) && !NOT_COLOR.has(color[2]) && !/^\d/.test(color[2]) && !/^(opacity|width|offset|inset)/.test(color[2])) {
+    if (color && !TOKENS.includes(color[2]) && !SIDE_TOKENS.includes(color[2]) && !NOT_COLOR.has(color[2]) && !/^\d/.test(color[2]) && !/^(opacity|width|offset|inset)/.test(color[2])) {
       add(6, `color class "${token}" (look tokens only: ${TOKENS.slice(0, 10).join(", ")}, series-n, on-series-n)`)
     }
   }
@@ -323,6 +337,10 @@ async function main() {
   const declared = read("src/showcase/looks.ts").match(/LOOKS = \[([^\]]*)\]/)?.[1].match(/"([\w-]+)"/g)?.map((s) => s.slice(1, -1)) ?? []
   if (declared.join() !== names.join()) problems.push(`looks.ts lists [${declared}] but globals.css defines [${names}]`)
   problems.push(...lookFileProblems(names, palettes))
+  const darkSides = [...(read("src/globals.css").match(/^((?:\[data-look="[\w-]+"\],? ?)+)\{\n  --side-a: color-mix/m)?.[1] ?? "").matchAll(/"([\w-]+)"/g)].map((m) => m[1])
+  const darkLooks = names.filter((n) => /^#[0-9a-f]{6}$/.test(palettes[n].stage ?? "") && luminance(palettes[n].stage) < 0.2)
+  if ([...darkSides].sort().join() !== [...darkLooks].sort().join())
+    problems.push(`globals.css: the face-off's dark halves are set for [${darkSides}] but the dark looks are [${darkLooks}]`)
 
   for (const file of walk(join(root, "src"))) {
     const rel = relative(root, file).split("\\").join("/")
@@ -363,8 +381,11 @@ export function lookFrontMatter(text) {
   return out
 }
 
-/** Rule 7: one description file and one sample image per look; light and dark both present. */
-export function lookFileProblems(names, looks, readFile = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : null), exists = (p) => existsSync(join(root, p))) {
+/** The layouts recipe.types.ts declares. */
+export const layoutNames = () => read("src/showcase/recipe.types.ts").match(/LAYOUTS[^=]*= \[([^\]]*)\]/)[1].match(/"([\w-]+)"/g).map((s) => s.slice(1, -1))
+
+/** Rule 7: one description file per look and one sample image per look and layout; light and dark both present. */
+export function lookFileProblems(names, looks, readFile = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : null), exists = (p) => existsSync(join(root, p)), layouts = layoutNames()) {
   const problems = []
   const tones = new Set()
   for (const name of names) {
@@ -389,8 +410,10 @@ export function lookFileProblems(names, looks, readFile = (p) => (existsSync(joi
       if (actual !== fm.tone) problems.push(`${file}: tone is ${fm.tone} but the stage color is ${actual}`)
     }
     if (fm.tone) tones.add(fm.tone)
-    if (!exists(`looks/${name}.png`)) problems.push(`looks/${name}.png (the sample image) is missing`)
-    if (!exists(`looks/${name}.timeline.png`)) problems.push(`looks/${name}.timeline.png (the timeline sample image) is missing`)
+    for (const layout of layouts) {
+      const image = layout === "stage" ? `looks/${name}.png` : `looks/${name}.${layout}.png`
+      if (!exists(image)) problems.push(`${image} (the ${layout} sample image) is missing`)
+    }
   }
   if (names.length && !(tones.has("light") && tones.has("dark"))) problems.push("looks: needs at least one light and one dark look (a deal always shows one dark look)")
   return problems
@@ -399,7 +422,9 @@ export function lookFileProblems(names, looks, readFile = (p) => (existsSync(joi
 /** Rule 8: the recipe's look and data choices. */
 export async function recipeFileProblems(paletteNames) {
   const problems = []
-  const { recipe } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
+  const { recipe: own } = await import(pathToFileURL(join(root, "src/showcase/recipe.ts")).href)
+  const as = process.argv.indexOf("--layout")
+  const recipe = as > 0 ? { ...own, layout: process.argv[as + 1] } : own
   const { recipeProblems, summingNotes, periodUnit } = await import(pathToFileURL(join(root, "src/showcase/recipe.types.ts")).href)
   const { showcaseCsvFields, showcaseTableauFields } = await import(pathToFileURL(join(root, "src/lib/data/fields.ts")).href)
   if (!paletteNames.includes(recipe.look)) problems.push(`recipe.ts: unknown look "${recipe.look}" (known: ${paletteNames.join(", ")})`)
@@ -417,9 +442,28 @@ export async function recipeFileProblems(paletteNames) {
   if (shown.model) {
     const texts = await numberTexts(recipe, shown.model)
     for (const note of numberFitNotes(showcaseText, texts)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
-    for (const note of valueNameNotes(showcaseText, shownValues(recipe, shown.model), recipe)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+    const values = shownValues(recipe, shown.model)
+    for (const note of valueNameNotes(showcaseText, values, recipe)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
+    if (recipe.layout === "deck") for (const note of deckNameNotes(showcaseText, values)) console.log(`note: src/i18n/messages/showcase.ts: ${note}`)
   }
   return problems
+}
+
+/**
+ * What the deck's statement ("Largest: …") leaves for a name beside the filter tabs on a
+ * 1280 px screen: [en characters, ja width].
+ */
+export const DECK_NAME_FITS = [42, 23]
+
+/** Notes for names a deck scene may state that would be cut there. */
+export function deckNameNotes(text, values) {
+  const names = new Set(Object.entries(values).flatMap(([role, ids]) => (/^view (?!.* detail$)/.test(role) ? ids : [])))
+  return ["en", "ja"].flatMap((locale, i) =>
+    [...names]
+      .map((id) => text[locale].values[id] ?? id)
+      .filter((name) => nameWidth(name, locale) > DECK_NAME_FITS[i])
+      .map((name) => `${locale}: "${name}" is longer than about ${DECK_NAME_FITS[i]}; the deck's statement would cut it (give it a shorter name in ${locale}.values)`)
+  )
 }
 
 /**
@@ -605,8 +649,15 @@ export function lengthNotes(text, shown) {
  * mislead a viewer fail; folds into Other are printed as notes.
  */
 async function dataFileProblems(recipe, fields, shown) {
+  const { errors, notes } = await dataFit(recipe, fields, shown)
+  for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
+  return errors.map((e) => `data/showcase.csv: ${e}`)
+}
+
+/** How data/showcase.csv fits the recipe and its layout. A note about the layout itself starts with the layout's name. */
+export async function dataFit(recipe, fields, shown = {}) {
   const path = join(root, "data/showcase.csv")
-  if (!existsSync(path)) return []
+  if (!existsSync(path)) return { errors: [], notes: [] }
   const load = (p) => import(pathToFileURL(join(root, p)).href)
   const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
   const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -616,16 +667,79 @@ async function dataFileProblems(recipe, fields, shown) {
   try {
     data = await loadShowcase({ query: async (q) => runQuery(records, q, fields) }, recipe)
   } catch (error) {
-    return [`data/showcase.csv: ${error.message}`]
+    return { errors: [error.message], notes: [] }
   }
-  if (!data) return ["data/showcase.csv: no rows with a date"]
+  if (!data) return { errors: ["no rows with a date"], notes: [] }
   const model = new ShowcaseModel(data, recipe)
   shown.model = model
   shown.series = model.series
   shown.tabs = model.filterValues
   const { errors, notes } = model.dataProblems()
-  for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
-  return errors.map((e) => `data/showcase.csv: ${e}`)
+  if (recipe.layout === "particles") {
+    const { fieldScenes } = await load("src/showcase/data/particles.ts")
+    const { OTHER, sum } = await load("src/showcase/data/model.ts")
+    const scenes = fieldScenes(model, 2)
+    if (scenes.length && scenes.every((s) => s.buckets.every((b) => b.id === OTHER || sum(b.values) < sum(s.buckets.find((x) => x.id === OTHER)?.values ?? []))))
+      notes.push("particles: in every scene of a field, Other is the largest group, so no name leads; a coarser field (a country, not a store) tells more")
+  }
+  if (recipe.layout === "faceoff") {
+    const { versusData } = await load("src/showcase/data/versus.ts")
+    if ((versusData(model)?.breakdowns.length ?? 0) < 2) notes.push("faceoff: no field cuts across the two things, so there is little to compare them by")
+  }
+  if (recipe.layout === "deck" && new Set(recipe.views.map((v) => v.form)).size < 3) notes.push("deck: the views have fewer than three forms, so the scenes look alike")
+  if (recipe.layout === "mosaic") {
+    const { mosaicContrast, mosaicScenes } = await import(pathToFileURL(join(root, "src/showcase/data/mosaic.ts")).href)
+    const cuts = mosaicScenes(model)
+    if (cuts.length < 2) errors.push('layout "mosaic" needs two or more cuts: a filter, views by a field with 2 to 8 values, or a period of whole weeks')
+    else if (cuts.every((c) => mosaicContrast(c) < 0.05))
+      notes.push("mosaic: every column has nearly the same mix, so the picture is flat; another layout, or another series field, shows more")
+  }
+  if (recipe.layout === "splitmap") {
+    const { splitMap } = await import(pathToFileURL(join(root, "src/showcase/data/splitMap.ts")).href)
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, things } = LIMITS.splitmap
+    const map = splitMap(data, recipe)
+    if (!map) errors.push(`layout "splitmap" needs a field with ${least} or more things that sold in the period`)
+    else if (map.leaves.length > things) errors.push(`layout "splitmap": ${map.leaves.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
+    else {
+      const groups = map.levels.at(-1).groups.filter((g) => g.now > 0)
+      const change = groups.filter((g) => g.was > 0).map((g) => g.now / g.was - 1).sort((a, b) => a - b)
+      const at = (q) => change[Math.round(q * (change.length - 1))]
+      if (change.length > 3 && at(0.75) - at(0.25) < 0.02) notes.push("splitmap: most things changed by nearly the same rate, so the circles stand in one row")
+    }
+    if (map && map.leaves.length <= things && map.roots.length === 0) notes.push("splitmap: no filter or series groups the things, so all circles have one color; a field above the ranking field (its region, its type) as filter shows more")
+  }
+  if (recipe.layout === "drop") {
+    const { dropData } = await load("src/showcase/data/drop.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, things } = LIMITS.drop
+    const drop = dropData(model)
+    if (!drop) errors.push(`layout "drop" needs a field with ${least} or more things that sold in the period`)
+    else if (drop.balls.length > things) errors.push(`layout "drop": ${drop.balls.length} things are too many to grab (${things} at most); rank a coarser field, or use another layout`)
+    else if (drop.balls[0].now > 100 * drop.balls.at(-1).now) notes.push("drop: the largest thing is more than 100 times the smallest, so small balls are hard to grab; a finer or a coarser field evens them out")
+    if (drop && !drop.scenes.some((s) => s.kind === "filter" || s.kind === "field"))
+      notes.push("drop: no field groups the things, so the bins are only growth and where a thing stands out; a field with one value per thing (its region, its type) as filter shows more")
+  }
+  if (recipe.layout === "magnets") {
+    const { magnetsData } = await load("src/showcase/data/magnets.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, things } = LIMITS.magnets
+    const magnets = magnetsData(model)
+    if (!magnets) errors.push(`layout "magnets" needs a field with ${least} or more things that sold in the period and differ in growth, size or mix`)
+    else if (magnets.list.length > things) errors.push(`layout "magnets": ${magnets.list.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
+    else if (magnets.properties.length < 4) notes.push(`magnets: only ${magnets.properties.length} properties tell the things apart; a ratio KPI (divide) or a series they differ in adds a magnet`)
+  }
+  if (recipe.layout === "guess") {
+    const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const guess = guessData(model)
+    if (!guess) errors.push(`layout "guess" needs ${LIMITS.guess.steps} or more days or months, with sales in the first and in the second part of the period`)
+    else {
+      const off = guess.scenes.map((s) => scoreOf(samePace(s.values, guess.known, guess.unit), s.values.slice(guess.known)).error)
+      if (Math.max(...off) < 0.05) notes.push("guess: in every scene the second part repeats the first (less than 5% off), so the answer is no surprise; another measure, a longer period or another layout tells more")
+    }
+  }
+  return { errors, notes }
 }
 
 function report(palettes) {

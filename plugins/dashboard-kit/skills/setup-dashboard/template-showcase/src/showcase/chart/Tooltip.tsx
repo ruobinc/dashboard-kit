@@ -1,7 +1,7 @@
 import { formatDelta, formatPercent, t } from "@/i18n"
 
 import { sum, type Bucket } from "../data/model"
-import { measure, seriesName, withPeriod } from "../format"
+import { measure, seriesName, weekdayLong, withPeriod } from "../format"
 import { SERIES_FILL } from "../looks"
 import { recipe } from "../recipe"
 import { textWidth, type Mark, type Rect } from "./layout"
@@ -15,6 +15,12 @@ const PAD = 12
 const SLACK = 8
 const LINE = 20
 
+/** A change as a signed figure: "+$12,300", "−$4,100", "±0". */
+function signedFigure(d: number, max: number) {
+  if (d === 0) return `±${measure.figure(0, max)}`
+  return `${d > 0 ? "+" : "−"}${measure.figure(Math.abs(d), max)}`
+}
+
 export function Tooltip({
   mark,
   bucket,
@@ -23,6 +29,11 @@ export function Tooltip({
   plot,
   shares,
   avoid,
+  bridge,
+  exact,
+  fresh,
+  dot,
+  more,
 }: {
   mark: Mark
   bucket: Bucket
@@ -34,6 +45,16 @@ export function Tooltip({
   shares?: Bucket
   /** The pin of the selected thing: the details never cover it. */
   avoid?: Box | null
+  /** A bridge step: the head is the change itself, signed, with its rate. */
+  bridge?: boolean
+  /** The value and the total in full (the particles layout prints no other figures). */
+  exact?: boolean
+  /** The thing had nothing in the period before (split map): say so instead of a value of zero. */
+  fresh?: boolean
+  /** The series whose color the mark has, when it stands for a total (drop). */
+  dot?: number
+  /** A last line of its own (split map: how many others lie under the pointer). */
+  more?: string
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
@@ -53,20 +74,31 @@ export function Tooltip({
   const changeTone = !change || change.direction === "flat" ? "fill-ink-muted" : change.direction === good ? "fill-positive" : "fill-negative"
   // A race row's shadow (timeline): the thing's total now, and at the same point of the last period.
   const previousText = mark.tone === "ghost" ? t.showcaseKit.racePrevious : withPeriod(t.showcase.tooltipPrevious)
-  const share = mark.tone
+  const share = fresh
+    ? t.showcaseKit.splitNothingBefore
+    : mark.tone
     ? previousText.replace("{value}", shares ? formatPercent(wasShare) : measure.figure(was, Math.max(was, total)))
-    : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", measure.figure(total))
-  const head = mark.tone
+    : t.showcase.tooltipShare.replace("{share}", formatPercent(total ? value / total : 0)).replace("{total}", exact ? measure.full(total) : measure.figure(total))
+  const head = bridge
+    ? signedFigure(total - was, Math.abs(total - was))
+    : mark.tone
     ? shares
       ? formatPercent(nowShare)
       : measure.figure(total, Math.max(was, total))
-    : `${seriesName(series)}  ${measure.figure(value, total)}`
+    : `${seriesName(series)}  ${exact ? measure.full(value) : measure.figure(value, total)}`
   const changeText = change ? `  ${change.text}` : ""
+  // An unusual day (stop L): how far its total is from its usual weekday.
+  const odd = bucket.unusual ? formatDelta(total / bucket.unusual.usual - 1, { maximumFractionDigits: 0 }) : null
+  const note = more ?? (odd
+    ? t.showcaseKit.unusualNote.replace("{change}", odd.text).replace("{weekday}", weekdayLong(new Date(`${bucket.id}T00:00:00Z`).getUTCDay()))
+    : null)
   // The shared estimate (layout.ts), with room for medium weight and mixed scripts.
   const width = Math.ceil(
-    SLACK + Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + textWidth(changeText, 12) + 16, textWidth(share, 12)) + PAD * 2,
+    SLACK +
+      Math.max(textWidth(bucketTitle, 12), textWidth(head, 14) + textWidth(changeText, 12) + 16, textWidth(share, 12), note ? textWidth(note, 12) : 0) +
+      PAD * 2,
   )
-  const height = PAD * 2 + LINE * 3 - 4
+  const height = PAD * 2 + LINE * (note ? 4 : 3) - 4
   const { x, y } = placeTooltip(mark, { width, height }, plot, avoid)
 
   return (
@@ -75,7 +107,19 @@ export function Tooltip({
       <text x={x + PAD} y={y + PAD + 12} className="fill-ink-muted text-caption">
         {bucketTitle}
       </text>
-      <circle cx={x + PAD + 5} cy={y + PAD + LINE + 10} r={5} className={mark.tone === "ghost" ? "fill-ink-muted" : mark.tone ? "fill-ink" : SERIES_FILL[mark.product]} />
+      <circle cx={x + PAD + 5} cy={y + PAD + LINE + 10} r={5} className={
+          dot !== undefined
+            ? SERIES_FILL[dot]
+            : bridge && change && change.direction !== "flat"
+            ? change.direction === good
+              ? "fill-positive"
+              : "fill-negative"
+            : mark.tone === "ghost"
+              ? "fill-ink-muted"
+              : mark.tone
+                ? "fill-ink"
+                : SERIES_FILL[mark.product]
+        } />
       <text x={x + PAD + 16} y={y + PAD + LINE + 15} className="fill-ink text-body font-medium tabular-nums">
         {head}
         {change && <tspan className={`text-caption ${changeTone}`}>{changeText}</tspan>}
@@ -83,6 +127,11 @@ export function Tooltip({
       <text x={x + PAD} y={y + PAD + LINE * 2 + 14} className="fill-ink-muted text-caption tabular-nums">
         {share}
       </text>
+      {note && (
+        <text x={x + PAD} y={y + PAD + LINE * 3 + 14} className="fill-ink text-caption font-medium tabular-nums">
+          {note}
+        </text>
+      )}
     </g>
   )
 }

@@ -12,7 +12,7 @@ export type LookName = (typeof LOOKS)[number]
  * speed, UI_MOTION (300 ms at most, the same for every look). `stagger`: the share of the
  * move over which marks start one after another, left to right (default STAGGER).
  */
-export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" | "snap" | "spring"; stagger?: number }
+export type LookMotion = { ms: number; ease: "calm" | "bouncy" | "heavy" | "crisp" | "snap" | "spring"; stagger?: number; /** The first part of `ms`: old marks join into common bands before new ones leave them (morph.ts). */ fold?: number }
 
 /** Marks start over the first fifth of a view switch, left to right: a wave, not a jump. */
 export const STAGGER = 0.2
@@ -22,6 +22,41 @@ export const UI_MOTION: LookMotion = { ms: 280, ease: "crisp", stagger: 0 }
 
 /** Number roll of the KPI figures on a data update: the fast speed too. */
 export const ROLL_MS = 280
+
+/**
+ * The particles layout's motion (stop M): a scene change takes the look's own time and easing
+ * plus `extraMs`, because the dots start over a longer stagger and curve on their way (`arc`:
+ * the bend, as a share of the distance). The entrance plays once.
+ */
+export const PARTICLE_MOTION = { extraMs: 200, stagger: 0.35, arc: 0.16, entrance: { ms: 1500, stagger: 0.45, arc: 0.25 } } as const
+
+/**
+ * The deck layout's motion (stop O): between scenes that cut the total differently, the old marks
+ * first join into one band per series (`fold` ms), then the new ones leave the bands in the
+ * look's own time. The entrance plays once: the first view rises from below.
+ */
+export const DECK_MOTION = { fold: 480, entrance: { ms: 1100, ease: "crisp", stagger: 0.45 } } as const satisfies { fold: number; entrance: LookMotion }
+
+/**
+ * The mosaic layout's motion (stop Q): the columns level out to the overall mix (`level` ms), are
+ * cut anew unseen, and part again in the look's own time. The entrance plays once: they rise.
+ */
+export const MOSAIC_MOTION = { level: 420, stagger: 0.25, entrance: { ms: 1100, ease: "crisp", stagger: 0.45 } } as const satisfies { level: number; stagger: number; entrance: LookMotion }
+
+/**
+ * The split map's motion (stop R): the things fly out of their group (or back into it) in the look's
+ * time plus `extraMs`, starting over `stagger`, on a slightly bent way. The entrance plays once.
+ */
+export const SPLIT_MOTION = { extraMs: 250, stagger: 0.3, arc: 0.1, entrance: { ms: 1100, ease: "spring", stagger: 0.35 } } as const satisfies { extraMs: number; stagger: number; arc: number; entrance: LookMotion }
+
+/** Time per scene while a scene bar plays. */
+export const SCENE_MS = 3200
+/** The same for the drop layout: the balls fall and come to rest first. */
+export const DROP_SCENE_MS = 5200
+/** The guess layout: how long the real line takes to run over the drawing, and how long play waits, then draws a line of its own. */
+export const GUESS_MOTION = { reveal: 1900, wait: 700, draw: 1300 } as const
+/** The same for the guess layout: waiting, drawing, the real line, and time to read. */
+export const GUESS_SCENE_MS = 7000
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.

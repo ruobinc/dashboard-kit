@@ -2,11 +2,22 @@ import * as React from "react"
 
 import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
+import type { DeckRest, SceneFact } from "./data/deck"
+import type { Drop } from "./data/drop"
+import type { Guess } from "./data/guess"
+import type { Magnets } from "./data/magnets"
+import type { MosaicScene } from "./data/mosaic"
+import type { ParticleScene } from "./data/particles"
+import type { SplitMap } from "./data/splitMap"
+import type { Versus } from "./data/versus"
 import type { Adjust, Timeline } from "./data/timeline"
 import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
 
 export type LoadState = "loading" | "empty" | "error" | "ready"
+
+/** A finished guess: the line (chart/stroke.ts) and who drew it, the viewer or the kit while it plays. */
+export type GuessAnswer = { line: number[]; by: "viewer" | "kit" }
 
 export type ShowcaseState = {
   status: LoadState
@@ -35,6 +46,27 @@ export type ShowcaseState = {
   setSpan: (span: { from: number; to: number }) => void
   playing: boolean
   setPlaying: (playing: boolean) => void
+  /** The particles layout: its scenes, the dots per series and the amount of one dot; null in other layouts. */
+  particles: { scenes: ParticleScene[]; counts: number[]; unit: number } | null
+  /** The face-off layout: its data and the two things shown, left and right; `touch` stops playing. Null in other layouts. */
+  versus: { data: Versus; sides: [string, string]; setSide: (side: 0 | 1, id: string) => void; touch: () => void } | null
+  /** The mosaic layout: its cuts; null in other layouts. */
+  mosaic: { scenes: MosaicScene[] } | null
+  /** The split map layout: its levels and things; null in other layouts. */
+  split: SplitMap | null
+  /** The drop layout: its balls and bins; null in other layouts. */
+  drop: Drop | null
+  /** The magnets layout: its things and their properties; null in other layouts. */
+  magnets: Magnets | null
+  /** The guess layout: its line and scenes, the shown scene's guess and whether the real line has run. Null in other layouts. */
+  guess: { data: Guess; answer: GuessAnswer | null; open: boolean } | null
+  /** The scene bar's own button: shakes the balls (drop), puts the magnets back (magnets), clears the drawing (guess). */
+  act: () => void
+  /** The deck layout: the shown scene's view and its statement; null in other layouts. */
+  deck: { view: ViewKey; fact: SceneFact | null; rest: DeckRest | null } | null
+  /** Index of the shown scene (particles, deck, mosaic, drop, magnets, guess), level (split map) or breakdown (face-off). */
+  scene: number
+  setScene: (scene: number) => void
   /** Timeline (stop J): a ranked thing left out of every sum, or null. */
   without: string | null
   setWithout: (id: string | null) => void

@@ -93,6 +93,15 @@ test("long titles and panel titles are noted", async () => {
   assert.doesNotMatch(notes, /rankingTitle/)
 })
 
+test("names too long for the deck's statement are noted, details and short names are not", async () => {
+  const { deckNameNotes } = await import("./check-showcase.mjs")
+  const long = "Northern Metropolitan Distribution and Logistics Center"
+  const text = { en: { values: {} }, ja: { values: { [long]: "北部物流センター" } } }
+  const notes = deckNameNotes(text, { "view store": ["Kochi Park", long], "view store detail": [`${long} 2`], ranking: [`${long} 3`] })
+  assert.equal(notes.length, 1)
+  assert.match(notes[0], /^en: "Northern Metropolitan/)
+})
+
 test("period texts must name the recipe's unit", async () => {
   const { periodTextProblems } = await import("./check-showcase.mjs")
   const days = { period: "Last {days} days", deltaNote: "vs previous {days} days" }

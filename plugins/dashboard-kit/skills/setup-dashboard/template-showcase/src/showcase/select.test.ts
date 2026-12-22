@@ -59,3 +59,13 @@ test("finding things matches display names and raw values, in rank order", () =>
   assert.deepEqual(findThings(ranked, "渋谷", name).map((r) => r.id), ["S30"])
   assert.equal(findThings(ranked, "  ", name).length, 8)
 })
+
+test("a bridge grouped by the series field keeps that series' row bright; other bridges do not dim", () => {
+  const steps = [0, 1, 2].map((slot): Mark => ({ ...mark(-1, slot), key: `step:${slot}`, tone: "good" }))
+  const bridge: ViewSpec = { id: "change", form: "bridge", by: { field: "product" } }
+  const rows = [{ id: "Tea", values: [0, 5] }, { id: "Coffee", values: [3, 0] }, { id: "__net__", values: [3, 5] }]
+  const bright = brightMarks(steps, rows, bridge, { kind: "series", series: "Tea" }, series, "store")!
+  assert.deepEqual(steps.map(bright), [true, false, false])
+  const byStore = [{ id: "Kochi", values: [1, 2] }, { id: "Leeds", values: [3, 4] }, { id: "__net__", values: [4, 6] }]
+  assert.equal(brightMarks(steps, byStore, { ...bridge, by: { field: "store" } }, { kind: "series", series: "Tea" }, series, "store"), null)
+})

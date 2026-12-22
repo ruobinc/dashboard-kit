@@ -4,18 +4,33 @@ import { source } from "@showcase-source"
 import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
+import { FaceoffChart } from "./chart/FaceoffChart"
+import { DropChart } from "./chart/DropChart"
+import { MagnetChart } from "./chart/MagnetChart"
+import { GuessChart } from "./chart/GuessChart"
+import { MosaicChart } from "./chart/MosaicChart"
+import { ParticleChart } from "./chart/ParticleChart"
+import { SplitMapChart } from "./chart/SplitMapChart"
 import type { Scale } from "./chart/views"
-import { ShowcaseModel, type Filter } from "./data/model"
+import { keepMover, sceneFact } from "./data/deck"
+import { OTHER, ShowcaseModel, sum, type Filter } from "./data/model"
+import { dotAmount, particleScenes, wholeParts } from "./data/particles"
+import { dropData } from "./data/drop"
+import { guessData } from "./data/guess"
+import { magnetsData } from "./data/magnets"
+import { mosaicScenes } from "./data/mosaic"
+import { splitMap } from "./data/splitMap"
+import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
-import { LOOK_MOTION, LOOKS, type LookName } from "./looks"
-import { parts, SLOT_PARTS, type SlotName } from "./parts/registry"
+import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, SCENE_MS, type LookName } from "./looks"
+import { parts, SLOT_PARTS, type PartName, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import { LAYOUTS, LIMITS, type LayoutName, type ViewKey, type ViewSpec } from "./recipe.types"
-import { Stage } from "./stage/Stage"
+import { SKELETONS } from "./stage/skeletons"
 import { standing, toggleSelection, type Selection } from "./select"
-import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
+import { ShowcaseContext, type GuessAnswer, type LoadState, type ShowcaseState } from "./state"
 
 /** Dev only: ?look=<name> overrides recipe.ts, to preview the dealt candidates on the user's data. */
 function lookFromUrl(): LookName | null {
@@ -48,6 +63,25 @@ const goalField = recipe.data.goal && "field" in recipe.data.goal ? recipe.data.
 /** Time between steps while playing: the whole period in about four seconds, each step long enough to glide. */
 const playStepMs = (steps: number) => Math.max(150, Math.min(450, 4200 / Math.max(1, steps)))
 
+/** A phone held either way: fewer, larger dots. */
+const PHONE = "(max-height: 480px), (max-width: 767px)"
+/** A phone held sideways: rows of names need height. */
+const LOW = "(max-height: 480px)"
+/** A phone held upright: few bins fit side by side. */
+const NARROW = "(max-width: 560px)"
+
+/** Whether the screen matches. Re-read only when that changes. */
+function useScreen(query: string) {
+  return React.useSyncExternalStore(
+    (onChange) => {
+      const m = window.matchMedia(query)
+      m.addEventListener("change", onChange)
+      return () => m.removeEventListener("change", onChange)
+    },
+    () => window.matchMedia(query).matches
+  )
+}
+
 export function ShowcaseApp() {
   const [status, setStatus] = React.useState<LoadState>("loading")
   const [model, setModel] = React.useState<ShowcaseModel | null>(null)
@@ -59,6 +93,10 @@ export function ShowcaseApp() {
   const [scale, setScale] = React.useState<Scale>("amount")
   const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
   const [playing, setPlaying] = React.useState(false)
+  const [scene, setScene] = React.useState(Math.max(0, layout === "deck" ? recipe.views.findIndex((v) => v.id === viewFromUrl()) : 0))
+  const small = useScreen(PHONE)
+  const low = useScreen(LOW)
+  const narrow = useScreen(NARROW)
   const [without, setWithout] = React.useState<string | null>(null)
   const [lift, setLift] = React.useState<{ series: string; by: number } | null>(null)
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
@@ -92,15 +130,20 @@ export function ShowcaseApp() {
     }
   }, [])
 
+  // The guess layout: a scene is a filter, so the headline follows it.
+  const guess = React.useMemo(() => (layout === "guess" && model ? guessData(model) : null), [model])
+  const [answers, setAnswers] = React.useState<Record<string, { answer: GuessAnswer; open: boolean }>>({})
+  const guessScene = guess?.scenes[scene]
   const filter = React.useMemo<Filter>(
-    () => ({ value: filterValue, series: new Set((model?.series ?? []).filter((s) => !hidden.has(s))) }),
-    [filterValue, hidden, model]
+    () => guessScene?.filter ?? { value: filterValue, series: new Set((model?.series ?? []).filter((s) => !hidden.has(s))) },
+    [filterValue, hidden, model, guessScene]
   )
   const timeline = React.useMemo(() => (layout === "timeline" && model ? model.timeline(filter) : null), [model, filter])
   const last = timeline ? timeline.last : 0
   // The timeline opens on the whole period, compared with its middle.
   const shownSpan = span ?? { from: Math.floor(last / 2), to: last }
-  const spec = timeline ? RACE_VIEW : (recipe.views.find((v) => v.id === view) ?? recipe.views[0])
+  // The deck shows the recipe's views as scenes.
+  const spec = timeline ? RACE_VIEW : layout === "deck" ? recipe.views[scene] : (recipe.views.find((v) => v.id === view) ?? recipe.views[0])
   // The timeline's lenses (stop J): index, one thing left out, the What-if lift. A lifted
   // series that is turned off lifts nothing; only fields the recipe declares move with it.
   // A lens only counts while it changes something on screen: a thing left out that is not
@@ -116,10 +159,19 @@ export function ShowcaseApp() {
     }),
     [scale, withoutHere, lift, liftIndex]
   )
-  const buckets = React.useMemo(
-    () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race, adjust) : (model?.buckets(spec, filter) ?? [])),
-    [timeline, shownSpan.to, model, spec, filter, adjust]
+  const deckLow = layout === "deck" && low && (spec.form === "dumbbell" || spec.form === "bridge")
+  const allBuckets = React.useMemo(
+    () => {
+      if (timeline) return timeline.race(shownSpan.to, LIMITS.buckets.race, adjust)
+      const rows = model?.buckets(spec, filter, deckLow ? LIMITS.deckLowRows : undefined) ?? []
+      return model && layout === "deck" && spec.form === "dumbbell" ? keepMover(rows, model.buckets(spec, filter, Infinity)) : rows
+    },
+    [timeline, shownSpan.to, model, spec, filter, adjust, deckLow]
   )
+  // On a low screen a dumbbell's Other is many things in one row, longer than any named one: it goes, and the
+  // headline says what the rows cover. A bridge keeps it: without that step it would not add up.
+  const noOther = deckLow && spec.form === "dumbbell"
+  const buckets = React.useMemo(() => (noOther ? allBuckets.filter((b) => b.id !== OTHER) : allBuckets), [allBuckets, noOther])
   const race = React.useMemo(() => {
     if (!timeline) return undefined
     const ranks = timeline.ranks(shownSpan.to, adjust)
@@ -146,6 +198,68 @@ export function ShowcaseApp() {
     }, playStepMs(timeline.steps.length))
     return () => window.clearInterval(id)
   }, [playing, timeline])
+  // The particles layout: its scenes, and dots of one amount for them all.
+  const particles = React.useMemo(() => {
+    if (layout !== "particles" || !model) return null
+    const scenes = particleScenes(model)
+    const totals = scenes[0].buckets[0].values
+    const unit = dotAmount(sum(totals), small ? LIMITS.particles.smallDots : LIMITS.particles.dots)
+    return { scenes, unit, counts: wholeParts(totals, Math.round(sum(totals) / unit)) }
+  }, [model, small])
+  const mosaic = React.useMemo(() => (layout === "mosaic" && model ? { scenes: mosaicScenes(model) } : null), [model])
+  const split = React.useMemo(() => (layout === "splitmap" && model ? splitMap(model.data, recipe) : null), [model])
+  const drop = React.useMemo(() => (layout === "drop" && model ? dropData(model, LIMITS.drop[narrow ? "narrowBins" : small ? "phoneBins" : "bins"]) : null), [model, narrow, small])
+  const magnets = React.useMemo(() => (layout === "magnets" && model ? magnetsData(model) : null), [model])
+  /** Presses of the scene bar's own button. */
+  const [acts, setActs] = React.useState(0)
+  // The face-off: any two things, opening on the largest pair that makes a contest.
+  const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
+  const [pair, setPair] = React.useState<[string, string] | null>(null)
+  const opening = React.useMemo(() => versus && openingPair(versus, recipe.data.measure.good), [versus])
+  const sides = pair ?? opening
+  /** The right side meets the next thing by size, skipping the left one. */
+  const nextOpponent = React.useCallback(
+    (by: number) => {
+      if (!versus || !opening || versus.things.length < 3) return
+      setPair((prev) => {
+        const [a, b] = prev ?? opening
+        const ids = versus.things.map((x) => x.id).filter((id) => id !== a)
+        return [a, ids[(ids.indexOf(b) + by + ids.length) % ids.length]]
+      })
+    },
+    [versus, opening]
+  )
+  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic ?? drop ?? magnets ?? guess)?.scenes.length ?? 0)
+  const deck = React.useMemo(() => {
+    if (layout !== "deck" || !model) return null
+    const { current, previous } = model.kpis(filter)
+    const field = recipe.data.measure.field
+    return {
+      view: spec.id as ViewKey,
+      fact: sceneFact(spec, spec === recipe.views[0], buckets, { now: current[field] ?? 0, was: previous[field] ?? 0 }),
+      rest:
+        buckets.length < allBuckets.length && "field" in spec.by
+          ? { count: buckets.length, all: model.buckets(spec, filter, Infinity).length, share: sum(buckets.flatMap((b) => b.values)) / Math.max(1e-9, sum(allBuckets.flatMap((b) => b.values))) }
+          : null,
+    }
+  }, [model, filter, spec, buckets, allBuckets])
+  React.useEffect(() => {
+    if (!sceneCount && !versus) return
+    // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button, input")) return
+      setPlaying(false)
+      if (versus) return nextOpponent(e.key === "ArrowRight" ? 1 : -1)
+      setScene((s) => (s + (e.key === "ArrowRight" ? 1 : sceneCount - 1)) % sceneCount)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [sceneCount, versus, nextOpponent])
+  React.useEffect(() => {
+    if (!playing || (!sceneCount && !versus)) return
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : SCENE_MS)
+    return () => window.clearInterval(id)
+  }, [playing, sceneCount, versus, nextOpponent])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
   // The ranking the pin reads: in the timeline, the ranks at "up to", as the bars and the movers show them.
   const pinRanks = React.useMemo(
@@ -165,6 +279,10 @@ export function ShowcaseApp() {
             .replace("{top}", formatPercent(spot.top, { maximumFractionDigits: 0 })),
         }
       : null
+
+  /** Keeps a scene's guess until it is drawn again; null clears it. The headline shows the total once the real line has run. */
+  const answerGuess = (id: string, answer: GuessAnswer | null) =>
+    setAnswers((all) => ({ ...Object.fromEntries(Object.entries(all).filter(([k]) => k !== id)), ...(answer && { [id]: { answer, open: false } }) }))
 
   const state: ShowcaseState = {
     status,
@@ -193,9 +311,43 @@ export function ShowcaseApp() {
     lift,
     setLift,
     adjust,
+    particles,
+    mosaic,
+    split,
+    drop,
+    magnets,
+    guess: guess && guessScene ? { data: guess, answer: answers[guessScene.id]?.answer ?? null, open: answers[guessScene.id]?.open ?? false } : null,
+    act: () => {
+      setPlaying(false)
+      setActs((n) => n + 1)
+      if (guessScene) answerGuess(guessScene.id, null)
+    },
+    deck,
+    versus:
+      versus && sides
+        ? {
+            data: versus,
+            sides,
+            // Choosing the thing on the other side swaps the two.
+            setSide: (side, id) => {
+              setPlaying(false)
+              const other = sides[1 - side] === id ? sides[side] : sides[1 - side]
+              setPair(side === 0 ? [id, other] : [other, id])
+            },
+            touch: () => setPlaying(false),
+          }
+        : null,
+    scene,
+    setScene: (next) => {
+      setPlaying(false)
+      setScene(next)
+    },
     setPlaying: (next) => {
       // Play from the end starts again at "compare from".
       if (next && timeline && shownSpan.to >= timeline.last) setSpan({ ...shownSpan, to: Math.min(shownSpan.from + 1, timeline.last) })
+      // A scene bar moves at once, so pressing play shows something.
+      if (next && versus) nextOpponent(1)
+      if (next && sceneCount) setScene((s) => (s + 1) % sceneCount)
       setPlaying(next)
     },
     toggleSeries: (series) => {
@@ -213,20 +365,96 @@ export function ShowcaseApp() {
     },
   }
 
-  const slotParts = SLOT_PARTS[layout]
+  /** Swiping through the scenes (deck, mosaic, split map, drop, magnets, guess); any press stops playing. */
+  const sceneTouch = {
+    onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
+    onTouch: () => setPlaying(false),
+  }
+
   const slots = Object.fromEntries(
-    (Object.keys(slotParts) as SlotName[]).map((slot) => {
-      const Part = parts[slotParts[slot]]
+    (Object.entries(SLOT_PARTS[layout]) as [SlotName, PartName][]).map(([slot, name]) => {
+      const Part = parts[name]
       return [slot, <Part key={slot} />]
     })
-  ) as Record<SlotName, React.ReactNode>
+  ) as Partial<Record<SlotName, React.ReactNode>>
+  const Skeleton = SKELETONS[layout]
 
   return (
     <ShowcaseContext.Provider value={state}>
-      <Stage
+      <Skeleton
         look={look}
         slots={slots}
-        chart={(plot) => <MainChart view={spec} buckets={buckets} series={model?.series ?? []} plot={plot} title={timeline ? t.showcase.rankingTitle : t.showcase.views[view]} motion={LOOK_MOTION[look]} selection={selection} onSelect={state.select} scale={scale} spotlight={spotlight} race={race} />}
+        chart={(plot) =>
+          layout === "faceoff" ? (
+            versus && sides && (
+              <FaceoffChart
+                versus={versus}
+                breakdown={versus.breakdowns[scene] ?? versus.breakdowns[0]}
+                sides={sides}
+                plot={plot}
+                motion={LOOK_MOTION[look]}
+                onStep={(by) => nextOpponent(by)}
+                onTouch={() => setPlaying(false)}
+              />
+            )
+          ) : layout === "splitmap" ? (
+            split && <SplitMapChart map={split} level={scene} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
+          ) : layout === "drop" ? (
+            drop && <DropChart drop={drop} scene={scene} shakes={acts} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
+          ) : layout === "magnets" ? (
+            magnets && <MagnetChart magnets={magnets} scene={scene} resets={acts} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
+          ) : layout === "guess" ? (
+            state.guess && guessScene && (
+              <GuessChart
+                guess={state.guess.data}
+                scene={guessScene}
+                answer={state.guess.answer}
+                playing={playing}
+                plot={plot}
+                motion={LOOK_MOTION[look]}
+                onAnswer={(answer) => answerGuess(guessScene.id, answer)}
+                onOpen={(id) => setAnswers((all) => (all[id] && !all[id].open ? { ...all, [id]: { ...all[id], open: true } } : all))}
+                {...sceneTouch}
+              />
+            )
+          ) : layout === "mosaic" ? (
+            mosaic && mosaic.scenes.length > 0 && (
+              <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
+            )
+          ) : layout === "particles" ? (
+            particles && (
+              <ParticleChart
+                scenes={particles.scenes}
+                scene={scene}
+                counts={particles.counts}
+                series={model?.series ?? []}
+                plot={plot}
+                motion={LOOK_MOTION[look]}
+                selection={selection}
+                onSelect={state.select}
+                onTouch={() => setPlaying(false)}
+              />
+            )
+          ) : (
+            // The deck waits for its data: its first view rises into an empty screen.
+            (layout !== "deck" || model) && (
+              <MainChart
+                view={spec}
+                buckets={buckets}
+                series={model?.series ?? []}
+                plot={plot}
+                title={timeline ? t.showcase.rankingTitle : t.showcase.views[deck ? deck.view : view]}
+                motion={LOOK_MOTION[look]}
+                selection={selection}
+                onSelect={state.select}
+                scale={scale}
+                spotlight={spotlight}
+                race={race}
+                deck={deck ? sceneTouch : undefined}
+              />
+            )
+          )
+        }
       />
     </ShowcaseContext.Provider>
   )

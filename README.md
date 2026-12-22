@@ -12,9 +12,14 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: two layouts (**Stage**, one chart that morphs between views, and
-**Timeline**, the ranking racing through the period with a time scrubber) and eight looks. `/dashboard-kit:showcase`
-deals three templates (always one dark look) for the user to pick. These are the same images the user picks from
+A showcase template is a layout × a look: nine layouts (**Stage**, one chart that morphs between views,
+**Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
+fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
+them, **Scene deck**, the views as full-screen
+scenes with one huge figure each, **Drop**, every thing a ball that falls into its bin and can be thrown, **Magnets**, things
+drawn to magnets for growth, size or a share, which the viewer moves, and **Guess**, where the viewer draws the second half of the
+period and the real line answers) and eight looks. `/dashboard-kit:showcase`
+deals three templates that fit the data and the purpose (always one dark look) for the user to pick. These are the same images the user picks from
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
 Stage, in every look:
@@ -34,6 +39,48 @@ Timeline, in two of them (every look has one: `looks/<look>.timeline.png`):
 | Tactile Pop | Aurora Night (dark) |
 |---|---|
 | ![Tactile Pop timeline](prototypes/showcase/looks/tactile-pop.timeline.png) | ![Aurora Night timeline](prototypes/showcase/looks/aurora-night.timeline.png) |
+
+Particles, in two of them (every look has one: `looks/<look>.particles.png`); it also fits a phone:
+
+| Risograph | Aurora Night (dark) |
+|---|---|
+| ![Risograph particles](prototypes/showcase/looks/risograph.particles.png) | ![Aurora Night particles](prototypes/showcase/looks/aurora-night.particles.png) |
+
+Face-off, in two of them (every look has one: `looks/<look>.faceoff.png`); it also fits a phone:
+
+| Tactile Pop | Obsidian Stage (dark) |
+|---|---|
+| ![Tactile Pop face-off](prototypes/showcase/looks/tactile-pop.faceoff.png) | ![Obsidian Stage face-off](prototypes/showcase/looks/obsidian-stage.faceoff.png) |
+
+Split map, in two of them (every look has one: `looks/<look>.splitmap.png`); it also fits a phone:
+
+| Swiss Poster | Obsidian Stage (dark) |
+|---|---|
+| ![Swiss Poster split map](prototypes/showcase/looks/swiss-poster.splitmap.png) | ![Obsidian Stage split map](prototypes/showcase/looks/obsidian-stage.splitmap.png) |
+
+Drop, in two of them (every look has one: `looks/<look>.drop.png`); it also fits a phone:
+
+| Tactile Pop | Aurora Night (dark) |
+|---|---|
+| ![Tactile Pop drop](prototypes/showcase/looks/tactile-pop.drop.png) | ![Aurora Night drop](prototypes/showcase/looks/aurora-night.drop.png) |
+
+Magnets, in two of them (every look has one: `looks/<look>.magnets.png`); it also fits a phone:
+
+| Precision Glass | Obsidian Stage (dark) |
+|---|---|
+| ![Precision Glass magnets](prototypes/showcase/looks/precision-glass.magnets.png) | ![Obsidian Stage magnets](prototypes/showcase/looks/obsidian-stage.magnets.png) |
+
+Guess, drawn and answered, in two of them (every look has one: `looks/<look>.guess.png`); it also fits a phone:
+
+| Editorial Paper | Blueprint (dark) |
+|---|---|
+| ![Editorial Paper guess](prototypes/showcase/looks/editorial-paper.guess.png) | ![Blueprint guess](prototypes/showcase/looks/blueprint.guess.png) |
+
+Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
+
+| Swiss Poster | Aurora Night (dark) |
+|---|---|
+| ![Swiss Poster scene deck](prototypes/showcase/looks/swiss-poster.deck.png) | ![Aurora Night scene deck](prototypes/showcase/looks/aurora-night.deck.png) |
 
 ## Recommended model
 

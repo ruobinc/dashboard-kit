@@ -13,7 +13,15 @@ const load = (path) => import(pathToFileURL(join(root, path)).href)
 const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
 const { recipeProblems, summingNotes, periodUnit } = await load("src/showcase/recipe.types.ts")
 const { periodTextProblems } = await load("scripts/check-showcase.mjs")
-const { ShowcaseModel, sum } = await load("src/showcase/data/model.ts")
+const { ShowcaseModel, NET, sum } = await load("src/showcase/data/model.ts")
+const { particleScenes, dotAmount, wholeParts, splitDots } = await load("src/showcase/data/particles.ts")
+const { mosaicScenes } = await load("src/showcase/data/mosaic.ts")
+const { splitMap } = await load("src/showcase/data/splitMap.ts")
+const { dropData } = await load("src/showcase/data/drop.ts")
+const { magnetsData } = await load("src/showcase/data/magnets.ts")
+const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts")
+const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
+const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
 const { buildSyntheticRecords } = await load("src/showcase/data/synthetic.ts")
 
@@ -51,10 +59,102 @@ for (const name of names) {
         const filter = { value, series }
         const total = model.kpis(filter).current[field]
         assert.ok(value !== null || total > 0, "the current period has no rows")
-        for (const view of recipe.views) close(sum(model.buckets(view, filter).map((b) => sum(b.values))), total)
+        for (const view of recipe.views) {
+          const buckets = model.buckets(view, filter)
+          // A bridge ends in its net bar (NET), the sum of the steps above it.
+          const steps = buckets.filter((b) => b.id !== NET)
+          close(sum(steps.map((b) => sum(b.values))), total)
+          if (view.form === "bridge") close(sum(buckets.at(-1).values), total)
+        }
         close(sum(model.seriesItems(filter).filter((s) => s.selected).map((s) => s.value)), total)
         if (total > 0) close(sum(model.ranking(filter, 1000).map((r) => r.share)), 1)
       }
     }
+
+    // The particles layout needs nothing from the recipe: every scene holds the same dots.
+    const total = model.kpis({ value: null, series: new Set(model.series) }).current[field]
+    const scenes = particleScenes(model)
+    assert.ok(scenes.length >= 3 && scenes.length <= LIMITS.particles.scenes, `${scenes.length} scenes`)
+    const counts = wholeParts(scenes[0].buckets[0].values, Math.round(total / dotAmount(total)))
+    for (const scene of scenes) {
+      close(sum(scene.buckets.map((b) => sum(b.values))), total)
+      assert.ok(scene.kind === "date" || scene.buckets.length <= LIMITS.particles.groups, scene.id)
+      const cells = splitDots(scene.buckets, counts)
+      counts.forEach((n, s) => assert.equal(sum(cells.map((row) => row[s])), n))
+    }
+
+    // A view with a detail line is asked for under another key; its scene must not get lost.
+    const detailed = { ...recipe, views: recipe.views.map((v) => ("field" in v.by ? { ...v, detail: recipe.data.series } : v)) }
+    const detailedScenes = particleScenes(new ShowcaseModel(await loadShowcase(source, detailed), detailed))
+    assert.deepEqual(detailedScenes.map((s) => [s.id, s.buckets.length]), scenes.map((s) => [s.id, s.buckets.length]))
+
+    // The mosaic: at least two cuts of the same total, with the same amount of every color.
+    const cuts = mosaicScenes(model)
+    assert.ok(cuts.length >= 2 && cuts.length <= LIMITS.mosaic.scenes, `${cuts.length} cuts`)
+    for (const cut of cuts) scenes[0].buckets[0].values.forEach((v, s) => close(sum(cut.buckets.map((b) => b.values[s])), v))
+
+    // The split map: every level adds up to the same total, now and before; no thing is lost.
+    const asSplit = { ...recipe, layout: "splitmap" }
+    assert.deepEqual(recipeProblems(asSplit, Object.keys(showcaseCsvFields)), [])
+    const split = splitMap(await loadShowcase(source, asSplit), asSplit)
+    assert.ok(split, "nothing to split")
+    assert.ok(split.levels.length >= 2 && split.levels.length <= LIMITS.splitmap.levels, `${split.levels.length} levels`)
+    assert.ok(split.leaves.length <= LIMITS.splitmap.things, `${split.leaves.length} things`)
+    for (const level of split.levels) {
+      close(sum(level.groups.map((g) => g.now)), total)
+      close(sum(level.groups.map((g) => g.was)), sum(split.levels[0].groups.map((g) => g.was)))
+    }
+
+    // The drop layout: every scene holds every ball once and adds up to the same total, now and before.
+    const asDrop = { ...recipe, layout: "drop" }
+    const dropModel = new ShowcaseModel(await loadShowcase(source, asDrop), asDrop)
+    for (const most of [LIMITS.drop.bins, LIMITS.drop.narrowBins]) {
+      const drop = dropData(dropModel, most)
+      assert.ok(drop && drop.balls.length <= LIMITS.drop.things, "nothing to drop")
+      assert.ok(drop.scenes.length >= 2 && drop.scenes.length <= LIMITS.drop.scenes, `${drop.scenes.length} scenes`)
+      for (const scene of drop.scenes) {
+        assert.ok(scene.bins.length <= most, scene.id)
+        assert.deepEqual(scene.bins.flatMap((b) => b.balls).sort((a, b) => a - b), drop.balls.map((_, i) => i))
+        close(sum(scene.bins.map((b) => b.now)), total)
+        for (const b of scene.bins) close(sum(b.balls.map((i) => drop.balls[i].was)), b.was)
+      }
+    }
+
+    // The magnets: every thing once, the same total, and enough properties to play with.
+    const asMagnets = { ...recipe, layout: "magnets" }
+    const magnets = magnetsData(new ShowcaseModel(await loadShowcase(source, asMagnets), asMagnets))
+    assert.ok(magnets && magnets.list.length <= LIMITS.magnets.things, "nothing to pull")
+    close(sum(magnets.list.map((x) => x.now)), total)
+    assert.ok(magnets.properties.length >= 4 && magnets.scenes.length >= 2, `${magnets.properties.length} properties`)
+    for (const p of magnets.properties) assert.ok(Math.min(...p.pull) === 0 && Math.max(...p.pull) === 1, p.id)
+    for (const s of magnets.scenes) for (const id of s.on) assert.ok(magnets.properties.some((p) => p.id === id))
+
+    // The guess: the whole first, every step once, and an answer that is not zero in any scene.
+    const asGuess = { ...recipe, layout: "guess" }
+    const guess = guessData(new ShowcaseModel(await loadShowcase(source, asGuess), asGuess))
+    assert.ok(guess && guess.scenes.length >= 2 && guess.scenes.length <= LIMITS.guess.scenes, "nothing to guess")
+    close(sum(guess.scenes[0].values), total)
+    for (const s of guess.scenes) {
+      assert.equal(s.values.length, guess.steps.length)
+      const pace = samePace(s.values, guess.known, guess.unit)
+      assert.equal(pace.length, guess.steps.length - guess.known)
+      assert.ok(Number.isFinite(scoreOf(pace, s.values.slice(guess.known)).error), s.id)
+    }
+
+    // The face-off: every breakdown and the days add up to each thing's total.
+    const faceoff = { ...recipe, layout: "faceoff" }
+    assert.deepEqual(recipeProblems(faceoff, Object.keys(showcaseCsvFields)), [])
+    const versusModel = new ShowcaseModel(await loadShowcase(source, faceoff), faceoff)
+    assert.deepEqual(versusModel.dataProblems().errors, [])
+    const versus = versusData(versusModel)
+    assert.ok(versus, "no two things")
+    close(sum(versus.things.map((x) => x.total)), total)
+    assert.ok(versus.breakdowns.length <= LIMITS.faceoff.breakdowns)
+    for (const thing of versus.things) {
+      for (const b of versus.breakdowns) close(sum(b.values.get(thing.id)), thing.total)
+      close(sum(versus.bySteps.get(thing.id)), thing.total)
+    }
+    const [a, b] = openingPair(versus, recipe.data.measure.good)
+    assert.ok(a !== b && winsBetween(versus, a, b).length <= versus.steps.length)
   })
 }

@@ -6,10 +6,19 @@ import type { LookName } from "./looks.ts"
  * The layout (stop I): how the screen plays. "stage": one large chart that morphs between the
  * recipe's views. "timeline": the ranking field races through the period with a time scrubber,
  * last period's pace as a shadow, and the movers between two moments (the views are not used).
+ * "particles": no panels; the total as dots of one amount that regroup scene by scene (by the
+ * filter, the series, field views and the dates; the recipe adds nothing).
  * Chosen by the user from the dealt candidates, like the look.
+ * "faceoff": two things of one field (`versus`), one per half of the screen, with mirrored bars.
+ * "deck": one view at a time, edge to edge, under one statement in very large type.
+ * "splitmap": size against growth; the circles of a group fly out of it (region, country, store).
+ * "drop": every thing is a ball that falls into the bin it belongs to; balls can be thrown.
+ * "magnets": every thing drawn to magnets that stand for its properties; the viewer moves them.
+ * "guess": half of the period is hidden; the viewer draws it, then the real line runs over it.
+ * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -46,7 +55,7 @@ export type BucketBy<F extends string = string> =
   | { field: F; order?: "size" | "number" | "name"; label?: "hour" }
 
 /** `race` is the timeline layout's own form (ranked bars that reorder); recipes never name it. */
-export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "waffle" | "beeswarm" | "race"
+export type ChartForm = "bars" | "treemap" | "bubbles" | "calendar" | "dumbbell" | "bridge" | "waffle" | "beeswarm" | "race"
 
 export type ViewSpec<F extends string = string, V extends string = string> = {
   id: V
@@ -61,6 +70,9 @@ export type ViewSpec<F extends string = string, V extends string = string> = {
    * waffle: a few categories as squares of one fixed amount each: counted, not compared by area;
    * dumbbell: up to 12 categories, the previous period's total and the current one joined
    *   by a line: what grew and what shrank.
+   * bridge: up to 8 categories, each one's change from the previous period as a step, largest
+   *   rise first, ending in the net change: what drove the change. Additive measures only (a
+   *   sum, never an average); may group by the series field.
    * SHOWCASE.md section 4 has the table of which data fits which form.
    */
   form: ChartForm
@@ -131,6 +143,11 @@ export type Recipe<F extends string = string, V extends string = string, K exten
    * shows the assumption honestly (sales / transactions rises when only sales move).
    */
   whatIf?: { with: F[] }
+  /**
+   * Face-off layout: the field whose values meet, any two at a time (default: the ranking
+   * field). Best with 2 to about 20 values people compare by name: countries, teams, channels.
+   */
+  versus?: { field: F }
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
   /** Two to six views; the first one shows first. */
@@ -140,6 +157,9 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 /** The screen's recipe: field names from fields.ts, view and KPI names from the locale files. */
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
+/** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess"]
+
 // Limits the screen is designed for.
 // - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
 //   are folded into Other at run time, so totals still agree. The ranking of
@@ -147,7 +167,8 @@ export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 // - bars: never folded or cut, because their order carries meaning (days, hours,
 //   steps). More than `bars` buckets still draws, just thin; group by a coarser field
 //   or use a treemap instead (SHOWCASE.md).
-// - waffle and dumbbell buckets fold into Other like bubbles. Beeswarm buckets never
+// - waffle and dumbbell buckets fold into Other like bubbles; bridge buckets fold the
+//   smallest changes (not the smallest totals), so a big change of a small thing shows. Beeswarm buckets never
 //   fold (an Other dot would be a false outlier); past the limit, check:showcase errs.
 export const LIMITS = {
   views: [2, 6],
@@ -156,9 +177,28 @@ export const LIMITS = {
   periodMonths: [3, 12],
   series: 6,
   filterValues: 4,
-  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, race: 10 },
+  buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, bridge: 8, race: 10 },
   /** The timeline needs this many things in the ranking field to race, and this many steps (days or months). */
   timeline: { things: 6, steps: 6 },
+  /**
+   * Particles: at most this many dots (60 frames a second without a graphics card; 3,000 was 48),
+   * half as many on a small screen, groups per scene (then Other) and scenes.
+   */
+  particles: { dots: 1600, smallDots: 800, groups: 8, scenes: 5 },
+  /** Split map: levels, and how many things tell something (fewer: use the stage) and stay apart. */
+  splitmap: { levels: 3, least: 4, things: 80 },
+  /** Drop: how many things make a pile (fewer: use the stage) and stay large enough to grab; bins (then Other) and scenes. */
+  drop: { least: 6, things: 80, bins: 12, phoneBins: 8, narrowBins: 4, scenes: 4 },
+  /** Magnets: how many things tell something and stay apart; ratio KPIs and series that become magnets. */
+  magnets: { least: 8, things: 150, ratios: 2, series: 4 },
+  /** Guess: the days or months it takes to see a part and draw the rest, and scenes. */
+  guess: { steps: 6, scenes: 5 },
+  /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
+  mosaic: { scenes: 5, columns: 14 },
+  /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */
+  deckLowRows: 6,
+  /** Face-off: rows per breakdown (then Other) and breakdowns in the switch. */
+  faceoff: { rows: 8, breakdowns: 3 },
   /** A beeswarm with fewer things than this shows no spread; use bars or bubbles. */
   beeswarmMin: 12,
 } as const
@@ -195,6 +235,10 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     known(goal.field, "data.goal")
     if (goal.field === data.measure.field) problems.push("data.goal: the goal field must be its own column, not the measure")
   } else if (goal && !(Number.isFinite(goal.total) && goal.total > 0)) problems.push("data.goal.total must be a number above 0")
+  if (recipe.versus) {
+    known(recipe.versus.field, "versus")
+    if (recipe.versus.field === data.series || recipe.versus.field === data.date) problems.push("versus: the field must not be the series or the date")
+  }
   if (recipe.whatIf) {
     const kpiFields = summedFields(recipe)
     for (const f of recipe.whatIf.with) {
@@ -229,7 +273,8 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
       if (v.form === "calendar") problems.push(`${where}: form "calendar" needs { date: "day" }`)
       if (v.form === "beeswarm" && v.by.order !== undefined) problems.push(`${where}: a beeswarm places by value; leave out order`)
       known(v.by.field, where)
-      if (v.by.field === data.series) problems.push(`${where}: grouping by the series field leaves one color per bucket`)
+      // A bridge shows changes, not series colors: "which product drove the change" is its best question.
+      if (v.by.field === data.series && v.form !== "bridge") problems.push(`${where}: grouping by the series field leaves one color per bucket`)
       if (v.by.field === data.filter) problems.push(`${where}: grouping by the filter field leaves one bucket per tab`)
       if (v.by.label === "hour" && v.by.order !== "number") problems.push(`${where}: label "hour" needs order "number"`)
     }
@@ -249,6 +294,9 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   })
   return problems
 }
+
+/** The face-off's field: `versus`, or the ranking field. */
+export const versusField = (recipe: Recipe) => recipe.versus?.field ?? recipe.data.ranking.field
 
 /** The period's unit: "month" for a periodMonths recipe, else "day". */
 export function periodUnit(recipe: Recipe): "day" | "month" {
