@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { formatDelta, formatPercent, t } from "@/i18n"
+import { formatPercent, t } from "@/i18n"
 
 import { sum } from "../data/model"
 import { left, moves, nextPart, places, type Knockout, type KnockoutScene, type Move } from "../data/knockout"
@@ -26,6 +26,7 @@ const TWICE_MS = 450
 export function KnockoutChart({
   data,
   scene,
+  shows,
   acts,
   plot,
   onSay,
@@ -34,6 +35,8 @@ export function KnockoutChart({
 }: {
   data: Knockout
   scene: KnockoutScene
+  /** Whether it shows by itself what it does: when the screen opens and while it plays, never because a tab was chosen. */
+  shows: boolean
   /** Counts the presses of the scene bar's own button: the next part goes; with one left, all come back. */
   acts: number
   plot: Rect
@@ -148,7 +151,9 @@ export function KnockoutChart({
   )
   const next = React.useCallback(() => nextPart(data, towers, shown, engine.current?.out ?? new Set()), [data, towers, shown, engine])
   // It opens by taking out the part that stirs the places most, and puts it back: at rest everything is there.
+  const [asked] = React.useState(shows)
   React.useEffect(() => {
+    if (!asked) return
     let id = window.setTimeout(() => {
       const part = next()
       if (touched.current || part === null) return
@@ -158,7 +163,7 @@ export function KnockoutChart({
       }, KNOCKOUT_MOTION.show)
     }, KNOCKOUT_MOTION.wait)
     return () => window.clearTimeout(id)
-  }, [next, knock, back])
+  }, [asked, next, knock, back])
   const act = React.useRef(() => {})
   React.useLayoutEffect(() => {
     act.current = () => {
@@ -185,7 +190,7 @@ export function KnockoutChart({
     onSay({
       lead: k.knockoutLead.replace("{measure}", t.showcase.measureTitle).replace("{parts}", out.map((p) => parts[p]).join(k.knockoutAnd)),
       value: measure.full(rest),
-      note: [formatDelta(rest / data.total - 1).text, ...(up || down ? [up && tell(up, k.knockoutUp), down && tell(down, k.knockoutDown)].filter((s) => s !== null) : [k.knockoutSame])].join(" · "),
+      note: [k.knockoutLess.replace("{share}", formatPercent(1 - rest / data.total, { maximumFractionDigits: 1 })), ...(up || down ? [up && tell(up, k.knockoutUp), down && tell(down, k.knockoutDown)].filter((s) => s !== null) : [k.knockoutSame])].join(" · "),
     })
   }, [out, data, towers, names, parts, onSay])
 
@@ -241,6 +246,8 @@ export function KnockoutChart({
   })
 
   const over = hot && towers[hot.tower]
+  // What the card says is about the tower as it stands.
+  const rest = over ? left(over, new Set(out)) : 0
   return (
     <>
       <Overlay
@@ -251,8 +258,9 @@ export function KnockoutChart({
                 title={names[hot.tower]}
                 rows={[
                   { label: parts[hot.part], value: measure.full(over.values[hot.part]) },
-                  { label: t.showcaseKit.knockoutShare, value: formatPercent(over.values[hot.part] / over.total, { maximumFractionDigits: 0 }) },
-                  { label: t.showcase.measureTitle, value: measure.full(over.total) },
+                  { label: t.showcaseKit.knockoutShare, value: formatPercent(over.values[hot.part] / rest, { maximumFractionDigits: 0 }) },
+                  ...(out.length > 0 ? [{ label: t.showcaseKit.knockoutLeft, value: measure.full(rest) }] : []),
+                  { label: out.length > 0 ? t.showcaseKit.knockoutWhole : t.showcase.measureTitle, value: measure.full(over.total) },
                 ]}
                 box={hot.spot}
                 plot={plot}

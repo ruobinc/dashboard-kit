@@ -12,6 +12,9 @@ export type Balance = { total: number; scenes: BalanceScene[] }
 /** Sums this close to one another, as a share of the larger one, count as even. */
 export const EVEN = 0.004
 
+/** Within this much of one another two sides are worth showing as a pair. */
+export const CLOSE = 0.05
+
 /** How much heavier the heavier side is: 0.25 = 25% more than the other; Infinity against nothing. */
 export const heavier = (a: number, b: number) => (Math.min(a, b) > 0 ? Math.max(a, b) / Math.min(a, b) - 1 : a === b ? 0 : Infinity)
 
@@ -48,11 +51,11 @@ export function openingPans(things: readonly Pick<Balloon, "now">[]): Pans {
   const amount = (list: readonly number[]) => sum(list.map((i) => things[i].now))
   for (let i = 0; i < things.length - 2; i++) {
     const pans = weigh(things, i)
-    if (pans.right.length > 1 && heavier(amount(pans.left), amount(pans.right)) < 0.05) return pans
+    if (pans.right.length > 1 && heavier(amount(pans.left), amount(pans.right)) < CLOSE) return pans
   }
   for (const left of [[0, 1], [0, 1, 2]]) {
     const right = match(things, amount(left), things.map((_, i) => i).filter((i) => !left.includes(i)))
-    if (right.length > left.length && heavier(amount(left), amount(right)) < 0.05) return { left, right }
+    if (right.length > left.length && heavier(amount(left), amount(right)) < CLOSE) return { left, right }
   }
   return weigh(things, 0)
 }

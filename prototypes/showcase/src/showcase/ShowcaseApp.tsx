@@ -103,6 +103,9 @@ export function ShowcaseApp() {
   const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
   const [playing, setPlaying] = React.useState(false)
   const [scene, setScene] = React.useState(Math.max(0, layout === "deck" ? recipe.views.findIndex((v) => v.id === viewFromUrl()) : 0))
+  /** Whether the first scene has been left: a scene shows by itself what it does when the screen opens, not at every tab. */
+  const [turned, setTurned] = React.useState(false)
+  if (scene !== 0 && !turned) setTurned(true)
   const small = useScreen(PHONE)
   const low = useScreen(LOW)
   const narrow = useScreen(NARROW)
@@ -449,11 +452,11 @@ export function ShowcaseApp() {
           ) : layout === "droplets" ? (
             play?.layout === "droplets" && <DropletsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "knockout" ? (
-            play?.layout === "knockout" && <KnockoutChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "knockout" && <KnockoutChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} shows={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "balance" ? (
             play?.layout === "balance" && <BalanceChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "water" ? (
-            play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

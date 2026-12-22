@@ -33,6 +33,12 @@ export function splitFields(recipe: Recipe): Candidate[] {
   return out
 }
 
+/** More things than this are not taken in at once. */
+const TAKEN_IN = 15
+/** Whether a scene is the ranked field, the one the viewer asked for, with few enough things to open the screen. */
+export const isMain = (recipe: Recipe, id: string, things: number) =>
+  things <= TAKEN_IN && splitFields(recipe).some((c) => c.id === id && c.field === recipe.data.ranking.field)
+
 const text = (row: Row, field: string) => String(row[field] ?? "")
 
 /** For every value of `inner`, its one value of `outer`; null when some value has several. */

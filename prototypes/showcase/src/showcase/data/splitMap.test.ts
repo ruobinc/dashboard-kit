@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
 import type { ShowcaseData } from "./queries.ts"
-import { childrenOf, nests, splitInside, splitMap } from "./splitMap.ts"
+import { childrenOf, isMain, nests, splitInside, splitMap } from "./splitMap.ts"
 
 const recipe = (extra: Partial<Recipe["data"]> = {}): Recipe => ({
   look: "blueprint",
@@ -63,4 +63,11 @@ test("inside a group: its parts only, adding up to it, and the things keep their
     const ids = leaf.group.map((g, l) => inner.levels[l].groups[g]?.id)
     assert.deepEqual(ids, region === "Asia" ? [region, country, store] : [region, undefined, undefined])
   }
+})
+
+test("the ranked field opens a screen when all of it can be taken in", () => {
+  const recipe = { data: { series: "kind", filter: "region", ranking: { field: "store" } }, views: [{ id: "shops", form: "bars", by: { field: "store" } }] } as unknown as Recipe
+  assert.equal(isMain(recipe, "shops", 11), true)
+  assert.equal(isMain(recipe, "shops", 45), false)
+  assert.equal(isMain(recipe, "filter", 5), false)
 })

@@ -67,7 +67,9 @@ function span(play: Play, scene: number): string {
   if (play.layout === "zipper") return last(play.data.steps.length)
   if (play.layout === "cards") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0) + some(play.data.cards.length, play.data.cards.length + play.data.more)
   if (play.layout === "strings") return last(play.data.steps.length) + some(play.data.scenes[scene].lines.length, play.data.scenes[scene].of)
-  if (play.layout === "knockout") return withPeriod(t.showcase.period) + some(Math.min(LIMITS.knockout.towers, play.data.scenes[scene].towers.length), play.data.scenes[scene].towers.length)
+  // These two compare nothing with the period before.
+  if (play.layout === "water") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0)
+  if (play.layout === "knockout") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0) + some(Math.min(LIMITS.knockout.towers, play.data.scenes[scene].towers.length), play.data.scenes[scene].towers.length)
   if (play.layout === "balance") return withPeriod(t.showcase.period) + some(play.data.scenes[scene].things.length, play.data.scenes[scene].of)
   return withPeriod(t.showcase.period)
 }

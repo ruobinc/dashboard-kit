@@ -842,3 +842,15 @@ Stop AA (`review/stop-aa-entry-trial/`): Sonnet went from the entry to the finis
 - On an axis with outliers, they stand apart in their order; two different values never share an edge.
 - A layout that tries "what if" goes the way that is good news.
 - The questions and the stops of the skill are not touched here; a new flow is designed on its own.
+
+### Stop AB: Knock-out, Balance, Water (2026-12-22)
+
+`review/stop-ab-knockout-balance-water/`. Decided on the way:
+
+- A layout shows by itself what it does when the screen opens and while it plays, never because a tab was chosen.
+- The ranked field, the one the user asked about, opens a play layout when all of it can be taken in (15 things at most).
+- What is counted is marked on the picture, so that the headline can be checked by eye.
+- The water has a color token of its own in every look (`--water`): it stands for no series.
+
+Later: parts that are out stay out when the tab changes; the legend dims what is out; the change since the last period on a weight in the hand; the headline
+of the balance while a weight is carried; names of the peaks when there are many; the water's scenes for a field with few values.

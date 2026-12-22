@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { formatDelta, formatPercent, t } from "@/i18n"
 
-import { EVEN, heavier, match, openingPans, weigh, type Balance, type BalanceScene } from "../data/balance"
+import { CLOSE, EVEN, heavier, match, openingPans, weigh, type Balance, type BalanceScene } from "../data/balance"
 import { sum } from "../data/model"
 import { displayValue, measure, withPeriod } from "../format"
 import { BALANCE_MOTION } from "../looks"
@@ -50,7 +50,7 @@ export function BalanceChart({
   const chips = React.useMemo(() => {
     if (pans.left.length + pans.right.length === 0) return []
     const height = small ? 24 : 30
-    const width = 2 * (frame.arm - frame.pan)
+    const width = Math.max(90, 2 * (frame.arm - frame.pan))
     return chipRow([{ text: t.showcaseKit.balanceClear, color: null }], { x: frame.center - width / 2, y: frame.shelf.y - height - (small ? 6 : 12), width, height }, small ? 11 : 14)
   }, [pans, frame, small])
 
@@ -74,7 +74,7 @@ export function BalanceChart({
       for (const side of [-1, 1] as const) {
         const [end, p] = [e.end(side), e.pan(side)]
         line([{ x: p.x - pan, y: p.y }, end, { x: p.x + pan, y: p.y }], muted, 1.5)
-        line([{ x: p.x - pan, y: p.y }, { x: p.x + pan, y: p.y }], ink, small ? 4 : 6)
+        line([{ x: p.x - pan, y: p.y }, { x: p.x + pan, y: p.y }], e.over === side ? color("--accent") : ink, small ? 4 : 6)
         const [own, other] = side < 0 ? [l, r] : [r, l]
         g.fillStyle = own >= other ? ink : muted
         if (own > 0) drawName(g, css, measure.full(own), { x: p.x, y: p.y + (small ? 15 : 24) }, pan * 2, small ? 14 : 22, 700)
@@ -102,7 +102,7 @@ export function BalanceChart({
           g.fillText(names[i], w.x, w.y)
         } else if (w.side !== 0 || w.held) {
           g.fillStyle = ink
-          drawName(g, css, names[i], { x: w.x, y: w.y - w.radius - 7 }, 2 * w.room, 10)
+          drawName(g, css, names[i], { x: w.x, y: w.y - w.radius - 7 }, 2 * w.room, small ? 10 : 12)
         } else {
           // On the shelf the name stands below a small one.
           g.fillStyle = ink
@@ -171,9 +171,11 @@ export function BalanceChart({
     if (l.length + r.length === 0) return load(openingPans(things))
     const kept = l.length > 0 ? l : r
     const found = match(things, amount(kept), things.map((_, i) => i).filter((i) => !kept.includes(i)))
-    // Already found: the next thing takes its turn.
-    if (l.length === 0 || !same(found, r)) return load({ left: kept, right: found })
-    load(weigh(things, (Math.min(...l) + 1) % things.length))
+    const off = (a: readonly number[], b: readonly number[]) => heavier(amount(a), amount(b))
+    if (l.length === 0 || (!same(found, r) && off(l, found) < off(l, r))) return load({ left: kept, right: found })
+    // Nothing comes closer: the next thing takes its turn, one that others come close to when there is one.
+    const turns = things.map((_, k) => weigh(things, (Math.min(...l) + 1 + k) % things.length)).filter((pans) => !same(pans.left, l) && !same(pans.left, r))
+    load(turns.find((pans) => off(pans.left, pans.right) < CLOSE) ?? turns[0])
   }, [engine, things, amount, load])
   const done = React.useRef(acts)
   React.useEffect(() => {
@@ -188,15 +190,19 @@ export function BalanceChart({
     if (!left && !right) return onSay({ lead: t.showcase.measureTitle, value: measure.full(data.total), note: k.balanceKey })
     if (!left || !right) return onSay({ lead: title(left ? pans.left : pans.right), value: measure.full(left || right), note: k.balanceOther })
     const more = heavier(left, right)
+    // The difference of the two sums as they are written, so that it can be checked by eye.
+    const whole = (v: number) => (Math.max(left, right) >= 1000 ? Math.round(v) : v)
+    const gap = Math.abs(whole(left) - whole(right))
+    const best = same(pans.right, match(things, left, things.map((_, i) => i).filter((i) => !pans.left.includes(i))))
     const even = Math.abs(left - right) / Math.max(left, right) < EVEN
     const winner = left > right ? pans.left : pans.right
     const by = formatPercent(more, { maximumFractionDigits: more < 0.1 ? 1 : 0 })
     onSay({
       lead: k.balanceLead.replace("{a}", title(pans.left)).replace("{b}", title(pans.right)),
-      value: even ? k.balanceEven : k.balanceMore.replace("{side}", winner.length === 1 ? names[winner[0]] : left > right ? k.balanceLeft : k.balanceRight).replace("{value}", measure.short(Math.abs(left - right))),
-      note: [even ? k.balanceGap.replace("{value}", measure.full(Math.abs(left - right))) : k.balanceBy.replace("{share}", by), k.balanceKey].join(" · "),
+      value: even ? k.balanceEven : k.balanceMore.replace("{side}", winner.length === 1 ? names[winner[0]] : left > right ? k.balanceLeft : k.balanceRight).replace("{value}", measure.short(gap)),
+      note: [even ? k.balanceGap.replace("{value}", measure.full(gap)) : k.balanceBy.replace("{share}", by), best ? k.balanceBest.replace("{name}", title(pans.left)) : k.balanceKey].join(" · "),
     })
-  }, [pans, left, right, names, data, onSay])
+  }, [pans, left, right, things, names, data, onSay])
 
   const taken = React.useRef<number | null>(null)
   const handlers = usePress({

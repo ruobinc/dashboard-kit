@@ -1,7 +1,7 @@
 import type { Row } from "../../lib/data/types.ts"
 import { LIMITS } from "../recipe.types.ts"
 import type { ShowcaseModel } from "./model.ts"
-import { nests, splitFields, type SplitLevel } from "./splitMap.ts"
+import { isMain, nests, splitFields, type SplitLevel } from "./splitMap.ts"
 
 // The balloons layout's data: the things of one field by size, now and in the period before, so that
 // "if this one were 20% larger" can be tried on them. The recipe adds nothing: the filter, the series
@@ -93,7 +93,7 @@ export function balloonsData(model: ShowcaseModel, most: number = LIMITS.balloon
     const grown = things.filter((o) => o.was > (SMALL * total) / things.length).map((o) => o.now / o.was - 1)
     return [{ id, kind, things, colors: many ? [] : colors, seen: grown.length ? Math.max(0, ...grown) : null }]
   })
-  // The scene with a number of things that is easy to take in opens the screen.
-  scenes.sort((a, b) => Math.abs(a.things.length - good) - Math.abs(b.things.length - good))
+  // The ranked field opens the screen when all of it can be taken in; else the scene with a good number of things.
+  scenes.sort((a, b) => Number(isMain(recipe, b.id, b.things.length)) - Number(isMain(recipe, a.id, a.things.length)) || Math.abs(a.things.length - good) - Math.abs(b.things.length - good))
   return scenes.length > 0 ? { total, scenes: scenes.slice(0, most) } : null
 }

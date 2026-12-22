@@ -21,17 +21,20 @@ export class WaterEngine {
   level = 0
   goal: number
   held = false
+  /** Where the handle stands, and where it goes, so that it covers no tip just above the water. */
+  handle: number | null = null
+  private handleGoal = 0
   /** The peaks rise when the screen opens: 0 to 1. */
   risen = 0
   readonly waves = new Float32Array(SAMPLES)
   private readonly speed = new Float32Array(SAMPLES)
   private readonly clock = new Clock()
 
-  constructor(frame: WaterFrame, values: readonly number[]) {
+  constructor(frame: WaterFrame, values: readonly number[], level: number) {
     this.frame = frame
     this.values = values
     this.most = Math.max(...values)
-    this.goal = 0
+    this.level = this.goal = level
   }
 
   get slot() {
@@ -59,6 +62,12 @@ export class WaterEngine {
   hold(held: boolean) {
     this.held = held
   }
+  /** The handle glides to a place; while it is held it stays under the finger. */
+  aim(x: number) {
+    if (this.held) return
+    this.handleGoal = x
+    this.handle ??= x
+  }
   set(level: number) {
     this.goal = clamp(level, 0, this.most)
   }
@@ -83,11 +92,17 @@ export class WaterEngine {
     this.values.forEach((v, i) => {
       if (v > Math.min(before, this.level) && v <= Math.max(before, this.level)) this.push(this.x(i), up ? 90 : -90)
     })
+    let slides = false
+    if (this.handle !== null && this.handle !== this.handleGoal) {
+      this.handle += (this.handleGoal - this.handle) * Math.min(1, dt * 7)
+      slides = Math.abs(this.handleGoal - this.handle) > 0.5
+      if (!slides) this.handle = this.handleGoal
+    }
     this.risen = Math.min(1, this.risen + dt * 1.3)
     let most = 0
     const [u, s] = [this.waves, this.speed]
     for (let k = 0; k < 4; k++) {
-      for (let i = 0; i < SAMPLES; i++) s[i] += (((u[Math.max(0, i - 1)] + u[Math.min(SAMPLES - 1, i + 1)] - 2 * u[i]) * 420 - u[i] * 22 - s[i] * 1.7) * dt) / 4
+      for (let i = 0; i < SAMPLES; i++) s[i] += (((u[Math.max(0, i - 1)] + u[Math.min(SAMPLES - 1, i + 1)] - 2 * u[i]) * 420 - u[i] * 22 - s[i] * 3.6) * dt) / 4
       for (let i = 0; i < SAMPLES; i++) {
         u[i] += (s[i] * dt) / 4
         most = Math.max(most, Math.abs(u[i]), Math.abs(s[i]) / 20)
@@ -97,11 +112,12 @@ export class WaterEngine {
       u.fill(0)
       s.fill(0)
     }
-    return !near || this.risen < 1 || most >= 0.25
+    return !near || slides || this.risen < 1 || most >= 0.25
   }
   settle() {
     this.level = this.goal
     this.risen = 1
+    if (this.handle !== null) this.handle = this.handleGoal
     this.waves.fill(0)
     this.speed.fill(0)
   }
