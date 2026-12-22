@@ -20,10 +20,13 @@ import type { LookName } from "./looks.ts"
  * "strings": every line over time a string; the ones that move alike ring together.
  * "balloons": every thing on a string as long as its value; pull one to try "what if".
  * "droplets": every group a drop of water; any of them run together into one sum, or are cut apart.
+ * "knockout": every thing a tower of the same parts; a part swiped out leaves all of them, and they change places.
+ * "balance": things on two pans; the beam tips to the side that comes to more.
+ * "water": days or things as peaks; the viewer moves the water and counts what stays above it.
  * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings" | "balloons" | "droplets"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings" | "balloons" | "droplets" | "knockout" | "balance" | "water"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -155,6 +158,12 @@ export type Recipe<F extends string = string, V extends string = string, K exten
    * face-off, the zipper and the hand of cards open on them.
    */
   versus?: { field: F; pair?: [string, string] }
+  /**
+   * Buttons on the finished screen that swap the layout in front of the audience: the recipe's own layout and one or
+   * two more, chosen by the user, in the order of the buttons. Leave it out for no buttons. check:showcase compares
+   * the numbers of each with the CSV.
+   */
+  switcher?: LayoutName[]
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
   /** Two to six views; the first one shows first. */
@@ -165,7 +174,7 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
 /** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
-export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets"]
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water"]
 
 // Limits the screen is designed for.
 // - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
@@ -180,6 +189,8 @@ export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosai
 export const LIMITS = {
   views: [2, 6],
   kpis: [2, 3],
+  /** Layouts the finished screen can switch between, its own among them. */
+  switcher: [2, 3],
   periodDays: [7, 31],
   periodMonths: [3, 12],
   series: 6,
@@ -210,6 +221,12 @@ export const LIMITS = {
   balloons: { least: 3, good: 8, scenes: 4 },
   /** Droplets: how many things are worth adding up and stay apart, and about how many are easy to take in. */
   droplets: { least: 4, good: 9, things: 80 },
+  /** Knock-out: how many parts make a tower, how many towers a contest, how many stand at once, about how many are easy to take in, and scenes. */
+  knockout: { parts: 3, least: 3, towers: 12, good: 8, scenes: 4 },
+  /** Balance: how many things are worth weighing, and how many (the largest) fit on the pans and the shelf. */
+  balance: { least: 4, things: 14, scenes: 4 },
+  /** Water: how many things and how many days or months make a landscape, how many peaks stay apart, and scenes. */
+  water: { least: 8, steps: 6, peaks: 60, scenes: 4 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */
@@ -247,6 +264,13 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
   if (recipe.layout !== undefined && !LAYOUTS.includes(recipe.layout))
     problems.push(`layout must be one of ${LAYOUTS.join(", ")}`)
+  if (recipe.switcher) {
+    const [least, most] = LIMITS.switcher
+    if (recipe.switcher.length < least || recipe.switcher.length > most) problems.push(`switcher: ${least} or ${most} layouts, found ${recipe.switcher.length}; leave it out for no buttons`)
+    if (new Set(recipe.switcher).size !== recipe.switcher.length) problems.push("switcher: each layout once")
+    for (const l of recipe.switcher) if (!LAYOUTS.includes(l)) problems.push(`switcher: "${l}" is no layout`)
+    if (!recipe.switcher.includes(recipe.layout ?? "stage")) problems.push(`switcher must include the recipe's own layout "${recipe.layout ?? "stage"}"`)
+  }
   const goal = data.goal
   if (goal && "field" in goal) {
     known(goal.field, "data.goal")

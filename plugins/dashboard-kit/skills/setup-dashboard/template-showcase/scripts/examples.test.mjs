@@ -23,6 +23,9 @@ const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts"
 const { zipperData } = await load("src/showcase/data/zipper.ts")
 const { cardsData } = await load("src/showcase/data/cards.ts")
 const { stringsData } = await load("src/showcase/data/strings.ts")
+const { balanceData } = await load("src/showcase/data/balance.ts")
+const { knockoutData, left } = await load("src/showcase/data/knockout.ts")
+const { above, waterData } = await load("src/showcase/data/water.ts")
 const { balloonsData } = await load("src/showcase/data/balloons.ts")
 const { amountOf, dropletsData } = await load("src/showcase/data/droplets.ts")
 const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
@@ -169,6 +172,20 @@ for (const name of names) {
     const droplets = dropletsData(dropletsModel.data, dropletsModel.recipe)
     assert.ok(droplets && droplets.scenes.length > 0, "no droplets")
     for (const s of droplets.scenes) close(sum(s.sets.map((set) => amountOf(droplets.now, set))), total)
+
+    const knockout = knockoutData(await modelOf("knockout"))
+    if (knockout) for (const s of knockout.scenes) {
+      close(sum(s.towers.map((o) => o.total)), total)
+      for (const p of knockout.parts.keys()) close(sum(s.towers.map((o) => left(o, new Set([p])))), total - knockout.sums[p])
+    }
+    const balance = balanceData(await modelOf("balance"))
+    assert.ok(balance && balance.scenes.every((s) => s.things.length <= LIMITS.balance.things), "nothing to weigh")
+    const water = waterData(await modelOf("water"))
+    assert.ok(water, "no water")
+    for (const s of water.scenes) {
+      close(sum(s.peaks.map((p) => p.value)), total)
+      assert.ok(above(s, s.mean).length > 0 && above(s, s.mean).length < s.peaks.length, s.id)
+    }
 
     // The face-off: every breakdown and the days add up to each thing's total.
     const faceoff = { ...recipe, layout: "faceoff" }

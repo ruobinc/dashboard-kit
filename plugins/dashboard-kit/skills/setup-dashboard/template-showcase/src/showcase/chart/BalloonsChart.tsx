@@ -2,9 +2,10 @@ import * as React from "react"
 
 import { formatDelta, t } from "@/i18n"
 
-import { closest, outcome, type Balloons, type BalloonScene } from "../data/balloons"
+import { closest, closestUnder, outcome, type Balloons, type BalloonScene } from "../data/balloons"
 import { displayValue, measure, withPeriod } from "../format"
 import { BALLOONS_MOTION } from "../looks"
+import { recipe } from "../recipe"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { BalloonsEngine, balloonsFrame } from "./balloonsEngine"
@@ -17,14 +18,17 @@ import { usePress } from "./usePress"
 // let it down or hold it, and the headline says what place that would be and what it would take. All the
 // others stay as they are, and what is tried is drawn apart from what is: the real string stays, dashed.
 
-/** Just past the one above, so that the place changes. */
+/** Just past the next one, so that the place changes. */
 const PAST = 1.004
+/** Where less is better (costs, returns), the way to go is down: below the next smaller one. */
+const LESS = recipe.data.measure.good === "down"
+const first = LESS ? closestUnder : closest
 
 const percent = (v: number) => formatDelta(v, { maximumFractionDigits: Math.abs(v) < 0.1 ? 1 : 0 }).text.replace(/^\S\s/, "")
-/** A growth that is needed, rounded up: what stands there is enough. */
+/** A change that is needed, rounded away from zero: what stands there is enough. */
 const needed = (v: number) => {
   const parts = Math.abs(v) < 0.1 ? 1000 : 100
-  return percent(Math.ceil(v * parts - 1e-9) / parts)
+  return percent((Math.sign(v) * Math.ceil(Math.abs(v) * parts - 1e-9)) / parts)
 }
 
 export function BalloonsChart({
@@ -38,7 +42,7 @@ export function BalloonsChart({
 }: {
   data: Balloons
   scene: BalloonScene
-  /** Counts the presses of the scene bar's own button: the tried one passes the next; at the top all go back. */
+  /** Counts the presses of the scene bar's own button: the tried one passes the next; at the end all go back. */
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
@@ -164,10 +168,11 @@ export function BalloonsChart({
     setTried((s) => (own === null || round === 0 ? null : s?.thing === own && s.growth === round ? s : { thing: own, growth: round }))
   }, [engine])
 
-  /** The growth that takes a thing just past the next one above its tried value; null at the top. */
+  /** The change that takes a thing just past the next one from its tried value; null at the end. */
   const pastNext = React.useCallback(
     (thing: number, growth: number) => {
       const o = outcome(things, thing, growth, data.total)
+      if (LESS) return o.under && things[o.under.thing].now / PAST / things[thing].now - 1
       return o.next && (things[o.next.thing].now * PAST) / things[thing].now - 1
     },
     [things, data]
@@ -185,12 +190,12 @@ export function BalloonsChart({
       return next
     })
   }, [change, frame, things, shown, seen, tell])
-  // It opens with the closest race: the one that needs the least growth to pass does it, and goes back, so that
+  // It opens with the closest race: the one that needs the least change to pass does it, and goes back, so that
   // what stands there is what is.
   React.useEffect(() => {
     let id = window.setTimeout(() => {
       const e = engine.current
-      const thing = closest(things, shown)
+      const thing = first(things, shown)
       if (!e || touched.current || thing === null) return
       e.goTo(thing, pastNext(thing, 0) ?? 0)
       go()
@@ -223,7 +228,7 @@ export function BalloonsChart({
   React.useEffect(() => {
     if (done.current === acts) return
     done.current = acts
-    passRef.current(engine.current?.tried ?? closest(things, shown) ?? 0)
+    passRef.current(engine.current?.tried ?? first(things, shown) ?? 0)
   }, [acts, engine, things, shown])
 
   React.useEffect(() => {
@@ -236,12 +241,14 @@ export function BalloonsChart({
     const o = outcome(things, thing, growth, data.total)
     const place = k.balloonsPlace.replace("{place}", String(o.after))
     const notes = [`${measure.short(things[thing].now)} → ${measure.short(o.value)}`]
-    if (growth > seen) notes.push(k.balloonsUnseen.replace("{growth}", percent(seen)))
+    if (LESS) {
+      if (o.under) notes.push(k.balloonsNeedUnder.replace("{name}", names[o.under.thing]).replace("{growth}", needed(o.under.growth)))
+    } else if (growth > seen) notes.push(k.balloonsUnseen.replace("{growth}", percent(seen)))
     else if (o.next) notes.push(k.balloonsNeed.replace("{name}", names[o.next.thing]).replace("{growth}", needed(o.next.growth)))
     notes.push(k.balloonsAll.replace("{growth}", percent(o.all)))
     onSay({
       lead: k.balloonsIf.replace("{name}", names[thing]).replace("{growth}", percent(growth)),
-      value: k.balloonsWould.replace("{place}", o.passed === null ? k.balloonsSame.replace("{place}", place) : (o.after < o.before ? k.balloonsPast : k.balloonsBehind).replace("{name}", names[o.passed]).replace("{place}", place)),
+      value: k.balloonsWould.replace("{place}", o.passed === null ? k.balloonsSame.replace("{place}", place) : (o.after < o.before ? k.balloonsPast : LESS ? k.balloonsUnder : k.balloonsBehind).replace("{name}", names[o.passed]).replace("{place}", place)),
       note: notes.join(" · "),
     })
   }, [tried, things, names, data, seen, shown, onSay])
@@ -316,7 +323,7 @@ export function BalloonsChart({
                 rows={[
                   { label: t.showcase.measureTitle, value: measure.full(over.now) },
                   ...(over.was > 0 ? [{ label: withPeriod(t.showcase.deltaNote), value: formatDelta(over.now / over.was - 1).text }] : []),
-                  ...(need !== null ? [{ label: t.showcaseKit.balloonsToPass.replace("{name}", names[hot.thing - 1]), value: needed(need) }] : []),
+                  ...(need !== null ? [{ label: (LESS ? t.showcaseKit.balloonsToUnder : t.showcaseKit.balloonsToPass).replace("{name}", names[hot.thing + (LESS ? 1 : -1)]), value: needed(need) }] : []),
                 ]}
                 box={hot.spot}
                 plot={{ ...plot, x: plot.x + 12, width: plot.width - 24 }}
@@ -327,7 +334,7 @@ export function BalloonsChart({
       >
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-balloons={scene.id} {...handlers} />
       </Overlay>
-      {/* The balloons for the keyboard and a screen reader: a press passes the next one above. */}
+      {/* The balloons for the keyboard and a screen reader: a press passes the next one. */}
       <ul className="sr-only">
         {things.slice(0, shown).map((o, i) => (
           <li key={o.id}>

@@ -22,6 +22,7 @@
     "example": "node scripts/use-example.mjs",
     "profile": "node scripts/profile-csv.mjs",
     "deal": "node scripts/deal-looks.mjs",
+    "pick": "node scripts/pick.mjs",
     "look-images": "node scripts/look-images.mjs"
   },
   "dependencies": {

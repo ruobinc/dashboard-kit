@@ -124,6 +124,8 @@ matters.
 Pie, donut, radar, gauge, 3D and Sankey charts are never used. A `calendar` is not a color heatmap: it keeps the
 series colors and fills each day, so the bars of the day view fold into weeks when the user switches.
 
+Only `treemap` and `beeswarm` take a `detail`; on any other form it is an error.
+
 Do not group a view by the series field (every bucket would be one color), except a `bridge`, or by the filter field
 (one bucket per tab). A view id is a key in `showcase.ts` under `views`; keep ids short and meaningful (`day`,
 `page`, `channel`).
@@ -158,10 +160,15 @@ Pick KPIs that explain the headline: what it is made of (transactions, sessions)
 
 ## 6. The layout and the look
 
-A template is a **layout** × a **look**, and the user chooses both by picking one of three candidates: never pick
-on your own. `npm run deal -- --purpose "<purpose>" --show "<what to show most>"` deals three candidates (always
-one dark look), each with a fixed sample image in `looks/`; the user picks one, and its layout and look go into the
-recipe (`layout` and `look`).
+The screen is a **layout** × a **look**, and the user chooses both on the pick page, with this data in them: never pick
+on your own. `npm run pick -- --purpose "<purpose>" --ask <id> --show "<what to show most>"` works out which layouts fit and in what
+order; with `npm run dev` running, the page is at http://localhost:3000/pick/. `npm run pick -- --apply` writes what was picked into the
+recipe (`layout`, `look` and `switcher`); `npm run pick -- --layout <name> --look <name> --switch <name>,<name>` does the same from words.
+
+`switcher` is optional: two or three layouts, the recipe's `layout` among them, that the finished screen offers as buttons. Only what the user
+asked for goes in. `check:showcase` compares the numbers of each with the CSV. A filter tab stays when the next layout has tabs, and comes off, with a
+line that says so, when it has none. A layout that needs a computer screen has no button on a phone.
+`npm run pick -- --switch none` takes the buttons away.
 
 **Layouts** (`recipe.layout`, default `"stage"`):
 
@@ -180,8 +187,11 @@ recipe (`layout` and `look`).
 | `zipper` | Two things along the period, as the two rows of teeth of a zipper. Pull the slider (or press the button, or use the arrow keys): it runs along the days or months, and the teeth open as wide as the two **running totals** have drifted apart so far, on the side of the one that is ahead; the headline says by how much, and when the lead changed hands. The scenes are up to three pairs, chosen by the kit: the filter tabs, the compared things and the series whose lead changes and stays close come first. Hover or tap a step for its values. Also fits a phone, held either way | The question is when a gap opened, or who caught up when. Needs **6 or more** days or months; dull when one leads from start to end in every pair (`check:showcase` says so). For everything else about two things use `faceoff` | `looks/<look>.zipper.png` |
 | `cards` | Every thing is a card that shows its mix as shares of its own total. Lay one card on another: what both have fades away and only the difference stays, on the side of the one that has more; the headline names the row in which they differ most, in points. All cards and all pairs share one scale, so little left means alike. The scenes are the ways to split the things: the series, the weekdays, the `{ field }` views that cross them. The button lays the most different card on top. Also fits a phone, held either way | The question is what makes one differ from another, whatever its size. Needs **3 or more** things (the 12 largest are in the hand) whose mix differs | `looks/<look>.cards.png` |
 | `strings` | Every line over time is a string. Pluck one, and those that move alike ring with it, the closer the louder, the others stay still; one that moves some days later rings later. Drag one onto another to lay it over: it slides to the days on which the two fit best, and the headline says "moves 2 days earlier"; slide it on by hand to try others. Where both rise or fall together the line glows, and the line below gives the match (1.00 = the same movement, 0 = nothing in common). **Weekday habits and steady growth are taken out first**, and when most lines still go together (a season), so is the wave they share: with them nearly all lines look alike; matches that chance could have made are not shown. Hover or tap for a day's value and how far it is from usual. Also fits a phone, held either way | The question is which things move together, and which follow days later. Needs **3 or more** lines without gaps over **28** days or **12** months (both periods together). In about half of all data nothing moves alike: then `check:showcase` says so and the deal passes over it | `looks/<look>.strings.png` |
-| `balloons` | Every thing is a balloon on a string as long as its value. Pull one up or down, or hold it so that it fills: the headline says "if it grew by 23%: past X, to no. 4", what the next place would take and what it means for the total; a dashed ring stays where it really is, and past anything the data has seen it trembles. Only the string says the value, the balloon swells just enough to be felt. It never bursts, so first place can be tried. The button lets the tried one pass the next. The scenes are up to four fields (the `filter`, the `series`, the views), the largest 12 things of each. Also fits a phone, held either way | People ask "what would it take": targets, rankings, reviews with a team. Needs **3 or more** things that are not worlds apart | `looks/<look>.balloons.png` |
+| `balloons` | Every thing is a balloon on a string as long as its value. Pull one up or down, or hold it so that it fills: the headline says "if it grew by 23%: past X, to no. 4", what the next place would take and what it means for the total; a dashed ring stays where it really is, and past anything the data has seen it trembles. Only the string says the value, the balloon swells just enough to be felt. It never bursts, so first place can be tried. The button lets the tried one pass the next; where less is better (`good: "down"`: costs, returns) everything goes the other way, below the next smaller one. The scenes are up to four fields (the `filter`, the `series`, the views), the largest 12 things of each. Also fits a phone, held either way | People ask "what would it take": targets, rankings, reviews with a team. Needs **3 or more** things that are not worlds apart | `looks/<look>.balloons.png` |
 | `droplets` | Every group is a drop of water, its area its total. Hold one over another for a moment and they run together, **also those that no field puts in one group**, as one with their sum; press a drop twice, or draw a stroke across it, and it falls into its parts. The bar at the bottom is the whole: the chosen drop stands first, so its length is its share of everything. The button puts all back. The scenes are the levels of the nested fields, as in the split map. Also fits a phone, held either way | People add things up on the spot: "these three stores together", a territory, a bundle. Needs **4 to 80** things. For size against growth use `splitmap`, which cannot add across groups | `looks/<look>.droplets.png` |
+| `knockout` | Every thing is a tower of the same parts (the `series`), as high as its total. Swipe a block sideways (or press it twice, or use the button): that part flies out of **every** tower, they drop, and then change places by what is left; ▲ and ▼ say by how many places, and the headline says what the total is without it and who climbs and falls most. What is out lies below as chips; a press puts it back. The scale never changes, so heights stay comparable. The 12 largest towers stand at once, others come in when they climb. The scenes are the `filter` and the `{ field }` views whose things hold several parts. Also fits a phone, held either way | The question is who depends on what: "the ranking without coffee", losing a product or a channel. Needs a series with **3 or more** values and **3 or more** things; dull when nobody changes places (`check:showcase` says so) | `looks/<look>.knockout.png` |
+| `balance` | Things as weights, their area their value, on the two pans of a balance or on the shelf below. Drag one onto a pan or press it; the beam tips to the side that comes to more, **any number against any number**. The angle follows one rule for every pair of sums and does not depend on where a weight lies; both sums stand under the pans, the difference in the headline. The button looks for the few that together weigh the same as the left pan, never gives a worse match than the one that lies there, and then goes on to the next thing. It opens on such a near tie. The scenes are up to four fields, the largest 14 things of each. Also fits a phone, held either way | People ask "how many of these make one of those", "do these two make up for that one". Needs **4 or more** things. One against one along the way: `faceoff` or `zipper` | `looks/<look>.balance.png` |
+| `water` | Every day (or month), or every thing, is a peak as high as its value. Drag the water up or down, or press a peak to bring it to that height: the peaks above it stay in full color, each with a dot on its tip, and the headline counts them, with their share of the total and, for up to three colors, how many of each. It opens at the average, and the button goes back there. Peaks are never joined: nothing lies between two days. Weekends have a color of their own; things stand by the `filter`'s color. The water's color is a token of the look and stands for no series. The scenes are the period and up to three fields. Also fits a phone, held either way | The question is how many pass a level, and which: good days, busy days, stores above a line. Needs **6 or more** days or months, or a field with **8 to 60** things. No target is needed, and none is invented | `looks/<look>.water.png` |
 
 The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
 stage), but the timeline screen does not show them. Clicking a bar picks that thing (its pin shows its rank at the
@@ -215,7 +225,8 @@ every country in one region. The candidates are the `filter`, the `series` and t
 every step of a hierarchy a view (the retail example has `country` and `store`). It shows the longest chain, three levels
 at most, the ranking field last when it can; a field that crosses the others (payment type) is no level. When nothing
 sits above the things it opens on the whole, as one circle. A thing with nothing in the period before is no riser: it
-stands in a lane of its own, named "New". The growth scale closes up further out, so one outlier leaves the others apart. The top level gives the colors (six at most); when nothing sits above the
+stands in a lane of its own, named "New". The few that changed far more than the rest stand in a strip at the end of the growth scale, the largest change furthest out. It opens on the level of your first view when that is a `{ field }` view of the chain, so put the
+things the user asked about first (the name of the view is the name in the bar). The top level gives the colors (six at most); when nothing sits above the
 things, all circles have one color, and `check:showcase` says so. It has no filter tabs, no ranking panel and no Other.
 
 The drop layout needs no entry of its own. The balls are the ranking field's values (when there are fewer than 6 or more
@@ -237,13 +248,15 @@ people guess by them. Prefer a period in which something happens in the second h
 visitors), not a ratio. Better and worse follow `measure.good`. The total is hidden until the answer, so do not write it into the title.
 It has no color per series, no filter tabs (the scenes are the tabs) and no ranking panel.
 
-The zipper, the hand of cards, the strings, the balloons and the droplets need no entry of their own. The zipper, the cards and the
-strings play with the compared field (`versus`, else the ranking field). The balloons take the `filter`, the `series` and the fields of the
-`{ field }` views, so give each a view. The droplets take those of them that nest, as the split map does: a field that crosses the others (a product
+The zipper, the hand of cards, the strings, the balloons, the droplets, the knock-out, the balance and the water need no entry of their own. The zipper, the cards and the
+strings play with the compared field (`versus`, else the ranking field). The balloons, the balance and the water take the `filter`, the `series` and the fields of the
+`{ field }` views, so give each a view; the knock-out takes the same fields as towers and the `series` as their parts, so choose a series
+that every thing holds several values of. Balloons, balance and knock-out open on the `ranking` field when a `{ field }` view (or the `filter`) names
+it and it has 15 things at most, so give what the user asked about a view. The droplets take those of them that nest, as the split map does: a field that crosses the others (a product
 sold in every office) is no scene, so for "how does the mix differ" use the cards. Each of them does its own thing once when it opens, and its headline says in words
 what is on the screen instead of the total: keep the names of things and values short (about 12 letters or 6 Japanese characters),
 because they stand in the largest type. The zipper compares **running totals**, never single days: "caught up" on it is the day the total since the start of the period did, so say so to the user. The cards compare shares, never sizes. In the strings, "alike" is not a
-cause, and the screen says so. What the balloons say is arithmetic (everything else stays as it is), not a forecast. A measure below zero anywhere rules all five out.
+cause, and the screen says so. What the balloons and the knock-out say is arithmetic (everything else stays as it is), not a forecast. A measure below zero anywhere rules all eight out.
 
 The face-off has one optional entry, `versus: { field }`: whose values meet (default: the ranking field). Name a field
 when people compare something other than the ranked things: the retail example ranks 45 stores but compares countries
@@ -256,7 +269,7 @@ least a fifth of the days). Things that have one series value each (an artist's 
 When people compare things, also give the recipe a dumbbell of that field: it shows at once which of them grew. With `measure.good: "down"` the smaller value wins a day.
 
 The deck needs no entry of its own: its scenes are your `views`, in your order, so put them in the order a presenter
-would tell them, and give the first place to the total over time. The statement of a scene is written by the kit from
+would tell them. When the user asked for nothing else first, the first place goes to the total over time. The statement of a scene is written by the kit from
 the view's form: the first scene the total and its change; bars, calendar, treemap, bubbles and waffle the largest one
 and its share; a beeswarm the median; a dumbbell the change of the total; a bridge the net change and its largest
 step. Never put such a sentence into the texts yourself.
@@ -290,7 +303,7 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 | `period`, `deltaNote` | The period pill (about 27 / 13 with the number) and the note under the headline. Use `{days}` with `periodDays` and `{months}` with `periodMonths`; the number is filled from the recipe | "Last {days} days vs previous {days}", "{months} months vs previous {months}" / "直近{months}か月（前{months}か月比）" |
 | `views.<id>` | About 9 / 5 characters (up to 6 views share 560 px) | "Store" / "店舗" |
 | `kpis.<id>` | About 14 / 7 characters (longer names are cut with "…") | "Avg. ticket" / "平均客単価"; with a unit, "Resolve (min)" / "解決（分）" |
-| `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters | "Sales", "Product mix", "Top stores" |
+| `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters; `seriesTitle` shares its row with a switch: about 11 / 6 | "Sales", "Product mix", "Top stores" |
 | `tooltipPrevious`, `waffleUnit`, `dumbbellKey` | Chart text of the dumbbell and waffle forms: the previous total in the hover details (`{days}` or `{months}`, and `{value}`), the waffle key (`{value}` is one square), the dumbbell key. Keep them in every data set, also without those forms | "Previous {days} days: {value}", "■ = {value}", "○ Previous   ● Current" / "前{days}日間：{value}", "○ 前の期間　● 今の期間" |
 | `filterLabel`, `allFilter` | The tabs' label and the first tab. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
 | `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). When the CSV values are English, translate them in `ja`, but leave proper names (stores, people, page titles) as they are. When they are Japanese, give **every** value the screen shows an `en` name in `en.values`, proper names too, romanized (渋谷店 → "Shibuya", 大阪市 → "Osaka"), and leave `ja.values` out for them, so the English screen has no Japanese in it. `check:showcase` notes Japanese values without an English name. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too. In the `deck` layout a name can be the headline: about 42 / 23 characters | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |

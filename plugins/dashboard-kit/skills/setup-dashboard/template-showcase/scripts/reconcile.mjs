@@ -1,0 +1,405 @@
+// Adds up the CSV again, apart from the kit's own queries, and compares every number a layout draws with it. Read-only.
+//
+// A layout has one entry in CLAIMS: a list of [where on the screen, the number it draws, the number the rows
+// add up to]. `add` below is the only arithmetic on the CSV side; it reads the parsed rows and shares no code
+// with src/showcase/data. The deal (layout-fit.mjs) leaves out a layout whose numbers do not agree, and
+// check:showcase fails on one. A layout without an entry fails scripts/reconcile.test.mjs.
+
+import { join } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
+
+const root = fileURLToPath(new URL("..", import.meta.url))
+const DAY = 86400000
+const iso = (ms) => new Date(ms).toISOString().slice(0, 10)
+const monthOf = (day) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1
+
+/**
+ * The rows of both periods, and `add(where, { when, step, until, weekday, field })`: the sum of `field` (the measure)
+ * over the rows whose fields are as `where` says (a value, `{ not: [...] }` or `{ in: [...] }`). `when`: "now" or
+ * "was"; `step`: that day or month of the period, from 0; `until`: all steps up to that one.
+ */
+export function csvSums(records, recipe, fields) {
+  const { date, periodDays, periodMonths, measure } = recipe.data
+  const days = records.map((r) => String(r[fields[date]] ?? "").slice(0, 10))
+  const last = days.reduce((a, b) => (b > a ? b : a), "")
+  const length = periodDays ?? periodMonths
+  const rows = records.flatMap((r, i) => {
+    if (!days[i]) return []
+    const back = periodDays ? Math.round((Date.parse(last) - Date.parse(days[i])) / DAY) : monthOf(last) - monthOf(days[i])
+    if (back < 0 || back >= 2 * length) return []
+    const when = back < length ? "now" : "was"
+    return [{ r, when, step: length - 1 - (back % length), weekday: new Date(`${days[i]}T00:00:00Z`).getUTCDay() }]
+  })
+  const fits = (value, want) => (typeof want === "object" ? (want.not ? !want.not.includes(value) : want.in.includes(value)) : value === want)
+  // Rows by the value of a column, so that a sum reads only its own rows.
+  const byColumn = new Map()
+  const rowsOf = (column, want) => {
+    if (!byColumn.has(column)) byColumn.set(column, Map.groupBy(rows, (x) => x.r[column]))
+    const values = byColumn.get(column)
+    return typeof want === "object" ? [...values].filter(([v]) => fits(v, want)).flatMap(([, list]) => list) : (values.get(want) ?? [])
+  }
+  const add = (where = {}, { when = "now", step, until, weekday, field = measure.field } = {}) => {
+    const asked = Object.entries(where).map(([f, want]) => [fields[f], want])
+    const smallest = asked.map(([column, want]) => rowsOf(column, want)).sort((a, b) => a.length - b.length)[0]
+    let total = 0
+    for (const x of smallest ?? rows) {
+      if (x.when !== when || (step !== undefined && x.step !== step) || (until !== undefined && x.step > until) || (weekday !== undefined && x.weekday !== weekday)) continue
+      if (asked.every(([column, want]) => fits(x.r[column], want))) total += Number(x.r[fields[field]] || 0)
+    }
+    return total
+  }
+  /** The name of a step as the screen writes it: "2026-12-01" or "2026-12". */
+  const stepName = (step) => {
+    if (periodDays) return iso(Date.parse(last) - (length - 1 - step) * DAY)
+    const m = monthOf(last) - (length - 1 - step)
+    return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`
+  }
+  /** Every value a field has in the file. */
+  const known = new Map()
+  const values = (field) => known.get(field) ?? known.set(field, [...new Set(records.map((r) => r[fields[field]]))]).get(field)
+  /** What the things of a field add up to in the period, largest first; the ones without an amount are not shown. */
+  const amounts = (field) => values(field).map((v) => add({ [field]: v })).filter((v) => v > 0).sort((a, b) => b - a)
+  /** How many days or months of the period have rows. */
+  const dated = new Set(rows.filter((x) => x.when === "now").map((x) => x.step)).size
+  return { add, length, stepName, values, amounts, dated }
+}
+
+/** What a name on the screen stands for: itself, or for Other all that have no name of their own. */
+const named = (names, other) => (id) => (id === other ? { not: names.filter((n) => n !== other) } : id)
+
+/** The field behind a scene, as the split map names its levels. */
+const levelField = (recipe, level) => (level.kind === "filter" ? recipe.data.filter : level.kind === "series" ? recipe.data.series : recipe.views.find((v) => v.id === level.id)?.by.field)
+const groupClaims = (at, groups, field, add) =>
+  groups.flatMap((g) => [
+    [`${at}, ${g.id}, now`, g.now, add(field ? { [field]: g.id } : {})],
+    ...(g.was === undefined ? [] : [[`${at}, ${g.id}, was`, g.was, add(field ? { [field]: g.id } : {}, { when: "was" })]]),
+  ])
+
+/** That no thing is missing on the screen: how many there are, and what the shown ones (the largest) add up to. */
+const wholeClaims = (at, shown, field, csv, of = shown.length) => {
+  const amounts = csv.amounts(field)
+  return [
+    [`${at}, how many`, of, amounts.length],
+    [`${at}, all that are shown`, total(shown), total(amounts.slice(0, shown.length))],
+  ]
+}
+
+/** The field whose values are these things: the ranking field when they are, else the field of a view. */
+function fieldOf(ids, { recipe, csv }) {
+  const candidates = [recipe.data.ranking.field, ...recipe.views.flatMap((v) => ("field" in v.by ? [v.by.field] : []))]
+  return candidates.find((f) => {
+    const values = new Set(csv.values(f))
+    return ids.every((id) => values.has(id))
+  })
+}
+
+/** The buckets of a view, per series, under one filter. */
+function* bucketClaims(at, view, buckets, c, where = {}, hidden = new Set()) {
+  const { model, recipe, OTHER, NET } = c
+  const series = recipe.data.series
+  const one = named(model.series, OTHER)
+  const own = "field" in view.by ? named(buckets.map((b) => b.id).filter((id) => id !== NET), OTHER) : null
+  for (const b of buckets) {
+    if (b.id === NET) continue
+    const place = own ? { [view.by.field]: own(b.id) } : {}
+    const on = own ? {} : view.by.date === "weekday" ? { weekday: Number(b.id) } : { step: c.steps.indexOf(b.id) }
+    for (const [key, when] of [["values", "now"], ["previous", "was"]])
+      for (const [s, value] of (b[key] ?? []).entries())
+        yield [`${at}, ${b.id}, ${model.series[s]}, ${when}`, value, hidden.has(model.series[s]) ? 0 : both(c, [where, place, { [series]: one(model.series[s]) }], { when, ...on })]
+  }
+}
+
+/** Adds under several conditions, of which two may name the same field (a filter tab and a bucket of that field). */
+function both({ csv }, conditions, options) {
+  const where = {}
+  for (const condition of conditions)
+    for (const [field, want] of Object.entries(condition)) {
+      if (!(field in where)) where[field] = want
+      else {
+        const fits = (w) => (v) => (typeof w === "object" ? (w.not ? !w.not.includes(v) : w.in.includes(v)) : v === w)
+        where[field] = { in: csv.values(field).filter(fits(where[field])).filter(fits(want)) }
+      }
+    }
+  return csv.add(where, options)
+}
+
+/** Every filter tab, with all series and with one switched off. */
+function tabs({ model, recipe, OTHER }) {
+  const tab = named(model.filterValues, OTHER)
+  return [null, ...model.filterValues].flatMap((value) =>
+    [new Set(), ...(model.series.length > 1 ? [new Set([model.series.at(-1)])] : [])].map((hidden) => ({
+      name: `${value ?? "all"}${hidden.size ? ` without ${[...hidden]}` : ""}`,
+      filter: { value, series: new Set(model.series.filter((s) => !hidden.has(s))) },
+      hidden,
+      where: value === null ? {} : { [recipe.data.filter]: tab(value) },
+    }))
+  )
+}
+
+/** The KPIs, the series panel, the ranking and the views under every tab. */
+function* panels(c) {
+  const { model, recipe, csv, kpiValue } = c
+  const { series, ranking, measure } = recipe.data
+  const one = named(model.series, c.OTHER)
+  for (const { name, filter, hidden, where } of tabs(c)) {
+    // The last series may be Other: what is switched off is then everything without a name.
+    const off = one([...hidden][0])
+    const checked = hidden.size ? { [series]: typeof off === "string" ? { not: [off] } : { in: off.not } } : {}
+    const kpis = model.kpis(filter)
+    for (const [key, when] of [["current", "now"], ["previous", "was"]]) {
+      for (const [field, value] of Object.entries(kpis[key])) yield [`${name}: ${field}, ${when}`, value, both(c, [where, checked], { when, field })]
+      for (const k of recipe.kpis) {
+        const part = (field) => both(c, [where, checked], { when, field })
+        const [n, d] = "sum" in k.formula ? [part(k.formula.sum), 1] : k.formula.divide.map(part)
+        yield [`${name}: KPI ${k.id}, ${when}`, kpiValue(k, kpis[key]) ?? 0, d ? n / d : 0]
+      }
+    }
+    for (const s of model.seriesItems(filter)) yield [`${name}: series ${s.series}`, s.value, both(c, [where, { [series]: one(s.series) }])]
+    for (const r of model.ranking(filter, Infinity)) yield [`${name}: ranking ${r.id}`, r.value, both(c, [where, checked, { [ranking.field]: r.id }])]
+    for (const v of recipe.views) yield* bucketClaims(`${name}: view ${v.id}`, v, model.buckets(v, filter), c, where, hidden)
+  }
+  yield ["the total", model.kpis({ value: null, series: new Set(model.series) }).current[measure.field], csv.add()]
+}
+
+/** Every thing with its own numbers (drop, magnets), and that none is lost. */
+function* thingClaims(list, c) {
+  const field = fieldOf(list.map((x) => x.id), c)
+  yield* groupClaims(field, list, field, c.csv.add)
+  yield ["all things", total(list.map((x) => x.now)), c.csv.add()]
+}
+
+const total = (values) => values.reduce((a, b) => a + b, 0)
+const ratio = (n, d) => (d ? n / d : 0)
+
+/** Layout → what it draws. `c`: the model loaded for that layout, the recipe, the CSV's own sums and the kit's data modules. */
+export const CLAIMS = {
+  stage: panels,
+  *deck(c) {
+    yield* panels(c)
+    const { model, recipe, csv, sceneFact } = c
+    const all = { value: null, series: new Set(model.series) }
+    const [now, was] = [csv.add(), csv.add({}, { when: "was" })]
+    for (const [i, v] of recipe.views.entries()) {
+      const fact = sceneFact(v, i === 0, model.buckets(v, all), { now: model.kpis(all).current[recipe.data.measure.field], was: model.kpis(all).previous[recipe.data.measure.field] })
+      const at = `scene ${v.id}`
+      if (fact?.kind === "total" || fact?.kind === "change") yield* [[`${at}, now`, fact.now, now], [`${at}, was`, fact.was, was]]
+      if (fact?.kind === "net") yield [`${at}, net`, fact.net, now - was]
+      if (fact?.kind === "mover") yield* groupClaims(at, [fact], v.by.field, csv.add)
+      if (fact?.kind === "top") {
+        const on = fact.of === "weekday" ? { weekday: Number(fact.id) } : { step: c.steps.indexOf(fact.id) }
+        const own = "field" in v.by ? csv.add({ [v.by.field]: fact.id }) : csv.add({}, on)
+        yield* [[`${at}, ${fact.id}`, fact.value, own], [`${at}, ${fact.id}, share`, fact.share, ratio(own, now)]]
+      }
+    }
+  },
+  *timeline(c) {
+    yield* panels(c)
+    const { model, recipe, csv } = c
+    const field = recipe.data.ranking.field
+    for (const { name, filter, hidden, where } of tabs(c)) {
+      const race = model.timeline(filter)
+      for (const until of new Set([0, Math.floor(race.last / 2), race.last]))
+        yield* bucketRunning(`${name}: race to step ${until}`, race.race(until, Infinity), { field, until, where, hidden }, c)
+      const seen = model.series.filter((x) => !hidden.has(x)).map(named(model.series, c.OTHER))
+      for (const until of new Set([0, Math.floor(race.last / 2), race.last])) {
+        const totals = race.kpis(until)
+        for (const [key, when] of [["current", "now"], ["previous", "was"]])
+          for (const [f, value] of Object.entries(totals[key])) yield [`${name}: ${f} to step ${until}, ${when}`, value, total(seen.map((x) => both(c, [where, { [recipe.data.series]: x }], { when, until, field: f })))]
+      }
+    }
+    yield ["all things", total(model.timeline({ value: null, series: new Set(model.series) }).race(c.steps.length - 1, Infinity).flatMap((b) => b.values)), csv.add()]
+  },
+  *particles(c) {
+    const { model, recipe, particleScenes, OTHER } = c
+    const one = named(model.series, OTHER)
+    for (const s of particleScenes(model)) {
+      const at = `scene ${s.id}`
+      if (s.kind === "field" || s.kind === "date") yield* bucketClaims(at, s.view, s.buckets, c)
+      const field = s.kind === "filter" ? recipe.data.filter : s.kind === "series" ? recipe.data.series : null
+      const own = named(s.buckets.map((b) => b.id), OTHER)
+      if (s.kind !== "field" && s.kind !== "date")
+        for (const b of s.buckets) for (const [i, value] of b.values.entries()) yield [`${at}, ${b.id}, ${model.series[i]}`, value, both(c, [field ? { [field]: own(b.id) } : {}, { [recipe.data.series]: one(model.series[i]) }])]
+    }
+  },
+  *faceoff(c) {
+    const { model, recipe, csv, versusData, versusField } = c
+    const { things, breakdowns, bySteps } = versusData(model)
+    const field = versusField(recipe)
+    for (const x of things) {
+      yield* groupClaims("total", [{ id: x.id, now: x.total, was: x.previous }], field, csv.add)
+      for (const b of breakdowns) for (const [i, value] of b.values.get(x.id).entries()) yield [`${x.id} by ${b.id}, ${b.rows[i]}`, value, breakdownSum(b, i, { [field]: x.id }, c)]
+      for (const [step, value] of bySteps.get(x.id).entries()) yield [`${x.id}, ${c.steps[step]}`, value, csv.add({ [field]: x.id }, { step })]
+    }
+    yield ["all things", total(things.map((x) => x.total)), csv.add()]
+  },
+  *cards(c) {
+    const { model, recipe, csv, cardsData, versusField } = c
+    const { cards, scenes } = cardsData(model)
+    const field = versusField(recipe)
+    for (const [i, card] of cards.entries()) {
+      const where = { [field]: card.id }
+      yield [`card ${card.id}`, card.total, csv.add(where)]
+      for (const s of scenes) for (const [r, share] of s.shares[i].entries()) yield [`card ${card.id} by ${s.id}, ${s.rows[r]}, share`, share, ratio(breakdownSum(s, r, where, c), csv.add(where))]
+    }
+  },
+  *zipper(c) {
+    const { model, recipe, csv, zipperData, versusField, OTHER } = c
+    for (const p of zipperData(model).pairs) {
+      const field = { filter: recipe.data.filter, series: recipe.data.series, thing: versusField(recipe) }[p.kind]
+      const own = named(p.kind === "filter" ? model.filterValues : p.kind === "series" ? model.series : [], OTHER)
+      const [a, b] = p.names.map((n) => (options) => csv.add({ [field]: own(n) }, options))
+      for (const [step, name] of c.steps.entries()) {
+        yield [`${p.names[0]}, ${name}`, p.values[0][step], a({ step })]
+        yield [`${p.names[1]}, ${name}`, p.values[1][step], b({ step })]
+        yield [`gap of ${p.names.join(" and ")}, ${name}`, p.gap[step + 1], a({ until: step }) - b({ until: step })]
+      }
+    }
+  },
+  *guess(c) {
+    const { model, recipe, csv, guessData } = c
+    for (const s of guessData(model).scenes) {
+      const where = s.kind === "whole" ? {} : { [s.kind === "filter" ? recipe.data.filter : recipe.data.series]: s.id }
+      for (const [step, value] of s.values.entries()) yield [`${s.id}, ${c.steps[step]}`, value, csv.add(where, { step })]
+    }
+  },
+  *splitmap(c) {
+    const { model, recipe, csv, splitMap } = c
+    for (const level of splitMap(model.data, recipe).levels) {
+      yield* groupClaims(level.id, level.groups, levelField(recipe, level), csv.add)
+      yield [`all of ${level.id}`, total(level.groups.map((g) => g.now)), csv.add()]
+    }
+  },
+  *drop(c) {
+    const { model, recipe, csv, dropData } = c
+    const { balls, scenes } = dropData(model)
+    yield* thingClaims(balls, c)
+    const field = fieldOf(balls.map((b) => b.id), c)
+    for (const s of scenes)
+      for (const bin of s.bins) {
+        const things = { [field]: { in: bin.balls.map((i) => balls[i].id) } }
+        yield* [[`bin ${bin.id} of ${s.id}, now`, bin.now, csv.add(things)], [`bin ${bin.id} of ${s.id}, was`, bin.was, csv.add(things, { when: "was" })]]
+        // A bin of a field holds the things that have that value, and no others.
+        if ((s.kind === "filter" || s.kind === "field") && bin.id !== c.OTHER) yield [`bin ${bin.id} of ${s.id}, by its field`, bin.now, csv.add({ [levelField(recipe, s)]: bin.id })]
+      }
+  },
+  *magnets(c) {
+    const { model, recipe, csv, magnetsData } = c
+    const { list, properties } = magnetsData(model)
+    yield* thingClaims(list, c)
+    const field = fieldOf(list.map((x) => x.id), c)
+    for (const p of properties)
+      for (const [i, value] of p.values.entries()) {
+        if (value === null) continue
+        const where = { [field]: list[i].id }
+        const [now, was] = [csv.add(where), csv.add(where, { when: "was" })]
+        const kpi = recipe.kpis.find((k) => p.kind === "kpi" && k.id === p.key)
+        const truth = p.kind === "growth" ? now / was - 1 : p.kind === "size" ? now : kpi ? ratio(...kpi.formula.divide.map((f) => csv.add(where, { field: f }))) : ratio(both(c, [where, { [recipe.data.series]: p.key }]), now)
+        yield [`${list[i].id}, ${p.id}`, value, truth]
+      }
+  },
+  *strings(c) {
+    const { model, recipe, csv, stringsData, versusField } = c
+    const { scenes, steps } = stringsData(model)
+    for (const s of scenes) {
+      const field = { field: versusField(recipe), series: recipe.data.series, filter: recipe.data.filter }[s.kind]
+      for (const line of s.lines)
+        for (const [i, value] of line.values.entries()) yield [`${line.id}, ${steps[i]}`, value, csv.add({ [field]: line.id }, { when: i < csv.length ? "was" : "now", step: i % csv.length })]
+    }
+  },
+  *balloons(c) {
+    const { model, recipe, csv, balloonsData } = c
+    const { total: all, scenes } = balloonsData(model)
+    yield ["the total", all, csv.add()]
+    for (const s of scenes) {
+      yield* groupClaims(s.id, s.things, levelField(recipe, s), csv.add)
+      yield* wholeClaims(s.id, s.things.map((o) => o.now), levelField(recipe, s), csv)
+    }
+  },
+  *droplets(c) {
+    const { model, recipe, csv, dropletsData, amountOf } = c
+    const drops = dropletsData(model.data, recipe)
+    yield ["the total", drops.total, csv.add()]
+    for (const { level, sets } of drops.scenes) {
+      const { id, kind, groups } = drops.map.levels[level]
+      for (const set of sets) {
+        const group = groups[drops.map.leaves[set[0]].group[level]]
+        yield* groupClaims(id, [{ id: group.id, now: amountOf(drops.now, set) }], levelField(recipe, { id, kind }), csv.add)
+      }
+    }
+  },
+  *knockout(c) {
+    const { model, recipe, csv, knockoutData, OTHER } = c
+    const { parts, sums, total: all, scenes } = knockoutData(model)
+    const one = named(parts, OTHER)
+    yield ["the total", all, csv.add()]
+    for (const [i, part] of parts.entries()) yield [`part ${part}`, sums[i], csv.add({ [recipe.data.series]: one(part) })]
+    for (const s of scenes) {
+      const field = levelField(recipe, s)
+      yield* wholeClaims(s.id, s.towers.map((o) => o.total), field, csv)
+      for (const tower of s.towers) {
+        yield [`tower ${tower.id}`, tower.total, csv.add({ [field]: tower.id })]
+        for (const [i, part] of parts.entries()) yield [`tower ${tower.id}, ${part}`, tower.values[i], both(c, [{ [field]: tower.id }, { [recipe.data.series]: one(part) }])]
+      }
+    }
+  },
+  *balance(c) {
+    const { model, recipe, csv, balanceData } = c
+    const { total: all, scenes } = balanceData(model)
+    yield ["the total", all, csv.add()]
+    for (const s of scenes) {
+      yield* groupClaims(s.id, s.things, levelField(recipe, s), csv.add)
+      yield* wholeClaims(s.id, s.things.map((o) => o.now), levelField(recipe, s), csv, s.of)
+    }
+  },
+  *water(c) {
+    const { model, recipe, csv, waterData } = c
+    const { total: all, scenes } = waterData(model)
+    yield ["the total", all, csv.add()]
+    for (const s of scenes) {
+      const dated = s.kind === "day" || s.kind === "month"
+      for (const p of s.peaks) yield [`${s.id}, ${p.id}`, p.value, dated ? csv.add({}, { step: c.steps.indexOf(p.id) }) : csv.add({ [levelField(recipe, s)]: p.id })]
+      if (!dated) yield* wholeClaims(s.id, s.peaks.map((p) => p.value), levelField(recipe, s), csv)
+      yield [`${s.id}, the average`, s.mean, csv.add() / (dated ? csv.dated : csv.amounts(levelField(recipe, s)).length)]
+    }
+  },
+}
+
+/** One row of a face-off's breakdown (also a card's) on the CSV side. */
+function breakdownSum(b, i, where, c) {
+  if (b.kind === "weekday") return c.csv.add(where, { weekday: Number(b.rows[i]) })
+  const field = b.kind === "series" ? c.recipe.data.series : c.recipe.views.find((v) => v.id === b.id).by.field
+  return both(c, [where, { [field]: named(b.rows, c.OTHER)(b.rows[i]) }])
+}
+
+/** The race's running totals up to a step, per thing and series. */
+function* bucketRunning(at, buckets, { field, until, where, hidden }, c) {
+  const { model, recipe, OTHER } = c
+  const one = named(model.series, OTHER)
+  for (const b of buckets)
+    for (const [key, when] of [["values", "now"], ["previous", "was"]])
+      for (const [s, value] of b[key].entries())
+        yield [`${at}, ${b.id}, ${model.series[s]}, ${when}`, value, hidden.has(model.series[s]) ? 0 : both(c, [where, { [field]: b.id }, { [recipe.data.series]: one(model.series[s]) }], { when, until })]
+}
+
+const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water"]
+
+/**
+ * Compares one layout with the rows. `model`: a ShowcaseModel that was loaded for the layout.
+ * `change`: for the tests, to break the kit's own numbers.
+ * Returns how many numbers were compared and the ones that differ, as sentences.
+ */
+export async function reconcile(layout, { model, records, fields }, dir = root, change = (kit) => kit) {
+  const load = (p) => import(pathToFileURL(join(dir, p)).href)
+  const kit = Object.assign({}, ...(await Promise.all(MODULES.map((m) => load(`src/showcase/data/${m}.ts`)))))
+  const { versusField } = await load("src/showcase/recipe.types.ts")
+  const { recipe } = model
+  const csv = csvSums(records, recipe, fields)
+  const steps = Array.from({ length: csv.length }, (_, i) => csv.stepName(i))
+  let compared = 0
+  const wrong = []
+  for (const [at, shown, truth] of CLAIMS[layout]({ ...change(kit), versusField, model, recipe, csv, steps })) {
+    compared++
+    if (!(Math.abs(shown - truth) <= 1e-6 * Math.max(1, Math.abs(truth)))) wrong.push(`${layout}: ${at}: the screen has ${shown}, the rows add up to ${truth}`)
+  }
+  return { compared, wrong }
+}

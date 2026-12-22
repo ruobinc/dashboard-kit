@@ -37,9 +37,10 @@ Run all of these before saying a change is done. Fix the cause; never loosen a c
 | `npm run lint:design` | DESIGN.md against the design.md spec |
 | `npm run check:theme` | `globals.css` matches DESIGN.md; no color values in `src/` |
 | `npm test` | Model, layout, morph, adapter and check:showcase tests |
-| `npm run check:showcase` | Showcase rules (styles, positioning, tokens, SVG geometry, looks, recipe, and the recipe on `data/showcase.csv`) |
+| `npm run check:showcase` | Showcase rules (styles, positioning, tokens, SVG geometry, looks, recipe, and the recipe on `data/showcase.csv`: does the layout fit, do its numbers agree with the file) |
 | `npm run build` | The Tableau build in `dist/` |
 | `npm run check:package` | The build is a valid Data App package (run after `build`) |
 
 `npm run dev` serves the screen at http://localhost:3000, on `data/showcase.csv` when it exists, otherwise on
-synthetic retail data. `npm run shots -- --out <folder>` takes the review screenshots (dev server running).
+synthetic retail data. `npm run pick` prepares the pick page (`/pick/` on the dev server) where the user chooses the
+layout and the look; `npm run pick -- --apply` writes the choice into the recipe. `npm run shots -- --out <folder>` takes the review screenshots (dev server running).

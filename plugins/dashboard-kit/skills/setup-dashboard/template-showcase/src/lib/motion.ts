@@ -17,6 +17,9 @@ function modeFromUrl(): Mode | null {
 /** The active mode. main.tsx copies it to <html data-mode>, which the CSS reads. */
 export const mode: Mode = modeFromUrl() ?? dashboardConfig.mode
 
+/** Dev only: ?still=1 stands still as if the viewer had asked for reduced motion; the pick page takes its pictures so. */
+const still = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("still")
+
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)"
 
 function subscribe(onChange: () => void) {
@@ -29,7 +32,7 @@ function subscribe(onChange: () => void) {
 export function useReducedMotion() {
   return React.useSyncExternalStore(
     subscribe,
-    () => window.matchMedia(REDUCE_QUERY).matches,
+    () => still || window.matchMedia(REDUCE_QUERY).matches,
     () => false
   )
 }

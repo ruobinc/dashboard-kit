@@ -157,6 +157,7 @@ const LOOK_CSS = `[data-look="day"] {
   --ink-muted: #536880;
   --accent: #364f6b;
   --on-accent: #ffffff;
+  --water: #3c86cc;
   --positive: #364f6b;
   --negative: #bb5300;
   --series-1: #364f6b;

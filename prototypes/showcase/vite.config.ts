@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { fileURLToPath, URL } from "node:url"
 
 import tailwindcss from "@tailwindcss/vite"
@@ -6,6 +7,8 @@ import { defineConfig, type Plugin } from "vite"
 
 import { dashboardConfig } from "./src/dashboard.config.ts"
 import { locales } from "./src/i18n/locales.ts"
+import { LOOKS } from "./src/showcase/looks.ts"
+import { LAYOUTS, LIMITS } from "./src/showcase/recipe.types.ts"
 
 // Two kinds of build:
 // - `npm run build` (mode "tableau"): the Data App. Copy dist/ into the
@@ -53,9 +56,62 @@ function dataAppHtml(mode: string): Plugin {
   }
 }
 
+/**
+ * Dev server only: the pick page (pick/) reads the candidates that `npm run pick` wrote, and leaves the user's choice
+ * in .pick/choice.json for `npm run pick -- --apply`. Only names the kit knows are kept.
+ */
+function pickPage(): Plugin {
+  const dir = fileURLToPath(new URL("./.pick/", import.meta.url))
+  const known = (names: readonly string[], value: unknown) => typeof value === "string" && names.includes(value)
+  return {
+    name: "pick-page",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/pick/candidates.json", (_req, res) => {
+        res.setHeader("cache-control", "no-store")
+        try {
+          const found = readFileSync(`${dir}candidates.json`)
+          res.setHeader("content-type", "application/json")
+          res.end(found)
+        } catch {
+          res.statusCode = 404
+          res.end()
+        }
+      })
+      server.middlewares.use("/pick/choice", (req, res) => {
+        // Another site the browser has open must not choose: its requests carry its own origin.
+        const own = [`http://${req.headers.host}`, `https://${req.headers.host}`].includes(req.headers.origin ?? "")
+        if (req.method !== "POST" || !own) {
+          res.statusCode = 403
+          res.end()
+          return
+        }
+        let body = ""
+        req.on("data", (chunk) => {
+          body += chunk
+          if (body.length > 2000) req.destroy()
+        })
+        req.on("end", () => {
+          try {
+            const { layout, look, switcher } = JSON.parse(body)
+            const buttons = switcher === null || (Array.isArray(switcher) && switcher.length >= LIMITS.switcher[0] && switcher.length <= LIMITS.switcher[1] && new Set(switcher).size === switcher.length && switcher.includes(layout) && switcher.every((l) => known(LAYOUTS, l)))
+            if (!known(LAYOUTS, layout) || !known(LOOKS, look) || !buttons) throw new Error("unknown name")
+            mkdirSync(dir, { recursive: true })
+            writeFileSync(`${dir}choice.json`, JSON.stringify({ layout, look, switcher }))
+            res.statusCode = 204
+          } catch {
+            res.statusCode = 400
+          }
+          res.end()
+        })
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   base: "./",
-  plugins: [react(), tailwindcss(), dataAppHtml(mode)],
+  plugins: [react(), tailwindcss(), dataAppHtml(mode), pickPage()],
   resolve: {
     alias: {
       // One data source per build, so the Tableau build carries no synthetic data.

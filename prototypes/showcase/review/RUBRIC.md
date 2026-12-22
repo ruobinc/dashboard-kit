@@ -37,7 +37,7 @@ The skeleton decides placement; nothing else does.
 - The magnets have no panels: 4–5 when every magnet and the large circles have their names and no circle covers a magnet's name. Small circles without
   a name are right.
 - The guess has no panels: 4–5 when the frame to draw in is seen at once, the answer's sentence reads at a glance and nothing shows the total before.
-- The zipper, the cards, the strings, the balloons and the droplets have no panels: 4–5 when the thing to grab is seen at once, the headline says in words
+- The zipper, the cards, the strings, the balloons, the droplets, the knock-out, the balance and the water have no panels: 4–5 when the thing to grab is seen at once, the headline says in words
   what is on the screen, and the names stand clear of the marks. Small drops without a name are right.
 - The deck has no panels: 4–5 when the statement and its figure read from across a room, the figure never touches the
   filter tabs or the key, and the chart reaches both edges; 2 when two scenes say the same thing.
@@ -97,7 +97,7 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
   filter has no tabs: score the checkboxes alone, and say so in the evidence (no tabs is not a problem).
 - Layouts without checkboxes: score what the layout has instead. Particles: the color key lights one series in every
   scene. Mosaic: the color key puts one series on the baseline in every cut. Split map: the color key lights one top group in every level. Drop and magnets: the color key lights one group; a moved magnet moves every thing. Guess: the answer changes the headline from the first half to the whole,
-  and every scene keeps its own answer. Zipper, cards, strings, balloons, droplets: what is pulled, laid or run together changes the headline at once, and the
+  and every scene keeps its own answer. Zipper, cards, strings, balloons, droplets, knock-out, balance, water: what is pulled, laid, knocked out or run together changes the headline at once, and the
   button brings it back or on. Face-off: a new opponent changes both totals, the bars and the wins together. Deck: the tabs change the
   statement, the figure and the chart together, and the color key lights a series.
 - 3 or lower: a part that ignores a filter; a filter state that cannot be seen or undone.

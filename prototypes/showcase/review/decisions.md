@@ -830,3 +830,80 @@ Built and tried by Sonnet on two data sets it had not seen (`review/stop-z-play-
 - The headline of the strings says "moves 2 days earlier"; the match is the small print.
 
 Later: one scale for all pairs of the zipper; names on the droplets' bar; a card that lands on the half it is dropped on; naming the things in the strings' "and 2 more".
+
+### The owner on Stop Z, and Stop AA: the whole way from the entry (2026-12-22)
+
+The owner touched the five: "All of them feel good. The meaning of the hand of cards comes across too", and merged them. Nothing was said about whether
+the meaning of the strings comes across: it stays as it is, and the question stays open.
+
+Stop AA (`review/stop-aa-entry-trial/`): Sonnet went from the entry to the finished screen on two files it had not seen. Decided on the way:
+
+- Claude names what the user asks by its meaning (`deal --ask`), the script picks the layouts that answer it.
+- On an axis with outliers, they stand apart in their order; two different values never share an edge.
+- A layout that tries "what if" goes the way that is good news.
+- The questions and the stops of the skill are not touched here; a new flow is designed on its own.
+
+### Stop AB: Knock-out, Balance, Water (2026-12-22)
+
+`review/stop-ab-knockout-balance-water/`. Decided on the way:
+
+- A layout shows by itself what it does when the screen opens and while it plays, never because a tab was chosen.
+- The ranked field, the one the user asked about, opens a play layout when all of it can be taken in (15 things at most).
+- What is counted is marked on the picture, so that the headline can be checked by eye.
+- The water has a color token of its own in every look (`--water`): it stands for no series.
+
+Later: parts that are out stay out when the tab changes; the legend dims what is out; the change since the last period on a weight in the hand; the headline
+of the balance while a weight is carried; names of the peaks when there are many; the water's scenes for a field with few values.
+
+### The new flow of the skill, Stop AC: the pick page (2026-12-22)
+
+The owner on the plan: choose by touching; not three candidates but every layout that fits the data and the wish. Gemini reviewed the plan (page and text). The owner
+said yes to buttons on the finished screen that switch between layouts. Report: `review/stop-ac-pick-page/`.
+
+Decided:
+
+- Still two stops. One recipe serves every layout; the page shows them all with the user's own data.
+- The wish decides the order, the data's score only cuts off. The order, the reasons and what a layout cannot do come from the kit, never from Claude's words.
+- Three recommended and up to three of other kinds stand first, the rest that fit behind one press, those that do not at the bottom with the reason.
+- The look is changed on the page, for the layout that is being touched. "Always one dark look" is gone: a light one comes first, unless the words ask for a dark room.
+- The finished screen has buttons only for the two or three layouts the user kept, each checked against the file. They can be taken away.
+
+Gemini's review of the plan, sorted:
+
+| Point | Severity | Decision | How |
+| --- | --- | --- | --- |
+| Fit, order and limits must come from code, not from generated text | Critical | Fix | `layout-fit.mjs`, `deal-looks.mjs` (`candidates`), `layoutFacts.ts`; the page's words are fixed messages |
+| Every number of every layout must be compared with the CSV before the user sees it | Critical | Fix | `reconcile.mjs`: `check:showcase` compares the chosen layouts, the tests all layouts on four data sets |
+| The recipe must be validated; long labels and doubled headings | Critical | Exists, extended | `check:showcase` rules 8 and 10 and its notes on lengths; `switcher` is validated |
+| All fitting layouts at once is too much to choose from | High | Fix | Six at most first, the rest behind one press |
+| The wish first, the data as a gate; say so when they disagree | High | Fix | A layout that the wish asks for and the data cannot carry is named, with the reason |
+| Deck and Stage, Face-off and Zipper are alike | High | Fix | One of a family among the first ones, unless the wish asks for both |
+| Timeline and Stage on a narrow screen | High | Fix | They stand last on a phone, marked as needing a computer screen, and have no button there |
+| Buttons on the finished screen: only with checked numbers, filters kept or warned about | High | Fix | A tab stays where the next layout has tabs; otherwise it comes off and a line says so |
+| Confirm the columns in one line; the look is no step of its own | High | Fix | A line on the page and in the chat, no extra stop |
+| Stills with cut titles; no hint what to do with them | Medium | Fix | The still is the chart alone; the card says what one can do |
+| The top one runs large at once | Medium | Fix | It does |
+| A look switcher with about three looks | Medium | Not | All eight fit in one row or two and a press shows them at once; the best match stands first |
+| "Cannot show" in plain words by the button that decides | Medium | Fix | Next to it, for the layout being touched |
+| Fold away what does not fit | Medium | Fix | Closed, with the reasons inside |
+| Balloons against the Timeline's What-if: the wording | Medium | Passed on | To the thread that builds the layouts |
+
+Sonnet then went the whole way on a file it had not seen. It got through and every number agreed. Decided from it:
+
+- "What made it grow" is a question of its own (`--ask drove`): only a bridge by the series answers it, in the Stage and the deck, for the whole and each tab. The page says so
+  on every other layout, but only when it was asked.
+- When the wish has two halves and one layout answers one of them, the skill says so before the choice and names the layout for the other half.
+- Later: the bridge for the thing picked in the ranking ("which cause is behind this one plant"). Two trials with different data asked for it.
+
+Gemini's code review of the pull request (27 points): 21 fixed, 5 not, 1 later; the table is in `review/stop-ac-pick-page/report.md`. Decided from it:
+
+- The comparison with the CSV also asks whether a thing is missing, and takes every divisor from the CSV.
+- Not: guards against zeros in the balance and the water (points 3 and 4). Such data never gets there.
+- Later: a visible focus for the keyboard on every canvas layout; "only the first finger counts" for the layouts that do not use `usePress` (drop, magnets, particles, split map, guess).
+
+### Small fixes after the pick page's trial (2026-12-22)
+
+- Split map: a name whose circle is covered in the middle moves up or down inside it, or beside it; before, it was left out.
+- Magnets: beside the growth magnet, things that shrank carry a small ▼.
+- Balloons: the result is "→ Past Juices, to no. 5"; "if" stands only in the line above it.
+- `npm run shots` took the layout buttons for scenes and so shot scenes twice; it counts the scenes only.

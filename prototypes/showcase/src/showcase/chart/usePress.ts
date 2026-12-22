@@ -3,7 +3,7 @@ import * as React from "react"
 import type { Point } from "./useCanvas"
 
 // The hand of the layouts that play with one thing at a time (zipper, cards, strings, balloons,
-// droplets): press, drag, let go, tap, hover, and a swipe where nothing was taken.
+// droplets, knock-out, balance, water): press, drag, let go, tap, hover, and a swipe where nothing was taken.
 
 /** A press that moves further than this, in px, is a drag; less is a tap. */
 const TAP = 5
@@ -20,6 +20,7 @@ export function usePress({
   onHover,
   onStep,
   onTouch,
+  upright = false,
 }: {
   /** The pointer goes down; true when something was taken. */
   take: (at: Point) => boolean
@@ -33,16 +34,19 @@ export function usePress({
   onHover: (at: Point | null) => void
   onStep: (by: 1 | -1) => void
   onTouch: () => void
+  /** What is taken only moves up and down: a drag that starts sideways lets it go and is a swipe. */
+  upright?: boolean
 }) {
-  const down = React.useRef<(Press & { taken: boolean }) | null>(null)
+  // The pointer that went down first; a second finger is not listened to until it is up.
+  const down = React.useRef<(Press & { taken: boolean; pointer: number }) | null>(null)
   const at = (ev: React.PointerEvent): Point => {
     const box = ev.currentTarget.getBoundingClientRect()
     return { x: ev.clientX - box.left, y: ev.clientY - box.top }
   }
-  const up = (cancelled: boolean) => {
+  const up = (ev: React.PointerEvent, cancelled: boolean) => {
     const press = down.current
+    if (press?.pointer !== ev.pointerId) return
     down.current = null
-    if (!press) return
     if (press.taken) onDrop(press, cancelled)
     if (cancelled) return
     const [dx, dy] = [press.x - press.from.x, press.y - press.from.y]
@@ -55,7 +59,7 @@ export function usePress({
       onTouch()
       const p = at(ev)
       onHover(null)
-      down.current = { ...p, from: p, moved: false, mouse: ev.pointerType === "mouse", taken: take(p) }
+      down.current = { ...p, from: p, moved: false, mouse: ev.pointerType === "mouse", taken: take(p), pointer: ev.pointerId }
       ev.currentTarget.setPointerCapture(ev.pointerId)
     },
     onPointerMove: (ev: React.PointerEvent) => {
@@ -65,12 +69,21 @@ export function usePress({
         if (ev.pointerType === "mouse") onHover(p)
         return
       }
+      if (press.pointer !== ev.pointerId) return
       Object.assign(press, p)
-      if (!press.moved && Math.hypot(p.x - press.from.x, p.y - press.from.y) > TAP) press.moved = true
+      const [dx, dy] = [p.x - press.from.x, p.y - press.from.y]
+      if (!press.moved && Math.hypot(dx, dy) > TAP) {
+        press.moved = true
+        if (upright && press.taken && Math.abs(dx) > 2 * Math.abs(dy)) {
+          press.taken = false
+          onDrop(press, true)
+        }
+      }
       if (press.moved && press.taken) onDrag(press)
     },
-    onPointerUp: () => up(false),
-    onPointerCancel: () => up(true),
+    onPointerUp: (ev: React.PointerEvent) => up(ev, false),
+    onPointerCancel: (ev: React.PointerEvent) => up(ev, true),
+    onLostPointerCapture: (ev: React.PointerEvent) => up(ev, true),
     onPointerLeave: (ev: React.PointerEvent) => {
       if (ev.pointerType === "mouse" && !down.current) onHover(null)
     },

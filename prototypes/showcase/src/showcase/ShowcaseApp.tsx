@@ -5,6 +5,9 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
+import { BalanceChart } from "./chart/BalanceChart"
+import { KnockoutChart } from "./chart/KnockoutChart"
+import { WaterChart } from "./chart/WaterChart"
 import { CardsChart } from "./chart/CardsChart"
 import { DropChart } from "./chart/DropChart"
 import { MagnetChart } from "./chart/MagnetChart"
@@ -27,9 +30,11 @@ import { mosaicScenes } from "./data/mosaic"
 import { splitMap } from "./data/splitMap"
 import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
-import { loadShowcase } from "./data/queries"
+import { loadShowcase, type ShowcaseData } from "./data/queries"
 import { displayValue } from "./format"
 import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, PLAY_SCENE_MS, SCENE_MS, type LookName } from "./looks"
+import { hasFilter, hasSeriesSwitch, switchLayouts } from "./layoutFacts"
+import { LayoutSwitch } from "./parts/LayoutSwitch"
 import { playOf, playScenes } from "./plays"
 import { parts, SLOT_PARTS, type PartName, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
@@ -59,8 +64,21 @@ function layoutFromUrl(): LayoutName | null {
   return LAYOUTS.find((l) => l === value) ?? null
 }
 
-const look = lookFromUrl() ?? recipe.look
-const layout: LayoutName = layoutFromUrl() ?? recipe.layout ?? "stage"
+type Shown = { look: LookName; layout: LayoutName }
+/** What the viewer set and keeps when the layout is swapped (an unset filter tab is null). */
+type Carried = { filterValue: string | null; hidden: ReadonlySet<string>; chosen: Selection | null }
+
+/** The queries depend on the layout: each is loaded once, so swapping back and forth waits for nothing. */
+const loaded = new Map<LayoutName, Promise<ShowcaseData | null>>()
+function load(layout: LayoutName) {
+  let data = loaded.get(layout)
+  if (!data) {
+    data = loadShowcase(source, { ...recipe, layout })
+    loaded.set(layout, data)
+    data.catch(() => loaded.delete(layout))
+  }
+  return data
+}
 /** The timeline's chart: the ranking field racing (recipes never name this view). */
 const RACE_VIEW: ViewSpec = { id: "race", form: "race", by: { field: recipe.data.ranking.field } }
 /** A goal column, when the recipe has one: each thing's goal to date is marked on its row. */
@@ -88,18 +106,54 @@ function useScreen(query: string) {
   )
 }
 
+/** Inside the pick page (dev server only), whose cards are the choice: the buttons of an earlier one would mislead. */
+const onPickPage = import.meta.env.DEV && window.parent !== window
+
+/**
+ * The screen, and which layout and look it wears. The finished screen's switch (`recipe.switcher`) swaps the layout; the
+ * pick page (dev only, src/pick/) swaps both from outside. A filter tab, series that are off and the selected thing
+ * come along, and count wherever the layout has a place for them.
+ */
 export function ShowcaseApp() {
+  const [shown, setShown] = React.useState<Shown>({ look: lookFromUrl() ?? recipe.look, layout: layoutFromUrl() ?? recipe.layout ?? "stage" })
+  const [carried, setCarried] = React.useState<Carried>({ filterValue: null, hidden: new Set(), chosen: null })
+
+  React.useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.data?.type !== "showcase:show") return
+      const { look, layout } = e.data as Shown
+      if (LOOKS.includes(look) && LAYOUTS.includes(layout)) setShown({ look, layout })
+    }
+    window.addEventListener("message", onMessage)
+    return () => window.removeEventListener("message", onMessage)
+  }, [])
+
+  // The other layouts of the switch are fetched once the first one stands.
+  React.useEffect(() => {
+    if (onPickPage) return
+    const id = window.setTimeout(() => switchLayouts(recipe).forEach((l) => load(l).catch(() => {})), 1500)
+    return () => window.clearTimeout(id)
+  }, [])
+
+  return <ShowcaseScreen key={shown.layout} {...shown} carried={carried} onCarry={setCarried} onLayout={(layout) => setShown((s) => ({ ...s, layout }))} />
+}
+
+function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { carried: Carried; onCarry: (carried: Carried) => void; onLayout: (layout: LayoutName) => void }) {
   const [status, setStatus] = React.useState<LoadState>("loading")
   const [model, setModel] = React.useState<ShowcaseModel | null>(null)
-  const [filterValue, setFilterValue] = React.useState<string | null>(null)
-  const [hidden, setHidden] = React.useState<ReadonlySet<string>>(new Set())
+  const [filterValue, setFilterValue] = React.useState(carried.filterValue)
+  const [hidden, setHidden] = React.useState(carried.hidden)
   const [view, setView] = React.useState<ViewKey>(viewFromUrl() ?? recipe.views[0].id)
-  const [chosen, setChosen] = React.useState<Selection | null>(null)
+  const [chosen, setChosen] = React.useState(carried.chosen)
   const [peeked, setPeeked] = React.useState<string | null>(null)
   const [scale, setScale] = React.useState<Scale>("amount")
   const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
   const [playing, setPlaying] = React.useState(false)
   const [scene, setScene] = React.useState(Math.max(0, layout === "deck" ? recipe.views.findIndex((v) => v.id === viewFromUrl()) : 0))
+  /** Whether the first scene has been left: a scene shows by itself what it does when the screen opens, not at every tab. */
+  const [turned, setTurned] = React.useState(false)
+  if (scene !== 0 && !turned) setTurned(true)
   const small = useScreen(PHONE)
   const low = useScreen(LOW)
   const narrow = useScreen(NARROW)
@@ -108,7 +162,9 @@ export function ShowcaseApp() {
   // A peek wins while the pointer stays on a series row; the clicked selection comes back after.
   // A series turned off is never selected: nothing on screen could show it.
   const wanted: Selection | null = peeked != null && !hidden.has(peeked) ? { kind: "series", series: peeked } : chosen
-  const selection: Selection | null = wanted?.kind === "series" && hidden.has(wanted.series) ? null : wanted
+  const selection: Selection | null = wanted?.kind === "series" && hasSeriesSwitch(layout) && hidden.has(wanted.series) ? null : wanted
+
+  React.useEffect(() => onCarry({ filterValue, hidden, chosen }), [onCarry, filterValue, hidden, chosen])
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -120,11 +176,14 @@ export function ShowcaseApp() {
 
   React.useEffect(() => {
     let live = true
-    loadShowcase(source, { ...recipe, layout })
+    load(layout)
       .then((data) => {
         if (!live) return
         if (!data) return setStatus("empty")
-        setModel(new ShowcaseModel(data, recipe))
+        const loaded = new ShowcaseModel(data, { ...recipe, layout })
+        setModel(loaded)
+        // The split map opens on the level of the first view, when that is one.
+        if (layout === "splitmap") setScene(Math.max(0, splitMap(loaded.data, recipe)?.levels.findIndex((l) => l.id === recipe.views[0].id) ?? 0))
         setStatus("ready")
       })
       .catch((error) => {
@@ -134,17 +193,20 @@ export function ShowcaseApp() {
     return () => {
       live = false
     }
-  }, [])
+  }, [layout])
 
   // The guess layout: a scene is a filter, so the headline follows it.
-  const guess = React.useMemo(() => (layout === "guess" && model ? guessData(model) : null), [model])
+  const guess = React.useMemo(() => (layout === "guess" && model ? guessData(model) : null), [model, layout])
   const [answers, setAnswers] = React.useState<Record<string, { answer: GuessAnswer; open: boolean }>>({})
   const guessScene = guess?.scenes[scene]
   const filter = React.useMemo<Filter>(
-    () => guessScene?.filter ?? { value: filterValue, series: new Set((model?.series ?? []).filter((s) => !hidden.has(s))) },
-    [filterValue, hidden, model, guessScene]
+    () => guessScene?.filter ?? {
+        value: hasFilter(layout) ? filterValue : null,
+        series: new Set((model?.series ?? []).filter((s) => !hasSeriesSwitch(layout) || !hidden.has(s))),
+      },
+    [filterValue, hidden, model, guessScene, layout]
   )
-  const timeline = React.useMemo(() => (layout === "timeline" && model ? model.timeline(filter) : null), [model, filter])
+  const timeline = React.useMemo(() => (layout === "timeline" && model ? model.timeline(filter) : null), [model, filter, layout])
   const last = timeline ? timeline.last : 0
   // The timeline opens on the whole period, compared with its middle.
   const shownSpan = span ?? { from: Math.floor(last / 2), to: last }
@@ -172,7 +234,7 @@ export function ShowcaseApp() {
       const rows = model?.buckets(spec, filter, deckLow ? LIMITS.deckLowRows : undefined) ?? []
       return model && layout === "deck" && spec.form === "dumbbell" ? keepMover(rows, model.buckets(spec, filter, Infinity)) : rows
     },
-    [timeline, shownSpan.to, model, spec, filter, adjust, deckLow]
+    [timeline, shownSpan.to, model, spec, filter, adjust, deckLow, layout]
   )
   // On a low screen a dumbbell's Other is many things in one row, longer than any named one: it goes, and the
   // headline says what the rows cover. A bridge keeps it: without that step it would not add up.
@@ -211,17 +273,17 @@ export function ShowcaseApp() {
     const totals = scenes[0].buckets[0].values
     const unit = dotAmount(sum(totals), small ? LIMITS.particles.smallDots : LIMITS.particles.dots)
     return { scenes, unit, counts: wholeParts(totals, Math.round(sum(totals) / unit)) }
-  }, [model, small])
-  const mosaic = React.useMemo(() => (layout === "mosaic" && model ? { scenes: mosaicScenes(model) } : null), [model])
-  const split = React.useMemo(() => (layout === "splitmap" && model ? splitMap(model.data, recipe) : null), [model])
-  const drop = React.useMemo(() => (layout === "drop" && model ? dropData(model, LIMITS.drop[narrow ? "narrowBins" : small ? "phoneBins" : "bins"]) : null), [model, narrow, small])
-  const magnets = React.useMemo(() => (layout === "magnets" && model ? magnetsData(model) : null), [model])
-  const play = React.useMemo(() => (model ? playOf(layout, model) : null), [model])
+  }, [model, small, layout])
+  const mosaic = React.useMemo(() => (layout === "mosaic" && model ? { scenes: mosaicScenes(model) } : null), [model, layout])
+  const split = React.useMemo(() => (layout === "splitmap" && model ? splitMap(model.data, recipe) : null), [model, layout])
+  const drop = React.useMemo(() => (layout === "drop" && model ? dropData(model, LIMITS.drop[narrow ? "narrowBins" : small ? "phoneBins" : "bins"]) : null), [model, narrow, small, layout])
+  const magnets = React.useMemo(() => (layout === "magnets" && model ? magnetsData(model) : null), [model, layout])
+  const play = React.useMemo(() => (model ? playOf(layout, model) : null), [model, layout])
   const [saying, setSaying] = React.useState<Saying | null>(null)
   /** Presses of the scene bar's own button. */
   const [acts, setActs] = React.useState(0)
   // The face-off: any two things, opening on the largest pair that makes a contest.
-  const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
+  const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model, layout])
   const [pair, setPair] = React.useState<[string, string] | null>(null)
   const opening = React.useMemo(() => {
     const asked = recipe.versus?.pair
@@ -253,7 +315,7 @@ export function ShowcaseApp() {
           ? { count: buckets.length, all: model.buckets(spec, filter, Infinity).length, share: sum(buckets.flatMap((b) => b.values)) / Math.max(1e-9, sum(allBuckets.flatMap((b) => b.values))) }
           : null,
     }
-  }, [model, filter, spec, buckets, allBuckets])
+  }, [model, filter, spec, buckets, allBuckets, layout])
   React.useEffect(() => {
     if (!sceneCount && !versus) return
     // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.
@@ -270,7 +332,7 @@ export function ShowcaseApp() {
     if (!playing || (!sceneCount && !versus)) return
     const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
-  }, [playing, sceneCount, versus, nextOpponent, play])
+  }, [playing, sceneCount, versus, nextOpponent, play, layout])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
   // The ranking the pin reads: in the timeline, the ranks at "up to", as the bars and the movers show them.
   const pinRanks = React.useMemo(
@@ -309,6 +371,9 @@ export function ShowcaseApp() {
     setScale,
     ranked,
     layout,
+    look,
+    setLayout: onLayout,
+    dropped: filterValue !== null && !hasFilter(layout) ? filterValue : null,
     timeline,
     span: shownSpan,
     setSpan,
@@ -397,6 +462,7 @@ export function ShowcaseApp() {
       <Skeleton
         look={look}
         slots={slots}
+        switcher={switchLayouts(recipe).length > 1 && !onPickPage && <LayoutSwitch />}
         chart={(plot) =>
           layout === "faceoff" ? (
             versus && sides && (
@@ -442,6 +508,12 @@ export function ShowcaseApp() {
             play?.layout === "balloons" && <BalloonsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "droplets" ? (
             play?.layout === "droplets" && <DropletsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "knockout" ? (
+            play?.layout === "knockout" && <KnockoutChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} shows={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "balance" ? (
+            play?.layout === "balance" && <BalanceChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "water" ? (
+            play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

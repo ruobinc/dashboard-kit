@@ -40,12 +40,15 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
+import { isMain } from "./is-main.mjs"
+import { CLAIMS, reconcile } from "./reconcile.mjs"
+
 const root = fileURLToPath(new URL("..", import.meta.url))
 const read = (p) => readFileSync(join(root, p), "utf8")
 
 /** Color tokens of a look block. */
 export const TOKENS = [
-  "stage", "grid", "panel", "panel-border", "ink", "ink-muted", "accent", "on-accent", "positive", "negative",
+  "stage", "grid", "panel", "panel-border", "ink", "ink-muted", "accent", "on-accent", "water", "positive", "negative",
   ...[1, 2, 3, 4, 5, 6].map((i) => `series-${i}`),
   ...[1, 2, 3, 4, 5, 6].map((i) => `on-series-${i}`),
 ]
@@ -649,23 +652,51 @@ export function lengthNotes(text, shown) {
  * mislead a viewer fail; folds into Other are printed as notes.
  */
 async function dataFileProblems(recipe, fields, shown) {
+  if (!existsSync(join(root, "data/showcase.csv"))) return []
   const { errors, notes } = await dataFit(recipe, fields, shown)
+  // The layouts the finished screen can switch to are held to the same.
+  const own = recipe.layout ?? "stage"
+  for (const layout of recipe.switcher ?? [])
+    if (layout !== own) {
+      const other = await dataFit({ ...recipe, layout }, fields)
+      errors.push(...other.errors.filter((e) => !errors.includes(e)).map((e) => `switcher: ${e}`))
+      notes.push(...other.notes.filter((n) => !notes.includes(n)))
+    }
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }
 
-/** How data/showcase.csv fits the recipe and its layout. A note about the layout itself starts with the layout's name. */
+/** The rows the dev server shows: data/showcase.csv, else the synthetic retail rows. Read once. */
+let rowsOnce
+export function projectRecords() {
+  rowsOnce ??= (async () => {
+    const load = (p) => import(pathToFileURL(join(root, p)).href)
+    const path = join(root, "data/showcase.csv")
+    if (existsSync(path)) return (await load("src/lib/data/csv.ts")).parseCsv(readFileSync(path, "utf8"))
+    return (await load("src/showcase/data/synthetic.ts")).buildSyntheticRecords()
+  })()
+  return rowsOnce
+}
+/** Most layouts ask for the same rows: each query runs once. */
+const answers = new Map()
+function asked(query, run) {
+  const key = JSON.stringify(query)
+  if (!answers.has(key)) answers.set(key, run())
+  return answers.get(key)
+}
+
+/** How the project's rows (projectRecords) fit the recipe and its layout. A note about the layout itself starts with the layout's name. */
 export async function dataFit(recipe, fields, shown = {}) {
-  const path = join(root, "data/showcase.csv")
-  if (!existsSync(path)) return { errors: [], notes: [] }
   const load = (p) => import(pathToFileURL(join(root, p)).href)
-  const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
+  const { runQuery } = await load("src/lib/data/csv.ts")
   const { loadShowcase } = await load("src/showcase/data/queries.ts")
   const { ShowcaseModel } = await load("src/showcase/data/model.ts")
-  const records = parseCsv(readFileSync(path, "utf8"))
+  const records = await projectRecords()
+  const strange = records.map((r) => String(r[fields[recipe.data.date]] ?? "")).find((d) => d && !/^\d{4}-\d{2}(-\d{2}|$)/.test(d))
+  if (strange) return { errors: [`the date column holds "${strange}", which is no date; write dates as 2026-12-31 (or 2026-12)`], notes: [] }
   let data
   try {
-    data = await loadShowcase({ query: async (q) => runQuery(records, q, fields) }, recipe)
+    data = await loadShowcase({ query: async (q) => asked(q, () => runQuery(records, q, fields)) }, recipe)
   } catch (error) {
     return { errors: [error.message], notes: [] }
   }
@@ -705,7 +736,7 @@ export async function dataFit(recipe, fields, shown = {}) {
       const groups = map.levels.at(-1).groups.filter((g) => g.now > 0)
       const change = groups.filter((g) => g.was > 0).map((g) => g.now / g.was - 1).sort((a, b) => a - b)
       const at = (q) => change[Math.round(q * (change.length - 1))]
-      if (change.length > 3 && at(0.75) - at(0.25) < 0.02) notes.push("splitmap: most things changed by nearly the same rate, so the circles stand in one row")
+      if (change.length > 3 && at(0.75) - at(0.25) < 0.02 && at(1) - at(0) < 0.1) notes.push("splitmap: most things changed by nearly the same rate, so the circles stand in one row")
     }
     if (map && map.leaves.length <= things && map.roots.length === 0) notes.push("splitmap: no filter or series groups the things, so all circles have one color; a field above the ranking field (its region, its type) as filter shows more")
   }
@@ -784,6 +815,39 @@ export async function dataFit(recipe, fields, shown = {}) {
     else if (drops.all.length > things) errors.push(`layout "droplets": ${drops.all.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
     else if (drops.scenes.length < 2) notes.push("droplets: nothing sits above or below the things, so a drop cannot be cut; a field above them (their region, their type) as filter shows more")
   }
+  if (recipe.layout === "knockout") {
+    const { knockoutData, nextPart, stirred } = await load("src/showcase/data/knockout.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { parts, least, towers } = LIMITS.knockout
+    const knockout = knockoutData(model)
+    if (!knockout) errors.push(`layout "knockout" needs a series with ${parts} or more values and a field with ${least} or more things that each hold several of them`)
+    else {
+      const [scene] = knockout.scenes
+      if (stirred(scene.towers, towers, new Set(), nextPart(knockout, scene.towers, towers, new Set())) === 0) notes.push("knockout: nobody changes places whatever part is taken out; another series or field tells more")
+      const cut = knockout.scenes.find((s) => s.towers.length > towers)
+      if (cut) notes.push(`knockout: ${towers} of ${cut.towers.length} towers stand at once, the largest ones (others come in when they climb), and the screen says so; tell the user`)
+    }
+  }
+  if (recipe.layout === "balance") {
+    const { balanceData } = await load("src/showcase/data/balance.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const balance = balanceData(model)
+    if (!balance) errors.push(`layout "balance" needs a field with ${LIMITS.balance.least} or more things that sold in the period`)
+    const cut = balance?.scenes.find((s) => s.things.length < s.of)
+    if (cut) notes.push(`balance: ${cut.things.length} of ${cut.of} things can be weighed, the largest ones, and the screen says so; tell the user`)
+  }
+  if (recipe.layout === "water") {
+    const { waterData } = await load("src/showcase/data/water.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, steps, peaks } = LIMITS.water
+    if (!waterData(model)) errors.push(`layout "water" needs ${steps} or more days or months, or a field with ${least} to ${peaks} things`)
+  }
+  // The numbers this layout draws, against the rows added up again (reconcile.mjs).
+  if (errors.length === 0 && CLAIMS[recipe.layout ?? "stage"]) {
+    const { compared, wrong } = await reconcile(recipe.layout ?? "stage", { model, records, fields })
+    shown.compared = compared
+    errors.push(...wrong.slice(0, 3))
+  }
   return { errors, notes }
 }
 
@@ -810,4 +874,4 @@ function report(palettes) {
   console.log("")
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (isMain(import.meta.url)) await main()

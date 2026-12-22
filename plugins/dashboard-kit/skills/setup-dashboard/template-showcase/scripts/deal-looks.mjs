@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Deals three look candidates for the user to pick from. Read-only.
 //
-//   npm run deal -- --purpose "<what the screen is for>" [--show "<what to show most>"] [--json]
+//   npm run deal -- --purpose "<what the screen is for>" [--ask <id>] [--show "<what to show most>"] [--json]
+//     --ask, once or more, the first one first: what the user asks of the data (ASKS below); it beats all words.
 //
 // Rules (the plan in review/stop-e-entry-looks/report.md; layouts since stop I):
 //   - Candidates are layout × look. A layout is left out when the data does not fit it: the
@@ -16,7 +17,7 @@
 //     this data loses one. Between equals the data decides, by the score; without a CSV, the order below.
 //   - The second and third answer another question than the ones before them (`family`), unless the
 //     user's words ask for them. The layouts that set two things side by side (Face-off, Zipper, Hand of
-//     cards) never meet in one deal. The Mosaic is never dealt.
+//     cards, Balance) never meet in one deal. The Mosaic is never dealt.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -33,6 +34,7 @@ import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 
 import { lookFrontMatter } from "./check-showcase.mjs"
+import { isMain } from "./is-main.mjs"
 import { layoutFits, WEAK } from "./layout-fit.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -173,7 +175,59 @@ export const LAYOUTS = [
     keywords: ["add up", "added up", "combine", "combined", "together make", "sum of", "merge", "subtotal", "合わせると", "足すと", "足し", "合計する", "組み合わせ", "まとめると"],
     related: ["made of", "touch", "event", "exhibition", "触", "展示会", "イベント"],
   },
+  {
+    name: "knockout",
+    family: "try",
+    title: "Knock-out",
+    summary: "Every thing a tower of the same parts; swipe one part out of all of them and see who climbs without it",
+    grains: ["daily", "monthly"],
+    keywords: ["without", "depend on", "depends on", "dependence", "rely on", "take out", "leave out", "remove", "抜いた", "抜くと", "抜いたら", "除いた", "除くと", "なくなった", "がなければ", "依存", "頼って"],
+    related: ["made of", "ranking", "touch", "event", "exhibition", "触", "展示会", "イベント"],
+  },
+  {
+    name: "balance",
+    family: "pair",
+    title: "Balance",
+    summary: "Things on two pans: the beam tips to the side that comes to more, any number against any number",
+    grains: ["daily", "monthly"],
+    keywords: ["outweigh", "weigh up", "make up for", "as much as", "equal to", "how many of", "balance", "釣り合", "匹敵", "いくつ分", "何店分", "何人分", "同じくらい", "足せば"],
+    related: ["compare", "touch", "event", "exhibition", "比較", "触", "展示会", "イベント"],
+  },
+  {
+    name: "water",
+    family: "level",
+    title: "Water",
+    summary: "Days or things as peaks; move the water and count what stays above it",
+    grains: ["daily", "monthly"],
+    keywords: ["above", "below", "exceed", "exceeded", "threshold", "at least", "good days", "peak days", "busy days", "how many days", "超えた", "超える", "上回", "以上の", "基準", "何日", "忙しい日", "多い日"],
+    related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
+  },
 ]
+
+/**
+ * What a user can ask of the data, and the layouts that answer it, best first. The skill picks the ids for the user's own
+ * sentence, because words alone miss ("what it would take" is not "what would it take").
+ */
+export const ASKS = {
+  change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "guess", "stage"] },
+  parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
+  lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
+  grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
+  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["stage", "deck", "timeline"] },
+  "what-if": { means: "what it would take: to pass someone, reach a target, bring something down", layouts: ["balloons", "timeline", "droplets"] },
+  compare: { means: "how two of them compare", layouts: ["faceoff", "zipper", "cards"] },
+  gap: { means: "when one caught up with or overtook another, how the gap moved", layouts: ["zipper", "faceoff", "timeline"] },
+  differ: { means: "how the mix inside each item differs", layouts: ["cards", "magnets", "faceoff"] },
+  alike: { means: "which items are alike, and in what", layouts: ["magnets", "strings", "splitmap"] },
+  together: { means: "which move together, which follow days later", layouts: ["strings", "magnets", "timeline"] },
+  add: { means: "what any of them come to together", layouts: ["droplets", "splitmap", "particles"] },
+  without: { means: "what is left when one part is taken out, and who depends on it", layouts: ["knockout", "timeline", "cards"] },
+  weigh: { means: "which of them together come to as much as another", layouts: ["balance", "droplets", "faceoff"] },
+  above: { means: "how many days or items lie above a level, and which", layouts: ["water", "stage", "splitmap"] },
+  sort: { means: "sorting or playing with the items by hand", layouts: ["drop", "magnets", "droplets"] },
+  present: { means: "telling it scene by scene from a big screen", layouts: ["deck", "stage", "particles"] },
+  guess: { means: "letting people guess before they see", layouts: ["guess", "timeline", "drop"] },
+}
 
 /** Families of which one candidate is enough, whatever the words say: each of them sets two things side by side. */
 const ONCE = ["pair"]
@@ -250,7 +304,8 @@ export function score(look, text) {
  * Three candidates: the best-scoring dark look and the two best-scoring light looks (ties
  * in looks.ts order), listed best first. Throws when the looks cannot make such a deal.
  */
-export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false, fits = {} } = {}) {
+export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false, fits = {}, asks = [] } = {}) {
+  for (const a of asks) if (!ASKS[a]) throw new Error(`no ask "${a}"; known: ${Object.keys(ASKS).join(", ")}`)
   const layouts = LAYOUTS.filter((l) => l.dealt !== false && l.grains.includes(grain) && (l.name !== "timeline" || timeline) && !fits[l.name]?.error)
   if (layouts.length === 0) throw new Error(`no layout fits ${grain} data`)
   const text = `${purpose} ${show}`
@@ -261,14 +316,21 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   const near = (l) => score({ keywords: l.related ?? [] }, text)
   // Without a word for a layout the data decides, and `related` words tip the balance when it is measured.
   const pull = (l) => (fits[l.name] ? fit(l) + 0.25 * Math.min(1, near(l)) : fit(l))
+  const twice = (l, seen) => ONCE.includes(l.family) && seen.has(l.family)
+  // Each ask in turn gets the first of its layouts that shows something of this data; then a second round.
+  const asked = []
+  for (let round = 0; round < count; round++)
+    for (const a of asks) {
+      const next = ASKS[a].layouts.map((n) => layouts.find((l) => l.name === n)).find((l) => l && !asked.includes(l) && fit(l) >= WEAK && !twice(l, new Set(asked.map((k) => k.family))))
+      if (next) asked.push(next)
+    }
+  if (goal && timeline) asked.unshift(...layouts.filter((l) => l.name === "timeline"))
   const [best, ...others] = [...layouts].sort((a, b) => first(b) - first(a) || (first(a) > 0 ? near(b) - near(a) : 0) || pull(b) - pull(a))
   const rest = others.sort((a, b) => first(b) - first(a) || near(b) - near(a) || fit(b) - fit(a))
-  const order = [best]
-  const seen = new Set([best.family])
-  // Two answers to the same question, side by side, are no choice.
-  const twice = (l) => ONCE.includes(l.family) && seen.has(l.family)
-  for (const l of rest) if (order.length < count && !twice(l) && (first(l) > 0 || near(l) > 0 || !seen.has(l.family))) seen.add(order[order.push(l) - 1].family)
-  for (const l of rest) if (order.length < count && !order.includes(l) && !twice(l)) order.push(l)
+  const order = asked.length ? [...new Set(asked)].slice(0, count) : [best]
+  const seen = new Set(order.map((l) => l.family))
+  for (const l of rest) if (order.length < count && !order.includes(l) && !twice(l, seen) && (first(l) > 0 || near(l) > 0 || !seen.has(l.family))) seen.add(order[order.push(l) - 1].family)
+  for (const l of rest) if (order.length < count && !order.includes(l) && !twice(l, seen)) order.push(l)
   const ranked = looks
     .map((look, order) => ({ ...look, order, score: score(look, text) }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
@@ -282,7 +344,7 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
       layout: layout.name,
       layoutTitle: layout.title,
       layoutSummary: layout.summary,
-      layoutFit: fits[layout.name]?.why ?? "",
+      layoutFit: fits[layout.name]?.why?.en ?? "",
       look: look.name,
       title: look.title,
       tone: look.tone,
@@ -294,11 +356,53 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   })
 }
 
+/** From this score on a layout may stand among the first ones without the user's words. */
+const GOOD = 0.5
+const scoreOf = score
+
+/** How many layouts the pick page shows before "show all". */
+export const FIRST = 6
+
+/**
+ * Everything the pick page shows, decided here and never by the AI. `first`: the three of the deal, which follow what
+ * the user asks (`recommended`), then those that show most of this data from families not there yet, so no two of them look alike.
+ * `rest`: every other layout that fits, best first. `weak`: those that would say little of this data, `out`: those that cannot
+ * show it. The looks stand apart: best match first, the first one light unless the user's words ask for a dark one.
+ */
+export function candidates(looks, options = {}) {
+  const { fits = {}, timeline = true, grain = "daily", asks = [] } = options
+  const cards = deal(looks, options)
+  const all = LAYOUTS.filter((l) => l.dealt !== false && l.grains.includes(grain))
+  const cannot = (l) => Boolean(fits[l.name]?.error) || (l.name === "timeline" && !timeline)
+  const score = (l) => fits[l.name]?.score ?? 0.5
+  const by = (a, b) => score(b) - score(a)
+  const recommended = cards.map((c) => all.find((l) => l.name === c.layout))
+  const open = all.filter((l) => !cannot(l) && !recommended.includes(l)).sort(by)
+  const fit = open.filter((l) => score(l) >= WEAK)
+  const first = [...recommended]
+  // A deck of scenes and the stage draw the same charts: `family` keeps them apart.
+  const seen = new Set(first.map((l) => l.family))
+  for (const l of fit) if (first.length < FIRST && score(l) >= GOOD && !seen.has(l.family)) seen.add(first[first.push(l) - 1].family)
+  const card = (l) => ({ layout: l.name, score: score(l), why: fits[l.name]?.why ?? null, recommended: recommended.includes(l) })
+  // What answers the question best but has little to show here: the page says why it stands back.
+  const missed = asks.flatMap((a) => ASKS[a].layouts.slice(0, 1)).filter((n) => !first.some((l) => l.name === n))
+  const text = `${options.purpose ?? ""} ${options.show ?? ""}`
+  const rankedLooks = looks.map((l, order) => ({ ...l, order, words: scoreOf(l, text) })).sort((a, b) => b.words - a.words || Number(a.tone === "dark") - Number(b.tone === "dark") || a.order - b.order)
+  return {
+    first: first.map(card),
+    rest: fit.filter((l) => !first.includes(l)).map(card),
+    weak: open.filter((l) => score(l) < WEAK).map((l) => ({ ...card(l), missed: missed.includes(l.name) })),
+    out: all.filter(cannot).map((l) => ({ layout: l.name, error: fits[l.name]?.error ?? "the period or the ranking field is too short for a race", missed: missed.includes(l.name) })),
+    looks: rankedLooks.map(({ name, title, tone, summary }) => ({ name, title, tone, summary })),
+  }
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
       purpose: { type: "string", default: "" },
       show: { type: "string", multiple: true, default: [] },
+      ask: { type: "string", multiple: true, default: [] },
       grain: { type: "string", default: "daily" },
       json: { type: "boolean", default: false },
     },
@@ -306,7 +410,7 @@ async function main() {
   const timeline = await timelineFits()
   const goal = timeline && (await hasGoal())
   const fits = await layoutFits(LAYOUTS.filter((l) => l.dealt !== false && (l.name !== "timeline" || timeline)).map((l) => l.name))
-  const cards = deal(readLooks(), { ...values, show: values.show.join(". "), timeline, goal, fits })
+  const cards = deal(readLooks(), { ...values, show: values.show.join(". "), timeline, goal, fits, asks: values.ask })
   for (const c of cards) if (!existsSync(join(root, c.image))) console.error(`warning: ${c.image} is missing`)
   if (values.json) {
     console.log(JSON.stringify(cards, null, 2))
@@ -325,4 +429,4 @@ async function main() {
     console.log("\nNote: only the Timeline shows the goal and the What-if. Tell the user before they pick another layout.")
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (isMain(import.meta.url)) await main()

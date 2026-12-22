@@ -60,9 +60,9 @@ const layout = values.layout ?? recipe.layout ?? "stage"
 const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
 
 /** Something is drawn: marks, the particles' canvas or the face-off's halves. */
-const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets], svg[data-guess], canvas[data-zipper], canvas[data-cards], canvas[data-strings], canvas[data-balloons], canvas[data-droplets]"
+const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets], svg[data-guess], canvas[data-zipper], canvas[data-cards], canvas[data-strings], canvas[data-balloons], canvas[data-droplets], canvas[data-knockout], canvas[data-balance], canvas[data-water]"
 /** The layouts that play with one thing (plays.ts): each moves by itself when it opens. */
-const PLAYED = ["zipper", "cards", "strings", "balloons", "droplets"]
+const PLAYED = ["zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water"]
 /** The layouts that also fit a phone. */
 const fitsPhone = ["particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", ...PLAYED].includes(layout)
 
@@ -95,7 +95,8 @@ async function switcher(page) {
   if (layout === "timeline") return { count: async () => 1, nth: () => ({ click: async () => {} }) }
   // The face-off's breakdown switch stands in the header (at the bottom on an upright phone).
   if (layout === "faceoff") return page.locator('[role="group"] button[aria-pressed]:visible')
-  return page.locator("footer button[aria-pressed]")
+  // The buttons that swap the layout stand there, too: they are no scenes.
+  return page.locator("footer [role='group']:not([data-layout-switch]) button[aria-pressed]")
 }
 
 const saved = []
