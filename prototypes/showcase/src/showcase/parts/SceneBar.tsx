@@ -64,9 +64,10 @@ export function SceneBar() {
           onClick={act}
           aria-label={own}
           title={own}
-          className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:size-9"
+          className="flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:h-9 short:min-w-9"
         >
           <Icon aria-hidden="true" className="size-4" />
+          {play && <span className="pr-2 text-body font-medium whitespace-nowrap max-lg:hidden">{own}</span>}
         </button>
       )}
       <button

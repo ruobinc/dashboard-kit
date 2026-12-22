@@ -130,6 +130,10 @@ export class BalloonsEngine {
     this.try(i)
     this.balloons[i].goal = clamp(growth, -0.95, this.most(i))
   }
+  /** Everything goes back to what it is, gliding. */
+  back() {
+    if (this.tried !== null) this.balloons[this.tried].goal = 0
+  }
   /** A press: it stops where it is and gives a little. */
   poke(i: number) {
     this.balloons[i].goal = null
@@ -162,6 +166,7 @@ export class BalloonsEngine {
       const pace = (this.top * 0.16 * dt) / Math.max(1e-9, tried.now)
       this.move(tried, Math.abs(left) < pace ? tried.goal : tried.growth + Math.sign(left) * Math.min(pace, Math.max(pace * 0.25, Math.abs(left) * dt * 4)))
       if (tried.growth === tried.goal) tried.goal = null
+      if (tried.growth === 0) this.tried = null
       this.onChange()
       moving = true
     }

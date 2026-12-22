@@ -63,10 +63,10 @@ export const ZIPPER_MOTION = { ajar: 0.14, play: 4600 } as const
  * The strings layout: how much later a string answers for each step it moves later, in s, and how long play lets the plucked strings ring before it lays the best match over, in ms.
  */
 export const STRINGS_MOTION = { echo: 0.16, wait: 2600 } as const
-/** The balloons layout: when the closest race runs by itself, and how long a press is before it fills, in ms. */
-export const BALLOONS_MOTION = { wait: 1700, hold: 260 } as const
-/** The droplets layout: when two drops run together by themselves, in ms. */
-export const DROPLETS_MOTION = { wait: 2000 } as const
+/** The balloons layout: when the closest race runs by itself, how long it is shown, and how long a press is before it fills, in ms. */
+export const BALLOONS_MOTION = { wait: 1700, show: 4200, hold: 260 } as const
+/** The droplets layout: when two drops run together by themselves, and how long their sum is shown, in ms. */
+export const DROPLETS_MOTION = { wait: 2000, show: 4200 } as const
 /** The same for the layouts that play with one thing (plays.ts). */
 export const PLAY_SCENE_MS = 7000
 

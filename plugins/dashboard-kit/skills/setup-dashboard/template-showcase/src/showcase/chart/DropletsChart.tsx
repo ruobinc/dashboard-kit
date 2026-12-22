@@ -3,7 +3,7 @@ import * as React from "react"
 import { formatDelta, formatPercent, t } from "@/i18n"
 
 import { amountOf, partsOf, type Drops } from "../data/droplets"
-import { displayValue, measure } from "../format"
+import { displayValue, measure, withPeriod } from "../format"
 import { DROPLETS_MOTION } from "../looks"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
@@ -249,6 +249,10 @@ export function DropletsChart({
     touched.current = true
     reset()
   }, [scene, reset])
+  const resetRef = React.useRef(reset)
+  React.useLayoutEffect(() => {
+    resetRef.current = reset
+  })
   const done = React.useRef(acts)
   React.useEffect(() => {
     if (done.current === acts) return
@@ -256,14 +260,18 @@ export function DropletsChart({
     touched.current = true
     reset()
   }, [acts, reset])
-  // It opens by running two of the larger drops together, of different colors when there are any.
+  // It opens by running two of the larger drops together, of different colors when there are any, and puts them
+  // back, so that no sum of its own making stands there as if it were a group.
   React.useEffect(() => {
-    const id = window.setTimeout(() => {
+    let id = window.setTimeout(() => {
       const e = engine.current
       if (!e || touched.current || e.drops.length < 3) return
       const [a, ...rest] = [...e.drops].sort((p, q) => q.value - p.value)
       e.gather(a, rest.find((d) => data.root[d.set[0]] !== data.root[a.set[0]]) ?? rest[0])
       go()
+      id = window.setTimeout(() => {
+        if (!touched.current) resetRef.current()
+      }, DROPLETS_MOTION.show)
     }, DROPLETS_MOTION.wait)
     return () => window.clearTimeout(id)
   }, [engine, data, go])
@@ -283,7 +291,7 @@ export function DropletsChart({
     const k = t.showcaseKit
     const change = (set: readonly number[]) => {
       const was = amountOf(data.was, set)
-      return was > 0 ? k.dropletsChange.replace("{growth}", formatDelta(amountOf(data.now, set) / was - 1).text) : k.dropletsNew
+      return was > 0 ? `${withPeriod(t.showcase.deltaNote)} ${formatDelta(amountOf(data.now, set) / was - 1).text}` : k.dropletsNew
     }
     const share = (set: readonly number[], of = data.total) => formatPercent(amountOf(data.now, set) / of, { maximumFractionDigits: 1 })
     if (!told) return onSay({ lead: t.showcase.measureTitle, value: measure.full(data.total), note: k.dropletsKey })
@@ -346,7 +354,9 @@ export function DropletsChart({
     onTap: (p) => {
       const d = taken.current
       stroke.current = []
-      tell(d ? { kind: "drop", set: d.set } : null)
+      // The first press chooses a drop, the second one cuts it.
+      if (d && told?.kind === "drop" && told.set === d.set) cut(d)
+      else tell(d ? { kind: "drop", set: d.set } : null)
       if (d && !p.mouse) setHot(null)
       go()
     },

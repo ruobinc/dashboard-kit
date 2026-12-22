@@ -127,7 +127,10 @@ export function CardsChart({
           if (head > 34) {
             font(12, 400)
             g.fillStyle = muted
-            g.fillText(measure.short(data.cards[i].total), nx, ny + nameSize * 0.7 + 9)
+            // The total of one card; on two, what is left on its side.
+            g.globalAlpha = Math.abs(1 - 2 * o)
+            g.fillText(o > 0.5 ? fitText(t.showcaseKit.cardsSide.replace("{name}", names[i]), w / 2 - 8, 12) : measure.short(data.cards[i].total), nx, ny + nameSize * 0.7 + 9)
+            g.globalAlpha = 1
           }
         }
 
@@ -205,11 +208,13 @@ export function CardsChart({
     if (done.current === acts) return
     done.current = acts
     layRef.current((e) => {
-      const under = e.table[0] ?? 0
+      let under = e.table[0] ?? 0
+      // Those two lie there already: on to the next card and the one least like it.
+      if (e.table[1] === mostUnlike(scene, under)) under = (under + 1) % data.cards.length
       e.table = [under]
       e.put(mostUnlike(scene, under))
     })
-  }, [acts, scene])
+  }, [acts, scene, data])
 
   React.useEffect(() => {
     const k = t.showcaseKit
@@ -252,6 +257,7 @@ export function CardsChart({
       if (reduced) return
       if (e.held === null) e.hold(taken.current, p)
       else e.moveTo(p)
+      setTable((t) => (t.join() === e.shown.join() ? t : e.shown))
       go()
     },
     onDrop: (p, cancelled) => {

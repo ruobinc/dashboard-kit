@@ -3,7 +3,7 @@ import * as React from "react"
 import { formatDelta, t } from "@/i18n"
 
 import { closest, outcome, type Balloons, type BalloonScene } from "../data/balloons"
-import { displayValue, measure } from "../format"
+import { displayValue, measure, withPeriod } from "../format"
 import { BALLOONS_MOTION } from "../looks"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
@@ -180,14 +180,20 @@ export function BalloonsChart({
       return next
     })
   }, [change, frame, things, shown, seen, tell])
-  // It opens with the closest race: the one that needs the least growth to pass does it.
+  // It opens with the closest race: the one that needs the least growth to pass does it, and goes back, so that
+  // what stands there is what is.
   React.useEffect(() => {
-    const id = window.setTimeout(() => {
+    let id = window.setTimeout(() => {
       const e = engine.current
       const thing = closest(things, shown)
       if (!e || touched.current || thing === null) return
       e.goTo(thing, pastNext(thing, 0) ?? 0)
       go()
+      id = window.setTimeout(() => {
+        if (touched.current) return
+        e.back()
+        go()
+      }, BALLOONS_MOTION.show)
     }, BALLOONS_MOTION.wait)
     return () => window.clearTimeout(id)
   }, [engine, things, shown, pastNext, go])
@@ -230,7 +236,7 @@ export function BalloonsChart({
     notes.push(k.balloonsAll.replace("{growth}", percent(o.all)))
     onSay({
       lead: k.balloonsIf.replace("{name}", names[thing]).replace("{growth}", percent(growth)),
-      value: o.passed === null ? k.balloonsSame.replace("{place}", place) : (o.after < o.before ? k.balloonsPast : k.balloonsBehind).replace("{name}", names[o.passed]).replace("{place}", place),
+      value: k.balloonsWould.replace("{place}", o.passed === null ? k.balloonsSame.replace("{place}", place) : (o.after < o.before ? k.balloonsPast : k.balloonsBehind).replace("{name}", names[o.passed]).replace("{place}", place)),
       note: notes.join(" · "),
     })
   }, [tried, things, names, data, seen, shown, onSay])
@@ -304,7 +310,7 @@ export function BalloonsChart({
                 title={names[hot.thing]}
                 rows={[
                   { label: t.showcase.measureTitle, value: measure.full(over.now) },
-                  ...(over.was > 0 ? [{ label: t.showcaseKit.balloonsBefore, value: formatDelta(over.now / over.was - 1).text }] : []),
+                  ...(over.was > 0 ? [{ label: withPeriod(t.showcase.deltaNote), value: formatDelta(over.now / over.was - 1).text }] : []),
                   ...(need !== null ? [{ label: t.showcaseKit.balloonsToPass.replace("{name}", names[hot.thing - 1]), value: percent(need) }] : []),
                 ]}
                 box={hot.spot}

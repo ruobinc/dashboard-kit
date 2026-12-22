@@ -21,7 +21,10 @@ export function Headline() {
   if (model && play)
     return (
       <div className="flex flex-col">
-        <h1 className="look-heading text-title font-semibold">{t.showcase.title}</h1>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h1 className="look-heading text-title font-semibold">{t.showcase.title}</h1>
+          <p className="text-caption text-ink-muted">{withPeriod(t.showcase.period)}</p>
+        </div>
         <div aria-live="polite" className="portrait:min-h-40">
           <p className="min-h-5 text-body font-medium">{saying?.lead}</p>
           <p className="look-figure text-hero tabular-nums">{saying?.value ?? "\u00a0"}</p>

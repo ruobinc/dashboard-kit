@@ -60,6 +60,8 @@ export class CardsEngine {
   pair: [number, number] | null = null
   frame: CardsFrame
   private hand: Point = { x: 0, y: 0 }
+  /** The upper card, back in the hand while another one is held over the table. */
+  private away: number | null = null
   private readonly clock = new Clock()
 
   constructor(frame: CardsFrame, count: number) {
@@ -92,7 +94,10 @@ export class CardsEngine {
     for (let k = list.length - 1; k >= 0; k--) {
       const b = this.bodies[list[k]]
       const s = this.size(list[k])
-      if (Math.abs(p.x - b.x.at) < s.width / 2 && Math.abs(p.y - b.y.at) < s.height / 2) return list[k]
+      if (Math.abs(p.x - b.x.at) >= s.width / 2 || Math.abs(p.y - b.y.at) >= s.height / 2) continue
+      // Two that lie on one another: each is taken by its own side.
+      if (this.pair?.includes(list[k]) && this.merge > 0.5) return this.pair[p.x < b.x.at ? 0 : 1]
+      return list[k]
     }
     return -1
   }
@@ -111,13 +116,30 @@ export class CardsEngine {
   }
   moveTo(p: Point) {
     this.hand = p
+    if (this.held === null) return
+    // Over the table, the held card takes the place of the upper one at once, so that what is seen is what will lie there.
+    if (this.over && this.table.length === 2 && !this.table.includes(this.held)) this.away = this.table.pop()!
+    else if (!this.over && this.away !== null) {
+      this.table.push(this.away)
+      this.away = null
+    }
+  }
+  /** What lies there, or would if the held card were let go now. */
+  get shown(): number[] {
+    if (this.held === null) return this.table
+    const rest = this.table.filter((i) => i !== this.held)
+    return this.over ? [...rest.slice(0, 1), this.held] : rest
+  }
+  private get over() {
+    return this.hand.y < this.frame.table.y + this.frame.table.height * 0.62
   }
   /** Lets go: on the table when it is over it. Returns whether it is there now. */
   release(): boolean {
     const i = this.held
     this.held = null
     if (i === null) return false
-    const on = this.hand.y < this.frame.table.y + this.frame.table.height * 0.62
+    const on = this.over
+    this.away = null
     if (on) this.put(i)
     else this.table = this.table.filter((k) => k !== i)
     return on

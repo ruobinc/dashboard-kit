@@ -176,17 +176,17 @@ export function ZipperChart({
   React.useEffect(() => {
     const { gap } = pair
     const k = t.showcaseKit
-    if (open === 0) return onSay({ lead: `${names[0]} × ${names[1]}`, value: k.zipperClosed, note: k.zipperKey })
+    if (open === 0) return onSay({ lead: `${names[0]} × ${names[1]}`, value: k.zipperClosed, note: k.zipperKey.replace("{step}", stepLabel(steps[0])) })
     const turns = leadChanges(gap, open)
     const lead = names[gap[open] >= 0 ? 0 : 1]
     onSay({
       lead: (gap[open] === 0 ? k.zipperEven : k.zipperLead).replace("{step}", stepLabel(steps[open - 1])).replace("{name}", lead),
-      value: `+${measure.full(Math.abs(gap[open]))}`,
+      value: measure.full(Math.abs(gap[open])),
       note: turns.length
         ? (turns.length === 1 ? k.zipperTurn : k.zipperTurns).replace("{count}", String(turns.length)).replace("{step}", stepLabel(steps[turns.at(-1)! - 1]))
         : open === count
           ? k.zipperNever
-          : k.zipperKey,
+          : k.zipperKey.replace("{step}", stepLabel(steps[0])),
     })
   }, [open, pair, names, steps, count, onSay])
 

@@ -253,16 +253,18 @@ export function StringsChart({
       return onSay({
         lead: k.stringsLike.replace("{name}", names[now.wire]),
         value: like.length ? name(like[0]) + more : k.stringsNone,
-        note: `${like.length ? `${k.stringsMatch.replace("{value}", figure(like[0].match))} · ` : ""}${without}`,
+        note: `${like.length ? `${k.stringsMatch.replace("{value}", figure(like[0].match))}${k.stringsScale} · ` : ""}${without} · ${k.stringsLay}`,
       })
     }
     const { a, b, lag } = now
     const match = matchOf(lines[a].shape, lines[b].shape, lag)
     const shift = lag === 0 ? k.stringsSame : (lag > 0 ? k.stringsEarlier : k.stringsLater).replace("{a}", names[a]).replace("{b}", names[b]).replace("{count}", span(lag))
+    const top = bestLag(lines[a].shape, lines[b].shape, data.reach)
+    const better = top.match >= data.least && top.lag !== lag ? k.stringsBetter.replace("{count}", top.lag === 0 ? span(0) : span(top.lag)).replace("{value}", figure(top.match)) : null
     onSay({
       lead: k.stringsLaid.replace("{a}", names[a]).replace("{b}", names[b]),
       value: k.stringsMatch.replace("{value}", figure(match)),
-      note: match >= data.least ? `${shift} · ${k.stringsCause}` : `${k.stringsChance} · ${lag === 0 ? k.stringsSlide : shift}`,
+      note: better ? `${better} · ${shift}` : match >= data.least ? `${shift} · ${k.stringsCause}` : `${k.stringsChance} · ${lag === 0 ? k.stringsSlide : shift}`,
     })
   }, [now, names, lines, data, scene, answers, onSay])
 
@@ -281,14 +283,21 @@ export function StringsChart({
     return wire.d < Math.max(24, e.frame.height / e.wires.length / 2) ? { wire: wire.i, step: steps(wire.i), spot: spotOf(e, wire.i, steps(wire.i)) } : null
   }
 
-  const taken = React.useRef<{ wire: number; /** The shift, in px, when the finger was at `x`. */ base: number; x: number; y: number }>({ wire: -1, base: 0, x: 0, y: 0 })
+  /** Laid over by hand: once let go of, it slides to the days on which the two go together best. */
+  const toBest = (e: StringsEngine) => {
+    const [a, b] = e.pair!
+    const best = bestLag(lines[a].shape, lines[b].shape, data.reach)
+    if (best.match >= data.least && best.lag !== e.lag) e.shiftTo(best.lag)
+    ring(e)
+  }
+  const taken = React.useRef<{ slid: boolean; wire: number; /** The shift, in px, when the finger was at `x`. */ base: number; x: number; y: number }>({ slid: true, wire: -1, base: 0, x: 0, y: 0 })
   const handlers = usePress({
     take: (p) => {
       const e = engine.current
       const hit = find(p)
       if (!e) return false
       const on = e.pair ? Math.abs(p.y - e.wires[e.pair[0]].y.at) < Math.max(40, e.frame.height * 0.3) : hit !== null
-      taken.current = { wire: e.pair ? e.pair[0] : (hit?.wire ?? -1), base: e.lag * e.stepWidth, x: p.x, y: p.y }
+      taken.current = { slid: true, wire: e.pair ? e.pair[0] : (hit?.wire ?? -1), base: e.lag * e.stepWidth, x: p.x, y: p.y }
       return on
     },
     onDrag: (p) => {
@@ -307,6 +316,7 @@ export function StringsChart({
           const lag = Math.round(px / e.stepWidth)
           if (lag !== e.lag) {
             e.shiftTo(lag)
+            taken.current.slid = true
             ring(e)
           }
         }
@@ -319,13 +329,15 @@ export function StringsChart({
         e.drop()
         e.light(null)
         e.lay(own.wire, near.i)
-        taken.current = { ...own, base: 0, x: p.x, y: p.y }
+        taken.current = { ...own, slid: false, base: 0, x: p.x, y: p.y }
         ring(e)
       }
       go()
     },
     onDrop: () => {
-      engine.current?.drop()
+      const e = engine.current
+      e?.drop()
+      if (e?.pair && !taken.current.slid) toBest(e)
       go()
     },
     onTap: (p) => {
