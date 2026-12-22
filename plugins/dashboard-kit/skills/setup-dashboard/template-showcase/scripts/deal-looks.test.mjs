@@ -64,15 +64,15 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.equal(deal(looks, { purpose: "2つの国の比較" })[0].layout, "faceoff")
   assert.equal(deal(looks, { purpose: "社内発表" })[0].layout, "deck")
   assert.ok(deal(looks, { purpose: "Event or keynote" }).slice(0, 2).some((c) => c.layout === "deck"))
-  assert.equal(deal(looks, { purpose: "商品の構成比と偏り" })[0].layout, "mosaic")
-  assert.equal(deal(looks, { purpose: "Sales meeting", show: "market share by segment" })[0].layout, "mosaic")
+  // The mosaic is set aside: no words bring it.
+  for (const purpose of ["商品の構成比と偏り", "market share by segment", "mosaic"]) assert.ok(deal(looks, { purpose }).every((c) => c.layout !== "mosaic"), purpose)
   assert.equal(deal(looks, { purpose: "店舗の規模と伸び率" })[0].layout, "splitmap")
   assert.equal(deal(looks, { purpose: "Sales meeting", show: "outliers among the stores" })[0].layout, "splitmap")
-  // The skill's own options bring the mosaic and the split map too, next to the closest layout.
-  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" }).map((c) => c.layout), ["particles", "mosaic", "stage"])
+  // The skill's own options bring the split map too, next to the closest layout.
+  assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "What the total is made of" }).map((c) => c.layout), ["particles", "stage", "timeline"])
   assert.deepEqual(deal(looks, { purpose: "Customer demo for executives", show: "Which items lead" }).map((c) => c.layout), ["stage", "splitmap", "timeline"])
   // The user's own words count beside the option.
-  assert.equal(deal(looks, { purpose: "区の図書館会議", show: "What the total is made of. 区や図書館ごとの構成比の違いを見せたい" })[0].layout, "mosaic")
+  assert.equal(deal(looks, { purpose: "区の図書館会議", show: "What the total is made of. 区や図書館ごとの構成比の違いを見せたい" })[0].layout, "particles")
   assert.equal(deal(looks, { purpose: "Network meeting", show: "Which items lead. which depots stand out: how big they are and how much they grew" })[0].layout, "splitmap")
   // A workshop leans to the face-off, but what to show decides.
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time" })[0].layout, "timeline")

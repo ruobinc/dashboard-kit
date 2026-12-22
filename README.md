@@ -12,10 +12,9 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: seven layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: six layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
-fly into new groups, **Face-off**, two things side by side on two halves, **Mosaic**, the total as one surface
-cut along one field after another, **Split map**, circles by size and growth that split into the ones below
+fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
 them, and **Scene deck**, the views as full-screen
 scenes with one huge figure each) and eight looks. `/dashboard-kit:showcase`
 deals three templates (always one dark look) for the user to pick. These are the same images the user picks from
@@ -50,12 +49,6 @@ Face-off, in two of them (every look has one: `looks/<look>.faceoff.png`); it al
 | Tactile Pop | Obsidian Stage (dark) |
 |---|---|
 | ![Tactile Pop face-off](prototypes/showcase/looks/tactile-pop.faceoff.png) | ![Obsidian Stage face-off](prototypes/showcase/looks/obsidian-stage.faceoff.png) |
-
-Mosaic, in two of them (every look has one: `looks/<look>.mosaic.png`); it also fits a phone:
-
-| Precision Glass | Blueprint (dark) |
-|---|---|
-| ![Precision Glass mosaic](prototypes/showcase/looks/precision-glass.mosaic.png) | ![Blueprint mosaic](prototypes/showcase/looks/blueprint.mosaic.png) |
 
 Split map, in two of them (every look has one: `looks/<look>.splitmap.png`); it also fits a phone:
 

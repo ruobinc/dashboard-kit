@@ -9,7 +9,7 @@
 //     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
 //     exists, data/showcase.csv; without it, the synthetic sample, which fits).
 //   - The three candidates show different layouts, as many as fit: the ones whose keywords (LAYOUTS
-//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck, Mosaic, Split map). Without
+//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck, Split map; the Mosaic is never dealt). Without
 //     the timeline, Stage, Particles, Face-off.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
@@ -61,7 +61,9 @@ export const LAYOUTS = [
     keywords: ["keynote", "presentation", "present", "presenting", "speech", "slides", "slide", "story", "big screen", "発表", "プレゼン", "登壇", "講演", "スライド", "大画面"],
   },
   {
+    // Kept and checked, but never dealt: the owner did not like it (review/decisions.md, 2026-12-22).
     name: "mosaic",
+    dealt: false,
     title: "Mosaic",
     grains: ["daily", "monthly"],
     keywords: ["proportion", "portfolio", "mix by", "cross", "segment", "customer base", "market share", "構成", "構成比", "比率", "シェア", "ポートフォリオ", "掛け合わせ", "偏り"],
@@ -149,7 +151,7 @@ export function score(look, text) {
  * in looks.ts order), listed best first. Throws when the looks cannot make such a deal.
  */
 export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false } = {}) {
-  const layouts = LAYOUTS.filter((l) => l.grains.includes(grain) && (l.name !== "timeline" || timeline))
+  const layouts = LAYOUTS.filter((l) => l.dealt !== false && l.grains.includes(grain) && (l.name !== "timeline" || timeline))
   if (layouts.length === 0) throw new Error(`no layout fits ${grain} data`)
   const text = `${purpose} ${show}`
   // The layouts in turn, best match first (ties in LAYOUTS order); the timeline first when the user

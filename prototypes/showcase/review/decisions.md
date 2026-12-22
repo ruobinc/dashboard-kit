@@ -695,3 +695,12 @@ Later:
 - A rate's change ("late share 4.0%, −1.1%") is relative and reads like points, on every layout.
 - A KPI without a good or bad direction (kg per parcel) needs a neutral tone.
 - `shots.mjs` leaves older images in its output folder.
+
+## The owner on the five layouts, and what comes next (2026-12-22)
+
+- The owner likes Particles, Face-off, Scene deck and Split map: "fun to touch". **Not the Mosaic.**
+- The Mosaic is no longer dealt (`dealt: false` in `scripts/deal-looks.mjs`) nor shown in the README. Its code, tests and
+  images stay, so it can come back; a user who names it still gets it.
+- No limit of eight layouts. A layout stays when Sonnet builds it correctly from data it has not seen.
+- Next: many ideas, ranked by difficulty and effect, the promising ones to touch first (`review/plan-layouts-2/`).
+  Building starts after the owner has seen them.
