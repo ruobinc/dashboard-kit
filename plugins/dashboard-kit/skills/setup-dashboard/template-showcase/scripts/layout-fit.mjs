@@ -50,6 +50,10 @@ export const SCORES = {
   strings: ({ match, shifted }) => ({ score: match === null ? 0.05 : 0.4 + 0.4 * clamp((match - 0.5) / 0.45) + (shifted ? 0.1 : 0), why: match === null ? "no two lines move alike" : `two lines move alike (${match.toFixed(2)} of 1)${shifted ? ", some steps apart" : ""}` }),
   balloons: ({ races, asked }) => ({ score: 0.3 + 0.45 * clamp(races / Math.max(1, Math.min(asked, 6))), why: `${races} of ${asked} could pass the one above with 25% more or less` }),
   droplets: ({ things, levels }) => ({ score: 0.3 + 0.15 * clamp(levels - 1) + 0.15 * clamp(levels - 2) + 0.1 * clamp((things - 4) / 10), why: `${things} things to add up${levels > 1 ? `, in ${levels} levels to cut` : ", in no groups"}` }),
+  knockout: ({ moved, shown }) => ({ score: moved === 0 ? 0.2 : 0.35 + 0.45 * clamp(moved / shown / 0.6), why: moved === 0 ? "nobody changes places, whatever part is taken out" : `with one part taken out, ${moved} of the ${shown} largest change places` }),
+  // Something nearly always weighs the same, so the picture always works: the user's words decide.
+  balance: ({ things, against, off }) => ({ score: 0.3 + (against > 1 && off < 0.05 ? 0.1 : 0) + 0.1 * clamp((things - 4) / 6), why: against > 1 ? `${things} things to weigh; ${against} others come within ${percent(off)} of the largest side` : `${things} things to weigh` }),
+  water: ({ over, peaks, share, dated }) => ({ score: 0.2 + 0.45 * clamp((share - over / peaks) / 0.25), why: `${over} of ${peaks} ${dated ? "days or months" : "things"} lie above the average and make ${percent(share)} of the total` }),
 }
 
 /** The facts SCORES asks for, read from a model that was loaded for the layout. */
@@ -132,6 +136,31 @@ async function measure(layout, model, load) {
     const { dropletsData } = await load("src/showcase/data/droplets.ts")
     const { all, scenes } = dropletsData(model.data, recipe)
     return { things: all.length, levels: scenes.length }
+  }
+  if (layout === "knockout") {
+    const { knockoutData, nextPart, places } = await load("src/showcase/data/knockout.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const knockout = knockoutData(model)
+    const { towers } = knockout.scenes[0]
+    const shown = Math.min(towers.length, LIMITS.knockout.towers)
+    const at = places(towers, new Set([nextPart(knockout, towers, shown, new Set())]))
+    return { shown, moved: at.filter((place, i) => i < shown && place !== i).length }
+  }
+  if (layout === "balance") {
+    const { balanceData, heavier, openingPans } = await load("src/showcase/data/balance.ts")
+    const { things } = balanceData(model).scenes[0]
+    const { left, right } = openingPans(things)
+    const amount = (list) => sum(list.map((i) => things[i].now))
+    return { things: things.length, against: right.length, off: heavier(amount(left), amount(right)) }
+  }
+  if (layout === "water") {
+    const { above, waterData } = await load("src/showcase/data/water.ts")
+    const water = waterData(model)
+    const facts = water.scenes.map((s) => {
+      const over = above(s, s.mean)
+      return { over: over.length, peaks: s.peaks.length, share: sum(over.map((i) => s.peaks[i].value)) / water.total, dated: s.kind === "day" || s.kind === "month" }
+    })
+    return facts.sort((a, b) => b.share - b.over / b.peaks - (a.share - a.over / a.peaks))[0]
   }
   return {}
 }

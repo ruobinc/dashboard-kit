@@ -45,7 +45,7 @@ const read = (p) => readFileSync(join(root, p), "utf8")
 
 /** Color tokens of a look block. */
 export const TOKENS = [
-  "stage", "grid", "panel", "panel-border", "ink", "ink-muted", "accent", "on-accent", "positive", "negative",
+  "stage", "grid", "panel", "panel-border", "ink", "ink-muted", "accent", "on-accent", "water", "positive", "negative",
   ...[1, 2, 3, 4, 5, 6].map((i) => `series-${i}`),
   ...[1, 2, 3, 4, 5, 6].map((i) => `on-series-${i}`),
 ]
@@ -783,6 +783,33 @@ export async function dataFit(recipe, fields, shown = {}) {
     if (!drops) errors.push(`layout "droplets" needs a field with ${least} or more things that sold in the period`)
     else if (drops.all.length > things) errors.push(`layout "droplets": ${drops.all.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
     else if (drops.scenes.length < 2) notes.push("droplets: nothing sits above or below the things, so a drop cannot be cut; a field above them (their region, their type) as filter shows more")
+  }
+  if (recipe.layout === "knockout") {
+    const { knockoutData, nextPart, stirred } = await load("src/showcase/data/knockout.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { parts, least, towers } = LIMITS.knockout
+    const knockout = knockoutData(model)
+    if (!knockout) errors.push(`layout "knockout" needs a series with ${parts} or more values and a field with ${least} or more things that each hold several of them`)
+    else {
+      const [scene] = knockout.scenes
+      if (stirred(scene.towers, towers, new Set(), nextPart(knockout, scene.towers, towers, new Set())) === 0) notes.push("knockout: nobody changes places whatever part is taken out; another series or field tells more")
+      const cut = knockout.scenes.find((s) => s.towers.length > towers)
+      if (cut) notes.push(`knockout: ${towers} of ${cut.towers.length} towers stand at once, the largest ones (others come in when they climb), and the screen says so; tell the user`)
+    }
+  }
+  if (recipe.layout === "balance") {
+    const { balanceData } = await load("src/showcase/data/balance.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const balance = balanceData(model)
+    if (!balance) errors.push(`layout "balance" needs a field with ${LIMITS.balance.least} or more things that sold in the period`)
+    const cut = balance?.scenes.find((s) => s.things.length < s.of)
+    if (cut) notes.push(`balance: ${cut.things.length} of ${cut.of} things can be weighed, the largest ones, and the screen says so; tell the user`)
+  }
+  if (recipe.layout === "water") {
+    const { waterData } = await load("src/showcase/data/water.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, steps, peaks } = LIMITS.water
+    if (!waterData(model)) errors.push(`layout "water" needs ${steps} or more days or months, or a field with ${least} to ${peaks} things`)
   }
   return { errors, notes }
 }

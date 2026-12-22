@@ -66,14 +66,14 @@ export function closestUnder(things: readonly Pick<Balloon, "now">[], most: numb
   return above === null ? null : above - 1
 }
 
-/** Null without the split rows (another layout) or with too few things everywhere. */
-export function balloonsData(model: ShowcaseModel): Balloons | null {
+/** Null without the split rows (another layout) or with too few things everywhere. `most`: how many scenes. */
+export function balloonsData(model: ShowcaseModel, most: number = LIMITS.balloons.scenes): Balloons | null {
   const { recipe, data } = model
   const { split: now, previousSplit: was } = data.rows
   if (!now || !was) return null
   const amount = (row: Row) => Number(row[recipe.data.measure.field] ?? 0) || 0
   const total = now.reduce((s, r) => s + amount(r), 0)
-  const { least, scenes: most, good } = LIMITS.balloons
+  const { least, good } = LIMITS.balloons
   const above = recipe.data.filter
   const scenes = splitFields(recipe).flatMap(({ field, id, kind }): BalloonScene[] => {
     const sums = new Map<string, { now: number; was: number }>()

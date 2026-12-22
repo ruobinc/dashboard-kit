@@ -12,15 +12,15 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: fourteen layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: seventeen layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
 fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
 them, **Scene deck**, the views as full-screen
 scenes with one huge figure each, **Drop**, every thing a ball that falls into its bin and can be thrown, **Magnets**, things
 drawn to magnets for growth, size or a share, which the viewer moves, **Guess**, where the viewer draws the second half of the
 period and the real line answers, **Zipper**, two running totals that open as they drift apart, **Hand of cards**, mixes laid on one another until only
-the difference is left, **Strings**, lines that ring together when they move alike, **Balloons**, pulled up to see whom one would pass, and
-**Droplets**, water that runs together into any sum) and eight looks. `/dashboard-kit:showcase`
+the difference is left, **Strings**, lines that ring together when they move alike, **Balloons**, pulled up to see whom one would pass, **Droplets**, water that runs together into any sum, **Knock-out**, towers that lose one part at a time and change places, **Balance**, any things against
+any others on two pans, and **Water**, a level the viewer moves to see what stays above it) and eight looks. `/dashboard-kit:showcase`
 deals three templates that fit the data and the purpose (always one dark look) for the user to pick. These are the same images the user picks from
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
@@ -107,6 +107,24 @@ Droplets, in two of them (every look has one: `looks/<look>.droplets.png`); it a
 | Editorial Paper | Obsidian Stage (dark) |
 |---|---|
 | ![Editorial Paper droplets](prototypes/showcase/looks/editorial-paper.droplets.png) | ![Obsidian Stage droplets](prototypes/showcase/looks/obsidian-stage.droplets.png) |
+
+Knock-out, in two of them (every look has one: `looks/<look>.knockout.png`); it also fits a phone:
+
+| Tactile Pop | Aurora Night (dark) |
+|---|---|
+| ![Tactile Pop knockout](prototypes/showcase/looks/tactile-pop.knockout.png) | ![Aurora Night knockout](prototypes/showcase/looks/aurora-night.knockout.png) |
+
+Balance, in two of them (every look has one: `looks/<look>.balance.png`); it also fits a phone:
+
+| Editorial Paper | Obsidian Stage (dark) |
+|---|---|
+| ![Editorial Paper balance](prototypes/showcase/looks/editorial-paper.balance.png) | ![Obsidian Stage balance](prototypes/showcase/looks/obsidian-stage.balance.png) |
+
+Water, in two of them (every look has one: `looks/<look>.water.png`); it also fits a phone:
+
+| Risograph | Blueprint (dark) |
+|---|---|
+| ![Risograph water](prototypes/showcase/looks/risograph.water.png) | ![Blueprint water](prototypes/showcase/looks/blueprint.water.png) |
 
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 

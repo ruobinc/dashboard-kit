@@ -27,4 +27,7 @@ export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNod
   strings: WideStage,
   balloons: WideStage,
   droplets: WideStage,
+  knockout: WideStage,
+  balance: WideStage,
+  water: WideStage,
 }

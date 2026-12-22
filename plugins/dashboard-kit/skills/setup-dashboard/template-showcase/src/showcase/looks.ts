@@ -67,6 +67,12 @@ export const STRINGS_MOTION = { echo: 0.16, wait: 2600 } as const
 export const BALLOONS_MOTION = { wait: 1700, show: 4200, hold: 260 } as const
 /** The droplets layout: when two drops run together by themselves, and how long their sum is shown, in ms. */
 export const DROPLETS_MOTION = { wait: 2000, show: 4200 } as const
+/** The knock-out layout: when a part flies out by itself, and how long the towers stand without it, in ms. */
+export const KNOCKOUT_MOTION = { wait: 2200, show: 4600 } as const
+/** The balance layout: when the pans are loaded by themselves, and the time from one weight to the next, in ms. */
+export const BALANCE_MOTION = { wait: 900, each: 260 } as const
+/** The water layout: when the water comes up to the average, in ms. */
+export const WATER_MOTION = { wait: 1100 } as const
 /** The same for the layouts that play with one thing (plays.ts). */
 export const PLAY_SCENE_MS = 7000
 

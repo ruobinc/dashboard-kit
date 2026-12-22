@@ -86,6 +86,9 @@ would take to bring it down"). Pass none when none fits:
 | `alike` | which items are alike, and in what |
 | `together` | which move together, which follow days later |
 | `add` | what any of them come to together |
+| `without` | what is left when one part is taken out, and who depends on it |
+| `weigh` | which of them together come to as much as another |
+| `above` | how many days or items lie above a level, and which |
 | `sort` | sorting or playing with the items by hand |
 | `present` | telling it scene by scene from a big screen |
 | `guess` | letting people guess before they see |
@@ -105,7 +108,9 @@ scenes with one huge figure each; `splitmap`: circles by size and growth that sp
 `magnets`: things drawn to magnets that stand for growth, size, a ratio or a share, and that the viewer moves; `guess`: the
 viewer draws the second half of the period, then the real line answers; `zipper`: two running totals that open as they drift
 apart; `cards`: mixes laid on one another until only the difference is left; `strings`: lines that ring together when they
-move alike; `balloons`: things pulled up to see whom they would pass; `droplets`: groups that run together into any sum)
+move alike; `balloons`: things pulled up to see whom they would pass; `droplets`: groups that run together into any sum;
+`knockout`: towers that lose one part at a time and change places; `balance`: any things against any others on two pans; `water`: a level
+that the viewer moves to count what stays above it)
 and a look (always one dark), with a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal tries every layout on
 `data/showcase.csv`: it leaves out those that do not fit (amounts below zero, too few or too many things; it says
 why), and between layouts that the user's words do not decide, the data does. "In this data" is what it measured.

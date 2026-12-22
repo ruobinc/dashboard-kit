@@ -17,7 +17,7 @@
 //     this data loses one. Between equals the data decides, by the score; without a CSV, the order below.
 //   - The second and third answer another question than the ones before them (`family`), unless the
 //     user's words ask for them. The layouts that set two things side by side (Face-off, Zipper, Hand of
-//     cards) never meet in one deal. The Mosaic is never dealt.
+//     cards, Balance) never meet in one deal. The Mosaic is never dealt.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -174,6 +174,33 @@ export const LAYOUTS = [
     keywords: ["add up", "added up", "combine", "combined", "together make", "sum of", "merge", "subtotal", "合わせると", "足すと", "足し", "合計する", "組み合わせ", "まとめると"],
     related: ["made of", "touch", "event", "exhibition", "触", "展示会", "イベント"],
   },
+  {
+    name: "knockout",
+    family: "try",
+    title: "Knock-out",
+    summary: "Every thing a tower of the same parts; swipe one part out of all of them and see who climbs without it",
+    grains: ["daily", "monthly"],
+    keywords: ["without", "depend on", "depends on", "dependence", "rely on", "take out", "leave out", "remove", "抜いた", "抜くと", "抜いたら", "除いた", "除くと", "なくなった", "がなければ", "依存", "頼って"],
+    related: ["made of", "ranking", "touch", "event", "exhibition", "触", "展示会", "イベント"],
+  },
+  {
+    name: "balance",
+    family: "pair",
+    title: "Balance",
+    summary: "Things on two pans: the beam tips to the side that comes to more, any number against any number",
+    grains: ["daily", "monthly"],
+    keywords: ["outweigh", "weigh up", "make up for", "as much as", "equal to", "how many of", "balance", "釣り合", "匹敵", "いくつ分", "何店分", "何人分", "同じくらい", "足せば"],
+    related: ["compare", "touch", "event", "exhibition", "比較", "触", "展示会", "イベント"],
+  },
+  {
+    name: "water",
+    family: "level",
+    title: "Water",
+    summary: "Days or things as peaks; move the water and count what stays above it",
+    grains: ["daily", "monthly"],
+    keywords: ["above", "below", "exceed", "exceeded", "threshold", "at least", "good days", "peak days", "busy days", "how many days", "超えた", "超える", "上回", "以上の", "基準", "何日", "忙しい日", "多い日"],
+    related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
+  },
 ]
 
 /**
@@ -192,6 +219,9 @@ export const ASKS = {
   alike: { means: "which items are alike, and in what", layouts: ["magnets", "strings", "splitmap"] },
   together: { means: "which move together, which follow days later", layouts: ["strings", "magnets", "timeline"] },
   add: { means: "what any of them come to together", layouts: ["droplets", "splitmap", "particles"] },
+  without: { means: "what is left when one part is taken out, and who depends on it", layouts: ["knockout", "timeline", "cards"] },
+  weigh: { means: "which of them together come to as much as another", layouts: ["balance", "droplets", "faceoff"] },
+  above: { means: "how many days or items lie above a level, and which", layouts: ["water", "stage", "splitmap"] },
   sort: { means: "sorting or playing with the items by hand", layouts: ["drop", "magnets", "droplets"] },
   present: { means: "telling it scene by scene from a big screen", layouts: ["deck", "stage", "particles"] },
   guess: { means: "letting people guess before they see", layouts: ["guess", "timeline", "drop"] },
