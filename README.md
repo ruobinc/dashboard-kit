@@ -70,12 +70,6 @@ Magnets, in two of them (every look has one: `looks/<look>.magnets.png`); it als
 |---|---|
 | ![Precision Glass magnets](prototypes/showcase/looks/precision-glass.magnets.png) | ![Obsidian Stage magnets](prototypes/showcase/looks/obsidian-stage.magnets.png) |
 
-Guess, in two of them (every look has one: `looks/<look>.guess.png`); it also fits a phone:
-
-| Editorial Paper | Aurora Night (dark) |
-|---|---|
-| ![Editorial Paper guess](prototypes/showcase/looks/editorial-paper.guess.png) | ![Aurora Night guess](prototypes/showcase/looks/aurora-night.guess.png) |
-
 Guess, drawn and answered, in two of them (every look has one: `looks/<look>.guess.png`); it also fits a phone:
 
 | Editorial Paper | Blueprint (dark) |
