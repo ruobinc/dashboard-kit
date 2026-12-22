@@ -27,7 +27,7 @@ export function balanceFrame(plot: Rect, low: boolean): BalanceFrame {
   const top = plot.y + Math.sin(TIP) * arm + (low ? 14 : 22)
   const floor = plot.y + plot.height - shelf
   const rope = Math.max(60, floor - top - Math.sin(TIP) * arm - (low ? 26 : 44))
-  return { center: plot.x + plot.width / 2, top, arm, pan: Math.min(plot.width * 0.2, arm * 0.68), rope, shelf: { x: plot.x, y: floor, width: plot.width, height: shelf } }
+  return { center: plot.x + plot.width / 2, top, arm, pan: Math.min(plot.width * 0.2, arm * (plot.height < 330 ? 0.86 : 0.68)), rope, shelf: { x: plot.x, y: floor, width: plot.width, height: shelf } }
 }
 
 /** The size of a name inside a circle; under 9 it stands beside it. `width`: at 1 px. */
@@ -45,6 +45,8 @@ export class Weight {
   radius: number
   /** Half the width it takes on a pan: a small one leaves room for its name above it. */
   room = 0
+  /** The height its name takes above it, when it does not fit inside. */
+  tag = 0
   constructor(value: number, radius: number, x: number, y: number) {
     this.value = value
     this.radius = radius
@@ -77,9 +79,12 @@ export class BalanceEngine {
     return this.frame.shelf.width < 600 && this.count > 7 ? 2 : 1
   }
   private fit() {
+    const low = this.frame.rope < 100
     this.weights.forEach((w, i) => {
       w.radius = this.radius(w.value)
-      w.room = nameSize(w.radius, this.names[i]) >= 9 ? w.radius : Math.max(w.radius, Math.min(40, this.names[i] * 5.6 + 2))
+      const inside = nameSize(w.radius, this.names[i]) >= 9
+      w.tag = inside ? 0 : 13
+      w.room = inside ? w.radius : Math.max(w.radius, Math.min(low ? 34 : 46, this.names[i] * (low ? 5.4 : 6.4) + 2))
     })
   }
 
@@ -87,14 +92,15 @@ export class BalanceEngine {
   private radius(value: number) {
     const { rope, pan, shelf } = this.frame
     const place = (shelf.width * this.lines) / this.count
-    return Math.max(3, Math.sqrt(value / this.most) * Math.min(rope * (rope < 100 ? 0.4 : 0.33), pan * 0.55, place * 0.48, (shelf.height * 0.5) / this.lines))
+    return Math.max(3, Math.sqrt(value / this.most) * Math.min(rope * (rope < 100 ? 0.35 : 0.33), pan * 0.55, place * 0.48, (shelf.height * 0.5) / this.lines))
   }
   resize(frame: BalanceFrame) {
     this.frame = frame
     this.fit()
   }
+  /** What lies on a side; a weight in the hand lies nowhere. */
   sum(side: Side) {
-    return this.weights.reduce((s, w) => s + (w.side === side ? w.value : 0), 0)
+    return this.weights.reduce((s, w) => s + (w.side === side && !w.held ? w.value : 0), 0)
   }
   on(side: Side) {
     return this.weights.flatMap((w, i) => (w.side === side ? [i] : []))
@@ -116,6 +122,11 @@ export class BalanceEngine {
       if (d < Math.max(4, 22 - w.radius) && d < near) [best, near] = [i, d]
     })
     return best
+  }
+  /** The side a weight in the hand would fall to. */
+  get over(): Side {
+    const held = this.weights.find((w) => w.held)
+    return held ? this.sideAt(held) : 0
   }
   /** Which side a point belongs to: the shelf below, else the nearer pan. */
   sideAt(p: { x: number; y: number }): Side {
@@ -145,7 +156,7 @@ export class BalanceEngine {
       if (!row || row.width + 2 * w.room > width) rows.push((row = { width: 0, high: 0, list: [] }))
       row.list.push(w)
       row.width += 2 * w.room + gap
-      row.high = Math.max(row.high, 2 * w.radius)
+      row.high = Math.max(row.high, 2 * w.radius + w.tag)
     }
     return rows
   }
@@ -160,7 +171,7 @@ export class BalanceEngine {
           w.to = { x: x + w.room, y: y - w.radius }
           x += 2 * w.room + 3
         }
-        y -= row.high * 0.94 + 2
+        y -= row.high * (row.list.some((w) => w.tag) ? 1 : 0.94) + 2
       }
     }
     // Every weight keeps its own place on the shelf, so that it is found again.
@@ -173,7 +184,7 @@ export class BalanceEngine {
 
   step(now: number): boolean {
     const dt = this.clock.tick(now)
-    let moving = pull(this.beam, tilt(this.sum(-1), this.sum(1)), dt, 38, 3.4, 0.0006)
+    let moving = pull(this.beam, tilt(this.sum(-1), this.sum(1)), dt, 38, 5, 0.0006)
     this.place()
     for (const w of this.weights) {
       if (w.held) {

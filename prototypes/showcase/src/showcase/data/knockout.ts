@@ -1,7 +1,7 @@
 import type { Row } from "../../lib/data/types.ts"
 import { LIMITS } from "../recipe.types.ts"
 import { sum, type ShowcaseModel } from "./model.ts"
-import { splitFields, type SplitLevel } from "./splitMap.ts"
+import { isMain, splitFields, type SplitLevel } from "./splitMap.ts"
 
 // The knock-out layout's data: every thing is a tower of the same parts (the series). A part that is knocked
 // out leaves all towers at once, and the towers are ranked again by what is left. The recipe adds nothing:
@@ -86,8 +86,9 @@ export function knockoutData(model: ShowcaseModel): Knockout | null {
     const mixed = towers.filter((o) => o.values.filter((v) => v > 0).length > 1).length
     return towers.length >= least && mixed * 2 > towers.length ? [{ id, kind, towers }] : []
   })
-  // A scene in which places change opens the screen; among those, one with a number of towers that is easy to take in.
+  // A scene in which places change opens the screen; among those the ranked field when all of it can be taken in, else
+  // one with a good number of towers.
   const still = new Set(scenes.filter((s) => parts.every((_, p) => stirred(s.towers, LIMITS.knockout.towers, new Set(), p) === 0)).map((s) => s.id))
-  scenes.sort((a, b) => Number(still.has(a.id)) - Number(still.has(b.id)) || Math.abs(a.towers.length - good) - Math.abs(b.towers.length - good))
+  scenes.sort((a, b) => Number(still.has(a.id)) - Number(still.has(b.id)) || Number(isMain(recipe, b.id, b.towers.length)) - Number(isMain(recipe, a.id, a.towers.length)) || Math.abs(a.towers.length - good) - Math.abs(b.towers.length - good))
   return scenes.length > 0 ? { parts, sums, total: sum(sums), scenes: scenes.slice(0, most) } : null
 }

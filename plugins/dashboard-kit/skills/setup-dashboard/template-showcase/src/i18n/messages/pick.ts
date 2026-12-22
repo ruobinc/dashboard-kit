@@ -36,6 +36,10 @@ type PickText = {
   belowZero: string
   numbersOff: string
   lacks: Record<Lack, string>
+  /** Said only when the user asked what made it change: the one question that needs a view of its own. */
+  drove: string
+  droveEach: string
+  droveWhole: string
   goalOnly: string
   layouts: Record<LayoutName, { tells: string; touch: string; needs?: string }>
 }
@@ -79,6 +83,9 @@ const en: PickText = {
     items: "single items, only totals",
     phone: "a phone screen (1280 px or wider)",
   },
+  drove: "which {series} made it grow or shrink",
+  droveEach: "which {series} made a single item grow (only the whole and the tabs)",
+  droveWhole: "which {series} made a single item grow (only the whole)",
   goalOnly: "the goal (only the Timeline shows it)",
   layouts: {
     stage: { tells: "The whole picture, one chart after another", touch: "Switch the chart, press a bar" },
@@ -141,6 +148,9 @@ const ja: PickText = {
     items: "1件ごとの値（合計だけ）",
     phone: "スマホでの表示（横1280px以上が必要）",
   },
+  drove: "どの{series}が増減の理由か",
+  droveEach: "1件ごとの増減の理由（全体とタブごとに出ます）",
+  droveWhole: "1件ごとの増減の理由（出るのは全体だけ）",
   goalOnly: "目標（タイムラインだけに出ます）",
   layouts: {
     stage: { tells: "全体をひととおり、グラフを替えながら", touch: "グラフを切り替える、棒を押す" },

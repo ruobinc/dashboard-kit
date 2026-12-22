@@ -733,7 +733,7 @@ export async function dataFit(recipe, fields, shown = {}) {
       const groups = map.levels.at(-1).groups.filter((g) => g.now > 0)
       const change = groups.filter((g) => g.was > 0).map((g) => g.now / g.was - 1).sort((a, b) => a - b)
       const at = (q) => change[Math.round(q * (change.length - 1))]
-      if (change.length > 3 && at(0.75) - at(0.25) < 0.02) notes.push("splitmap: most things changed by nearly the same rate, so the circles stand in one row")
+      if (change.length > 3 && at(0.75) - at(0.25) < 0.02 && at(1) - at(0) < 0.1) notes.push("splitmap: most things changed by nearly the same rate, so the circles stand in one row")
     }
     if (map && map.leaves.length <= things && map.roots.length === 0) notes.push("splitmap: no filter or series groups the things, so all circles have one color; a field above the ranking field (its region, its type) as filter shows more")
   }

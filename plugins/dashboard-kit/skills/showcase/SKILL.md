@@ -21,7 +21,7 @@ From the arguments and the message, take:
 
   | Header | Question | Options |
   |---|---|---|
-  | Purpose | What is the screen for? | Customer demo for executives · Product or technical demo · Workshop or training · Event or keynote |
+  | Purpose | What is the screen for? | Customer demo · Meeting or review inside the company · Workshop or training · Event or keynote |
   | Show | What should the audience see first? | What grew and what shrank · What the total is made of · Which items lead, and how that changed · What it would take to reach a target or pass someone |
 
 - **Goal**: only if the user mentions one (a number for the period, or a goal column in the data). Never ask
@@ -52,7 +52,7 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 2. Write the four files (SHOWCASE.md section 1) and `locale` and `currency` in `src/dashboard.config.ts`. Let
    **what to show most** decide the first view: change over time → the date view; what the total is made of → a
    treemap; which items lead → the ranking field's view; what grew or shrank → a dumbbell; what drove the change →
-   a bridge (it may group by the series field); how two of them compare → the ranking field's view, and `versus` when
+   a bridge by the series field (always include it with "what made it grow"); how two of them compare → the ranking field's view, and `versus` when
    people compare a different field than the ranked one; when the user names the two, put them in `versus.pair` (SHOWCASE.md section 6). Use different forms across the views (SHOWCASE.md section 4: bars,
    calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge), so every switch shows something new (the timeline layout does not show the views, but the recipe still needs them;
    the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one; the
@@ -81,6 +81,7 @@ would take to bring it down"). Pass none when none fits:
 | `parts` | what the total is made of, where it comes from |
 | `lead` | which items are the largest |
 | `grew` | which items grew and which shrank, what stands out |
+| `drove` | what made it grow or shrink: which parts added, which took away |
 | `what-if` | what it would take: to pass someone, reach a target, bring something down |
 | `compare` | how two of them compare |
 | `gap` | when one caught up with or overtook another, how the gap moved |
@@ -96,7 +97,7 @@ would take to bring it down"). Pass none when none fits:
 | `guess` | letting people guess before they see |
 
 `--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, **followed by the user's own
-words as they wrote them**, in their language: the words decide which look comes first, and the layouts when there is no `--ask`. When they
+words as they wrote them**, in their language: the words decide which look comes first, and the layouts when there is no `--ask`. When no option fits, pass only their words. When they
 named two things to show, repeat `--show`, the first one first.
 
 The script tries every layout on the data and prints them by group: `recommended` (three), `first` (shown at once with them), `on request`
@@ -111,6 +112,8 @@ not 3000 when that one is taken. Open `<address>/pick/` for the user if you can,
 2. One line on what was read, from the `Read:` line: "I read `<column>` as the amount, `<column>` as the things, …, `<from>` to `<to>`.
    Tell me if that is wrong."
 3. Every "Note:" line, in plain words.
+4. When the wish has two halves and the first recommended layout answers only one of them: say which half is missing and which layout of
+   the page answers it, and that both can be kept with buttons. When none answers it, say that.
 
 Then **stop** and ask with AskUserQuestion: "Which one?" with "I decided on the page (Recommended)" first and then the
 recommended layouts by name, for someone who would rather answer here. Add the currency question to the same call when step 1 left it
@@ -124,7 +127,7 @@ Write the answer into the recipe:
 - Decided on the page: `npm run pick -- --apply`. If it says that nothing was picked, the button was not pressed: ask once.
 - Answered by name: `npm run pick -- --layout <layout> --look <look>`; without a look named, the first one of the "Looks" line.
 
-Read only the chosen look's `looks/<name>.md`. Run `npm run check:showcase` again: it compares the numbers of the chosen layout,
+Read only the chosen look's `looks/<name>.md`. When it advises against the user's purpose, say so in one line and go on. Run `npm run check:showcase` again: it compares the numbers of the chosen layout,
 and of every one behind a button, with the CSV. When the Timeline is among them, also decide `whatIf` (SHOWCASE.md section 6): add it with the
 fields that move with the measure when an assumption makes sense for the data, or leave it out.
 
@@ -138,13 +141,13 @@ fields that move with the measure when an assumption makes sense for the data, o
    every image.
 3. Open the sample image of the chosen layout and look (`looks/<look>.png`, or `looks/<look>.<layout>.png`) next to yours and score with `PROJECT/review/RUBRIC.md`. Pass: every item 4
    or higher. Otherwise change the four files (shorter text, other roles or views) and score again, **at most two
-   rounds**. Never change the look's files, the Stage, the parts, the chart or `globals.css` for a data set.
+   rounds**. With buttons, score the layout that opens first, and look at the images of the others for names cut off and wrong numbers. Never change the look's files, the Stage, the parts, the chart or `globals.css` for a data set.
 
 ## 6. Completion report → stop 2
 
 In the user's language: the live link (the address of the dev server), the screenshots (attach them), what each view
 shows in one line, the check results, the score table with evidence, the notes from `check:showcase`, and
-anything under 4 after two rounds as a remaining issue. When the screen has no buttons to switch layouts, suggest **one**
+anything under 4 after two rounds as a remaining issue. Say which dates of the file the screen leaves out, when it does. When the screen has no buttons to switch layouts, suggest **one**
 second layout in one sentence: the first of the pick page's list that answers what the chosen one cannot (`LACKS` in
 `src/showcase/layoutFacts.ts`; the pick page says it in words). Add it only when the user says yes. Then **stop**.
 

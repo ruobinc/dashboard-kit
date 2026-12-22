@@ -106,6 +106,9 @@ function useScreen(query: string) {
   )
 }
 
+/** Inside the pick page (dev server only), whose cards are the choice: the buttons of an earlier one would mislead. */
+const onPickPage = import.meta.env.DEV && window.parent !== window
+
 /**
  * The screen, and which layout and look it wears. The finished screen's switch (`recipe.switcher`) swaps the layout; the
  * pick page (dev only, src/pick/) swaps both from outside. A filter tab, series that are off and the selected thing
@@ -147,6 +150,9 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
   const [span, setSpan] = React.useState<{ from: number; to: number } | null>(null)
   const [playing, setPlaying] = React.useState(false)
   const [scene, setScene] = React.useState(Math.max(0, layout === "deck" ? recipe.views.findIndex((v) => v.id === viewFromUrl()) : 0))
+  /** Whether the first scene has been left: a scene shows by itself what it does when the screen opens, not at every tab. */
+  const [turned, setTurned] = React.useState(false)
+  if (scene !== 0 && !turned) setTurned(true)
   const small = useScreen(PHONE)
   const low = useScreen(LOW)
   const narrow = useScreen(NARROW)
@@ -455,7 +461,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
       <Skeleton
         look={look}
         slots={slots}
-        switcher={switchLayouts(recipe).length > 1 && <LayoutSwitch />}
+        switcher={switchLayouts(recipe).length > 1 && !onPickPage && <LayoutSwitch />}
         chart={(plot) =>
           layout === "faceoff" ? (
             versus && sides && (
@@ -502,11 +508,11 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
           ) : layout === "droplets" ? (
             play?.layout === "droplets" && <DropletsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "knockout" ? (
-            play?.layout === "knockout" && <KnockoutChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "knockout" && <KnockoutChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} shows={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "balance" ? (
             play?.layout === "balance" && <BalanceChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "water" ? (
-            play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

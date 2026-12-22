@@ -115,7 +115,7 @@ async function main() {
   const goal = timeline && (await hasGoal())
   const fits = await layoutFits(LAYOUTS.filter((l) => l.dealt !== false && (l.name !== "timeline" || timeline)).map((l) => l.name))
   const found = candidates(readLooks(), { ...values, show: values.show.join(". "), timeline, goal, fits, asks: values.ask })
-  const read = await columnsRead()
+  const read = { ...(await columnsRead()), drove: values.ask.includes("drove") }
   mkdirSync(join(root, ".pick"), { recursive: true })
   rmSync(CHOICE, { force: true })
   writeFileSync(CANDIDATES, JSON.stringify({ ...found, read }, null, 2))
@@ -127,6 +127,7 @@ async function main() {
     for (const c of list) console.log(`| ${c.recommended ? "recommended" : group} | ${names[c.layout]} (${c.layout}) | ${c.score.toFixed(2)} | ${c.why?.en ?? ""} | ${c.why?.ja ?? ""} |`)
   for (const o of found.out) console.log(`Left out: ${names[o.layout]}: ${o.error}`)
   for (const m of [...found.weak, ...found.out]) if (m.missed) console.log(`Note: the ${names[m.layout]} would answer the user's question, but this data gives it little to show. The page says so; say it too.`)
+  if (read.drove) console.log(`Note: ${(await load("src/showcase/recipe.ts")).recipe.views.some((v) => v.form === "bridge") ? "what made it grow or shrink stands only in the Stage and the Scene deck (the bridge view), for the whole and each tab, not for a single item." : "no view shows what made it grow or shrink: add a bridge by the series field to the views, then run this again."}`)
   if (goal) console.log("Note: only the Timeline shows the goal and the What-if.")
   console.log(`\nLooks, best match first: ${found.looks.map((l) => l.name).join(", ")}`)
   console.log("Pick page (with npm run dev running): http://localhost:3000/pick/")

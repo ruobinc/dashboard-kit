@@ -28,8 +28,8 @@ export function Headline() {
         </div>
         <div aria-live="polite" className="portrait:min-h-40">
           <p className="min-h-5 text-body font-medium">{saying?.lead}</p>
-          <p className="look-figure text-hero tabular-nums">{saying?.value ?? "\u00a0"}</p>
-          <p className="min-h-5 max-w-3xl text-body text-ink-muted portrait:min-h-10 short:text-caption">{saying?.note}</p>
+          <p className="look-figure text-hero text-balance tabular-nums">{saying?.value ?? "\u00a0"}</p>
+          <p className="min-h-5 max-w-3xl text-body text-pretty text-ink-muted portrait:min-h-10 short:text-caption">{saying?.note}</p>
         </div>
       </div>
     )

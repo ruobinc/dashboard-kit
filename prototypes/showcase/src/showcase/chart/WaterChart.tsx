@@ -20,12 +20,15 @@ import { SAMPLES, WaterEngine, waterFrame } from "./waterEngine"
 
 /** With more than this many peaks above the water none is named on the picture. */
 const NAMED = 8
+/** The headline counts every color apart up to this many. */
+const SPLIT = 3
 /** The highest a wave is drawn, in px: it plays, and must not look like another level. */
-const CREST = 14
+const CREST = 8
 
 export function WaterChart({
   data,
   scene,
+  opens,
   acts,
   plot,
   onSay,
@@ -34,6 +37,8 @@ export function WaterChart({
 }: {
   data: Water
   scene: WaterScene
+  /** Whether the screen opens with it: only then the water comes up from the ground. */
+  opens: boolean
   /** Counts the presses of the scene bar's own button: the water goes to the average. */
   acts: number
   plot: Rect
@@ -49,6 +54,12 @@ export function WaterChart({
   const [level, setLevel] = React.useState(mean)
   const [hot, setHot] = React.useState<{ peak: number; spot: Rect } | null>(null)
   const dry = React.useMemo(() => above(scene, level), [scene, level])
+
+  /** What the handle says: the level, and whose height it is. */
+  const big = small ? 13 : 16
+  const own = Math.abs(level - mean) < 1e-9 ? t.showcaseKit.waterMean : (names[peaks.findIndex((p) => p.value === level)] ?? "")
+  const text = `↕ ${own ? `${own} ` : ""}${measure.short(level)}`
+  const w = textWidth(text, big) * 1.1 + 24
 
   const paint = React.useCallback(
     (g: CanvasRenderingContext2D, e: WaterEngine, css: CSSStyleDeclaration) => {
@@ -124,12 +135,19 @@ export function WaterChart({
         }
       }
 
+      // Every counted peak has a dot on its tip, so that one just above the water can be seen, too.
+      g.globalAlpha = rise
+      g.fillStyle = ink
+      for (const i of dry) {
+        g.beginPath()
+        g.arc(e.x(i), e.y(peaks[i].value), Math.min(small ? 2.5 : 3.5, e.slot * 0.3), 0, 2 * Math.PI)
+        g.fill()
+      }
+      g.globalAlpha = 1
+
       // The handle on the surface says where the water stands.
       const even = Math.abs(level - mean) < 1e-9
-      const text = `↕ ${even ? `${t.showcaseKit.waterMean} ` : ""}${measure.short(level)}`
-      const big = small ? 13 : 16
-      const w = textWidth(text, big) * 1.1 + 24
-      const middle = x + width / 2
+      const middle = e.handle ?? x + width / 2
       g.fillStyle = ink
       g.beginPath()
       g.roundRect(middle - w / 2, surface - big, w, big * 2, big)
@@ -151,16 +169,17 @@ export function WaterChart({
         g.fillText(t.showcaseKit.waterMean, x + width - (small ? 22 : 32), y - size * 0.75)
       }
     },
-    [peaks, names, dated, scene, small, hot, dry, level, mean]
+    [peaks, names, dated, scene, small, hot, dry, level, mean, text, w, big]
   )
+  const [from] = React.useState(opens ? 0 : mean)
   const { canvasRef, engine, change, go } = useCanvas<WaterEngine>({ paint })
   React.useLayoutEffect(() => {
     change((e) => {
-      if (!e) return new WaterEngine(frame, peaks.map((p) => p.value))
+      if (!e) return new WaterEngine(frame, peaks.map((p) => p.value), from)
       e.frame = frame
       return e
     })
-  }, [change, frame, peaks])
+  }, [change, frame, peaks, from])
 
   const most = React.useMemo(() => Math.max(...peaks.map((p) => p.value)), [peaks])
   const to = (next: number) => {
@@ -177,6 +196,23 @@ export function WaterChart({
       engine.current?.splash()
     }
   })
+  /** The handle keeps clear of the counted tips just above the water, as near to the middle as it can. */
+  const clear = React.useRef(() => {})
+  React.useLayoutEffect(() => {
+    clear.current = () => {
+      const e = engine.current
+      if (!e) return
+      const y = e.y(level)
+      const tips = dry.filter((i) => e.y(peaks[i].value) > y - big - 24).map((i) => e.x(i))
+      const hidden = (x: number) => tips.filter((at) => Math.abs(at - x) < w / 2 + 6).length
+      const middle = frame.x + frame.width / 2
+      const room = Math.max(0, (frame.width - w) / 2)
+      const places = Array.from({ length: 41 }, (_, k) => middle + (Math.ceil(k / 2) * (k % 2 ? 1 : -1) * room) / 20)
+      e.aim(places.reduce((best, x) => (hidden(x) < hidden(best) ? x : best)))
+      go()
+    }
+    clear.current()
+  }, [engine, go, level, dry, peaks, frame, w, big])
   // The peaks rise first; then the water comes up to the average.
   React.useEffect(() => {
     const id = window.setTimeout(() => {
@@ -195,19 +231,25 @@ export function WaterChart({
   React.useEffect(() => {
     const k = t.showcaseKit
     const list = dry.map((i) => peaks[i])
-    const notes = [k.waterShare.replace("{share}", formatPercent(sum(list.map((p) => p.value)) / data.total, { maximumFractionDigits: 0 }))]
+    const notes = [k.waterShare.replace("{measure}", t.showcase.measureTitle).replace("{share}", formatPercent(sum(list.map((p) => p.value)) / data.total, { maximumFractionDigits: 0 }))]
     const colors = [...new Set(list.map((p) => p.color))]
     if (list.length === 0) notes[0] = k.waterNone
     else if (list.length <= 3) notes.push(dry.map((i) => names[i]).join(k.waterAnd))
+    else if (scene.colors.length > 1 && scene.colors.length <= SPLIT)
+      // Which kind stays above, and how much of it.
+      for (const [c, id] of scene.colors.entries()) {
+        const all = peaks.filter((p) => p.color === c).length
+        notes.push(k.waterOf.replace("{name}", colorName(id)).replace("{count}", String(list.filter((p) => p.color === c).length)).replace("{all}", String(all)))
+      }
     else if (colors.length === 1 && scene.colors.length > 1) notes.push(k.waterAll.replace("{name}", colorName(scene.colors[colors[0]])))
     notes.push(k.waterKey)
     const lead = scene.kind === "day" ? k.waterDays : scene.kind === "month" ? k.waterMonths : k.waterThings
     onSay({
-      lead: lead.replace("{value}", `${Math.abs(level - mean) < 1e-9 ? `${k.waterMean} ` : ""}${measure.short(level)}`),
+      lead: lead.replace("{value}", `${own ? `${own} ` : ""}${measure.short(level)}`),
       value: (scene.kind === "day" ? k.waterCountDays : scene.kind === "month" ? k.waterCountMonths : k.waterCount).replace("{count}", String(list.length)).replace("{all}", String(peaks.length)),
       note: notes.join(" · "),
     })
-  }, [dry, peaks, names, scene, level, mean, data, onSay])
+  }, [dry, peaks, names, scene, level, own, data, onSay])
 
   const start = React.useRef(0)
   const handlers = usePress({
@@ -229,7 +271,7 @@ export function WaterChart({
       const e = engine.current!
       e.hold(false)
       if (p.moved && Math.abs(e.goal - mean) < e.most * 0.012) to(mean)
-      go()
+      clear.current()
     },
     onTap: (p) => {
       const e = engine.current!

@@ -28,6 +28,8 @@ type Candidates = {
     total: number
     rows: number
     goal: boolean
+    /** The user asked what made it grow or shrink. */
+    drove: boolean
   }
 }
 
@@ -40,12 +42,18 @@ const SCREEN = { width: 1280, height: 720 }
 const needsWide = (layout: LayoutName) => LACKS[layout].includes("phone")
 
 /** What the screen will not show, in the user's own names; the kit's table, never written by hand. */
-function lacksOf(layout: LayoutName, goal: boolean): string[] {
+function lacksOf(layout: LayoutName, { goal, drove, columns }: Candidates["read"]): string[] {
   const kpis = recipe.kpis.map((k) => t.showcase.kpis[k.id]).join(locale === "ja" ? "、" : ", ")
   const lines = LACKS[layout]
     .filter((l) => (l !== "filter" || recipe.data.filter !== undefined) && (l !== "kpis" || recipe.kpis.length > 0))
     .map((l) => fill(text.lacks[l], { filter: t.showcase.filterLabel, kpis }))
-  return goal && layout !== "timeline" ? [text.goalOnly, ...lines] : lines
+  if (goal && layout !== "timeline") lines.unshift(text.goalOnly)
+  if (drove) {
+    // Only a bridge by the series answers it, and only the layouts that show the views have one.
+    const bridge = (layout === "stage" || layout === "deck") && recipe.views.some((v) => v.form === "bridge" && "field" in v.by && v.by.field === recipe.data.series)
+    lines.unshift(fill(!bridge ? text.drove : recipe.data.filter ? text.droveEach : text.droveWhole, { series: columns.find((c) => c.role === "series")!.column }))
+  }
+  return lines
 }
 
 function useWidth() {
@@ -205,7 +213,7 @@ function Page({ found }: { found: Candidates }) {
             {card.why && <Fact label={text.why}>{card.why[locale]}</Fact>}
           </dl>
           <div className="flex flex-col items-end gap-2 max-md:w-full max-md:items-stretch">
-            <Lacks lines={lacksOf(layout, found.read.goal)} />
+            <Lacks lines={lacksOf(layout, found.read)} />
             <button
               type="button"
               onClick={choose}
@@ -217,7 +225,7 @@ function Page({ found }: { found: Candidates }) {
           </div>
         </div>
         {saved !== "no" && (
-          <p role="status" className="fixed inset-x-4 bottom-4 z-10 mx-auto max-w-2xl rounded-panel border-2 border-accent bg-panel p-4 text-title font-semibold shadow-lg shadow-ink/20">
+          <p role="status" className="fixed top-4 left-4 z-10 max-w-3xl max-md:right-4 rounded-panel border-2 border-accent bg-panel p-4 text-title font-semibold shadow-lg shadow-ink/20">
             {saved === "yes" ? `${fill(text.chosen, { layout: names[layout], look: lookTitle })} ${text.back}` : fill(text.failed, { layout: names[layout], look: lookTitle })}
           </p>
         )}

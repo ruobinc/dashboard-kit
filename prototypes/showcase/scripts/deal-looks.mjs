@@ -212,6 +212,7 @@ export const ASKS = {
   parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
+  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["stage", "deck", "timeline"] },
   "what-if": { means: "what it would take: to pass someone, reach a target, bring something down", layouts: ["balloons", "timeline", "droplets"] },
   compare: { means: "how two of them compare", layouts: ["faceoff", "zipper", "cards"] },
   gap: { means: "when one caught up with or overtook another, how the gap moved", layouts: ["zipper", "faceoff", "timeline"] },

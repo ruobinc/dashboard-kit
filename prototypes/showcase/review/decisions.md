@@ -843,10 +843,22 @@ Stop AA (`review/stop-aa-entry-trial/`): Sonnet went from the entry to the finis
 - A layout that tries "what if" goes the way that is good news.
 - The questions and the stops of the skill are not touched here; a new flow is designed on its own.
 
-### The new flow of the skill, Stop AB: the pick page (2026-12-22)
+### Stop AB: Knock-out, Balance, Water (2026-12-22)
+
+`review/stop-ab-knockout-balance-water/`. Decided on the way:
+
+- A layout shows by itself what it does when the screen opens and while it plays, never because a tab was chosen.
+- The ranked field, the one the user asked about, opens a play layout when all of it can be taken in (15 things at most).
+- What is counted is marked on the picture, so that the headline can be checked by eye.
+- The water has a color token of its own in every look (`--water`): it stands for no series.
+
+Later: parts that are out stay out when the tab changes; the legend dims what is out; the change since the last period on a weight in the hand; the headline
+of the balance while a weight is carried; names of the peaks when there are many; the water's scenes for a field with few values.
+
+### The new flow of the skill, Stop AC: the pick page (2026-12-22)
 
 The owner on the plan: choose by touching; not three candidates but every layout that fits the data and the wish. Gemini reviewed the plan (page and text). The owner
-said yes to buttons on the finished screen that switch between layouts. Report: `review/stop-ab-pick-page/`.
+said yes to buttons on the finished screen that switch between layouts. Report: `review/stop-ac-pick-page/`.
 
 Decided:
 
@@ -875,3 +887,9 @@ Gemini's review of the plan, sorted:
 | "Cannot show" in plain words by the button that decides | Medium | Fix | Next to it, for the layout being touched |
 | Fold away what does not fit | Medium | Fix | Closed, with the reasons inside |
 | Balloons against the Timeline's What-if: the wording | Medium | Passed on | To the thread that builds the layouts |
+
+Sonnet then went the whole way on a file it had not seen. It got through and every number agreed. Decided from it:
+
+- "What made it grow" is a question of its own (`--ask drove`): only a bridge by the series answers it, in the Stage and the deck, for the whole and each tab. The page says so
+  on every other layout, but only when it was asked.
+- When the wish has two halves and one layout answers one of them, the skill says so before the choice and names the layout for the other half.
