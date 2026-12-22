@@ -5,9 +5,14 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
+import { CardsChart } from "./chart/CardsChart"
 import { DropChart } from "./chart/DropChart"
 import { MagnetChart } from "./chart/MagnetChart"
 import { GuessChart } from "./chart/GuessChart"
+import { BalloonsChart } from "./chart/BalloonsChart"
+import { DropletsChart } from "./chart/DropletsChart"
+import { StringsChart } from "./chart/StringsChart"
+import { ZipperChart } from "./chart/ZipperChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import { SplitMapChart } from "./chart/SplitMapChart"
@@ -24,13 +29,14 @@ import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
-import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, SCENE_MS, type LookName } from "./looks"
+import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, PLAY_SCENE_MS, SCENE_MS, type LookName } from "./looks"
+import { playOf, playScenes } from "./plays"
 import { parts, SLOT_PARTS, type PartName, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import { LAYOUTS, LIMITS, type LayoutName, type ViewKey, type ViewSpec } from "./recipe.types"
 import { SKELETONS } from "./stage/skeletons"
 import { standing, toggleSelection, type Selection } from "./select"
-import { ShowcaseContext, type GuessAnswer, type LoadState, type ShowcaseState } from "./state"
+import { ShowcaseContext, type GuessAnswer, type LoadState, type Saying, type ShowcaseState } from "./state"
 
 /** Dev only: ?look=<name> overrides recipe.ts, to preview the dealt candidates on the user's data. */
 function lookFromUrl(): LookName | null {
@@ -210,12 +216,17 @@ export function ShowcaseApp() {
   const split = React.useMemo(() => (layout === "splitmap" && model ? splitMap(model.data, recipe) : null), [model])
   const drop = React.useMemo(() => (layout === "drop" && model ? dropData(model, LIMITS.drop[narrow ? "narrowBins" : small ? "phoneBins" : "bins"]) : null), [model, narrow, small])
   const magnets = React.useMemo(() => (layout === "magnets" && model ? magnetsData(model) : null), [model])
+  const play = React.useMemo(() => (model ? playOf(layout, model) : null), [model])
+  const [saying, setSaying] = React.useState<Saying | null>(null)
   /** Presses of the scene bar's own button. */
   const [acts, setActs] = React.useState(0)
   // The face-off: any two things, opening on the largest pair that makes a contest.
   const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
   const [pair, setPair] = React.useState<[string, string] | null>(null)
-  const opening = React.useMemo(() => versus && openingPair(versus, recipe.data.measure.good), [versus])
+  const opening = React.useMemo(() => {
+    const asked = recipe.versus?.pair
+    return versus && (asked?.every((id) => versus.things.some((x) => x.id === id)) ? asked : openingPair(versus, recipe.data.measure.good))
+  }, [versus])
   const sides = pair ?? opening
   /** The right side meets the next thing by size, skipping the left one. */
   const nextOpponent = React.useCallback(
@@ -229,7 +240,7 @@ export function ShowcaseApp() {
     },
     [versus, opening]
   )
-  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic ?? drop ?? magnets ?? guess)?.scenes.length ?? 0)
+  const sceneCount = layout === "deck" && model ? recipe.views.length : ((split?.levels ?? (play && playScenes(play)))?.length ?? (particles ?? mosaic ?? drop ?? magnets ?? guess)?.scenes.length ?? 0)
   const deck = React.useMemo(() => {
     if (layout !== "deck" || !model) return null
     const { current, previous } = model.kpis(filter)
@@ -257,9 +268,9 @@ export function ShowcaseApp() {
   }, [sceneCount, versus, nextOpponent])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
-    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : SCENE_MS)
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
-  }, [playing, sceneCount, versus, nextOpponent])
+  }, [playing, sceneCount, versus, nextOpponent, play])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
   // The ranking the pin reads: in the timeline, the ranks at "up to", as the bars and the movers show them.
   const pinRanks = React.useMemo(
@@ -317,6 +328,8 @@ export function ShowcaseApp() {
     drop,
     magnets,
     guess: guess && guessScene ? { data: guess, answer: answers[guessScene.id]?.answer ?? null, open: answers[guessScene.id]?.open ?? false } : null,
+    play,
+    saying,
     act: () => {
       setPlaying(false)
       setActs((n) => n + 1)
@@ -417,6 +430,18 @@ export function ShowcaseApp() {
                 {...sceneTouch}
               />
             )
+          ) : layout === "zipper" ? (
+            play?.layout === "zipper" && (
+              <ZipperChart pair={play.data.pairs[scene]} unit={play.data.unit} steps={play.data.steps} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
+            )
+          ) : layout === "cards" ? (
+            play?.layout === "cards" && <CardsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "strings" ? (
+            play?.layout === "strings" && <StringsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "balloons" ? (
+            play?.layout === "balloons" && <BalloonsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "droplets" ? (
+            play?.layout === "droplets" && <DropletsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

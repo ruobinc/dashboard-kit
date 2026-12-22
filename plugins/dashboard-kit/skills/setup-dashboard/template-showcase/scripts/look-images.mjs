@@ -19,6 +19,8 @@ const root = fileURLToPath(new URL("..", import.meta.url))
 // Playwright is not a dependency of the project (see shots.mjs).
 const { chromium } = createRequire(import.meta.url)("playwright")
 
+const PLAYED = ["zipper", "cards", "strings", "balloons", "droplets"]
+
 const { values } = parseArgs({
   options: {
     url: { type: "string", default: "http://localhost:3000" },
@@ -34,9 +36,9 @@ for (const look of readLooks()) {
     if (values.layout && values.layout !== layout) continue
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" })
     await page.goto(`${values.url}/?look=${look.name}&layout=${layout}&locale=en`)
-    await page.waitForSelector({ particles: "canvas[data-dots]", faceoff: "svg[data-faceoff]", splitmap: "svg[data-splitmap]", drop: "canvas[data-drop]", magnets: "canvas[data-magnets]", guess: "svg[data-guess]" }[layout] ?? "svg rect[data-key]")
+    await page.waitForSelector({ particles: "canvas[data-dots]", faceoff: "svg[data-faceoff]", splitmap: "svg[data-splitmap]", drop: "canvas[data-drop]", magnets: "canvas[data-magnets]", guess: "svg[data-guess]", zipper: "canvas[data-zipper]", cards: "canvas[data-cards]", strings: "canvas[data-strings]", balloons: "canvas[data-balloons]", droplets: "canvas[data-droplets]" }[layout] ?? "svg rect[data-key]")
     await page.evaluate(() => document.fonts.ready)
-    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck", "mosaic", "splitmap", "guess"].includes(layout) ? 1800 : layout === "drop" ? 6500 : layout === "magnets" ? 3000 : 1200)
+    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck", "mosaic", "splitmap", "guess"].includes(layout) ? 1800 : layout === "drop" ? 6500 : layout === "magnets" ? 3000 : PLAYED.includes(layout) ? 3000 : 1200)
     // The whole looks alike on any data; the second scene shows what the layout does.
     if (["particles", "mosaic", "splitmap"].includes(layout)) {
       await page.locator("footer button").nth(1).click()
@@ -49,6 +51,11 @@ for (const look of readLooks()) {
     }
     // The guess: drawn and answered.
     if (layout === "guess") await drawGuess(page)
+    // The layouts that play with one thing: what their own button does, at rest again (the zipper opens by itself).
+    if (PLAYED.includes(layout) && layout !== "zipper" && layout !== "droplets") {
+      await page.locator("footer button:not([aria-pressed])").first().click()
+      await page.waitForTimeout(3500)
+    }
     await page.mouse.move(0, 0)
     const image = sampleImage(layout, look.name)
     await page.screenshot({ path: join(root, image) })

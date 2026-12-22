@@ -200,7 +200,21 @@ function placeLabels(circles: Circle[], growth: (number | null)[], names: string
   return out
 }
 
-/** enter: the circles grow in place. split: another level. fit: a resize. */
+/**
+ * Where the things outside go when one group opens: straight away from it, off the screen, as
+ * if the view moved into the group, and small, to leave the headline readable. `at` holds their places in the level the group stands in.
+ */
+export function pushedOut(at: Circle[], center: Circle, distance: number): Circle[] {
+  return at.map((c, i) => {
+    const [dx, dy] = [c.x - center.x, c.y - center.y]
+    const l = Math.hypot(dx, dy)
+    // One that lies right on the group has no direction of its own.
+    const [ux, uy] = l > 1 ? [dx / l, dy / l] : [Math.cos(i * 2.4), Math.sin(i * 2.4)]
+    return { x: center.x + ux * (distance + l), y: center.y + uy * (distance + l), r: c.r / 2 }
+  })
+}
+
+/** enter: the circles grow in place. split: another level, or into a group and out again. fit: a resize. */
 export type SplitMove = "enter" | "split" | "fit"
 export const splitMs = (move: SplitMove, motion: LookMotion) => (move === "enter" ? SPLIT_MOTION.entrance.ms : move === "split" ? motion.ms + SPLIT_MOTION.extraMs : 0)
 

@@ -779,3 +779,54 @@ three candidates, bring all of it to master, then the third round of ideas.
 
 Later: Deck, grab two points to measure; Drop, a ball held over another bin shows both totals as if it belonged there; contrast of the change on
 the Face-off's left half; the thin moment between two deck scenes. (The change of a rate, Later until now, is done.)
+
+### Third round of prototypes, and Stop Y (2026-12-22)
+
+- Seven playable ideas in `review/plan-layouts-4/`: Cut, Drops, Ribbons, Strings and Hand of cards rebuilt, Zipper, Balloons. They wait for the
+  owner and Gemini. The before/after curtain is not a layout.
+- Dive in is the Split map's zoom, and the Rubber band a tool of the Split map, the Drop and the Magnets layout (`review/stop-y-dive-and-band/`).
+
+Later: the rubber band in the Particle field.
+
+### The owner's and Gemini's answers to the third round (2026-12-22)
+
+The owner: "I did not quite understand Cut and Ribbons. The others are good." So Zipper, Hand of cards, Strings, Balloons and Drops are
+built, in this order (Drops become the layout `droplets`, so nobody mixes them up with `drop`). Cut and Ribbons are not built; their prototypes stay.
+
+Why the two were not understood (a guess, nobody asked yet):
+
+- Cut: the first picture is one striped bar that says nothing by itself; it needs a sentence before the gesture and arithmetic after it. Below the
+  bar the same balls count stores while the bar measures sales, so one gesture answers in two units.
+- Ribbons: before the pull the height is a rank, after it a compressed distance to one ribbon. The axis changes without a word, and the
+  picture before the pull is already a full chart that has to be read.
+- What to take from it: the first picture must be one thing everybody knows from daily life, the answer must stand in one unit, and an axis never changes
+  its meaning. The five are checked for this without reading any text.
+
+Gemini's review (images and report only), sorted:
+
+| Point | Decision | How |
+| --- | --- | --- |
+| Zipper: no scale, half or whole width, the sum mistaken for the day | Fix | A ruler of a round amount beside it; "running total" in the headline; the details name the day's and the running figures |
+| Hand of cards: "17.6% different" explains nothing | Fix | The headline is the most different row in points; the cards say that they show shares and carry the total |
+| Strings: the filled area reads as an amount | Fix | No fill; the stretches where both move alike glow |
+| Strings: what the match is; the weekly rhythm makes everything alike | Fix | With days, the weekday's usual level is taken out first, for the picture and the number alike; the number is named and explained |
+| Strings: one measure is not enough | Fix | Series, tabs and things give the strings; the layout says so when nothing moves alike |
+| Balloons: height and area both say the value | Fix | Only the height does; the balloon swells just a little |
+| Balloons: bursting at +100% stops the test before first place | Fix | It never bursts; far beyond anything the data has seen it trembles |
+| Drops: areas are hard to compare; too close to the Split map | Fix | A bar of the whole shows every drop's share as a length. What the Split map cannot do is any sum of any things |
+| Zipper into the Face-off | Not now | A layout of its own; the deal never shows both (same family) |
+| Drops into the Split map; Cut and Ribbons first | Not | The owner's answer goes first |
+
+Ideas for the next round (Gemini, not built): fold the time axis at a chosen day (before against after), squeeze a distribution from both ends (how far a few
+outliers pull the mean), tilt a board (steady things stay, unsteady ones slide).
+
+### Stop Z: Zipper, Hand of cards, Strings, Balloons, Droplets (2026-12-22)
+
+Built and tried by Sonnet on two data sets it had not seen (`review/stop-z-play-layouts/`). Decided on the way:
+
+- The zipper opens to the end of the period by itself. A screen at rest shows what is, never a part-way state that says the opposite.
+- `versus.pair` names the two things the user asked about.
+- The strings take out the wave most lines share (a season), besides weekdays and growth.
+- The headline of the strings says "moves 2 days earlier"; the match is the small print.
+
+Later: one scale for all pairs of the zipper; names on the droplets' bar; a card that lands on the half it is dropped on; naming the things in the strings' "and 2 more".

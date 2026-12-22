@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { SplitMap } from "../data/splitMap.ts"
 import { LOOK_MOTION } from "../looks.ts"
-import { hides, layoutSplitMap, splitAt, splitMs, type Circle } from "./splitMapLayout.ts"
+import { hides, layoutSplitMap, pushedOut, splitAt, splitMs, type Circle } from "./splitMapLayout.ts"
 
 const values = [[90, 80], [40, 44], [30, 20], [25, 0], [10, 10], [0.2, 0.01]]
 const map: SplitMap = {
@@ -98,4 +98,11 @@ test("a few outliers stand on the edges, so the rest get the height; groups of o
 test("a circle that lies right under another one is counted at the one on top", () => {
   const c = (x: number, r: number) => ({ x, y: 0, r })
   assert.deepEqual(hides([c(0, 40), c(5, 38), c(8, 36), c(200, 40), c(230, 38), c(200, 5)], [false, false, false, false, false, false]), [0, 0, 2, 0, 0, 0])
+})
+
+test("when a group opens, everything outside it leaves by the way it stands", () => {
+  const center = { x: 100, y: 100, r: 30 }
+  const [right, on] = pushedOut([{ x: 160, y: 100, r: 10 }, center], center, 900)
+  assert.deepEqual(right, { x: 1060, y: 100, r: 5 })
+  assert.ok(Math.abs(Math.hypot(on.x - 100, on.y - 100) - 900) < 1e-6)
 })

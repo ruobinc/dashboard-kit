@@ -32,6 +32,8 @@ export type ShowcaseRows = {
   previousSplit?: Row[]
   /** The face-off's rows: date × versus field × series, both periods. */
   versus?: Row[]
+  /** The strings' rows: date × versus field × filter × series, both periods. */
+  strings?: Row[]
   /** The face-off's other breakdowns: versus field × a view's field, current period, keyed by that field. */
   versusGroups?: Record<string, Row[]>
 }
@@ -96,6 +98,9 @@ export function previousGroupings(recipe: Recipe): { field: string; detail?: str
 export const showsDays = (recipe: Recipe) =>
   periodUnit(recipe) === "day" && recipe.views.some((v) => "date" in v.by && v.by.date === "day")
 
+/** The layouts that ask for the compared field day by day (versus.ts). */
+const VERSUS_LAYOUTS: readonly string[] = ["faceoff", "zipper", "cards"]
+
 export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Query> {
   const { date, filter, series } = recipe.data
   const measures: Measure[] = summedFields(recipe).map((field) => ({ field, aggregation: "sum" }))
@@ -133,7 +138,7 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
   }
-  if (recipe.layout === "faceoff") {
+  if (recipe.layout !== undefined && VERSUS_LAYOUTS.includes(recipe.layout)) {
     const versus = versusField(recipe)
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
     queries.versus = {
@@ -142,12 +147,20 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       measures: only,
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
-    for (const v of recipe.views)
+    if (recipe.layout !== "zipper") for (const v of recipe.views)
       if ("field" in v.by && v.by.field !== versus && v.by.field !== series)
         queries[`versus:${v.by.field}`] = { name: `versus ${v.by.field}`, dimensions: [{ field: versus }, { field: v.by.field }], measures: only, filters: current }
   }
-  if (recipe.layout === "splitmap" || recipe.layout === "drop" || recipe.layout === "magnets") {
-    const dimensions = (recipe.layout === "splitmap" ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
+  if (recipe.layout === "strings") {
+    queries.strings = {
+      name: "strings",
+      dimensions: unique([{ field: date, grain: "day" }, { field: versusField(recipe) }, ...split]),
+      measures: [{ field: recipe.data.measure.field, aggregation: "sum" }],
+      filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
+    }
+  }
+  if (["splitmap", "balloons", "droplets", "drop"].includes(recipe.layout ?? "") || recipe.layout === "magnets") {
+    const dimensions = (["splitmap", "balloons", "droplets"].includes(recipe.layout ?? "") ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
     // The magnets also pull by the ratio KPIs.
     queries.split = { name: "split", dimensions, measures: recipe.layout === "magnets" ? measures : only, filters: current }
@@ -168,12 +181,13 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))
-  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {}, ...(recipe.layout === "faceoff" && { versusGroups: {} }) }
+  const rows: ShowcaseRows = { base: [], previous: [], groups: {}, previousGroups: {}, ...(queries.versus && { versusGroups: {} }) }
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
     else if (k === "timeline") rows.timeline = results[i]
     else if (k === "split") rows.split = results[i]
     else if (k === "previousSplit") rows.previousSplit = results[i]
+    else if (k === "strings") rows.strings = results[i]
     else if (k === "versus") rows.versus = results[i]
     else if (k.startsWith("versus:")) (rows.versusGroups ??= {})[k.slice("versus:".length)] = results[i]
     else if (k === "previousDays") rows.previousDays = results[i]

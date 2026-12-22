@@ -37,6 +37,8 @@ The skeleton decides placement; nothing else does.
 - The magnets have no panels: 4–5 when every magnet and the large circles have their names and no circle covers a magnet's name. Small circles without
   a name are right.
 - The guess has no panels: 4–5 when the frame to draw in is seen at once, the answer's sentence reads at a glance and nothing shows the total before.
+- The zipper, the cards, the strings, the balloons and the droplets have no panels: 4–5 when the thing to grab is seen at once, the headline says in words
+  what is on the screen, and the names stand clear of the marks. Small drops without a name are right.
 - The deck has no panels: 4–5 when the statement and its figure read from across a room, the figure never touches the
   filter tabs or the key, and the chart reaches both edges; 2 when two scenes say the same thing.
 - 3 or lower: a panel moved, grew or shrank to fit its content; a mark or label under a panel; a gap that differs
@@ -84,7 +86,7 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
   right time, not a fault. Dots may cross the headline on their way, and marks may shrink into the spine (face-off) or
   the floor (deck) and rise again.
 - The balls of the drop layout fall and rest in about 4 s, the things of the magnets glide in about 1 s, the real line of the guess runs 1.9 s: that is
-  their right time. Balls may cross the headline on their way; they are fainter there.
+  their right time. The zipper opens in 2.6 s, balloons and droplets show what they do once and go back in about 6 s: right as well. Balls may cross the headline on their way; they are fainter there.
 - 3 or lower: marks disappearing and reappearing instead of moving; a frame where marks overlap labels badly;
   motion longer than 0.9 s or looping.
 
@@ -95,7 +97,8 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
   filter has no tabs: score the checkboxes alone, and say so in the evidence (no tabs is not a problem).
 - Layouts without checkboxes: score what the layout has instead. Particles: the color key lights one series in every
   scene. Mosaic: the color key puts one series on the baseline in every cut. Split map: the color key lights one top group in every level. Drop and magnets: the color key lights one group; a moved magnet moves every thing. Guess: the answer changes the headline from the first half to the whole,
-  and every scene keeps its own answer. Face-off: a new opponent changes both totals, the bars and the wins together. Deck: the tabs change the
+  and every scene keeps its own answer. Zipper, cards, strings, balloons, droplets: what is pulled, laid or run together changes the headline at once, and the
+  button brings it back or on. Face-off: a new opponent changes both totals, the bars and the wins together. Deck: the tabs change the
   statement, the figure and the chart together, and the color key lights a series.
 - 3 or lower: a part that ignores a filter; a filter state that cannot be seen or undone.
 
@@ -106,6 +109,7 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
   monthly data); only flows are summed (never an average or a count at a point in time, `SHOWCASE.md` section 2);
   values come from the data, never typed in.
 - Magnets: with one magnet, the circle closest to it has the most of its property (hover to compare); a thing without a value is only an outline.
+- Balloons: what stands at rest is what is; a tried value says "if". Strings: "alike" is never called a cause. Zipper: the headline names the day its total runs to.
 - 3 or lower: any two numbers on screen that should agree and do not; a period text that names the wrong grain;
   a total built by summing averages or point-in-time counts.
 

@@ -53,7 +53,7 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    **what to show most** decide the first view: change over time → the date view; what the total is made of → a
    treemap; which items lead → the ranking field's view; what grew or shrank → a dumbbell; what drove the change →
    a bridge (it may group by the series field); how two of them compare → the ranking field's view, and `versus` when
-   people compare a different field than the ranked one (SHOWCASE.md section 6). Use different forms across the views (SHOWCASE.md section 4: bars,
+   people compare a different field than the ranked one; when the user names the two, put them in `versus.pair` (SHOWCASE.md section 6). Use different forms across the views (SHOWCASE.md section 4: bars,
    calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge), so every switch shows something new (the timeline layout does not show the views, but the recipe still needs them;
    the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one; the
    face-off splits both sides by such a view, so choose one whose values both sides can have).
@@ -72,7 +72,7 @@ npm run deal -- --purpose "<purpose>" --show "<what to show most>" --grain <dail
 `--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, even when the
 user writes in another language, **followed by the user's own words as they wrote them**, in their language: the words
 decide between layouts that no option names (`--show "Which items lead. どの店舗が大きく伸びたか"`). When no purpose
-option fits, pass only their words. When they named two things to show, repeat `--show`, the first one first. When the
+option fits, pass only their words, and the same for `--show`. When they named two things to show, repeat `--show`, the first one first. When the
 recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
 the What-if.
 
@@ -82,7 +82,9 @@ new groups; `faceoff`: two halves, one thing against another; `deck`: the views 
 scenes with one huge figure each; `splitmap`: circles by size and growth that split from region into country into store;
 `drop`: every thing a ball that falls into bins and can be grabbed and thrown;
 `magnets`: things drawn to magnets that stand for growth, size, a ratio or a share, and that the viewer moves; `guess`: the
-viewer draws the second half of the period, then the real line answers)
+viewer draws the second half of the period, then the real line answers; `zipper`: two running totals that open as they drift
+apart; `cards`: mixes laid on one another until only the difference is left; `strings`: lines that ring together when they
+move alike; `balloons`: things pulled up to see whom they would pass; `droplets`: groups that run together into any sum)
 and a look (always one dark), with a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal tries every layout on
 `data/showcase.csv`: it leaves out those that do not fit (amounts below zero, too few or too many things; it says
 why), and between layouts that the user's words do not decide, the data does. "In this data" is what it measured.

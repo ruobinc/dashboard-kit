@@ -12,13 +12,15 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: nine layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: fourteen layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
 fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
 them, **Scene deck**, the views as full-screen
 scenes with one huge figure each, **Drop**, every thing a ball that falls into its bin and can be thrown, **Magnets**, things
-drawn to magnets for growth, size or a share, which the viewer moves, and **Guess**, where the viewer draws the second half of the
-period and the real line answers) and eight looks. `/dashboard-kit:showcase`
+drawn to magnets for growth, size or a share, which the viewer moves, **Guess**, where the viewer draws the second half of the
+period and the real line answers, **Zipper**, two running totals that open as they drift apart, **Hand of cards**, mixes laid on one another until only
+the difference is left, **Strings**, lines that ring together when they move alike, **Balloons**, pulled up to see whom one would pass, and
+**Droplets**, water that runs together into any sum) and eight looks. `/dashboard-kit:showcase`
 deals three templates that fit the data and the purpose (always one dark look) for the user to pick. These are the same images the user picks from
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
@@ -75,6 +77,36 @@ Guess, drawn and answered, in two of them (every look has one: `looks/<look>.gue
 | Editorial Paper | Blueprint (dark) |
 |---|---|
 | ![Editorial Paper guess](prototypes/showcase/looks/editorial-paper.guess.png) | ![Blueprint guess](prototypes/showcase/looks/blueprint.guess.png) |
+
+Zipper, in two of them (every look has one: `looks/<look>.zipper.png`); it also fits a phone:
+
+| Swiss Poster | Aurora Night (dark) |
+|---|---|
+| ![Swiss Poster zipper](prototypes/showcase/looks/swiss-poster.zipper.png) | ![Aurora Night zipper](prototypes/showcase/looks/aurora-night.zipper.png) |
+
+Hand of cards, in two of them (every look has one: `looks/<look>.cards.png`); it also fits a phone:
+
+| Risograph | Obsidian Stage (dark) |
+|---|---|
+| ![Risograph hand of cards](prototypes/showcase/looks/risograph.cards.png) | ![Obsidian Stage hand of cards](prototypes/showcase/looks/obsidian-stage.cards.png) |
+
+Strings, in two of them (every look has one: `looks/<look>.strings.png`); it also fits a phone:
+
+| Precision Glass | Blueprint (dark) |
+|---|---|
+| ![Precision Glass strings](prototypes/showcase/looks/precision-glass.strings.png) | ![Blueprint strings](prototypes/showcase/looks/blueprint.strings.png) |
+
+Balloons, in two of them (every look has one: `looks/<look>.balloons.png`); it also fits a phone:
+
+| Tactile Pop | Aurora Night (dark) |
+|---|---|
+| ![Tactile Pop balloons](prototypes/showcase/looks/tactile-pop.balloons.png) | ![Aurora Night balloons](prototypes/showcase/looks/aurora-night.balloons.png) |
+
+Droplets, in two of them (every look has one: `looks/<look>.droplets.png`); it also fits a phone:
+
+| Editorial Paper | Obsidian Stage (dark) |
+|---|---|
+| ![Editorial Paper droplets](prototypes/showcase/looks/editorial-paper.droplets.png) | ![Obsidian Stage droplets](prototypes/showcase/looks/obsidian-stage.droplets.png) |
 
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 

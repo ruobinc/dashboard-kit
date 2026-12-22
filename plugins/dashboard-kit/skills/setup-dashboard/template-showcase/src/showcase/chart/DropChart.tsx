@@ -3,7 +3,7 @@ import * as React from "react"
 import { formatDelta, t } from "@/i18n"
 
 import type { Drop, DropBin, DropScene } from "../data/drop"
-import { OTHER } from "../data/model"
+import { OTHER, sum } from "../data/model"
 import { displayValue, measure } from "../format"
 import type { Selection } from "../select"
 import { Overlay } from "../stage/Overlay"
@@ -12,6 +12,7 @@ import { DropEngine, dropShape } from "./dropEngine"
 import { fitText, textWidth, type Rect } from "./layout"
 import { Tooltip } from "./Tooltip"
 import { useBalls, type Point } from "./useBalls"
+import { useLasso } from "./useLasso"
 
 // The drop layout's chart: every thing is a ball on one canvas; the bins of the scene sort them.
 // A ball can be grabbed and thrown: it pushes the lighter ones aside and flies home to its bin.
@@ -69,13 +70,22 @@ export function DropChart({
   )
   const lit = selection?.kind === "series" ? drop.roots.indexOf(selection.series) : -1
 
+  const total = React.useMemo(() => sum(drop.balls.map((b) => b.now)), [drop])
+  const lasso = useLasso({
+    marks: () => (engine.current?.balls ?? []).map(({ x, y, r }, i) => ({ x, y, r, now: drop.balls[i].now, was: drop.balls[i].was })),
+    total,
+    area: plot,
+    scene: React.useMemo(() => ({ shape, shakes }), [shape, shakes]),
+  })
+  const { members } = lasso
+
   const paint = React.useCallback(
     (g: CanvasRenderingContext2D, e: DropEngine, css: CSSStyleDeclaration) => {
       e.balls.forEach((b, i) => {
         const { root } = drop.balls[i]
         // Above the plot a ball passes under the headline: it is fainter there, so the text stays readable.
         const inside = b.held ? 1 : Math.max(0.25, Math.min(1, (b.y + b.r - shape.top) / (2 * b.r)))
-        g.globalAlpha = (lit >= 0 && lit !== root ? DIM : 1) * inside
+        g.globalAlpha = ((members ? !members.includes(i) : lit >= 0 && lit !== root) ? DIM : 1) * inside
         g.fillStyle = css.getPropertyValue(`--series-${root + 1}`)
         g.beginPath()
         g.arc(b.x, b.y, b.r, 0, 2 * Math.PI)
@@ -95,7 +105,7 @@ export function DropChart({
         }
       })
     },
-    [drop, names, lit, shape]
+    [drop, names, lit, shape, members]
   )
 
   const detailAt = (p: Point): Detail | null => {
@@ -117,6 +127,7 @@ export function DropChart({
     },
     onStep,
     onTouch,
+    lasso,
   })
 
   React.useLayoutEffect(() => {
@@ -176,6 +187,7 @@ export function DropChart({
           </text>
         )
       })}
+      {lasso.node}
       {detail && about && (
         <Tooltip
           mark={{ key: "now", product: 0, slot: 0, x: detail.box.x, y: detail.box.y, w: detail.box.width, h: detail.box.height, rx: 0, tone: "now" }}

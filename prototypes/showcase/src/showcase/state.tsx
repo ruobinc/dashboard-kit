@@ -11,6 +11,7 @@ import type { ParticleScene } from "./data/particles"
 import type { SplitMap } from "./data/splitMap"
 import type { Versus } from "./data/versus"
 import type { Adjust, Timeline } from "./data/timeline"
+import type { Play } from "./plays"
 import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
 
@@ -18,6 +19,9 @@ export type LoadState = "loading" | "empty" | "error" | "ready"
 
 /** A finished guess: the line (chart/stroke.ts) and who drew it, the viewer or the kit while it plays. */
 export type GuessAnswer = { line: number[]; by: "viewer" | "kit" }
+
+/** What the picture says right now, in the headline's place: a line, one figure or name in large type, and a line under it. */
+export type Saying = { lead: string; value: string; note: string }
 
 export type ShowcaseState = {
   status: LoadState
@@ -60,7 +64,11 @@ export type ShowcaseState = {
   magnets: Magnets | null
   /** The guess layout: its line and scenes, the shown scene's guess and whether the real line has run. Null in other layouts. */
   guess: { data: Guess; answer: GuessAnswer | null; open: boolean } | null
-  /** The scene bar's own button: shakes the balls (drop), puts the magnets back (magnets), clears the drawing (guess). */
+  /** The layouts that play with one thing (plays.ts): their data; null in other layouts. */
+  play: Play | null
+  /** What the chart of those layouts says now; null until it has said something. */
+  saying: Saying | null
+  /** The scene bar's own button: shakes the balls (drop), puts the magnets back (magnets), clears the drawing (guess), or what playAct says (plays.ts). */
   act: () => void
   /** The deck layout: the shown scene's view and its statement; null in other layouts. */
   deck: { view: ViewKey; fact: SceneFact | null; rest: DeckRest | null } | null
