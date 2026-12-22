@@ -104,8 +104,8 @@ The script tries every layout on the data and prints them by group: `recommended
 (they fit too; one press on the page shows them), and those that say little or do not fit, with the reason. **Never re-order, add or
 drop any yourself**, and never write a reason of your own: the page has its own words for what each one tells and what it cannot do.
 
-Start `npm run dev` in the background and keep it running until the user is done. Use the address that it prints: the port is
-not 3000 when that one is taken. Open `<address>/pick/` for the user if you can, and then write, in their language:
+Start `npm run dev` in the background and keep it running until the user is done. It serves port 3000 and stops
+with an error when that one is taken; then start it with `npm run dev -- --port <a free one>`. Use the address that it prints. Open `<address>/pick/` for the user if you can, and then write, in their language:
 
 1. The link to the pick page, and how it works in one sentence: touch the large one, press a card to swap it, change the look above it, and
    press the button that decides. More than one can be kept: the finished screen then has buttons to switch between them.

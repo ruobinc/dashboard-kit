@@ -10,7 +10,7 @@ export type WaterFrame = { x: number; width: number; floor: number; height: numb
 
 export function waterFrame(plot: Rect): WaterFrame {
   const foot = plot.height < 330 ? 20 : 30
-  return { x: plot.x, width: plot.width, floor: plot.y + plot.height - foot, height: plot.height - foot - 26 }
+  return { x: plot.x, width: plot.width, floor: plot.y + plot.height - foot, height: Math.max(1, plot.height - foot - 26) }
 }
 
 export class WaterEngine {

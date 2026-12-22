@@ -23,7 +23,7 @@ export function knockoutFrame(plot: Rect, shown: number, most: number): Knockout
   const low = plot.height < 330
   const slot = plot.width / shown
   const floor = plot.y + plot.height - (low ? 54 : 78)
-  return { x: plot.x, slot, bar: Math.min(slot * 0.74, plot.width < 600 || low ? 76 : 150), floor, unit: (floor - plot.y - (low ? 18 : 30)) / Math.max(1e-9, most) }
+  return { x: plot.x, slot, bar: Math.min(slot * 0.74, plot.width < 600 || low ? 76 : 150), floor, unit: Math.max(1, floor - plot.y - (low ? 18 : 30)) / Math.max(1e-9, most) }
 }
 
 type Flight = { x: number; y: number; vx: number; vy: number; turn: number; spin: number }

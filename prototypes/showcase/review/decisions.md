@@ -895,6 +895,12 @@ Sonnet then went the whole way on a file it had not seen. It got through and eve
 - When the wish has two halves and one layout answers one of them, the skill says so before the choice and names the layout for the other half.
 - Later: the bridge for the thing picked in the ranking ("which cause is behind this one plant"). Two trials with different data asked for it.
 
+Gemini's code review of the pull request (27 points): 21 fixed, 5 not, 1 later; the table is in `review/stop-ac-pick-page/report.md`. Decided from it:
+
+- The comparison with the CSV also asks whether a thing is missing, and takes every divisor from the CSV.
+- Not: guards against zeros in the balance and the water (points 3 and 4). Such data never gets there.
+- Later: a visible focus for the keyboard on every canvas layout; "only the first finger counts" for the layouts that do not use `usePress` (drop, magnets, particles, split map, guess).
+
 ### Small fixes after the pick page's trial (2026-12-22)
 
 - Split map: a name whose circle is covered in the middle moves up or down inside it, or beside it; before, it was left out.

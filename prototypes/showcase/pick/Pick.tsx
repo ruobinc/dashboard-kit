@@ -146,7 +146,7 @@ function Page({ found }: { found: Candidates }) {
   const [picked, setPicked] = React.useState<LayoutName | null>(null)
   const [look, setLook] = React.useState<LookName>(found.looks.find((l) => LOOKS.includes(l.name))?.name ?? recipe.look)
   const [added, setAdded] = React.useState<LayoutName[]>([])
-  const [saved, setSaved] = React.useState<"no" | "yes" | "failed">("no")
+  const [answer, setAnswer] = React.useState<{ to: string; ok: boolean } | null>(null)
   const frame = React.useRef<HTMLIFrameElement>(null)
 
   const cards = [...order(found.first), ...(all ? order(found.rest) : [])]
@@ -157,9 +157,10 @@ function Page({ found }: { found: Candidates }) {
 
   // The frame is loaded once; from then on it changes in place, so that a filter or a scene stays.
   const [opened] = React.useState({ layout, look })
+  const [loads, setLoads] = React.useState(0)
   React.useEffect(() => {
     tell(frame.current, look, layout)
-  }, [look, layout])
+  }, [look, layout, loads])
 
   // Phones: the layouts that fit one are shown at the phone's own size.
   const real = narrow && !needsWide(layout)
@@ -167,16 +168,15 @@ function Page({ found }: { found: Candidates }) {
   const frameWidth = real ? width : Math.max(SCREEN.width, width)
   const frameHeight = real ? 640 : SCREEN.height
 
+  // What the server answered counts for the choice it was sent, not for one made in the meantime.
+  const now = [look, layout, ...others].join()
+  const saved = answer?.to === now ? answer : null
   const choose = async () => {
     const choice = { layout, look, switcher: others.length ? [layout, ...others] : null }
     const ok = await fetch("/pick/choice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(choice) }).then((r) => r.ok, () => false)
-    setSaved(ok ? "yes" : "failed")
+    setAnswer({ to: now, ok })
   }
   const lookTitle = found.looks.find((l) => l.name === look)?.title ?? look
-  const change = <T,>(set: (value: T) => void) => (value: T) => {
-    setSaved("no")
-    set(value)
-  }
 
   return (
     <main className="mx-auto flex max-w-[1680px] flex-col gap-4 p-6 max-md:p-3">
@@ -193,7 +193,7 @@ function Page({ found }: { found: Candidates }) {
             <h2 className="text-heading font-semibold">{names[layout]}</h2>
             <p>{text.layouts[layout].tells}</p>
           </div>
-          <LookPicker looks={found.looks} look={look} onLook={change(setLook)} />
+          <LookPicker looks={found.looks} look={look} onLook={setLook} />
         </div>
         {/* The user's own data, live: everything can be touched. */}
         <div className="overflow-hidden rounded-panel border border-panel-border" style={{ height: frameHeight * scale }}>
@@ -201,7 +201,7 @@ function Page({ found }: { found: Candidates }) {
             ref={frame}
             src={`/?locale=${locale}&look=${opened.look}&layout=${opened.layout}`}
             title={names[layout]}
-            onLoad={() => window.setTimeout(() => tell(frame.current, look, layout), 300)}
+            onLoad={() => window.setTimeout(() => setLoads((n) => n + 1), 300)}
             width={frameWidth}
             height={frameHeight}
             style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}
@@ -224,9 +224,9 @@ function Page({ found }: { found: Candidates }) {
             {others.length > 0 && <p className="text-caption text-ink-muted">{fill(text.switchNote, { names: [layout, ...others].map((l) => names[l]).join(locale === "ja" ? "｜" : " | ") })}</p>}
           </div>
         </div>
-        {saved !== "no" && (
+        {saved && (
           <p role="status" className="fixed top-4 left-4 z-10 max-w-3xl max-md:right-4 rounded-panel border-2 border-accent bg-panel p-4 text-title font-semibold shadow-lg shadow-ink/20">
-            {saved === "yes" ? `${fill(text.chosen, { layout: names[layout], look: lookTitle })} ${text.back}` : fill(text.failed, { layout: names[layout], look: lookTitle })}
+            {saved.ok ? `${fill(text.chosen, { layout: names[layout], look: lookTitle })} ${text.back}` : fill(text.failed, { layout: names[layout], look: lookTitle })}
           </p>
         )}
       </div>
@@ -243,10 +243,10 @@ function Page({ found }: { found: Candidates }) {
             full={others.length >= LIMITS.switcher[1] - 1}
             narrow={narrow}
             onShow={() => {
-              change(setPicked)(c.layout)
+              setPicked(c.layout)
               if (narrow) box.current?.scrollIntoView({ block: "start", behavior: "smooth" })
             }}
-            onAdd={() => change(setAdded)(others.includes(c.layout) ? others.filter((l) => l !== c.layout) : [...others, c.layout])}
+            onAdd={() => setAdded(others.includes(c.layout) ? others.filter((l) => l !== c.layout) : [...others, c.layout])}
           />
         ))}
       </ul>

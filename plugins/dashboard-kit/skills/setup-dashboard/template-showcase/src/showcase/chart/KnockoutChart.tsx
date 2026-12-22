@@ -130,7 +130,7 @@ export function KnockoutChart({
     (part: number, side = 1, from = 0) => {
       const e = engine.current
       // The last part stays: without it nothing would be left to compare.
-      if (!e || e.out.has(part) || e.out.size >= data.sums.filter((v) => v > 0).length - 1) return
+      if (!e || e.out.has(part) || !data.sums.some((v, p) => v > 0 && p !== part && !e.out.has(p))) return
       e.knock(part, side, from)
       setOut([...e.out])
       setHot(null)

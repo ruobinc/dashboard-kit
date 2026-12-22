@@ -175,7 +175,8 @@ export function BalanceChart({
     if (l.length === 0 || (!same(found, r) && off(l, found) < off(l, r))) return load({ left: kept, right: found })
     // Nothing comes closer: the next thing takes its turn, one that others come close to when there is one.
     const turns = things.map((_, k) => weigh(things, (Math.min(...l) + 1 + k) % things.length)).filter((pans) => !same(pans.left, l) && !same(pans.left, r))
-    load(turns.find((pans) => off(pans.left, pans.right) < CLOSE) ?? turns[0])
+    const turn = turns.find((pans) => off(pans.left, pans.right) < CLOSE) ?? turns[0]
+    if (turn) load(turn)
   }, [engine, things, amount, load])
   const done = React.useRef(acts)
   React.useEffect(() => {

@@ -40,6 +40,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
+import { isMain } from "./is-main.mjs"
 import { CLAIMS, reconcile } from "./reconcile.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -691,6 +692,8 @@ export async function dataFit(recipe, fields, shown = {}) {
   const { loadShowcase } = await load("src/showcase/data/queries.ts")
   const { ShowcaseModel } = await load("src/showcase/data/model.ts")
   const records = await projectRecords()
+  const strange = records.map((r) => String(r[fields[recipe.data.date]] ?? "")).find((d) => d && !/^\d{4}-\d{2}(-\d{2}|$)/.test(d))
+  if (strange) return { errors: [`the date column holds "${strange}", which is no date; write dates as 2026-12-31 (or 2026-12)`], notes: [] }
   let data
   try {
     data = await loadShowcase({ query: async (q) => asked(q, () => runQuery(records, q, fields)) }, recipe)
@@ -871,4 +874,4 @@ function report(palettes) {
   console.log("")
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (isMain(import.meta.url)) await main()

@@ -34,6 +34,7 @@ import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 
 import { lookFrontMatter } from "./check-showcase.mjs"
+import { isMain } from "./is-main.mjs"
 import { layoutFits, WEAK } from "./layout-fit.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -428,4 +429,4 @@ async function main() {
     console.log("\nNote: only the Timeline shows the goal and the What-if. Tell the user before they pick another layout.")
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (isMain(import.meta.url)) await main()

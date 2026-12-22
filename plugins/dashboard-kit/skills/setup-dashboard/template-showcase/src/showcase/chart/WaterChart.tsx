@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { formatDelta, formatPercent, t } from "@/i18n"
+import { useReducedMotion } from "@/lib/motion"
 
 import { sum } from "../data/model"
 import { above, type Water, type WaterScene } from "../data/water"
@@ -51,13 +52,17 @@ export function WaterChart({
   const small = plot.width < 600 || plot.height < 330
   const frame = React.useMemo(() => waterFrame(plot), [plot])
   const names = React.useMemo(() => peaks.map((p) => (dated ? stepLabel(p.id) : displayValue(p.id))), [peaks, dated])
+  const still = useReducedMotion()
   const [level, setLevel] = React.useState(mean)
+  /** The peak that was pressed: of several that are equally high, the level carries its name. */
+  const [asked, setAsked] = React.useState<number | null>(null)
   const [hot, setHot] = React.useState<{ peak: number; spot: Rect } | null>(null)
   const dry = React.useMemo(() => above(scene, level), [scene, level])
 
   /** What the handle says: the level, and whose height it is. */
   const big = small ? 13 : 16
-  const own = Math.abs(level - mean) < 1e-9 ? t.showcaseKit.waterMean : (names[peaks.findIndex((p) => p.value === level)] ?? "")
+  const owner = asked !== null && peaks[asked].value === level ? asked : peaks.findIndex((p) => p.value === level)
+  const own = Math.abs(level - mean) < 1e-9 ? t.showcaseKit.waterMean : (names[owner] ?? "")
   const text = `↕ ${own ? `${own} ` : ""}${measure.short(level)}`
   const w = textWidth(text, big) * 1.1 + 24
 
@@ -145,7 +150,8 @@ export function WaterChart({
       }
       g.globalAlpha = 1
 
-      // The handle on the surface says where the water stands.
+      // The handle on the surface says where the water stands; not before it comes up from the ground.
+      if (e.goal === 0 && level > 0) return
       const even = Math.abs(level - mean) < 1e-9
       const middle = e.handle ?? x + width / 2
       g.fillStyle = ink
@@ -171,7 +177,7 @@ export function WaterChart({
     },
     [peaks, names, dated, scene, small, hot, dry, level, mean, text, w, big]
   )
-  const [from] = React.useState(opens ? 0 : mean)
+  const [from] = React.useState(opens && !still ? 0 : mean)
   const { canvasRef, engine, change, go } = useCanvas<WaterEngine>({ paint })
   React.useLayoutEffect(() => {
     change((e) => {
@@ -182,8 +188,9 @@ export function WaterChart({
   }, [change, frame, peaks, from])
 
   const most = React.useMemo(() => Math.max(...peaks.map((p) => p.value)), [peaks])
-  const to = (next: number) => {
+  const to = (next: number, peak: number | null = null) => {
     engine.current?.set(next)
+    setAsked(peak)
     setLevel(Math.max(0, Math.min(most, next)))
     setHot(null)
     go()
@@ -267,10 +274,10 @@ export function WaterChart({
       // The surface humps where the finger pulls it.
       e.push(p.x, ((before - e.goal) / e.most) * e.frame.height * 9)
     },
-    onDrop: (p) => {
+    onDrop: (p, cancelled) => {
       const e = engine.current!
       e.hold(false)
-      if (p.moved && Math.abs(e.goal - mean) < e.most * 0.012) to(mean)
+      if (!cancelled && p.moved && Math.abs(e.goal - mean) < e.most * 0.012) to(mean)
       clear.current()
     },
     onTap: (p) => {
@@ -278,7 +285,7 @@ export function WaterChart({
       const peak = e.at(p)
       if (peak === null) return to(e.valueAt(p.y))
       // To the top of that peak: what is left above are the ones that are higher.
-      to(peaks[peak].value)
+      to(peaks[peak].value, peak)
       e.push(e.x(peak), 120)
       if (!p.mouse) setHot({ peak, spot: spotOf(e, peak) })
     },
@@ -289,6 +296,7 @@ export function WaterChart({
     },
     onStep,
     onTouch,
+    upright: true,
   })
 
   const over = hot && peaks[hot.peak]

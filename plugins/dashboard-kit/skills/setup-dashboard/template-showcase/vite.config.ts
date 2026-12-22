@@ -94,7 +94,7 @@ function pickPage(): Plugin {
         req.on("end", () => {
           try {
             const { layout, look, switcher } = JSON.parse(body)
-            const buttons = switcher === null || (Array.isArray(switcher) && switcher.length <= LIMITS.switcher[1] && switcher.includes(layout) && switcher.every((l) => known(LAYOUTS, l)))
+            const buttons = switcher === null || (Array.isArray(switcher) && switcher.length >= LIMITS.switcher[0] && switcher.length <= LIMITS.switcher[1] && new Set(switcher).size === switcher.length && switcher.includes(layout) && switcher.every((l) => known(LAYOUTS, l)))
             if (!known(LAYOUTS, layout) || !known(LOOKS, look) || !buttons) throw new Error("unknown name")
             mkdirSync(dir, { recursive: true })
             writeFileSync(`${dir}choice.json`, JSON.stringify({ layout, look, switcher }))

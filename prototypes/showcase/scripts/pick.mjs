@@ -17,6 +17,7 @@ import { parseArgs } from "node:util"
 import { projectRecords } from "./check-showcase.mjs"
 import { candidates, hasGoal, LAYOUTS, readLooks, timelineFits } from "./deal-looks.mjs"
 import { layoutFits } from "./layout-fit.mjs"
+import { isMain } from "./is-main.mjs"
 import { csvSums } from "./reconcile.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -51,14 +52,16 @@ async function columnsRead() {
 
 /** `layout`, `look` and `switcher` in the text of a recipe.ts; `undefined` leaves one as it is, `null` takes it out. */
 export function withChoice(source, { layout, look, switcher }) {
+  // The recipe may have been formatted by hand: any indentation, a list over several lines, Windows line ends.
+  const [, indent, end] = source.match(/^([ \t]+)look:[^\n]*?(\r?\n)/m) ?? []
+  if (indent === undefined) throw new Error("recipe.ts has no line that starts with `look:`")
+  const lineOf = (key) => new RegExp(`^${indent}${key}:(?:\\s*\\[[^\\]]*\\])?[^\\n]*\\n`, "m")
   const put = (text, key, value) => {
-    const line = new RegExp(`^  ${key}:.*\\n`, "m")
     if (value === undefined) return text
-    if (value === null) return text.replace(line, "")
-    const next = `  ${key}: ${value},\n`
-    return line.test(text) ? text.replace(line, () => next) : text.replace(/^  look:.*\n/m, (l) => l + next)
+    if (value === null) return text.replace(lineOf(key), "")
+    const next = `${indent}${key}: ${value},${end}`
+    return lineOf(key).test(text) ? text.replace(lineOf(key), () => next) : text.replace(lineOf("look"), (l) => l + next)
   }
-  if (!/^  look:.*\n/m.test(source)) throw new Error("recipe.ts has no line that starts with `  look:`")
   const quoted = (v) => v && JSON.stringify(v)
   let text = put(source, "look", quoted(look))
   text = put(text, "switcher", switcher && `[${switcher.map(quoted).join(", ")}]`)
@@ -75,8 +78,8 @@ export const buttons = (layout, others = []) => {
 async function write(choice) {
   const looks = readLooks().map((l) => l.name)
   const layouts = LAYOUTS.map((l) => l.name)
-  for (const l of [choice.layout, ...(choice.switcher ?? [])]) if (l && !layouts.includes(l)) throw new Error(`no layout "${l}"; known: ${layouts.join(", ")}`)
-  if (choice.look && !looks.includes(choice.look)) throw new Error(`no look "${choice.look}"; known: ${looks.join(", ")}`)
+  for (const l of [choice.layout, ...(choice.switcher ?? [])]) if (l !== undefined && !layouts.includes(l)) throw new Error(`no layout "${l}"; known: ${layouts.join(", ")}`)
+  if (choice.look !== undefined && !looks.includes(choice.look)) throw new Error(`no look "${choice.look}"; known: ${looks.join(", ")}`)
   writeFileSync(RECIPE, withChoice(readFileSync(RECIPE, "utf8"), choice))
   console.log(`recipe.ts: layout ${choice.layout ?? "as it was"}, look ${choice.look ?? "as it was"}, buttons ${choice.switcher === undefined ? "as they were" : (choice.switcher?.join(", ") ?? "none")}.`)
   console.log("Now run npm run check:showcase: it compares the numbers of every layout named here with the CSV.")
@@ -102,10 +105,11 @@ async function main() {
     }
     return write(JSON.parse(readFileSync(CHOICE, "utf8")))
   }
-  if (values.layout || values.look || values.switch) {
+  if (values.switch !== undefined && !/[^\s,]/.test(values.switch)) throw new Error("--switch names layouts (--switch drop,magnets), or none")
+  if (values.layout !== undefined || values.look !== undefined || values.switch !== undefined) {
     const { recipe } = await load("src/showcase/recipe.ts")
     const layout = values.layout ?? recipe.layout ?? "stage"
-    const named = values.switch === undefined ? recipe.switcher : values.switch === "none" ? [] : values.switch.split(",").map((s) => s.trim())
+    const named = values.switch === undefined ? recipe.switcher : values.switch === "none" ? [] : values.switch.split(",").map((s) => s.trim()).filter(Boolean)
     // Buttons that were there stay with a new layout, as long as they have room for it.
     const others = (named ?? []).filter((l) => l !== layout).slice(0, 2)
     return write({ layout, look: values.look, switcher: named === undefined ? undefined : buttons(layout, others) })
@@ -133,4 +137,4 @@ async function main() {
   console.log("Pick page (with npm run dev running): http://localhost:3000/pick/")
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (isMain(import.meta.url)) await main()

@@ -57,7 +57,11 @@ export function csvSums(records, recipe, fields) {
   /** Every value a field has in the file. */
   const known = new Map()
   const values = (field) => known.get(field) ?? known.set(field, [...new Set(records.map((r) => r[fields[field]]))]).get(field)
-  return { add, length, stepName, values }
+  /** What the things of a field add up to in the period, largest first; the ones without an amount are not shown. */
+  const amounts = (field) => values(field).map((v) => add({ [field]: v })).filter((v) => v > 0).sort((a, b) => b - a)
+  /** How many days or months of the period have rows. */
+  const dated = new Set(rows.filter((x) => x.when === "now").map((x) => x.step)).size
+  return { add, length, stepName, values, amounts, dated }
 }
 
 /** What a name on the screen stands for: itself, or for Other all that have no name of their own. */
@@ -70,6 +74,15 @@ const groupClaims = (at, groups, field, add) =>
     [`${at}, ${g.id}, now`, g.now, add(field ? { [field]: g.id } : {})],
     ...(g.was === undefined ? [] : [[`${at}, ${g.id}, was`, g.was, add(field ? { [field]: g.id } : {}, { when: "was" })]]),
   ])
+
+/** That no thing is missing on the screen: how many there are, and what the shown ones (the largest) add up to. */
+const wholeClaims = (at, shown, field, csv, of = shown.length) => {
+  const amounts = csv.amounts(field)
+  return [
+    [`${at}, how many`, of, amounts.length],
+    [`${at}, all that are shown`, total(shown), total(amounts.slice(0, shown.length))],
+  ]
+}
 
 /** The field whose values are these things: the ranking field when they are, else the field of a view. */
 function fieldOf(ids, { recipe, csv }) {
@@ -187,9 +200,12 @@ export const CLAIMS = {
       const race = model.timeline(filter)
       for (const until of new Set([0, Math.floor(race.last / 2), race.last]))
         yield* bucketRunning(`${name}: race to step ${until}`, race.race(until, Infinity), { field, until, where, hidden }, c)
-      const totals = race.kpis(race.last)
-      for (const [key, when] of [["current", "now"], ["previous", "was"]])
-        for (const [f, value] of Object.entries(totals[key])) if (!hidden.size) yield [`${name}: ${f} at the end, ${when}`, value, both(c, [where], { when, field: f })]
+      const seen = model.series.filter((x) => !hidden.has(x)).map(named(model.series, c.OTHER))
+      for (const until of new Set([0, Math.floor(race.last / 2), race.last])) {
+        const totals = race.kpis(until)
+        for (const [key, when] of [["current", "now"], ["previous", "was"]])
+          for (const [f, value] of Object.entries(totals[key])) yield [`${name}: ${f} to step ${until}, ${when}`, value, total(seen.map((x) => both(c, [where, { [recipe.data.series]: x }], { when, until, field: f })))]
+      }
     }
     yield ["all things", total(model.timeline({ value: null, series: new Set(model.series) }).race(c.steps.length - 1, Infinity).flatMap((b) => b.values)), csv.add()]
   },
@@ -294,7 +310,10 @@ export const CLAIMS = {
     const { model, recipe, csv, balloonsData } = c
     const { total: all, scenes } = balloonsData(model)
     yield ["the total", all, csv.add()]
-    for (const s of scenes) yield* groupClaims(s.id, s.things, levelField(recipe, s), csv.add)
+    for (const s of scenes) {
+      yield* groupClaims(s.id, s.things, levelField(recipe, s), csv.add)
+      yield* wholeClaims(s.id, s.things.map((o) => o.now), levelField(recipe, s), csv)
+    }
   },
   *droplets(c) {
     const { model, recipe, csv, dropletsData, amountOf } = c
@@ -316,6 +335,7 @@ export const CLAIMS = {
     for (const [i, part] of parts.entries()) yield [`part ${part}`, sums[i], csv.add({ [recipe.data.series]: one(part) })]
     for (const s of scenes) {
       const field = levelField(recipe, s)
+      yield* wholeClaims(s.id, s.towers.map((o) => o.total), field, csv)
       for (const tower of s.towers) {
         yield [`tower ${tower.id}`, tower.total, csv.add({ [field]: tower.id })]
         for (const [i, part] of parts.entries()) yield [`tower ${tower.id}, ${part}`, tower.values[i], both(c, [{ [field]: tower.id }, { [recipe.data.series]: one(part) }])]
@@ -326,7 +346,10 @@ export const CLAIMS = {
     const { model, recipe, csv, balanceData } = c
     const { total: all, scenes } = balanceData(model)
     yield ["the total", all, csv.add()]
-    for (const s of scenes) yield* groupClaims(s.id, s.things, levelField(recipe, s), csv.add)
+    for (const s of scenes) {
+      yield* groupClaims(s.id, s.things, levelField(recipe, s), csv.add)
+      yield* wholeClaims(s.id, s.things.map((o) => o.now), levelField(recipe, s), csv, s.of)
+    }
   },
   *water(c) {
     const { model, recipe, csv, waterData } = c
@@ -335,7 +358,8 @@ export const CLAIMS = {
     for (const s of scenes) {
       const dated = s.kind === "day" || s.kind === "month"
       for (const p of s.peaks) yield [`${s.id}, ${p.id}`, p.value, dated ? csv.add({}, { step: c.steps.indexOf(p.id) }) : csv.add({ [levelField(recipe, s)]: p.id })]
-      yield [`${s.id}, the average`, s.mean, csv.add() / s.peaks.length]
+      if (!dated) yield* wholeClaims(s.id, s.peaks.map((p) => p.value), levelField(recipe, s), csv)
+      yield [`${s.id}, the average`, s.mean, csv.add() / (dated ? csv.dated : csv.amounts(levelField(recipe, s)).length)]
     }
   },
 }
@@ -361,9 +385,10 @@ const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "gue
 
 /**
  * Compares one layout with the rows. `model`: a ShowcaseModel that was loaded for the layout.
+ * `change`: for the tests, to break the kit's own numbers.
  * Returns how many numbers were compared and the ones that differ, as sentences.
  */
-export async function reconcile(layout, { model, records, fields }, dir = root) {
+export async function reconcile(layout, { model, records, fields }, dir = root, change = (kit) => kit) {
   const load = (p) => import(pathToFileURL(join(dir, p)).href)
   const kit = Object.assign({}, ...(await Promise.all(MODULES.map((m) => load(`src/showcase/data/${m}.ts`)))))
   const { versusField } = await load("src/showcase/recipe.types.ts")
@@ -372,7 +397,7 @@ export async function reconcile(layout, { model, records, fields }, dir = root) 
   const steps = Array.from({ length: csv.length }, (_, i) => csv.stepName(i))
   let compared = 0
   const wrong = []
-  for (const [at, shown, truth] of CLAIMS[layout]({ ...kit, versusField, model, recipe, csv, steps })) {
+  for (const [at, shown, truth] of CLAIMS[layout]({ ...change(kit), versusField, model, recipe, csv, steps })) {
     compared++
     if (!(Math.abs(shown - truth) <= 1e-6 * Math.max(1, Math.abs(truth)))) wrong.push(`${layout}: ${at}: the screen has ${shown}, the rows add up to ${truth}`)
   }

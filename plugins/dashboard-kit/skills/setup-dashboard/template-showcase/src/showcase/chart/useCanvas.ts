@@ -73,8 +73,11 @@ export function useCanvas<E extends CanvasEngine>({
   /** After a change: things move there, or stand there at once with reduced motion. */
   const go = React.useCallback(() => {
     if (reduced) {
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
       engine.current?.settle()
       drawRef.current()
+      restRef.current?.()
     } else run()
   }, [reduced, run])
 

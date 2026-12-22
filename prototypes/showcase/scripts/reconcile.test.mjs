@@ -58,3 +58,16 @@ test("a row the kit would lose is noticed on every layout", async () => {
     assert.ok(wrong.length > 0, layout)
   }
 })
+
+test("a thing the screen leaves out is noticed, and an average over too few", async () => {
+  const data = await example("retail")
+  for (const [layout, list] of [["balloons", "things"], ["knockout", "towers"], ["balance", "things"], ["water", "peaks"]]) {
+    const model = await modelFor(layout, data)
+    const { wrong } = await reconcile(layout, { ...data, model }, root, (kit) => {
+      const make = kit[`${layout}Data`]
+      return { ...kit, [`${layout}Data`]: (...args) => ({ ...make(...args), scenes: make(...args).scenes.map((s) => ({ ...s, [list]: s[list].slice(1), of: s[list].length - 1 })) }) }
+    })
+    assert.ok(wrong.some((w) => w.includes("how many")), layout)
+    assert.ok(wrong.some((w) => w.includes("all that are shown")), layout)
+  }
+})

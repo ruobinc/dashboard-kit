@@ -56,7 +56,43 @@ whole and each tab only; it kept both, then changed the look and swapped a butto
 
 Later: SHOWCASE.md is long (about 46 KB).
 
+## Gemini's code review of the pull request
+
+27 points, "passes once fixed". Each was tried in the code, with real input or in the browser, before and after. 21 fixed (two of them in part), 5 not, 1 later.
+The severities are ours where they differ.
+
+| # | Point | Gemini | Ours | Decision | What we saw, and what changed |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `withChoice` breaks a recipe with a list over several lines, CRLF or other indentation | Critical | High | Fix | Happens: the rest of the list stayed in the file; CRLF stopped with an error. The kit's own recipes have none of it. All three shapes work now |
+| 2 | `--switch "stage,"` lets an empty name through | Critical | Medium | Fix | Happens; `check:showcase` stops on it later. Empty names are refused at once |
+| 3 | Balance with a target of 0 or less | Critical | None | Not | Cannot be reached: things at 0 or less are left out before they get a weight |
+| 4 | Water with only zeros shows NaN | Critical | None | Not | Cannot be reached: a period of zeros gives no data and the empty screen. Tried with all zeros, one thing at zero, blanks |
+| 5 | Knock-out, balance and water are not checked for missing things; the average divides by the screen's own count | Critical | High | Fix | The gap was real, no number was wrong. How many things there are, what the shown ones add up to and the divisor now come from the CSV, for the balloons too |
+| 6 | A swipe never changes the water's scene on a phone | High | Medium | Fix | Happens (the tabs worked). A drag that starts sideways is a swipe |
+| 7 | A second finger takes over the first one's drag | High | High | Fix | Happens: the water jumped from $39,854 to $56,337. Only the first finger counts, in all eight layouts that share `usePress` |
+| 8 | An empty button group on a phone | High | High | Fix | Happens with Stage and Timeline. Without two layouts that fit a phone, all buttons stay |
+| 9 | The hidden keyboard controls show no focus | High | Medium | Later | True, and for every canvas layout of the kit, not for these three only; one solution for all |
+| 10 | With reduced motion a running frame goes on, and the rest is not announced | High | Medium | Fix | Follows from the code |
+| 11 | KnockoutChart, line 133 (the point itself was lost in the copy) | High | Low | Fix | Found on that line: a part that adds up to 0 counted as one of the last, so one part too many stayed |
+| 12 | The dev server takes one button, or one twice | High | Low | Fix | Happens only without the page, which never sends it |
+| 13 | A script started by another spelling of its path does nothing | High | High | Fix | Happens through a link: `check:showcase` would pass without checking. `is-main.mjs` compares real paths. Windows itself not tried |
+| 14 | The skill says the dev server finds another port; it stops | High | High | Fix | True. The skill says how to start it on another port |
+| 15 | The model gets the recipe without the shown layout | High | Low | Fix | True, but only `check:showcase` reads it, with the right one |
+| 16 | No way back from a load error | High | Low | Not | A failed load is forgotten, so another button and back, or a reload, asks again |
+| 17 | The page says "chosen" for a choice that changed meanwhile | High | Medium | Fix | Happens with a slow answer. The line shows only for the choice that was sent |
+| 18 | Timeline KPIs are compared only at the end and with everything on | Medium | Medium | Fix | Three steps, with hidden series too; all agree |
+| 19 | Dates that are none | Medium | Medium | Fix | The check stopped, but with "Invalid time value". It now names the value and the form it wants |
+| 20 | The handle says "average" while the water is at 0 | Medium | Medium | Fix | Happens for about a second. The handle comes with the water; with reduced motion the water stands there at once |
+| 21 | Of two peaks of one height, the first one's name is shown | Medium | High | Fix | Happens: a press on Seattle Central said "Above Austin Square". A wrong name by a number, and likely with counts |
+| 22 | Balance: no turn left; pans reset when the motion setting changes | Medium | Low | Fix / Not | The missing turn is caught. The setting is not changed in the middle of a talk |
+| 23 | A tiny box turns the scale over | Medium | Low | Fix | At least 1 px, with a test |
+| 24 | Fetches on the pick page; state set in an updater; scene out of range | Medium | Low | Fix / Not | The pick page fetches no more than it shows. The other two do no harm: scenes are fixed per layout |
+| 25 | Gaps in the tests | Medium | Medium | Fix | Five tests added |
+| 26 | `"black"` in the water's shading | Low | Low | Not | A shadow at 22%, as "white" is a gloss elsewhere |
+| 27 | Timers of the pick page | Low | Low | Not | They end by themselves on a page that is closed |
+
 ## Not checked
 
+No real phone with two fingers: that was tried with touch events in Chromium.
 The fixes after the second trial were not run by a third. The skill's questions were answered from the trial's instructions, not by a person. No real
 phone, no Safari.

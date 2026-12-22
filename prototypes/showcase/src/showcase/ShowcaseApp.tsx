@@ -131,6 +131,7 @@ export function ShowcaseApp() {
 
   // The other layouts of the switch are fetched once the first one stands.
   React.useEffect(() => {
+    if (onPickPage) return
     const id = window.setTimeout(() => switchLayouts(recipe).forEach((l) => load(l).catch(() => {})), 1500)
     return () => window.clearTimeout(id)
   }, [])
@@ -179,7 +180,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
       .then((data) => {
         if (!live) return
         if (!data) return setStatus("empty")
-        const loaded = new ShowcaseModel(data, recipe)
+        const loaded = new ShowcaseModel(data, { ...recipe, layout })
         setModel(loaded)
         // The split map opens on the level of the first view, when that is one.
         if (layout === "splitmap") setScene(Math.max(0, splitMap(loaded.data, recipe)?.levels.findIndex((l) => l.id === recipe.views[0].id) ?? 0))

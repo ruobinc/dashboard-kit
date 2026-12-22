@@ -1,10 +1,17 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { ASKS, candidates, FIRST, LAYOUTS, readLooks } from "./deal-looks.mjs"
+import { isMain } from "./is-main.mjs"
 import { WEAK } from "./layout-fit.mjs"
 import { buttons, withChoice } from "./pick.mjs"
 
+const root = fileURLToPath(new URL("..", import.meta.url))
 const looks = readLooks()
 const dealt = LAYOUTS.filter((l) => l.dealt !== false).map((l) => l.name)
 const fitsOf = (scores = {}, rest = 0.8) => Object.fromEntries(dealt.map((n) => [n, typeof scores[n] === "string" ? { error: scores[n] } : { score: scores[n] ?? rest, why: { en: n, ja: n } }]))
@@ -51,4 +58,36 @@ test("a choice changes three lines of the recipe and nothing else", () => {
   assert.throws(() => withChoice("export const recipe = {}", { layout: "drop" }), /look/)
   assert.deepEqual(buttons("magnets", ["drop", "magnets"]), ["magnets", "drop"])
   assert.equal(buttons("magnets"), null)
+})
+
+test("a recipe that was formatted by hand keeps its shape", () => {
+  const recipe = `export const recipe = {\n  look: "blueprint",\n  layout: "stage",\n  switcher: ["stage", "drop"],\n  data: {},\n}\n`
+  const wrapped = recipe.replace('["stage", "drop"]', '[\n    "stage",\n    "drop",\n  ]')
+  for (const [shape, to] of [["wrapped list", () => wrapped], ["Windows line ends", (s) => s.replaceAll("\n", "\r\n")], ["four spaces", (s) => s.replaceAll("\n  ", "\n    ")]]) {
+    const as = shape === "wrapped list" ? (s) => s : to
+    const set = withChoice(to(recipe), { layout: "drop", switcher: ["drop", "water"] })
+    assert.equal(set, as(recipe.replace('layout: "stage"', 'layout: "drop"').replace('["stage", "drop"]', '["drop", "water"]')), shape)
+    assert.equal(withChoice(to(recipe), { switcher: null }), as(recipe.replace(/  switcher.*\n/, "")), shape)
+  }
+})
+
+test("names that are empty or unknown are refused, and recipe.ts stays as it is", () => {
+  const path = join(root, "src/showcase/recipe.ts")
+  const before = readFileSync(path, "utf8")
+  for (const args of [["--switch", ""], ["--switch", ","], ["--layout", ""], ["--look", ""], ["--layout", "nothing"]]) {
+    const { status } = spawnSync(process.execPath, [join(root, "scripts/pick.mjs"), ...args], { encoding: "utf8" })
+    assert.notEqual(status, 0, args.join(" "))
+  }
+  assert.equal(readFileSync(path, "utf8"), before)
+})
+
+test("a script that is started through a link still runs", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kit-"))
+  try {
+    symlinkSync(root, join(dir, "link"), "junction")
+    assert.ok(isMain(pathToFileURL(join(root, "scripts/pick.mjs")).href, join(dir, "link/scripts/pick.mjs")))
+    assert.ok(!isMain(pathToFileURL(join(root, "scripts/pick.mjs")).href, join(root, "scripts/shots.mjs")))
+  } finally {
+    rmSync(dir, { recursive: true })
+  }
 })
