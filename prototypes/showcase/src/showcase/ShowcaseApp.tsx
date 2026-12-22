@@ -223,7 +223,10 @@ export function ShowcaseApp() {
   // The face-off: any two things, opening on the largest pair that makes a contest.
   const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
   const [pair, setPair] = React.useState<[string, string] | null>(null)
-  const opening = React.useMemo(() => versus && openingPair(versus, recipe.data.measure.good), [versus])
+  const opening = React.useMemo(() => {
+    const asked = recipe.versus?.pair
+    return versus && (asked?.every((id) => versus.things.some((x) => x.id === id)) ? asked : openingPair(versus, recipe.data.measure.good))
+  }, [versus])
   const sides = pair ?? opening
   /** The right side meets the next thing by size, skipping the left one. */
   const nextOpponent = React.useCallback(

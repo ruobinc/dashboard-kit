@@ -126,7 +126,7 @@ test("the scores follow what was measured", () => {
   assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.05, sizes: 5, nested: true }).score < WEAK)
   assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.77, sizes: 10, nested: true }).score > 0.6)
   assert.ok(SCORES.magnets({ things: 14, telling: 1 }).score < WEAK && SCORES.magnets({ things: 20, telling: 7 }).score > 0.7)
-  assert.ok(SCORES.zipper({ swing: 0, changes: 0 }).score < WEAK && SCORES.zipper({ swing: 0.6, changes: 2 }).score > 0.7)
+  assert.ok(SCORES.zipper({ swing: 0, changes: 0, names: ["A", "B"] }).score < WEAK && SCORES.zipper({ swing: 0.6, changes: 2, names: ["A", "B"] }).score > 0.7)
   assert.ok(SCORES.strings({ match: null, shifted: false }).score < WEAK && SCORES.strings({ match: 0.9, shifted: true }).score > 0.7)
   assert.ok(SCORES.cards({ apart: 0.02 }).score < WEAK && SCORES.cards({ apart: 0.4 }).score > 0.7)
   assert.ok(SCORES.particles({ told: 0, asked: 2 }).score < WEAK)

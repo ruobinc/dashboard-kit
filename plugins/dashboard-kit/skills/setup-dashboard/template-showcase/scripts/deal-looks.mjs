@@ -134,7 +134,7 @@ export const LAYOUTS = [
     title: "Zipper",
     summary: "Two things along the period: the zipper opens as wide as their totals have drifted apart",
     grains: ["daily", "monthly"],
-    keywords: ["gap", "widen", "widening", "narrow", "catch up", "catching up", "overtake", "lead changed", "when did", "差が開", "差の開", "差が縮", "逆転", "追いつ", "いつから"],
+    keywords: ["gap", "caught up", "caught up with", "widen", "widening", "narrow", "catch up", "catching up", "overtake", "lead changed", "when did", "差が開", "差の開", "差が縮", "逆転", "追いつ", "いつから"],
     related: ["over time", "推移"],
   },
   {
@@ -143,7 +143,7 @@ export const LAYOUTS = [
     title: "Hand of cards",
     summary: "Every thing a card with its mix; two laid on one another leave only what differs",
     grains: ["daily", "monthly"],
-    keywords: ["what differs", "differ in", "differs from", "unlike", "typical", "product mix", "mix of each", "どこが違", "何が違", "中身の違い", "売れ筋の違い"],
+    keywords: ["what differs", "differ in", "differs from", "unlike", "typical", "product mix", "mix of each", "どこが違", "何が違", "中身の違い", "売れ筋の違い", "中身がどう違", "内訳がどう違", "どう違うか", "mix differ", "how the mix"],
     related: ["compare", "difference", "touch", "比較", "違い", "触"],
   },
   {

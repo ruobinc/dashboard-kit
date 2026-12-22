@@ -134,9 +134,13 @@ export function ZipperChart({
       if (!touched) {
         g.font = `600 ${small ? 13 : 15}px ${css.fontFamily}`
         g.fillStyle = css.getPropertyValue("--ink")
+        // Beside the slider, on the side to pull to, clear of the tapes.
+        const shut = e.slider.at < e.end * 0.6
+        const text = shut ? `${t.showcaseKit.zipperPull} →` : `← ${t.showcaseKit.zipperPullBack}`
+        const ends = shut ? [sx + q * 1.2, sx + q * 1.2 + g.measureText(text).width] : [sx - q * 1.2 - g.measureText(text).width, sx - q * 1.2]
+        const under = at.filter((o) => o.x >= ends[0] - 8 && o.x <= ends[1] + 8).map((o) => o.y)
         g.textAlign = "left"
-        // Above the slider's right side, clear of the tapes.
-        g.fillText(`${t.showcaseKit.zipperPull} →`, sx + q * 1.2, c - tape - (small ? 14 : 24))
+        g.fillText(text, ends[0], c - Math.max(0, ...under) - tape - (small ? 14 : 24))
         g.textAlign = "center"
       }
     },
@@ -144,7 +148,7 @@ export function ZipperChart({
   )
   const { canvasRef, engine, change, go } = useCanvas<ZipperEngine>({ paint })
 
-  // A new pair starts closed and opens a little by itself, so it shows what it does.
+  // A new pair starts closed and opens by itself to the end, so what then stands there is the whole period.
   const played = React.useRef(playing)
   React.useLayoutEffect(() => {
     played.current = playing
@@ -153,8 +157,8 @@ export function ZipperChart({
     change((e) => {
       if (e?.gap === pair.gap) return e
       const next = new ZipperEngine(pair.gap)
-      if (played.current) next.send(next.end, ZIPPER_MOTION.play / 1000)
-      else next.sendOpen(Math.max(1, Math.round(next.count * ZIPPER_MOTION.ajar)))
+      next.onOpen = setOpen
+      next.send(next.end, (played.current ? ZIPPER_MOTION.play : ZIPPER_MOTION.open) / 1000)
       setOpen(next.open)
       setHot(null)
       return next
@@ -239,7 +243,7 @@ export function ZipperChart({
   const ruler = roundUnder(most)
   const rulerHalf = (ruler / Math.max(1e-9, most)) * frame.half
   const rulerX = frame.x1 + (small ? 46 : 78)
-  const every = Math.max(1, unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 42)) : Math.ceil(count / 6))
+  const every = Math.max(1, unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 42)) : Math.ceil(count / (small ? 4 : 6)))
   const before = (k: number, upTo: number) => sum(pair.values[k].slice(0, upTo))
   const detail =
     hot !== null
@@ -276,10 +280,10 @@ export function ZipperChart({
           <line x1={rulerX} x2={rulerX} y1={frame.center - rulerHalf} y2={frame.center + rulerHalf} />
           <line x1={rulerX - 5} x2={rulerX + 5} y1={frame.center - rulerHalf} y2={frame.center - rulerHalf} />
           <line x1={rulerX - 5} x2={rulerX + 5} y1={frame.center + rulerHalf} y2={frame.center + rulerHalf} />
-          <text x={rulerX} y={frame.center - rulerHalf - 22} textAnchor="middle" stroke="none" className="fill-ink-muted text-caption select-none">
+          <text x={small ? plot.x + plot.width - 4 : rulerX} y={frame.center - rulerHalf - 22} textAnchor={small ? "end" : "middle"} stroke="none" className="fill-ink-muted text-caption select-none">
             {t.showcaseKit.zipperGap}
           </text>
-          <text x={rulerX} y={frame.center - rulerHalf - 8} textAnchor="middle" stroke="none" className="fill-ink-muted text-caption tabular-nums select-none">
+          <text x={small ? plot.x + plot.width - 4 : rulerX} y={frame.center - rulerHalf - 8} textAnchor={small ? "end" : "middle"} stroke="none" className="fill-ink-muted text-caption tabular-nums select-none">
             {measure.short(ruler)}
           </text>
         </g>

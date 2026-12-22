@@ -30,4 +30,6 @@ test("apartness is the part that would have to change", () => {
 test("the screen opens on the two that differ most", () => {
   assert.equal(mostUnlike(scene, 0), 2)
   assert.deepEqual(openingCards(scene), [0, 2])
+  assert.deepEqual(openingCards(scene, [1, 0]), [1, 0])
+  assert.deepEqual(openingCards(scene, [1, -1]), [0, 2])
 })

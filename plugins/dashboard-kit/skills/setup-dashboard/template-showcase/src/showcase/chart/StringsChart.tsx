@@ -239,8 +239,8 @@ export function StringsChart({
   React.useEffect(() => {
     const k = t.showcaseKit
     const figure = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    const span = (lag: number) => (data.unit === "month" ? k.stringsMonths : k.stringsDays).replace("{n}", String(Math.abs(lag)))
-    const without = data.unit === "day" ? k.stringsWithoutDays : k.stringsWithoutMonths
+    const span = (lag: number) => Math.abs(lag) === 1 ? (data.unit === "month" ? k.stringsOneMonth : k.stringsOneDay) : (data.unit === "month" ? k.stringsMonths : k.stringsDays).replace("{n}", String(Math.abs(lag)))
+    const without = (data.unit === "day" ? k.stringsWithoutDays : k.stringsWithoutMonths) + (scene.shared ? k.stringsWithoutShared : "")
     const { best } = scene
     if (!now) return onSay({ lead: k.stringsLead, value: best ? names[best.a] + k.stringsAnd + names[best.b] : k.stringsNoneAtAll, note: `${k.stringsKey} · ${without}` })
     if (now.kind === "rang") {
@@ -253,18 +253,24 @@ export function StringsChart({
       return onSay({
         lead: k.stringsLike.replace("{name}", names[now.wire]),
         value: like.length ? name(like[0]) + more : k.stringsNone,
-        note: `${like.length ? `${k.stringsMatch.replace("{value}", figure(like[0].match))}${k.stringsScale} · ` : ""}${without} · ${k.stringsLay}`,
+        note: `${like.length ? `${k.stringsMatch.replace("{value}", figure(like[0].match))}${k.stringsScale} · ` : ""}${without} · ${data.unit === "day" ? k.stringsLayDays : k.stringsLayMonths}`,
       })
     }
     const { a, b, lag } = now
     const match = matchOf(lines[a].shape, lines[b].shape, lag)
-    const shift = lag === 0 ? k.stringsSame : (lag > 0 ? k.stringsEarlier : k.stringsLater).replace("{a}", names[a]).replace("{b}", names[b]).replace("{count}", span(lag))
     const top = bestLag(lines[a].shape, lines[b].shape, data.reach)
-    const better = top.match >= data.least && top.lag !== lag ? k.stringsBetter.replace("{count}", top.lag === 0 ? span(0) : span(top.lag)).replace("{value}", figure(top.match)) : null
+    const both = (text: string) => text.replace("{a}", names[a]).replace("{b}", names[b])
+    const near = `${k.stringsMatch.replace("{value}", figure(match))}${k.stringsScale}`
+    if (match >= data.least)
+      return onSay({
+        lead: both(lag === 0 ? k.stringsPair : k.stringsThan),
+        value: lag === 0 ? (data.unit === "day" ? k.stringsSameDay : k.stringsSameMonth) : (lag > 0 ? k.stringsBefore : k.stringsAfter).replace("{count}", span(lag)),
+        note: `${near} · ${k.stringsGlow} · ${k.stringsCause}`,
+      })
     onSay({
-      lead: k.stringsLaid.replace("{a}", names[a]).replace("{b}", names[b]),
-      value: k.stringsMatch.replace("{value}", figure(match)),
-      note: better ? `${better} · ${shift}` : match >= data.least ? `${shift} · ${k.stringsCause}` : `${k.stringsChance} · ${lag === 0 ? k.stringsSlide : shift}`,
+      lead: both(lag === 0 ? k.stringsPair : k.stringsLaid).replace("{count}", span(lag)),
+      value: k.stringsUnlike,
+      note: `${near} · ${top.match >= data.least && top.lag !== lag ? (top.lag === 0 ? k.stringsBetterSame : k.stringsBetter).replace("{count}", span(top.lag)).replace("{value}", figure(top.match)) : k.stringsChance}`,
     })
   }, [now, names, lines, data, scene, answers, onSay])
 
@@ -290,19 +296,20 @@ export function StringsChart({
     if (best.match >= data.least && best.lag !== e.lag) e.shiftTo(best.lag)
     ring(e)
   }
-  const taken = React.useRef<{ slid: boolean; wire: number; /** The shift, in px, when the finger was at `x`. */ base: number; x: number; y: number }>({ slid: true, wire: -1, base: 0, x: 0, y: 0 })
+  const taken = React.useRef<{ slid: boolean; wire: number; /** The shift, in px, when the finger was at `x`. */ base: number; x: number; y: number; /** Where the finger is now. */ at: number }>({ slid: true, wire: -1, base: 0, x: 0, y: 0, at: 0 })
   const handlers = usePress({
     take: (p) => {
       const e = engine.current
       const hit = find(p)
       if (!e) return false
       const on = e.pair ? Math.abs(p.y - e.wires[e.pair[0]].y.at) < Math.max(40, e.frame.height * 0.3) : hit !== null
-      taken.current = { slid: true, wire: e.pair ? e.pair[0] : (hit?.wire ?? -1), base: e.lag * e.stepWidth, x: p.x, y: p.y }
+      taken.current = { slid: true, wire: e.pair ? e.pair[0] : (hit?.wire ?? -1), base: e.lag * e.stepWidth, x: p.x, y: p.y, at: p.y }
       return on
     },
     onDrag: (p) => {
       const e = engine.current!
       const own = taken.current
+      own.at = p.y
       if (e.pair) {
         const [dx, dy] = [p.x - own.x, p.y - own.y]
         // Pulled off upwards or downwards, the string is in the hand again.
@@ -329,15 +336,24 @@ export function StringsChart({
         e.drop()
         e.light(null)
         e.lay(own.wire, near.i)
-        taken.current = { ...own, slid: false, base: 0, x: p.x, y: p.y }
+        taken.current = { ...own, slid: false, base: 0, x: p.x, y: p.y, at: p.y }
         ring(e)
       }
       go()
     },
     onDrop: () => {
       const e = engine.current
-      e?.drop()
-      if (e?.pair && !taken.current.slid) toBest(e)
+      if (!e) return
+      const own = taken.current
+      // Let go of between two strings, it goes to the nearer one.
+      if (!e.pair && own.wire >= 0 && Math.abs(own.at - own.y) > (e.frame.height / e.wires.length) * 0.6) {
+        const near = e.wires.map((w, i) => ({ i, d: Math.abs(w.to.y - own.at) })).filter((w) => w.i !== own.wire).sort((x, y) => x.d - y.d)[0]
+        e.drop()
+        e.light(null)
+        e.lay(own.wire, near.i)
+        own.slid = false
+      } else e.drop()
+      if (e.pair && !own.slid) toBest(e)
       go()
     },
     onTap: (p) => {
@@ -364,7 +380,7 @@ export function StringsChart({
     onTouch,
   })
 
-  const every = Math.max(1, data.unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 56)) : Math.ceil(count / 8))
+  const every = Math.max(1, data.unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 56)) : Math.ceil(count / (small ? 4 : 8)))
   const line = hot && lines[hot.wire]
   const spot = hot?.spot
   return (

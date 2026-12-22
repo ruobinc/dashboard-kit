@@ -82,7 +82,12 @@ export function zipperData(model: ShowcaseModel): Zipper | null {
   const pairs = [...tabs.slice(0, 1)]
   for (const p of things) if (pairs.length < LIMITS.zipper.pairs && !pairs.some((q) => q.names.some((n) => p.names.includes(n)))) pairs.push(p)
   for (const p of series.slice(0, 1)) if (pairs.length < LIMITS.zipper.pairs) pairs.push(p)
-  // The best story opens the screen.
+  // The best story opens the screen, unless the recipe names the two.
   pairs.sort((a, b) => swing(b.gap) - swing(a.gap))
+  const asked = model.recipe.versus?.pair?.map((id) => ({ id, values: versus?.bySteps.get(id) ?? [] }))
+  if (asked?.every((l) => sum(l.values) > 0)) {
+    const own = pairsOf("thing", asked)[0]
+    return { unit, steps, pairs: [own, ...pairs.filter((p) => p.id !== own.id)].slice(0, LIMITS.zipper.pairs) }
+  }
   return pairs.length > 0 ? { unit, steps, pairs } : null
 }

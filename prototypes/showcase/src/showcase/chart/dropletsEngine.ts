@@ -7,6 +7,9 @@ import { clamp, Clock, hash } from "./spring.ts"
 
 export type Point = { x: number; y: number }
 
+/** How long a drop has to be held over another before they run together, in s. */
+const REST = 0.22
+
 export class Droplet {
   readonly set: number[]
   readonly value: number
@@ -47,6 +50,8 @@ export class DropletsEngine {
   private grip = { x: 0, y: 0 }
   private at: Point = { x: 0, y: 0 }
   private moved = false
+  /** The drop under the held one, and for how long, in s: passing over one does not take it along. */
+  private over: { drop: Droplet; for: number } | null = null
   private gathering = 0
   private calm = 0
   private busy = 0
@@ -147,6 +152,7 @@ export class DropletsEngine {
     c.goal = a.goal === b.goal ? a.goal : null
     this.drops = this.drops.filter((d) => d !== a && d !== b).concat(c)
     this.torn = null
+    this.over = null
     const byHand = this.held === a || this.held === b
     if (byHand) this.held = c
     this.wake()
@@ -176,6 +182,9 @@ export class DropletsEngine {
     this.at = p
   }
   letGo() {
+    const { held, over } = this
+    this.over = null
+    if (held && over) this.join(held, over.drop)
     this.held = null
     this.wake()
   }
@@ -267,6 +276,7 @@ export class DropletsEngine {
 
   /** Drops that touch: the held one runs into the one under the finger, the others make room. */
   private meet(dt: number, gathering: boolean, heat: number): boolean {
+    let under: Droplet | null = null
     const { drops } = this
     for (let i = 0; i < drops.length; i++)
       for (let j = i + 1; j < drops.length; j++) {
@@ -278,7 +288,9 @@ export class DropletsEngine {
         const same = gathering && a.goal !== null && a.goal === b.goal
         const other = a === this.held ? b : a
         const aimed = held && this.moved && Math.hypot(this.at.x - other.x, this.at.y - other.y) < other.radius * 1.15
-        if ((aimed && far < touch * 0.82) || (same && far < touch * 0.8 && Math.min(a.age, b.age) > 0.35)) {
+        if (aimed && far < touch * 0.82) under = other
+        const settled = under === other && this.over?.drop === other && this.over.for > REST
+        if (settled || (same && far < touch * 0.8 && Math.min(a.age, b.age) > 0.35)) {
           this.join(a, b)
           return true
         }
@@ -297,6 +309,7 @@ export class DropletsEngine {
         b.x += ux * shift * (1 - share)
         b.y += uy * shift * (1 - share)
       }
+    this.over = under && { drop: under, for: (this.over?.drop === under ? this.over.for : 0) + dt }
     return false
   }
 

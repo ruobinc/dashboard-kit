@@ -17,7 +17,8 @@
 //                              changes of opponent; the same phone images)
 //                              (the guess layout: filtered-*.png is a half-drawn guess and waiting-view-* the scene
 //                              before drawing; the magnets layout: ratio-magnet-1440.png, a ratio KPI's magnet alone;
-//                              the layouts in plays.ts: filtered-*.png is what their own button does)
+//                              the layouts in plays.ts: filtered-*.png is what their own button does, the zipper
+//                              pulled back by a third)
 //   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
 //                              period, nine frames 500 ms apart (needs page.clock)
 // Views come from the switcher's buttons, so the script fits any recipe.
@@ -210,6 +211,12 @@ for (const locale of ["en", "ja"]) {
     await page.waitForTimeout(SETTLE)
   }
   if (guess) await drawGuess(page, { settle: 0, share: 0.6 })
+  // The zipper stands open: pulled back by a third, it shows an earlier day.
+  else if (layout === "zipper") {
+    const tape = page.locator("canvas[data-zipper]")
+    const steps = Math.round(Number(await tape.getAttribute("aria-valuemax")) / 3)
+    for (let i = 0; i < steps; i++) await tape.press("ArrowLeft")
+  }
   // What the layout's own button does.
   else if (played) await page.locator("footer button:not([aria-pressed])").first().click()
   else if (layout === "faceoff") await page.keyboard.press("ArrowRight")

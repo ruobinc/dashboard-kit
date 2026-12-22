@@ -21,6 +21,11 @@ import { usePress } from "./usePress"
 const PAST = 1.004
 
 const percent = (v: number) => formatDelta(v, { maximumFractionDigits: Math.abs(v) < 0.1 ? 1 : 0 }).text.replace(/^\S\s/, "")
+/** A growth that is needed, rounded up: what stands there is enough. */
+const needed = (v: number) => {
+  const parts = Math.abs(v) < 0.1 ? 1000 : 100
+  return percent(Math.ceil(v * parts - 1e-9) / parts)
+}
 
 export function BalloonsChart({
   data,
@@ -232,7 +237,7 @@ export function BalloonsChart({
     const place = k.balloonsPlace.replace("{place}", String(o.after))
     const notes = [`${measure.short(things[thing].now)} → ${measure.short(o.value)}`]
     if (growth > seen) notes.push(k.balloonsUnseen.replace("{growth}", percent(seen)))
-    else if (o.next) notes.push(k.balloonsNeed.replace("{name}", names[o.next.thing]).replace("{growth}", percent(o.next.growth)))
+    else if (o.next) notes.push(k.balloonsNeed.replace("{name}", names[o.next.thing]).replace("{growth}", needed(o.next.growth)))
     notes.push(k.balloonsAll.replace("{growth}", percent(o.all)))
     onSay({
       lead: k.balloonsIf.replace("{name}", names[thing]).replace("{growth}", percent(growth)),
@@ -311,7 +316,7 @@ export function BalloonsChart({
                 rows={[
                   { label: t.showcase.measureTitle, value: measure.full(over.now) },
                   ...(over.was > 0 ? [{ label: withPeriod(t.showcase.deltaNote), value: formatDelta(over.now / over.was - 1).text }] : []),
-                  ...(need !== null ? [{ label: t.showcaseKit.balloonsToPass.replace("{name}", names[hot.thing - 1]), value: percent(need) }] : []),
+                  ...(need !== null ? [{ label: t.showcaseKit.balloonsToPass.replace("{name}", names[hot.thing - 1]), value: needed(need) }] : []),
                 ]}
                 box={hot.spot}
                 plot={{ ...plot, x: plot.x + 12, width: plot.width - 24 }}

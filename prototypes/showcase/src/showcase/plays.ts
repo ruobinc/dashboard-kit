@@ -6,9 +6,9 @@ import { dropletsData, type Drops } from "./data/droplets"
 import type { ShowcaseModel } from "./data/model"
 import { stringsData, type Strings } from "./data/strings"
 import { zipperData, type Zipper } from "./data/zipper"
-import { displayValue } from "./format"
+import { displayValue, withPeriod } from "./format"
 import { recipe } from "./recipe"
-import { versusField, type LayoutName, type ViewKey } from "./recipe.types"
+import { periodUnit, versusField, type LayoutName, type ViewKey } from "./recipe.types"
 
 // The layouts that play with one thing on a table (zipper, hand of cards, strings, balloons, droplets): what the shared parts of
 // the screen (headline, key, scene bar) need to know of each.
@@ -45,6 +45,20 @@ export function playColors(play: Play, scene: number): string[] {
   if (play.layout === "balloons") return play.data.scenes[scene].colors
   if (play.layout === "droplets") return play.data.map.roots
   return play.layout === "zipper" ? play.data.pairs[scene].names : []
+}
+
+/** What is measured, the period on the screen, and how many of the things are, when some are left out. */
+export function playPeriod(play: Play, scene: number): string {
+  return `${t.showcase.measureTitle} · ${span(play, scene)}`
+}
+function span(play: Play, scene: number): string {
+  const k = t.showcaseKit
+  const last = (steps: number) => (periodUnit(recipe) === "month" ? k.lastMonths : k.lastDays).replace("{count}", String(steps))
+  const some = (shown: number, all: number) => (shown < all ? ` · ${k.largestOf.replace("{count}", String(shown)).replace("{all}", String(all))}` : "")
+  if (play.layout === "zipper") return last(play.data.steps.length)
+  if (play.layout === "cards") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0) + some(play.data.cards.length, play.data.cards.length + play.data.more)
+  if (play.layout === "strings") return last(play.data.steps.length) + some(play.data.scenes[scene].lines.length, play.data.scenes[scene].of)
+  return withPeriod(t.showcase.period)
 }
 
 /** What the scene bar's own button does. */

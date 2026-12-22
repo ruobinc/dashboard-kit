@@ -21,6 +21,10 @@ export type StringScene = {
   lines: StringLine[]
   /** The two that move most alike, at the shift that fits best; null when none do. */
   best: { a: number; b: number; lag: number; match: number } | null
+  /** Most lines rose and fell together (a season): that shared movement is taken out as well. */
+  shared: boolean
+  /** How many lines there are, with the smaller ones that are not drawn. */
+  of: number
 }
 export type Strings = {
   unit: "day" | "month"
@@ -55,8 +59,7 @@ export function usualOf(raw: readonly number[], unit: "day" | "month"): number[]
  * What is left of a line without what would make nearly all lines look alike: its growth and its weekdays.
  * In units of its own spread.
  */
-export function shapeOf(raw: readonly number[], unit: "day" | "month"): number[] {
-  const usual = usualOf(raw, unit)
+export function shapeOf(raw: readonly number[], unit: "day" | "month", usual = usualOf(raw, unit)): number[] {
   const off = raw.map((v, i) => (usual[i] > 0 ? v / usual[i] - 1 : 0))
   const spread = Math.sqrt(mean(off.map((v) => v * v)))
   return off.map((v) => (spread > 1e-9 ? v / spread : 0))
@@ -89,6 +92,18 @@ export function bestLag(a: readonly number[], b: readonly number[], reach: numbe
   return best
 }
 
+/** Lines from which a shared movement can be told: with fewer, each one is too large a part of it. */
+const CROWD = 5
+
+/** The lines without the movement they all share, which counts as usual then. */
+export function withoutShared(lines: readonly StringLine[], unit: "day" | "month"): StringLine[] {
+  const off = lines.map((l) => l.values.map((v, i) => (l.usual[i] > 0 ? v / l.usual[i] - 1 : 0)))
+  return lines.map((l) => {
+    const usual = l.usual.map((u, i) => Math.max(0, u * (1 + mean(off.map((o) => o[i])))))
+    return { ...l, usual, shape: shapeOf(l.values, unit, usual) }
+  })
+}
+
 /** Null without its rows (another layout), with too short a period or too few lines. */
 export function stringsData(model: ShowcaseModel): Strings | null {
   const { recipe, data, series } = model
@@ -119,23 +134,27 @@ export function stringsData(model: ShowcaseModel): Strings | null {
     return [...lines]
       .filter(([, v]) => v.filter((x) => x > 0).length >= steps.length * 0.8)
       .sort((a, b) => sum(b[1]) - sum(a[1]) || a[0].localeCompare(b[0]))
-      .slice(0, most)
       .map(([id, values]) => ({ id, values, usual: usualOf(values, unit), shape: shapeOf(values, unit) }))
   }
   const reach = unit === "day" ? 5 : 3
   // Four standard errors of a match between lines that have nothing to do with one another: many pairs
   // and shifts are tried, so a rarer chance has to be ruled out.
   const sure = Math.min(0.8, 4 / Math.sqrt(steps.length))
-  const scene = (id: string, kind: StringScene["kind"], lines: StringLine[]): StringScene => {
-    let best: StringScene["best"] = null
-    lines.forEach((x, a) =>
-      lines.forEach((y, b) => {
-        if (b <= a) return
-        const found = bestLag(x.shape, y.shape, reach)
-        if (found.match >= sure && found.match > (best?.match ?? 0)) best = { a, b, ...found }
-      })
-    )
-    return { id, kind, lines, best }
+  const alike = (lines: readonly StringLine[]) =>
+    lines
+      .flatMap((x, a) => lines.slice(a + 1).map((y, k) => ({ a, b: a + 1 + k, ...bestLag(x.shape, y.shape, reach) })))
+      .filter((p) => p.match >= sure)
+      .sort((p, q) => q.match - p.match)
+  const scene = (id: string, kind: StringScene["kind"], all: StringLine[]): StringScene => {
+    let lines = all.slice(0, most)
+    let found = alike(lines)
+    // When most of them go together, that is the season and says nothing of any two.
+    const shared = lines.length >= CROWD && found.length > (lines.length * (lines.length - 1)) / 4
+    if (shared) {
+      lines = withoutShared(lines, unit)
+      found = alike(lines)
+    }
+    return { id, kind, lines, best: found[0] ?? null, shared, of: all.length }
   }
   const field = versusField(recipe)
   const scenes = [

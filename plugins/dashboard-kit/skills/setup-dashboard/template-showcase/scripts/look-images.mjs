@@ -51,10 +51,10 @@ for (const look of readLooks()) {
     }
     // The guess: drawn and answered.
     if (layout === "guess") await drawGuess(page)
-    // The layouts that play with one thing: what their own button does, at rest again.
-    if (PLAYED.includes(layout) && layout !== "droplets") {
+    // The layouts that play with one thing: what their own button does, at rest again (the zipper opens by itself).
+    if (PLAYED.includes(layout) && layout !== "zipper" && layout !== "droplets") {
       await page.locator("footer button:not([aria-pressed])").first().click()
-      await page.waitForTimeout(layout === "zipper" ? 5500 : 3500)
+      await page.waitForTimeout(3500)
     }
     await page.mouse.move(0, 0)
     const image = sampleImage(layout, look.name)

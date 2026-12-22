@@ -2,6 +2,7 @@ import { t } from "@/i18n"
 
 import { kpiValue, sum } from "../data/model"
 import { formatKpi, measure, withPeriod } from "../format"
+import { playPeriod } from "../plays"
 import { recipe } from "../recipe"
 import { useShowcase } from "../state"
 import { Delta } from "./internal"
@@ -23,7 +24,7 @@ export function Headline() {
       <div className="flex flex-col">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="look-heading text-title font-semibold">{t.showcase.title}</h1>
-          <p className="text-caption text-ink-muted">{withPeriod(t.showcase.period)}</p>
+          <p className="text-caption text-ink-muted">{playPeriod(play, scene)}</p>
         </div>
         <div aria-live="polite" className="portrait:min-h-40">
           <p className="min-h-5 text-body font-medium">{saying?.lead}</p>

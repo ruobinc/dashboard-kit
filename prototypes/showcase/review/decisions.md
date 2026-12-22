@@ -819,3 +819,14 @@ Gemini's review (images and report only), sorted:
 
 Ideas for the next round (Gemini, not built): fold the time axis at a chosen day (before against after), squeeze a distribution from both ends (how far a few
 outliers pull the mean), tilt a board (steady things stay, unsteady ones slide).
+
+### Stop Z: Zipper, Hand of cards, Strings, Balloons, Droplets (2026-12-22)
+
+Built and tried by Sonnet on two data sets it had not seen (`review/stop-z-play-layouts/`). Decided on the way:
+
+- The zipper opens to the end of the period by itself. A screen at rest shows what is, never a part-way state that says the opposite.
+- `versus.pair` names the two things the user asked about.
+- The strings take out the wave most lines share (a season), besides weekdays and growth.
+- The headline of the strings says "moves 2 days earlier"; the match is the small print.
+
+Later: one scale for all pairs of the zipper; names on the droplets' bar; a card that lands on the half it is dropped on; naming the things in the strings' "and 2 more".

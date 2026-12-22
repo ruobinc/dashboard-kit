@@ -46,6 +46,9 @@ export class ZipperEngine {
   /** Seconds left in which the slider travels at an even speed (play). */
   private speed: number | null = null
   private readonly clock = new Clock()
+  /** Called when another number of steps is open. */
+  onOpen: (steps: number) => void = () => {}
+  private told = 0
   readonly gap: readonly number[]
   readonly most: number
 
@@ -64,9 +67,9 @@ export class ZipperEngine {
   get end() {
     return this.count + this.taper
   }
-  /** How many steps are open where the slider is going. */
+  /** How many steps are open: where the slider is going, or where it is while it travels by itself. */
   get open() {
-    return clamp(Math.round(this.to - this.taper), 0, this.count)
+    return clamp(Math.round((this.speed === null ? this.to : this.slider.at) - this.taper), 0, this.count)
   }
 
   /** Sends the slider there; `seconds`: at an even speed, as play does. */
@@ -105,6 +108,7 @@ export class ZipperEngine {
       if (this.slider.at === this.to) this.speed = null
     } else this.slider.at += (this.to - this.slider.at) * Math.min(1, dt * (this.held ? 26 : 4))
     if (Math.abs(this.to - this.slider.at) < 0.004) this.slider.at = this.to
+    if (this.open !== this.told) this.onOpen((this.told = this.open))
     const pace = (this.slider.at - before) / Math.max(dt, 1e-3) / this.count
     this.tab.v -= clamp(pace, -2.2, 2.2) * 15 * dt
     const swinging = pull(this.tab, 0, dt, 140, 6, 0.004)
@@ -115,5 +119,6 @@ export class ZipperEngine {
     this.slider.at = this.to
     this.speed = null
     this.tab = { at: 0, v: 0 }
+    if (this.open !== this.told) this.onOpen((this.told = this.open))
   }
 }

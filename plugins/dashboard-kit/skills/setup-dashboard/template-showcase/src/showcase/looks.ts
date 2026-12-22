@@ -58,7 +58,7 @@ export const GUESS_MOTION = { reveal: 1900, wait: 700, draw: 1300 } as const
 /** The same for the guess layout: waiting, drawing, the real line, and time to read. */
 export const GUESS_SCENE_MS = 7000
 /** The zipper layout: how far it opens by itself (a share of the period), and how long play takes to open it, in ms. */
-export const ZIPPER_MOTION = { ajar: 0.14, play: 4600 } as const
+export const ZIPPER_MOTION = { open: 2600, play: 4600 } as const
 /**
  * The strings layout: how much later a string answers for each step it moves later, in s, and how long play lets the plucked strings ring before it lays the best match over, in ms.
  */

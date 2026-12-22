@@ -36,8 +36,9 @@ export function mostUnlike(scene: CardScene, card: number): number {
   return others.sort((x, y) => apartness(scene, card, y) - apartness(scene, card, x))[0]
 }
 
-/** The two cards that differ most: what the screen opens on. */
-export function openingCards(scene: CardScene): [number, number] {
+/** What the screen opens on: the two cards the recipe names, else the two that differ most. */
+export function openingCards(scene: CardScene, asked: readonly number[] = []): [number, number] {
+  if (asked.length === 2 && asked.every((i) => i >= 0)) return [asked[0], asked[1]]
   let best: [number, number] = [0, 1]
   scene.shares.forEach((_, i) => {
     const j = mostUnlike(scene, i)
@@ -50,7 +51,10 @@ export function openingCards(scene: CardScene): [number, number] {
 export function cardsData(model: ShowcaseModel): Cards | null {
   const versus = versusData(model)
   if (!versus || versus.things.length < LIMITS.cards.least) return null
-  const cards = versus.things.slice(0, LIMITS.cards.things).map(({ id, total }) => ({ id, total }))
+  // The largest ones, and those the recipe names.
+  const asked = versus.things.filter((x) => model.recipe.versus?.pair?.includes(x.id))
+  const hand = [...new Set([...asked, ...versus.things])].slice(0, LIMITS.cards.things)
+  const cards = versus.things.filter((x) => hand.includes(x)).map(({ id, total }) => ({ id, total }))
   const scenes = versus.breakdowns
     .filter((b) => b.rows.length > 1)
     .map(({ id, kind, rows, values }): CardScene => {

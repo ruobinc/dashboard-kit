@@ -5,6 +5,7 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 import { differences, mostUnlike, openingCards, type Cards } from "../data/cards"
 import { displayValue, measure, weekdayLabel, weekdayLong } from "../format"
 import { Overlay } from "../stage/Overlay"
+import { recipe } from "../recipe"
 import type { Saying } from "../state"
 import { CardsEngine, cardsFrame } from "./cardsEngine"
 import { fitText, textWidth, type Rect } from "./layout"
@@ -183,7 +184,7 @@ export function CardsChart({
       const next = e && e.bodies.length === data.cards.length ? e : new CardsEngine(frame, data.cards.length)
       next.frame = frame
       if (!chosen.current) {
-        next.table = openingCards(scene)
+        next.table = openingCards(scene, recipe.versus?.pair?.map((id) => data.cards.findIndex((c) => c.id === id)))
         setTable(next.table)
       }
       setHot(null)
@@ -210,7 +211,8 @@ export function CardsChart({
     layRef.current((e) => {
       let under = e.table[0] ?? 0
       // Those two lie there already: on to the next card and the one least like it.
-      if (e.table[1] === mostUnlike(scene, under)) under = (under + 1) % data.cards.length
+      const there = [...e.table].sort().join()
+      for (let i = 0; i < data.cards.length && [under, mostUnlike(scene, under)].sort().join() === there; i++) under = (under + 1) % data.cards.length
       e.table = [under]
       e.put(mostUnlike(scene, under))
     })
@@ -232,7 +234,7 @@ export function CardsChart({
     onSay({
       lead: k.cardsDiffer.replace("{a}", names[a]).replace("{b}", names[b]),
       value: rowName(most.row, true),
-      note: `${k.cardsMore.replace("{name}", names[most.gap > 0 ? a : b]).replace("{points}", points)} · ${k.cardsOf.replace("{shares}", both)}`,
+      note: `${k.cardsMore.replace("{name}", names[most.gap > 0 ? a : b]).replace("{points}", points)} · ${k.cardsOf.replace("{shares}", both)} · ${k.cardsGone}`,
     })
   }, [table, scene, names, rowName, onSay])
 

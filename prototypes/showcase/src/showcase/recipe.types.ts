@@ -151,8 +151,10 @@ export type Recipe<F extends string = string, V extends string = string, K exten
   /**
    * Face-off layout: the field whose values meet, any two at a time (default: the ranking
    * field). Best with 2 to about 20 values people compare by name: countries, teams, channels.
+   * `pair`: the two the user named ("when did A catch up with B"), spelled as in the data; the
+   * face-off, the zipper and the hand of cards open on them.
    */
-  versus?: { field: F }
+  versus?: { field: F; pair?: [string, string] }
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
   /** Two to six views; the first one shows first. */
@@ -253,6 +255,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (recipe.versus) {
     known(recipe.versus.field, "versus")
     if (recipe.versus.field === data.series || recipe.versus.field === data.date) problems.push("versus: the field must not be the series or the date")
+    if (recipe.versus.pair && recipe.versus.pair[0] === recipe.versus.pair[1]) problems.push("versus.pair: name two different values")
   }
   if (recipe.whatIf) {
     const kpiFields = summedFields(recipe)
