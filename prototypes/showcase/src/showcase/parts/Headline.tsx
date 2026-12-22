@@ -35,7 +35,10 @@ export function Headline() {
     )
   return (
     <div className="flex flex-col">
-      <h1 className="look-heading text-title font-semibold">{t.showcase.title}</h1>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h1 className="look-heading text-title font-semibold">{t.showcase.title}</h1>
+        <p className="text-caption text-ink-muted">{t.showcase.measureTitle}</p>
+      </div>
       {model ? (
         <>
           <p className="flex flex-wrap items-baseline gap-x-3">

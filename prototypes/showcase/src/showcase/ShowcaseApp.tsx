@@ -124,7 +124,10 @@ export function ShowcaseApp() {
       .then((data) => {
         if (!live) return
         if (!data) return setStatus("empty")
-        setModel(new ShowcaseModel(data, recipe))
+        const loaded = new ShowcaseModel(data, recipe)
+        setModel(loaded)
+        // The split map opens on the level of the first view, when that is one.
+        if (layout === "splitmap") setScene(Math.max(0, splitMap(loaded.data, recipe)?.levels.findIndex((l) => l.id === recipe.views[0].id) ?? 0))
         setStatus("ready")
       })
       .catch((error) => {

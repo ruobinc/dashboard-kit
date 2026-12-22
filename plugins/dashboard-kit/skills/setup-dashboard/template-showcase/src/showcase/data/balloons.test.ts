@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { balloonsData, closest, outcome } from "./balloons.ts"
+import { balloonsData, closest, closestUnder, outcome } from "./balloons.ts"
 import { ShowcaseModel } from "./model.ts"
 import type { Recipe } from "../recipe.types.ts"
 
@@ -29,6 +29,14 @@ test("the closest race is the one that needs the least growth", () => {
   assert.equal(closest(things, 10), 3)
   assert.equal(closest(things, 3), 1)
   assert.equal(closest([{ now: 5 }, { now: 5 }], 10), null)
+})
+
+test("where less is better, the next one below is what counts", () => {
+  assert.equal(closestUnder(things, 10), 2)
+  const o = outcome(things, 2, 0, 275)
+  assert.equal(o.under?.thing, 3)
+  assert.ok(Math.abs(o.under!.growth + 0.1) < 1e-9)
+  assert.equal(outcome(things, 3, 0, 275).under, null)
 })
 
 const recipe: Recipe = {

@@ -830,3 +830,15 @@ Built and tried by Sonnet on two data sets it had not seen (`review/stop-z-play-
 - The headline of the strings says "moves 2 days earlier"; the match is the small print.
 
 Later: one scale for all pairs of the zipper; names on the droplets' bar; a card that lands on the half it is dropped on; naming the things in the strings' "and 2 more".
+
+### The owner on Stop Z, and Stop AA: the whole way from the entry (2026-12-22)
+
+The owner touched the five: "All of them feel good. The meaning of the hand of cards comes across too", and merged them. Nothing was said about whether
+the meaning of the strings comes across: it stays as it is, and the question stays open.
+
+Stop AA (`review/stop-aa-entry-trial/`): Sonnet went from the entry to the finished screen on two files it had not seen. Decided on the way:
+
+- Claude names what the user asks by its meaning (`deal --ask`), the script picks the layouts that answer it.
+- On an axis with outliers, they stand apart in their order; two different values never share an edge.
+- A layout that tries "what if" goes the way that is good news.
+- The questions and the stops of the skill are not touched here; a new flow is designed on its own.

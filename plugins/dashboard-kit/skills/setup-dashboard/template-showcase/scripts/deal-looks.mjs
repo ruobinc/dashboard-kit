@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Deals three look candidates for the user to pick from. Read-only.
 //
-//   npm run deal -- --purpose "<what the screen is for>" [--show "<what to show most>"] [--json]
+//   npm run deal -- --purpose "<what the screen is for>" [--ask <id>] [--show "<what to show most>"] [--json]
+//     --ask, once or more, the first one first: what the user asks of the data (ASKS below); it beats all words.
 //
 // Rules (the plan in review/stop-e-entry-looks/report.md; layouts since stop I):
 //   - Candidates are layout × look. A layout is left out when the data does not fit it: the
@@ -175,6 +176,27 @@ export const LAYOUTS = [
   },
 ]
 
+/**
+ * What a user can ask of the data, and the layouts that answer it, best first. The skill picks the ids for the user's own
+ * sentence, because words alone miss ("what it would take" is not "what would it take").
+ */
+export const ASKS = {
+  change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "guess", "stage"] },
+  parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
+  lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
+  grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
+  "what-if": { means: "what it would take: to pass someone, reach a target, bring something down", layouts: ["balloons", "timeline", "droplets"] },
+  compare: { means: "how two of them compare", layouts: ["faceoff", "zipper", "cards"] },
+  gap: { means: "when one caught up with or overtook another, how the gap moved", layouts: ["zipper", "faceoff", "timeline"] },
+  differ: { means: "how the mix inside each item differs", layouts: ["cards", "magnets", "faceoff"] },
+  alike: { means: "which items are alike, and in what", layouts: ["magnets", "strings", "splitmap"] },
+  together: { means: "which move together, which follow days later", layouts: ["strings", "magnets", "timeline"] },
+  add: { means: "what any of them come to together", layouts: ["droplets", "splitmap", "particles"] },
+  sort: { means: "sorting or playing with the items by hand", layouts: ["drop", "magnets", "droplets"] },
+  present: { means: "telling it scene by scene from a big screen", layouts: ["deck", "stage", "particles"] },
+  guess: { means: "letting people guess before they see", layouts: ["guess", "timeline", "drop"] },
+}
+
 /** Families of which one candidate is enough, whatever the words say: each of them sets two things side by side. */
 const ONCE = ["pair"]
 
@@ -250,7 +272,8 @@ export function score(look, text) {
  * Three candidates: the best-scoring dark look and the two best-scoring light looks (ties
  * in looks.ts order), listed best first. Throws when the looks cannot make such a deal.
  */
-export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false, fits = {} } = {}) {
+export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false, fits = {}, asks = [] } = {}) {
+  for (const a of asks) if (!ASKS[a]) throw new Error(`no ask "${a}"; known: ${Object.keys(ASKS).join(", ")}`)
   const layouts = LAYOUTS.filter((l) => l.dealt !== false && l.grains.includes(grain) && (l.name !== "timeline" || timeline) && !fits[l.name]?.error)
   if (layouts.length === 0) throw new Error(`no layout fits ${grain} data`)
   const text = `${purpose} ${show}`
@@ -261,14 +284,21 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
   const near = (l) => score({ keywords: l.related ?? [] }, text)
   // Without a word for a layout the data decides, and `related` words tip the balance when it is measured.
   const pull = (l) => (fits[l.name] ? fit(l) + 0.25 * Math.min(1, near(l)) : fit(l))
+  const twice = (l, seen) => ONCE.includes(l.family) && seen.has(l.family)
+  // Each ask in turn gets the first of its layouts that shows something of this data; then a second round.
+  const asked = []
+  for (let round = 0; round < count; round++)
+    for (const a of asks) {
+      const next = ASKS[a].layouts.map((n) => layouts.find((l) => l.name === n)).find((l) => l && !asked.includes(l) && fit(l) >= WEAK && !twice(l, new Set(asked.map((k) => k.family))))
+      if (next) asked.push(next)
+    }
+  if (goal && timeline) asked.unshift(...layouts.filter((l) => l.name === "timeline"))
   const [best, ...others] = [...layouts].sort((a, b) => first(b) - first(a) || (first(a) > 0 ? near(b) - near(a) : 0) || pull(b) - pull(a))
   const rest = others.sort((a, b) => first(b) - first(a) || near(b) - near(a) || fit(b) - fit(a))
-  const order = [best]
-  const seen = new Set([best.family])
-  // Two answers to the same question, side by side, are no choice.
-  const twice = (l) => ONCE.includes(l.family) && seen.has(l.family)
-  for (const l of rest) if (order.length < count && !twice(l) && (first(l) > 0 || near(l) > 0 || !seen.has(l.family))) seen.add(order[order.push(l) - 1].family)
-  for (const l of rest) if (order.length < count && !order.includes(l) && !twice(l)) order.push(l)
+  const order = asked.length ? [...new Set(asked)].slice(0, count) : [best]
+  const seen = new Set(order.map((l) => l.family))
+  for (const l of rest) if (order.length < count && !order.includes(l) && !twice(l, seen) && (first(l) > 0 || near(l) > 0 || !seen.has(l.family))) seen.add(order[order.push(l) - 1].family)
+  for (const l of rest) if (order.length < count && !order.includes(l) && !twice(l, seen)) order.push(l)
   const ranked = looks
     .map((look, order) => ({ ...look, order, score: score(look, text) }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
@@ -299,6 +329,7 @@ async function main() {
     options: {
       purpose: { type: "string", default: "" },
       show: { type: "string", multiple: true, default: [] },
+      ask: { type: "string", multiple: true, default: [] },
       grain: { type: "string", default: "daily" },
       json: { type: "boolean", default: false },
     },
@@ -306,7 +337,7 @@ async function main() {
   const timeline = await timelineFits()
   const goal = timeline && (await hasGoal())
   const fits = await layoutFits(LAYOUTS.filter((l) => l.dealt !== false && (l.name !== "timeline" || timeline)).map((l) => l.name))
-  const cards = deal(readLooks(), { ...values, show: values.show.join(". "), timeline, goal, fits })
+  const cards = deal(readLooks(), { ...values, show: values.show.join(". "), timeline, goal, fits, asks: values.ask })
   for (const c of cards) if (!existsSync(join(root, c.image))) console.error(`warning: ${c.image} is missing`)
   if (values.json) {
     console.log(JSON.stringify(cards, null, 2))

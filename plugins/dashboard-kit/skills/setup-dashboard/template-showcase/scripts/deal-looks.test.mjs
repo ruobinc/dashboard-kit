@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { deal, LAYOUTS, mentions, readLooks } from "./deal-looks.mjs"
+import { ASKS, deal, LAYOUTS, mentions, readLooks } from "./deal-looks.mjs"
 import { SCORES, WEAK } from "./layout-fit.mjs"
 
 const looks = readLooks()
@@ -130,4 +130,19 @@ test("the scores follow what was measured", () => {
   assert.ok(SCORES.strings({ match: null, shifted: false }).score < WEAK && SCORES.strings({ match: 0.9, shifted: true }).score > 0.7)
   assert.ok(SCORES.cards({ apart: 0.02 }).score < WEAK && SCORES.cards({ apart: 0.4 }).score > 0.7)
   assert.ok(SCORES.particles({ told: 0, asked: 2 }).score < WEAK)
+})
+
+test("what the user asks for beats all words, each ask gets a candidate, and weak ones step back", () => {
+  const of = (options) => deal(looks, options).map((c) => c.layout)
+  // Two sentences from trials: words alone had missed both.
+  assert.equal(of({ purpose: "どの番組が伸びて、どの番組が落ちているか", asks: ["grew"] })[0], "splitmap")
+  assert.deepEqual(of({ purpose: "where our energy bill comes from and what it would take to bring it down", asks: ["parts", "what-if"] }).slice(0, 2), ["particles", "balloons"])
+  assert.deepEqual(of({ asks: ["grew"], fits: { splitmap: { score: 0.1, why: "" }, drop: { error: "x" } } }).includes("splitmap"), false)
+  for (const a of Object.keys(ASKS)) {
+    const dealt = of({ asks: [a] })
+    assert.equal(new Set(dealt).size, 3, a)
+    assert.ok(dealt.filter((l) => ["faceoff", "zipper", "cards"].includes(l)).length <= 1, a)
+    for (const l of ASKS[a].layouts) assert.ok(LAYOUTS.some((k) => k.name === l && k.dealt !== false), l)
+  }
+  assert.throws(() => of({ asks: ["nothing"] }), /known: change/)
 })

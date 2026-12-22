@@ -27,7 +27,7 @@ export const SCORES = {
   // The safe choice: it always works and never surprises.
   stage: () => ({ score: 0.5, why: "works with any data" }),
   timeline: ({ moved, top }) => ({ score: 0.2 + 0.8 * clamp(moved / top / 0.6), why: `${moved} of the top ${top} change places in the last two thirds of the period` }),
-  particles: ({ told, asked }) => ({ score: told === 0 ? 0.1 : told > 1 ? 0.8 : 0.4, why: `${told} of ${asked} groupings are led by a named group, not by Other` }),
+  particles: ({ told, asked }) => ({ score: told === 0 ? 0.1 : told > 1 ? 0.8 : 0.4, why: told === 0 ? "most of the total would stand under Other" : `${told} ${told === 1 ? "way" : "ways"} to group the total with a named group in front` }),
   faceoff: ({ breakdowns, contest }) => ({
     score: 0.3 + 0.35 * clamp((breakdowns - 1) / 2) + 0.35 * clamp((contest - 0.3) / 0.5) - (breakdowns < 2 ? 0.3 : 0),
     why: `the second has ${percent(contest)} of the first; ${breakdowns} ways to compare them`,
@@ -37,7 +37,7 @@ export const SCORES = {
     const spread = 0.2 + 0.7 * Math.max(clamp(middle / 0.15), 0.7 * clamp(whole / 0.5))
     return {
       score: middle < 0.02 && whole < 0.1 ? 0.1 : spread * (nested ? 1 : 0.6) * (sizes < 1.5 ? 0.6 : 1),
-      why: `changes lie ${percent(whole)} apart, the middle half ${percent(middle)}${nested ? "" : "; no groups to split"}`,
+      why: `the one that grew most and the one that grew least are ${Math.round(whole * 100)} points apart${nested ? "" : "; no groups to split"}`,
     }
   },
   drop: ({ things, sorted, ratio }) => ({ score: (sorted ? 0.7 : 0.4) - (things < 10 ? 0.2 : 0) - (ratio > 50 ? 0.3 : 0), why: `${things} things${sorted ? " that belong to groups" : ", no field groups them"}` }),

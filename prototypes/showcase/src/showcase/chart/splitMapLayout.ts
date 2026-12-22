@@ -41,6 +41,8 @@ const COVER = 0.15
 const MINOR = 0.005
 /** Changes this many times the middle half's spread away from it are outliers, when at most this share of the things are. */
 const FENCE = { spreads: 3, share: 0.15 }
+/** The part of the height for the outliers of one side. */
+const STRIP = 0.24
 /** The lane of the things that have nothing now, and the radius of their marks. */
 const GONE = { lane: 26, r: 7 }
 /** From this many groups on there is a line of the middle size. */
@@ -76,7 +78,15 @@ export function layoutSplitMap(map: SplitMap, level: number, plot: Rect, names: 
   const quarter = (q: number) => ordered[Math.round(q * (ordered.length - 1))] ?? 0
   const [mid, wide] = [quarter(0.5), Math.max(0.01, quarter(0.75) - quarter(0.25))]
   const bend = (v: number) => Math.asinh((v - mid) / wide)
-  const yOf = (v: number) => bottom - ((bend(Math.max(low, Math.min(high, v))) - bend(low)) / (bend(high) - bend(low))) * (bottom - top)
+  // The few far off the rest have a strip of their own at the end of the axis, where the largest change still stands furthest out.
+  const [lowest, highest] = [Math.min(low, ...major), Math.max(high, ...major)]
+  const strip = (on: boolean) => (on ? (bottom - top) * STRIP : 0)
+  const [floor, roof] = [bottom - strip(lowest < low), top + strip(highest > high)]
+  const yOf = (v: number) => {
+    if (v > high) return highest > high ? roof - Math.min(1, Math.log1p(v - high) / Math.log1p(highest - high)) * (roof - top) : top
+    if (v < low) return lowest < low ? floor + Math.min(1, Math.log1p(low - v) / Math.log1p(low - lowest)) * (bottom - floor) : bottom
+    return floor - ((bend(v) - bend(low)) / (bend(high) - bend(low))) * (floor - roof)
+  }
 
   const sizes = groups.filter((_, i) => !gone[i]).map((g) => g.now)
   const roots = sizes.length ? sizes.map(Math.sqrt) : [0]
@@ -102,17 +112,17 @@ export function layoutSplitMap(map: SplitMap, level: number, plot: Rect, names: 
   for (const [sign, values] of [[1, ROUND], [-1, ROUND], [1, BETWEEN], [-1, BETWEEN]] as const)
     for (const v of values) {
       const y = yOf(sign * v)
-      if (sign * v <= high + 1e-9 && sign * v >= low - 1e-9 && yTicks.every((k) => Math.abs(k.y - y) >= (small ? 24 : 40))) yTicks.push({ y, value: sign * v, kind: "value" })
+      if (sign * v <= highest + 1e-9 && sign * v >= lowest - 1e-9 && yTicks.every((k) => Math.abs(k.y - y) >= (small ? 24 : 40))) yTicks.push({ y, value: sign * v, kind: "value" })
     }
   yTicks.sort((a, b) => b.y - a.y)
   // An edge is named when something stands beyond it.
-  if (growth.some((v, i) => v !== null && !gone[i] && v < low - 1e-9)) {
-    while (yTicks.length && yOf(low) - yTicks[0].y < 18) yTicks.shift()
-    yTicks.unshift({ y: yOf(low), value: low, kind: "below" })
+  if (growth.some((v, i) => v !== null && !gone[i] && v < lowest - 1e-9)) {
+    while (yTicks.length && yOf(lowest) - yTicks[0].y < 18) yTicks.shift()
+    yTicks.unshift({ y: yOf(lowest), value: lowest, kind: "below" })
   }
-  if (growth.some((v) => v !== null && v > high + 1e-9)) {
-    while (yTicks.length && yTicks[yTicks.length - 1].y - yOf(high) < 18) yTicks.pop()
-    yTicks.push({ y: yOf(high), value: high, kind: "beyond" })
+  if (growth.some((v) => v !== null && v > highest + 1e-9)) {
+    while (yTicks.length && yTicks[yTicks.length - 1].y - yOf(highest) < 18) yTicks.pop()
+    yTicks.push({ y: yOf(highest), value: highest, kind: "beyond" })
   }
   if (lane) yTicks.push({ y: newY, value: 0, kind: "new" })
   if (under) yTicks.unshift({ y: goneY, value: 0, kind: "gone" })
@@ -128,7 +138,7 @@ export function layoutSplitMap(map: SplitMap, level: number, plot: Rect, names: 
 
 /**
  * The ends of the growth axis. A few things far off the rest do not stretch it: they stand on
- * its edge, which says so, and the rest get the height.
+ * in a strip beyond its ends, and the rest get the height.
  */
 function axis(changes: number[]): [number, number] {
   const sorted = [...changes].sort((a, b) => a - b)

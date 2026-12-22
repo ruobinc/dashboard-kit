@@ -81,14 +81,16 @@ test("things that have nothing now stand side by side in a lane under the axis",
   }
 })
 
-test("a few outliers stand on the edges, so the rest get the height; groups of one size keep together", () => {
-  const change = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0, -0.01, -0.02, 3]
+test("a few outliers stand in a strip beyond the rest, in their order, so the rest get most of the height; groups of one size keep together", () => {
+  const change = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0, -0.01, -0.02, 0, 0.01, 0.02, 0.03, 0.42, 1.83]
   const groups = change.map((v, i) => ({ id: `T${i}`, now: 100 * (1 + v), was: 100, root: 0 }))
   const l = layoutSplitMap({ levels: [{ id: "x", kind: "field", groups }], leaves: [], roots: [] }, 0, areas[0], change.map(String))
   const ys = l.circles.map((c) => c.y)
-  const rest = ys.slice(0, 9)
-  assert.ok((Math.max(...rest) - Math.min(...rest)) / (Math.max(...ys) - Math.min(...ys)) > 0.75)
-  assert.equal(l.yTicks.at(-1)!.kind, "beyond")
+  const rest = ys.slice(0, 13)
+  assert.ok((Math.max(...rest) - Math.min(...rest)) / (Math.max(...ys) - Math.min(...ys)) > 0.6)
+  // The one that grew most stands clearly above the other outlier, and that one above the rest.
+  assert.ok(ys[14] < ys[13] - 30 && ys[13] < Math.min(...rest) - 10, String(ys))
+  assert.ok(l.yTicks.some((k) => k.kind === "value" && k.value >= 0.5))
   const near = [100, 110, 120].map((now, i) => ({ id: `T${i}`, now, was: 100, root: 0 }))
   const n = layoutSplitMap({ levels: [{ id: "x", kind: "field", groups: near }], leaves: [], roots: [] }, 0, areas[0], names)
   assert.ok(n.circles[2].x - n.circles[0].x < 0.5 * areas[0].width)

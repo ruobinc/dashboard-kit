@@ -32,6 +32,8 @@ export type Outcome = {
   passed: number | null
   /** The next one above it now, and the growth from today's value that would pass it. */
   next: { thing: number; growth: number } | null
+  /** The next one below it, and the change from today's value that would get below that one. */
+  under: { thing: number; growth: number } | null
   /** Change of everything together. */
   all: number
 }
@@ -42,11 +44,12 @@ export function outcome(things: readonly Pick<Balloon, "now">[], thing: number, 
   const value = now * (1 + growth)
   const others = things.map((o, i) => ({ v: o.now, i })).filter((o) => o.i !== thing)
   const above = others.filter((o) => o.v > value || (o.v === value && o.i < thing))
+  const lower = others.find((o) => !above.includes(o))
   const after = above.length + 1
   const before = thing + 1
   const next = above.at(-1)
   const passed = after < before ? others.filter((o) => o.i < thing && !above.includes(o))[0].i : after > before ? above.at(-1)!.i : null
-  return { value, before, after, passed, next: next && now > 0 ? { thing: next.i, growth: next.v / now - 1 } : null, all: total > 0 ? (value - now) / total : 0 }
+  return { value, before, after, passed, next: next && now > 0 ? { thing: next.i, growth: next.v / now - 1 } : null, under: lower && now > 0 ? { thing: lower.i, growth: lower.v / now - 1 } : null, all: total > 0 ? (value - now) / total : 0 }
 }
 
 /** The thing that needs the least growth to pass the one above it, among the first `most`; null when none can. */
@@ -55,6 +58,12 @@ export function closest(things: readonly Pick<Balloon, "now">[], most: number): 
   const need = (i: number) => things[i - 1].now / things[i].now
   for (let i = 1; i < Math.min(most, things.length); i++) if (things[i].now > 0 && things[i - 1].now > things[i].now && (best === null || need(i) < need(best))) best = i
   return best
+}
+
+/** Where less is better: the thing that needs the least cut to get below the one under it. */
+export function closestUnder(things: readonly Pick<Balloon, "now">[], most: number): number | null {
+  const above = closest(things, most)
+  return above === null ? null : above - 1
 }
 
 /** Null without the split rows (another layout) or with too few things everywhere. */

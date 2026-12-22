@@ -66,12 +66,33 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 ## 4. Deal three templates → stop 1
 
 ```
-npm run deal -- --purpose "<purpose>" --show "<what to show most>" --grain <daily|monthly>
+npm run deal -- --purpose "<purpose>" --ask <id> --show "<what to show most>" --grain <daily|monthly>
 ```
+
+`--ask` says what the user's sentence asks of the data, and decides the layouts. Read the sentence for its meaning, not its words, and
+pass every id that it holds, at most three, the most important first (`--ask parts --ask what-if` for "where the bill comes from and what it
+would take to bring it down"). Pass none when none fits:
+
+| id | The user wants to see |
+|---|---|
+| `change` | how the total or the ranking moved through the period |
+| `parts` | what the total is made of, where it comes from |
+| `lead` | which items are the largest |
+| `grew` | which items grew and which shrank, what stands out |
+| `what-if` | what it would take: to pass someone, reach a target, bring something down |
+| `compare` | how two of them compare |
+| `gap` | when one caught up with or overtook another, how the gap moved |
+| `differ` | how the mix inside each item differs |
+| `alike` | which items are alike, and in what |
+| `together` | which move together, which follow days later |
+| `add` | what any of them come to together |
+| `sort` | sorting or playing with the items by hand |
+| `present` | telling it scene by scene from a big screen |
+| `guess` | letting people guess before they see |
 
 `--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, even when the
 user writes in another language, **followed by the user's own words as they wrote them**, in their language: the words
-decide between layouts that no option names (`--show "Which items lead. どの店舗が大きく伸びたか"`). When no purpose
+decide the looks, and the layouts when there is no `--ask` (`--show "Which items lead. どの店舗が大きく伸びたか"`). When no purpose
 option fits, pass only their words, and the same for `--show`. When they named two things to show, repeat `--show`, the first one first. When the
 recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
 the What-if.

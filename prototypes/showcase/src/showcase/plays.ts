@@ -63,5 +63,5 @@ function span(play: Play, scene: number): string {
 
 /** What the scene bar's own button does. */
 export function playAct(play: Play): string {
-  return { zipper: t.showcaseKit.zipperAct, cards: t.showcaseKit.cardsAct, strings: t.showcaseKit.stringsAct, balloons: t.showcaseKit.balloonsAct, droplets: t.showcaseKit.dropletsAct }[play.layout]
+  return { zipper: t.showcaseKit.zipperAct, cards: t.showcaseKit.cardsAct, strings: t.showcaseKit.stringsAct, balloons: recipe.data.measure.good === "down" ? t.showcaseKit.balloonsActUnder : t.showcaseKit.balloonsAct, droplets: t.showcaseKit.dropletsAct }[play.layout]
 }
