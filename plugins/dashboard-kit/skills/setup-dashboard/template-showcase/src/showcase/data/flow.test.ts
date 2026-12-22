@@ -1,0 +1,62 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import type { Recipe } from "../recipe.types.ts"
+import { flowData, grainOf, grainsOf, hardest, passing, uneven } from "./flow.ts"
+import { OTHER, ShowcaseModel } from "./model.ts"
+
+const recipe: Recipe = {
+  layout: "flow",
+  look: "aurora-night",
+  data: { date: "day", periodDays: 28, measure: { field: "v", format: "count" }, series: "kind", filter: "region", ranking: { field: "store" } },
+  views: [{ id: "stores", form: "bars", by: { field: "store" } }],
+  kpis: [],
+}
+const row = (region: string, kind: string, store: string, v: number) => ({ region, kind, store, v })
+const make = (split: object[], r = recipe) =>
+  flowData(new ShowcaseModel({ asOf: "2026-01-28", periods: { current: { from: "2026-01-01", to: "2026-01-28" }, previous: { from: "2025-12-04", to: "2025-12-31" } }, rows: { base: split, previous: split, groups: {}, previousGroups: {}, split } } as never, r))
+const rows = [row("n", "x", "a", 60), row("n", "y", "a", 20), row("s", "x", "b", 10), row("s", "y", "b", 30), row("s", "y", "a", 5)]
+
+test("every column carries the whole total, and every way is one of its rows", () => {
+  const { total, scenes } = make(rows)!
+  assert.equal(total, 125)
+  const [s] = scenes
+  assert.deepEqual(s.columns.map((c) => c.id), ["filter", "series", "stores"])
+  for (const c of s.columns) assert.equal(c.nodes.reduce((a, n) => a + n.value, 0), 125)
+  assert.equal(s.cells.reduce((a, c) => a + c.value, 0), 125)
+  assert.equal(s.cells.length, 5)
+})
+
+test("a closed gate takes out what runs through it, once, however many gates it meets", () => {
+  const [s] = make(rows)!.scenes
+  const x = { column: 1, node: s.columns[1].nodes.findIndex((n) => n.id === "x") }
+  const a = { column: 2, node: s.columns[2].nodes.findIndex((n) => n.id === "a") }
+  assert.equal(passing(s, []), 125)
+  assert.equal(passing(s, [x]), 55)
+  assert.equal(passing(s, [x, a]), 30)
+  assert.equal(passing(s, [x], a), 25)
+  const hit = hardest(s, [x])!
+  assert.deepEqual([s.columns[hit.column].nodes[hit.node].id, hit.share], ["n", 0.75])
+  assert.equal(hardest(s, []), null)
+})
+
+test("many values: the smallest go together, and the sums still hold", () => {
+  const many = Array.from({ length: 12 }, (_, i) => [row("n", "x", `s${i}`, 10 + i), row("s", "y", `s${i}`, 5)]).flat()
+  const [s] = make(many)!.scenes
+  const last = s.columns[2].nodes
+  assert.equal(last.length, 8)
+  assert.equal(last.at(-1)!.id, OTHER)
+  assert.equal(last.reduce((a, n) => a + n.value, 0), many.reduce((a, r) => a + r.v, 0))
+})
+
+test("a grain is a round amount, and the grains are as many as the total holds", () => {
+  assert.equal(grainOf(1505763, 1600), 1000)
+  assert.equal(grainOf(900, 1600), 1)
+  assert.deepEqual(grainsOf([{ at: [0], value: 15 }, { at: [1], value: 15 }, { at: [2], value: 10 }], 10), [2, 1, 1])
+})
+
+test("without a second field there is nowhere to run; two columns still say something", () => {
+  assert.equal(make(rows.map((r) => ({ ...r, region: "n", store: "a" }))), null)
+  assert.equal(make(rows.map((r) => ({ ...r, store: "a" })))!.scenes[0].columns.length, 2)
+  assert.ok(uneven(make(rows)!.scenes[0]) > 0.15)
+})

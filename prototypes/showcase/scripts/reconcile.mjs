@@ -364,6 +364,49 @@ export const CLAIMS = {
   },
   jackbox: causeClaims,
   hops: causeClaims,
+  *flow(c) {
+    const { model, recipe, csv, flowData, passing, OTHER } = c
+    const { total: all, scenes } = flowData(model)
+    yield ["the total", all, csv.add()]
+    for (const s of scenes) {
+      const fields = s.columns.map((column) => levelField(recipe, column))
+      const ofs = s.columns.map((column) => named(column.kind === "series" ? model.series : column.nodes.map((n) => n.id), OTHER))
+      const where = (column, node) => ({ [fields[column]]: ofs[column](s.columns[column].nodes[node].id) })
+      for (const [j, column] of s.columns.entries()) {
+        for (const [i, n] of column.nodes.entries()) yield [`${s.id}, ${n.id}`, n.value, csv.add(where(j, i))]
+        yield [`${s.id}, column ${j + 1}, all of it`, total(column.nodes.map((n) => n.value)), csv.add()]
+        const alone = column.nodes.filter((n) => n.id !== OTHER).length
+        if (column.kind !== "series") yield [`${s.id}, column ${j + 1}, all that are named`, total(column.nodes.filter((n) => n.id !== OTHER).map((n) => n.value)), total(csv.amounts(fields[j]).slice(0, alone))]
+      }
+      for (const cell of s.cells) yield [`${s.id}, ${cell.at.map((n, j) => s.columns[j].nodes[n].id).join(" > ")}`, cell.value, both(c, cell.at.map((n, j) => where(j, n)))]
+      for (const [i, n] of s.columns[s.series].nodes.entries()) yield [`${s.id}, without ${n.id}`, passing(s, [{ column: s.series, node: i }]), csv.add() - csv.add(where(s.series, i))]
+    }
+  },
+  *trail(c) {
+    const { model, recipe, csv, trailData, LIMITS, OTHER } = c
+    const { span, moments, now, was, scenes } = trailData(model)
+    const window = (where, when, i) => csv.add(where, { when, until: i + span - 1 }) - (i > 0 ? csv.add(where, { when, until: i - 1 }) : 0)
+    for (const [i, m] of moments.entries()) {
+      yield [`${m.to}, all`, now[i], window({}, "now", i)]
+      yield [`${m.to}, all, was`, was[i], window({}, "was", i)]
+      yield [`moment ${i + 1} ends on ${m.to}`, Number(m.to.replaceAll("-", "")), Number(c.steps[i + span - 1].replaceAll("-", ""))]
+    }
+    for (const s of scenes) {
+      const field = levelField(recipe, s)
+      const of = named(s.kind === "series" ? model.series : [], OTHER)
+      for (const o of s.things)
+        for (const i of moments.keys()) {
+          yield [`${s.id}, ${o.id}, ${moments[i].to}`, o.now[i], window({ [field]: of(o.id) }, "now", i)]
+          yield [`${s.id}, ${o.id}, ${moments[i].to}, was`, o.was[i], window({ [field]: of(o.id) }, "was", i)]
+        }
+      const ids = (s.kind === "series" ? model.series : csv.values(field)).map((v) => ({ [field]: of(v) }))
+      const there = ids.filter((w) => csv.add(w) + csv.add(w, { when: "was" }) > 0)
+      yield [`${s.id}, how many`, s.of, there.length]
+      // Float dust of a difference is no amount.
+      const always = there.filter((w) => [...moments.keys()].every((i) => window(w, "now", i) > 1e-6 && window(w, "was", i) > 1e-6))
+      yield [`${s.id}, how many are shown`, s.things.length, Math.min(LIMITS.trail.things, always.length)]
+    }
+  },
 }
 
 /** What a change is made of: every thing now and before, and every part of it. */
@@ -413,7 +456,7 @@ function* bucketRunning(at, buckets, { field, until, where, hidden }, c) {
         yield [`${at}, ${b.id}, ${model.series[s]}, ${when}`, value, hidden.has(model.series[s]) ? 0 : both(c, [where, { [field]: b.id }, { [recipe.data.series]: one(model.series[s]) }], { when, until })]
 }
 
-const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water", "causes"]
+const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water", "causes", "flow", "trail"]
 
 /**
  * Compares one layout with the rows. `model`: a ShowcaseModel that was loaded for the layout.
@@ -423,13 +466,13 @@ const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "gue
 export async function reconcile(layout, { model, records, fields }, dir = root, change = (kit) => kit) {
   const load = (p) => import(pathToFileURL(join(dir, p)).href)
   const kit = Object.assign({}, ...(await Promise.all(MODULES.map((m) => load(`src/showcase/data/${m}.ts`)))))
-  const { versusField } = await load("src/showcase/recipe.types.ts")
+  const { versusField, LIMITS } = await load("src/showcase/recipe.types.ts")
   const { recipe } = model
   const csv = csvSums(records, recipe, fields)
   const steps = Array.from({ length: csv.length }, (_, i) => csv.stepName(i))
   let compared = 0
   const wrong = []
-  for (const [at, shown, truth] of CLAIMS[layout]({ ...change(kit), versusField, model, recipe, csv, steps })) {
+  for (const [at, shown, truth] of CLAIMS[layout]({ ...change(kit), versusField, LIMITS, model, recipe, csv, steps })) {
     compared++
     if (!(Math.abs(shown - truth) <= 1e-6 * Math.max(1, Math.abs(truth)))) wrong.push(`${layout}: ${at}: the screen has ${shown}, the rows add up to ${truth}`)
   }

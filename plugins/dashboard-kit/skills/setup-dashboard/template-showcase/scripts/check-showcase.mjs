@@ -853,6 +853,22 @@ export async function dataFit(recipe, fields, shown = {}) {
       if (causes.scenes[0].things.every((o) => o.parts.length < 2 || mainParts(o).against === null)) notes.push(`${recipe.layout}: in every thing all parts moved the same way; another series tells more`)
     }
   }
+  if (recipe.layout === "flow") {
+    const { flowData, uneven } = await load("src/showcase/data/flow.ts")
+    const flow = flowData(model)
+    if (!flow) errors.push('layout "flow" needs two or more series and another field (the filter or a view\'s) with two or more values')
+    else {
+      if (flow.scenes[0].columns.length < 3) notes.push("flow: there is one field beside the series, so the river has two columns; a filter and a { field } view give it three")
+      if (flow.scenes.every((s) => uneven(s) < 0.03)) notes.push("flow: every end is fed by all parts alike, so closing one tells little; another series tells more")
+    }
+  }
+  if (recipe.layout === "trail") {
+    const { trailData } = await load("src/showcase/data/trail.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const trail = trailData(model)
+    if (!trail) errors.push(`layout "trail" needs a period of ${LIMITS.trail.days + LIMITS.trail.moments - 1} days or ${LIMITS.trail.months + LIMITS.trail.moments - 1} months or more, the period before it, and ${LIMITS.trail.least} or more things with an amount in every ${LIMITS.trail.days} days (or ${LIMITS.trail.months} months)`)
+    else for (const s of trail.scenes) if (s.things.length < s.of) notes.push(`trail: "${s.id}" shows ${s.things.length} of ${s.of} things, the largest of those that are there all the time, and the screen says so; tell the user`)
+  }
   // The numbers this layout draws, against the rows added up again (reconcile.mjs).
   if (errors.length === 0 && CLAIMS[recipe.layout ?? "stage"]) {
     const { compared, wrong } = await reconcile(recipe.layout ?? "stage", { model, records, fields })

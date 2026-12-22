@@ -32,4 +32,6 @@ export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNod
   water: WideStage,
   jackbox: WideStage,
   hops: WideStage,
+  flow: WideStage,
+  trail: WideStage,
 }

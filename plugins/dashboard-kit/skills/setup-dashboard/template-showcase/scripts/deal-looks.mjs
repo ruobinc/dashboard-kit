@@ -220,6 +220,24 @@ export const LAYOUTS = [
     keywords: ["step by step", "bridge", "waterfall", "from before to now", "how it got", "ウォーターフォール", "積み上げ", "順にたど", "どうやって増え", "前から今"],
     related: ["what drove", "drivers", "why did", "grew", "growth", "touch", "何のせい", "要因", "原因", "増減", "伸び", "触"],
   },
+  {
+    name: "flow",
+    family: "through",
+    title: "Flow",
+    summary: "The total as a river of grains from one field through the breakdown to another; close a bar and see what still runs and who loses most",
+    grains: ["daily", "monthly"],
+    keywords: ["flow", "flows", "stream", "from where to where", "where does it go", "where it goes", "path", "sankey", "through which", "流れ", "どこから", "どこへ", "経路", "サンキー", "つながり"],
+    related: ["made of", "composition", "share", "breakdown", "depend", "touch", "event", "exhibition", "内訳", "構成", "依存", "触", "展示会", "イベント"],
+  },
+  {
+    name: "trail",
+    family: "time",
+    title: "Trails",
+    summary: "Every thing wanders by its amount and its growth; pull one along its way and time follows for all",
+    grains: ["daily", "monthly"],
+    keywords: ["how did it get", "came to where", "path over time", "trajectory", "momentum", "軌跡", "どうやってここまで", "道のり", "勢い", "動き方"],
+    related: ["over time", "trend", "growth", "grew", "changed", "touch", "推移", "伸び", "時間", "変化", "触"],
+  },
 ]
 
 /**
@@ -227,8 +245,9 @@ export const LAYOUTS = [
  * sentence, because words alone miss ("what it would take" is not "what would it take").
  */
 export const ASKS = {
-  change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "guess", "stage"] },
+  change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "trail", "guess", "stage"] },
   parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
+  through: { means: "where it comes from and where it goes: which of one field run into which of another", layouts: ["flow", "cards", "faceoff"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
   drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["jackbox", "hops", "stage"] },

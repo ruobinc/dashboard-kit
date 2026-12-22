@@ -109,6 +109,8 @@ const en: PickText = {
     water: { tells: "How many lie above a level, and which", touch: "Move the water", needs: "needs {steps} or more days or months, or {least} to {peaks} items" },
     jackbox: { tells: "What made one item grow or shrink, as sizes side by side", touch: "Push a part back into the box", needs: "needs {least} or more items, a breakdown and a period before" },
     hops: { tells: "What made one item grow or shrink, one step after another", touch: "Take a step out", needs: "needs {least} or more items, a breakdown and a period before" },
+    flow: { tells: "Where the total comes from and where it goes", touch: "Close a bar and see what still runs", needs: "needs colors and another field to run to" },
+    trail: { tells: "How each item came to where it is", touch: "Pull a circle along its way through time", needs: "needs {least} or more items and a period before" },
   },
 }
 
@@ -177,6 +179,8 @@ const ja: PickText = {
     water: { tells: "ある高さを超えたのは、いくつで、どれか", touch: "水面を動かす", needs: "{steps}日（か月）以上か、{least}〜{peaks}件の項目が必要です" },
     jackbox: { tells: "1件の増減は何のせいか。中身の大きさを並べて比べる", touch: "頭を箱に押し込む", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
     hops: { tells: "1件の増減は何のせいか。前から今まで1歩ずつたどる", touch: "山を抜く", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
+    flow: { tells: "全体がどこから来て、どこへ行くか", touch: "棒を押して流れをせき止める", needs: "色分けと、流れる先になる別の項目が必要です" },
+    trail: { tells: "それぞれが、どうやって今の位置まで来たか", touch: "丸を線に沿って引いて時間を動かす", needs: "{least}件以上の項目と、前の期間のデータが必要です" },
   },
 }
 

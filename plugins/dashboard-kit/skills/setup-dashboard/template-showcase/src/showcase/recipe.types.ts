@@ -25,10 +25,12 @@ import type { LookName } from "./looks.ts"
  * "water": days or things as peaks; the viewer moves the water and counts what stays above it.
  * "jackbox": one thing's change since the period before, as parts that jump out of a box on springs.
  * "hops": the same as hops from where the thing was to where it is now.
+ * "flow": the total as a river of grains from one field through the series to another; a bar can be closed like a sluice.
+ * "trail": every thing wanders by its amount and its growth; pull one along its way and time follows.
  * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings" | "balloons" | "droplets" | "knockout" | "balance" | "water" | "jackbox" | "hops"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings" | "balloons" | "droplets" | "knockout" | "balance" | "water" | "jackbox" | "hops" | "flow" | "trail"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -176,7 +178,7 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
 /** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
-export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops"]
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail"]
 
 /** The two layouts that say what a change is made of share their data and its limits. */
 const CAUSES = { least: 3, things: 60, parts: 6, scenes: 4 } as const
@@ -236,6 +238,10 @@ export const LIMITS = {
   /** Jack-in-the-box and stepping stones (one set of data): how many things are worth asking about, how many stay apart (those that changed most), parts of a change (then Other), and scenes. */
   jackbox: CAUSES,
   hops: CAUSES,
+  /** Flow: bars in a column (then Other), grains at most, on a small screen, and scenes. */
+  flow: { nodes: 8, grains: 1500, smallGrains: 900, scenes: 3 },
+  /** Trails: how many things make a picture, how many stay apart (the largest), the days or months in one moment, moments, and scenes. */
+  trail: { least: 3, things: 14, days: 7, months: 3, moments: 4, scenes: 4 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */

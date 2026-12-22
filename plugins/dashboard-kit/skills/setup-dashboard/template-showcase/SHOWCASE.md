@@ -194,6 +194,8 @@ line that says so, when it has none. A layout that needs a computer screen has n
 | `water` | Every day (or month), or every thing, is a peak as high as its value. Drag the water up or down, or press a peak to bring it to that height: the peaks above it stay in full color, each with a dot on its tip, and the headline counts them, with their share of the total and, for up to three colors, how many of each. It opens at the average, and the button goes back there. Peaks are never joined: nothing lies between two days. Weekends have a color of their own; things stand by the `filter`'s color. The water's color is a token of the look and stands for no series. The scenes are the period and up to three fields. Also fits a phone, held either way | The question is how many pass a level, and which: good days, busy days, stores above a line. Needs **6 or more** days or months, or a field with **8 to 60** things. No target is needed, and none is invented | `looks/<look>.water.png` |
 | `jackbox` | Every thing is a circle on a line by how much it changed since the period before. Press one and **what its change is made of** jumps out of a box: a head on a spring for each part (the `series`), up for more, down for less, beside the change of the whole. Push a head back in and the whole shows the change as if that part had stayed the same; the real figure stays beside it |
 | `hops` | The same circles; press one and it hops from where it was to where it is now, **one hop for each part of its change**, over the line for more, the largest first, then back under it for less. Press an arch to take it out and the thing lands where it would be without it |
+| `flow` | The total as a river of grains, each the same amount, from one field through the `series` to another. Press a bar and it closes like a sluice: its grains pile up, the headline says what is left "without" it and which bar elsewhere loses the largest share. Press again, or the chip, and it runs on; a long press closes only while it lasts |
+| `trail` | Every thing is a circle, to the right by its amount, up by its change since one period earlier; a moment is 7 days (or 3 months) together. Time runs once and everyone wanders to where it is now; pull a circle back **along its own way** and time goes back for all of them |
 
 The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
 stage), but the timeline screen does not show them. Clicking a bar picks that thing (its pin shows its rank at the
@@ -266,6 +268,15 @@ thing, so they need rows in the period before. The fields are the `ranking` fiel
 name as a reason. Six parts at most stand on their own, the rest is Other; of more than 60 things those that changed most are there,
 and the screen says so. A part is a share of the change, **not proof of a cause**: say "most of it is sandwiches", never "because of
 sandwiches". The two show the same numbers: the box compares the sizes of the parts, the stones add them up one after another. Side by side in a switcher they repeat each other, so offer both only when the user asks. Their tabs carry the names of the views: name a `{ field }` view after its field ("Route"), not after what it shows ("Growth").
+
+The flow needs no entry of its own, but it needs fields: the `filter` (else the field with the fewest values) stands on the left, the `series`
+in the middle, and each other field of a `{ field }` view is a tab on the right (eight bars at most, the rest is Other; an end that is mostly Other
+is left out). So for "where does it come from and where does it go" make the start the filter, what it passes through the series, and the end a view.
+What a closed bar says is arithmetic (everything else stays as it is), not a forecast.
+
+The trails need no entry either: the fields are the same as the balloons', the period must be 10 days or 6 months at least, and the period before must
+be there. The 14 largest things are shown, and only those that have an amount all the time; the screen says so when some are missing. The figure in the
+headline is one moment (7 days or 3 months), **not the total of the period**: say so when the user compares it with another screen.
 
 The face-off has one optional entry, `versus: { field }`: whose values meet (default: the ranking field). Name a field
 when people compare something other than the ranked things: the retail example ranks 45 stores but compares countries

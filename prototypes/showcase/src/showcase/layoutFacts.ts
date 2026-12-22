@@ -33,6 +33,8 @@ export const LACKS: Record<LayoutName, readonly Lack[]> = {
   water: ["filter", "before", "kpis"],
   jackbox: ["filter", "time", "kpis"],
   hops: ["filter", "time", "kpis"],
+  flow: ["filter", "before", "time", "kpis"],
+  trail: ["filter", "kpis"],
 }
 
 /** Whether the viewer can narrow the whole screen: only then a filter set on another layout counts here. */

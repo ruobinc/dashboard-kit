@@ -94,6 +94,14 @@ export const SCORES = {
   }),
   jackbox: (facts) => causes(facts, 0.05),
   hops: (facts) => causes(facts, 0),
+  flow: ({ columns, off, from, to }) => ({
+    score: 0.25 + (columns > 2 ? 0.1 : 0) + 0.45 * clamp(off / 0.25),
+    why: off < 0.03 ? { en: `${to.en} are fed by all parts alike`, ja: `${to.ja}ごとの中身がほとんど同じ` } : { en: `from ${from.en} to ${to.en}: ${Math.round(off * 100)}% runs otherwise than if all were alike`, ja: `${from.ja}から${to.ja}へ。どれも同じ中身だった場合と${Math.round(off * 100)}%違う` },
+  }),
+  trail: ({ things, turned, by }) => ({
+    score: 0.25 + 0.45 * clamp(turned / things / 0.5) + 0.05 * clamp((things - 3) / 5),
+    why: turned === 0 ? { en: "nothing went from growing to shrinking or back", ja: "増減の向きが変わったものがない" } : { en: `${by.en}: ${turned} of ${things} went from growing to shrinking or back`, ja: `${by.ja}では、${things}件のうち${turned}件が、途中で増減の向きを変えた` },
+  }),
 }
 
 /** The same data for two layouts: when hardly anything has a part that pulls the other way or a clear largest one, there is little to take apart. */
@@ -223,6 +231,22 @@ async function measure(layout, model, load) {
     const scene = asked(causesData(model).scenes)
     const { things } = scene
     return { by: by(scene), things: things.length, split: things.filter((o) => o.parts.length > 1).length, against: things.filter((o) => o.parts.length > 1 && mainParts(o).against !== null).length }
+  }
+  if (layout === "flow") {
+    const { flowData, uneven } = await load("src/showcase/data/flow.ts")
+    const [scene] = flowData(model).scenes
+    return { columns: scene.columns.length, off: uneven(scene), from: by(scene.columns[0]), to: by(scene.columns.at(-1)) }
+  }
+  if (layout === "trail") {
+    const { growth, trailData } = await load("src/showcase/data/trail.ts")
+    const scene = asked(trailData(model).scenes)
+    const { things } = scene
+    // Clearly on one side at one moment and on the other at another.
+    const turned = things.filter((o) => {
+      const all = o.now.map((_, i) => growth(o, i))
+      return Math.min(...all) < -0.02 && Math.max(...all) > 0.02
+    }).length
+    return { by: by(scene), things: things.length, turned }
   }
   return {}
 }
