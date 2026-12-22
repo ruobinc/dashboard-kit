@@ -92,6 +92,16 @@ export const SCORES = {
     score: 0.2 + 0.45 * clamp((share - over / peaks) / 0.25),
     why: { en: `${over} of ${peaks} ${unit}s lie above the average and make ${percent(share)} of the total`, ja: ((n) => `${peaks}${n}のうち${over}${n}が平均を超え、全体の${percent(share)}を占める`)({ day: "日", month: "か月", thing: "件" }[unit]) },
   }),
+  jackbox: (facts) => causes(facts, 0.05),
+  hops: (facts) => causes(facts, 0),
+}
+
+/** The same data for two layouts: when hardly anything has a part that pulls the other way or a clear largest one, there is little to take apart. */
+function causes({ things, split, against, by }, more) {
+  return {
+    score: 0.25 + more + 0.25 * clamp(split / things) + 0.25 * clamp(against / things / 0.6),
+    why: { en: `${by.en}: in ${against} of ${things}, some parts grew while others shrank`, ja: `${by.ja}では、${things}件のうち${against}件で、増えた中身と減った中身が混ざっている` },
+  }
 }
 
 /** The facts SCORES asks for, read from a model that was loaded for the layout. */
@@ -207,6 +217,12 @@ async function measure(layout, model, load) {
       return { over: over.length, peaks: s.peaks.length, share: sum(over.map((i) => s.peaks[i].value)) / water.total, unit: s.kind === "day" || s.kind === "month" ? s.kind : "thing" }
     })
     return facts.sort((a, b) => b.share - b.over / b.peaks - (a.share - a.over / a.peaks))[0]
+  }
+  if (layout === "jackbox" || layout === "hops") {
+    const { causesData, mainParts } = await load("src/showcase/data/causes.ts")
+    const scene = asked(causesData(model).scenes)
+    const { things } = scene
+    return { by: by(scene), things: things.length, split: things.filter((o) => o.parts.length > 1).length, against: things.filter((o) => o.parts.length > 1 && mainParts(o).against !== null).length }
   }
   return {}
 }

@@ -362,6 +362,38 @@ export const CLAIMS = {
       yield [`${s.id}, the average`, s.mean, csv.add() / (dated ? csv.dated : csv.amounts(levelField(recipe, s)).length)]
     }
   },
+  jackbox: causeClaims,
+  hops: causeClaims,
+}
+
+/** What a change is made of: every thing now and before, and every part of it. */
+function* causeClaims(c) {
+  const { model, recipe, csv, causesData, OTHER } = c
+  const all = causesData(model)
+  const periods = [["now", "now"], ["was", "was"]]
+  for (const [key, when] of periods) yield [`the total, ${when}`, all[key], csv.add({}, { when })]
+  yield ["the total change", all.change, csv.add() - csv.add({}, { when: "was" })]
+  for (const s of all.scenes) {
+    const field = levelField(recipe, s)
+    const alive = csv.values(field).map((v) => ["now", "was"].map((when) => csv.add({ [field]: v }, { when })))
+    const present = alive.filter(([a, b]) => a !== 0 || b !== 0)
+    yield [`${s.id}, how many`, s.of, present.length]
+    yield [`${s.id}, how many rose`, s.rose, present.filter(([a, b]) => a - b > 1e-6 * Math.max(1, a, b)).length]
+    const largest = present.map(([a, b]) => Math.abs(a - b)).sort((a, b) => b - a).slice(0, s.things.length)
+    yield [`${s.id}, all that are shown`, total(s.things.map((o) => Math.abs(o.change))), total(largest)]
+    for (const o of s.things) {
+      const where = { [field]: o.id }
+      for (const [key, when] of periods) yield [`${s.id}, ${o.id}, ${when}`, o[key], csv.add(where, { when })]
+      yield [`${s.id}, ${o.id}, the parts together`, total(o.parts.map((p) => p.change)), csv.add(where) - csv.add(where, { when: "was" })]
+      yield [`${s.id}, ${o.id}, the parts as written`, total(o.parts.map((p) => p.written)), o.written]
+      // What is folded into Other is not named, so only the parts with a name are looked up; the sum above holds the rest.
+      for (const p of o.parts) {
+        if (p.id === OTHER) continue
+        for (const [key, when] of periods) yield [`${s.id}, ${o.id}, ${p.id}, ${when}`, p[key], both(c, [where, { [s.by]: p.id }], { when })]
+        yield [`${s.id}, ${o.id}, ${p.id}, as written`, Math.min(1, Math.abs(p.written - p.change)), Math.abs(p.written - p.change)]
+      }
+    }
+  }
 }
 
 /** One row of a face-off's breakdown (also a card's) on the CSV side. */
@@ -381,7 +413,7 @@ function* bucketRunning(at, buckets, { field, until, where, hidden }, c) {
         yield [`${at}, ${b.id}, ${model.series[s]}, ${when}`, value, hidden.has(model.series[s]) ? 0 : both(c, [where, { [field]: b.id }, { [recipe.data.series]: one(model.series[s]) }], { when, until })]
 }
 
-const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water"]
+const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water", "causes"]
 
 /**
  * Compares one layout with the rows. `model`: a ShowcaseModel that was loaded for the layout.

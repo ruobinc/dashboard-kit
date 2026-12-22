@@ -202,6 +202,24 @@ export const LAYOUTS = [
     keywords: ["above", "below", "exceed", "exceeded", "threshold", "at least", "good days", "peak days", "busy days", "how many days", "超えた", "超える", "上回", "以上の", "基準", "何日", "忙しい日", "多い日"],
     related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
   },
+  {
+    name: "jackbox",
+    family: "causes",
+    title: "Jack-in-the-box",
+    summary: "Open one thing: the parts of its change jump out on springs, up or down; push one back in to see the change without it",
+    grains: ["daily", "monthly"],
+    keywords: ["what made it grow", "what drove", "drivers", "why did", "behind the change", "contributed", "contribution", "何のせい", "なぜ増え", "なぜ減", "要因", "原因", "増減の内訳", "寄与", "理由"],
+    related: ["grew", "growth", "touch", "event", "exhibition", "伸び", "増減", "触", "展示会", "イベント"],
+  },
+  {
+    name: "hops",
+    family: "causes",
+    title: "Stepping stones",
+    summary: "Open one thing: it hops from where it was to where it is, one hop for each part of its change; take a hop out to see where it would land",
+    grains: ["daily", "monthly"],
+    keywords: ["step by step", "bridge", "waterfall", "from before to now", "how it got", "ウォーターフォール", "積み上げ", "順にたど", "どうやって増え", "前から今"],
+    related: ["what drove", "drivers", "why did", "grew", "growth", "touch", "何のせい", "要因", "原因", "増減", "伸び", "触"],
+  },
 ]
 
 /**
@@ -213,7 +231,7 @@ export const ASKS = {
   parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
-  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["stage", "deck", "timeline"] },
+  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["jackbox", "hops", "stage"] },
   "what-if": { means: "what it would take: to pass someone, reach a target, bring something down", layouts: ["balloons", "timeline", "droplets"] },
   compare: { means: "how two of them compare", layouts: ["faceoff", "zipper", "cards"] },
   gap: { means: "when one caught up with or overtook another, how the gap moved", layouts: ["zipper", "faceoff", "timeline"] },

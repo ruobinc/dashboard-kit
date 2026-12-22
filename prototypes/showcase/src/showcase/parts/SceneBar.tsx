@@ -1,6 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle"
 import { ToggleGroup } from "@base-ui/react/toggle-group"
-import { ArrowDown, ArrowUp, Layers2, MoveHorizontal, Music2, Pause, Play, RotateCcw, Scale, Shuffle, Waves, Wind } from "lucide-react"
+import { ArrowDown, ArrowUp, Layers2, MoveHorizontal, Music2, Pause, Play, RotateCcw, Scale, Shuffle, SkipForward, Waves, Wind } from "lucide-react"
 
 import { t } from "@/i18n"
 
@@ -37,7 +37,7 @@ export function SceneBar() {
   const scenes = play ? playScenes(play) : cuts ? cuts.map((s) => ({ id: s.id, name: "kind" in s ? sceneName(s) : magnetScene(s.id) })) : guess ? guess.data.scenes.map((s) => ({ id: s.id, name: s.kind === "whole" ? t.showcaseKit.sceneWhole : displayValue(s.id) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
   const own = drop ? t.showcaseKit.dropShake : magnets ? t.showcaseKit.magnetReset : guess ? t.showcaseKit.guessAgain : play ? playAct(play) : null
-  const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : play?.layout === "strings" ? Music2 : play?.layout === "balloons" ? (recipe.data.measure.good === "down" ? ArrowDown : ArrowUp) : play?.layout === "knockout" ? Wind : play?.layout === "balance" ? Scale : play?.layout === "water" ? Waves : RotateCcw
+  const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : play?.layout === "strings" ? Music2 : play?.layout === "balloons" ? (recipe.data.measure.good === "down" ? ArrowDown : ArrowUp) : play?.layout === "knockout" ? Wind : play?.layout === "balance" ? Scale : play?.layout === "water" ? Waves : play?.layout === "jackbox" || play?.layout === "hops" ? SkipForward : RotateCcw
   return (
     <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
       <ToggleGroup

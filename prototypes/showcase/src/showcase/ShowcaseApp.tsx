@@ -9,6 +9,7 @@ import { BalanceChart } from "./chart/BalanceChart"
 import { KnockoutChart } from "./chart/KnockoutChart"
 import { WaterChart } from "./chart/WaterChart"
 import { CardsChart } from "./chart/CardsChart"
+import { CausesChart } from "./chart/CausesChart"
 import { DropChart } from "./chart/DropChart"
 import { MagnetChart } from "./chart/MagnetChart"
 import { GuessChart } from "./chart/GuessChart"
@@ -514,6 +515,10 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
             play?.layout === "balance" && <BalanceChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "water" ? (
             play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "jackbox" || layout === "hops" ? (
+            (play?.layout === "jackbox" || play?.layout === "hops") && (
+              <CausesChart key={`${layout} ${play.data.scenes[scene].id}`} kind={layout} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            )
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

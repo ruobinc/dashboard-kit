@@ -3,7 +3,7 @@ import * as React from "react"
 import type { Point } from "./useCanvas"
 
 // The hand of the layouts that play with one thing at a time (zipper, cards, strings, balloons,
-// droplets, knock-out, balance, water): press, drag, let go, tap, hover, and a swipe where nothing was taken.
+// droplets, knock-out, balance, water, jack-in-the-box, stepping stones): press, drag, let go, tap, hover, and a swipe where nothing was taken.
 
 /** A press that moves further than this, in px, is a drag; less is a tap. */
 const TAP = 5

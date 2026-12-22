@@ -107,6 +107,8 @@ const en: PickText = {
     knockout: { tells: "Who depends on what: the ranking without one part", touch: "Swipe a block out", needs: "needs {parts} or more kinds in the colors and {least} or more items" },
     balance: { tells: "How many small ones make up for a large one", touch: "Put them on the pans", needs: "needs {least} or more items" },
     water: { tells: "How many lie above a level, and which", touch: "Move the water", needs: "needs {steps} or more days or months, or {least} to {peaks} items" },
+    jackbox: { tells: "What made one item grow or shrink, as sizes side by side", touch: "Push a part back into the box", needs: "needs {least} or more items, a breakdown and a period before" },
+    hops: { tells: "What made one item grow or shrink, one step after another", touch: "Take a step out", needs: "needs {least} or more items, a breakdown and a period before" },
   },
 }
 
@@ -173,6 +175,8 @@ const ja: PickText = {
     knockout: { tells: "何に頼っているか。1つ抜くと順位がどうなるか", touch: "段を横に払う", needs: "色分けが{parts}種類以上、項目が{least}件以上必要です" },
     balance: { tells: "小さいものをいくつ足すと、大きいものに並ぶか", touch: "皿に載せる", needs: "{least}件以上の項目が必要です" },
     water: { tells: "ある高さを超えたのは、いくつで、どれか", touch: "水面を動かす", needs: "{steps}日（か月）以上か、{least}〜{peaks}件の項目が必要です" },
+    jackbox: { tells: "1件の増減は何のせいか。中身の大きさを並べて比べる", touch: "頭を箱に押し込む", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
+    hops: { tells: "1件の増減は何のせいか。前から今まで1歩ずつたどる", touch: "山を抜く", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
   },
 }
 

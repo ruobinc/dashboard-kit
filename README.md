@@ -12,7 +12,7 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: seventeen layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: nineteen layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
 fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
 them, **Scene deck**, the views as full-screen
@@ -20,7 +20,8 @@ scenes with one huge figure each, **Drop**, every thing a ball that falls into i
 drawn to magnets for growth, size or a share, which the viewer moves, **Guess**, where the viewer draws the second half of the
 period and the real line answers, **Zipper**, two running totals that open as they drift apart, **Hand of cards**, mixes laid on one another until only
 the difference is left, **Strings**, lines that ring together when they move alike, **Balloons**, pulled up to see whom one would pass, **Droplets**, water that runs together into any sum, **Knock-out**, towers that lose one part at a time and change places, **Balance**, any things against
-any others on two pans, and **Water**, a level the viewer moves to see what stays above it) and eight looks. `/dashboard-kit:showcase`
+any others on two pans, **Water**, a level the viewer moves to see what stays above it, **Jack-in-the-box**, one thing's change whose parts jump out on springs, and
+**Stepping stones**, the same change as hops from before to now) and eight looks. `/dashboard-kit:showcase`
 opens a page with every layout that fits the data, the best three first, with the user's own numbers in them to touch and pick. These are sample images
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
@@ -125,6 +126,18 @@ Water, in two of them (every look has one: `looks/<look>.water.png`); it also fi
 | Risograph | Blueprint (dark) |
 |---|---|
 | ![Risograph water](prototypes/showcase/looks/risograph.water.png) | ![Blueprint water](prototypes/showcase/looks/blueprint.water.png) |
+
+Jack-in-the-box, in two of them (every look has one: `looks/<look>.jackbox.png`); it also fits a phone:
+
+| Tactile Pop | Aurora Night |
+|---|---|
+| ![Tactile Pop jackbox](prototypes/showcase/looks/tactile-pop.jackbox.png) | ![Aurora Night jackbox](prototypes/showcase/looks/aurora-night.jackbox.png) |
+
+Stepping stones, in two of them (every look has one: `looks/<look>.hops.png`); it also fits a phone:
+
+| Swiss Poster | Precision Glass |
+|---|---|
+| ![Swiss Poster hops](prototypes/showcase/looks/swiss-poster.hops.png) | ![Precision Glass hops](prototypes/showcase/looks/precision-glass.hops.png) |
 
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 

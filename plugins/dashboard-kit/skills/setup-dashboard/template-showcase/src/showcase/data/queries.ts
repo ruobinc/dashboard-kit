@@ -159,7 +159,7 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
   }
-  const nested = ["splitmap", "balloons", "droplets", "knockout", "balance", "water"].includes(recipe.layout ?? "")
+  const nested = ["splitmap", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops"].includes(recipe.layout ?? "")
   if (nested || recipe.layout === "drop" || recipe.layout === "magnets") {
     const dimensions = (nested ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]

@@ -842,6 +842,17 @@ export async function dataFit(recipe, fields, shown = {}) {
     const { least, steps, peaks } = LIMITS.water
     if (!waterData(model)) errors.push(`layout "water" needs ${steps} or more days or months, or a field with ${least} to ${peaks} things`)
   }
+  if (recipe.layout === "jackbox" || recipe.layout === "hops") {
+    const { causesData, mainParts } = await load("src/showcase/data/causes.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const causes = causesData(model)
+    if (!causes) errors.push(`layout "${recipe.layout}" needs rows in the period before, and a field with ${LIMITS.jackbox.least} or more things whose change has several parts (values of the series)`)
+    else {
+      const cut = causes.scenes.find((s) => s.things.length < s.of)
+      if (cut) notes.push(`${recipe.layout}: ${cut.things.length} of ${cut.of} things stand there, those that changed most, and the screen says so; tell the user`)
+      if (causes.scenes[0].things.every((o) => o.parts.length < 2 || mainParts(o).against === null)) notes.push(`${recipe.layout}: in every thing all parts moved the same way; another series tells more`)
+    }
+  }
   // The numbers this layout draws, against the rows added up again (reconcile.mjs).
   if (errors.length === 0 && CLAIMS[recipe.layout ?? "stage"]) {
     const { compared, wrong } = await reconcile(recipe.layout ?? "stage", { model, records, fields })
