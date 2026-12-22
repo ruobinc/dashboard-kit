@@ -646,6 +646,13 @@ async function dataFileProblems(recipe, fields, shown) {
   shown.series = model.series
   shown.tabs = model.filterValues
   const { errors, notes } = model.dataProblems()
+  if (recipe.layout === "mosaic") {
+    const { mosaicContrast, mosaicScenes } = await import(pathToFileURL(join(root, "src/showcase/data/mosaic.ts")).href)
+    const cuts = mosaicScenes(model)
+    if (cuts.length < 2) errors.push('layout "mosaic" needs two or more cuts: a filter, views by a field with 2 to 8 values, or a period of whole weeks')
+    else if (cuts.every((c) => mosaicContrast(c) < 0.05))
+      notes.push("mosaic: every column has nearly the same mix, so the picture is flat; another layout, or another series field, shows more")
+  }
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }

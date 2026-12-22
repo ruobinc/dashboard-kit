@@ -5,11 +5,13 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
+import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import type { Scale } from "./chart/views"
 import { sceneFact } from "./data/deck"
 import { ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
+import { mosaicScenes } from "./data/mosaic"
 import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
@@ -180,6 +182,7 @@ export function ShowcaseApp() {
     const unit = dotAmount(sum(totals), small ? LIMITS.particles.smallDots : LIMITS.particles.dots)
     return { scenes, unit, counts: wholeParts(totals, Math.round(sum(totals) / unit)) }
   }, [model, small])
+  const mosaic = React.useMemo(() => (layout === "mosaic" && model ? { scenes: mosaicScenes(model) } : null), [model])
   // The face-off: any two things, opening on the largest pair that makes a contest.
   const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
   const [pair, setPair] = React.useState<[string, string] | null>(null)
@@ -197,7 +200,7 @@ export function ShowcaseApp() {
     },
     [versus, opening]
   )
-  const sceneCount = layout === "deck" && model ? recipe.views.length : (particles?.scenes.length ?? 0)
+  const sceneCount = layout === "deck" && model ? recipe.views.length : ((particles ?? mosaic)?.scenes.length ?? 0)
   const deck = React.useMemo(() => {
     if (layout !== "deck" || !model) return null
     const { current, previous } = model.kpis(filter)
@@ -269,6 +272,7 @@ export function ShowcaseApp() {
     setLift,
     adjust,
     particles,
+    mosaic,
     deck,
     versus:
       versus && sides
@@ -312,7 +316,8 @@ export function ShowcaseApp() {
     },
   }
 
-  const deckTouch = {
+  /** Swiping through the scenes (deck, mosaic); any press stops playing. */
+  const sceneTouch = {
     onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
     onTouch: () => setPlaying(false),
   }
@@ -343,6 +348,10 @@ export function ShowcaseApp() {
                 onTouch={() => setPlaying(false)}
               />
             )
+          ) : layout === "mosaic" ? (
+            mosaic && mosaic.scenes.length > 0 && (
+              <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
+            )
           ) : layout === "particles" ? (
             particles && (
               <ParticleChart
@@ -372,7 +381,7 @@ export function ShowcaseApp() {
                 scale={scale}
                 spotlight={spotlight}
                 race={race}
-                deck={deck ? deckTouch : undefined}
+                deck={deck ? sceneTouch : undefined}
               />
             )
           )

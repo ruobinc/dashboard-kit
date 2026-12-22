@@ -35,9 +35,9 @@ for (const look of readLooks()) {
     await page.goto(`${values.url}/?look=${look.name}&layout=${layout}&locale=en`)
     await page.waitForSelector({ particles: "canvas[data-dots]", faceoff: "svg[data-faceoff]" }[layout] ?? "svg rect[data-key]")
     await page.evaluate(() => document.fonts.ready)
-    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck"].includes(layout) ? 1800 : 1200)
+    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck", "mosaic"].includes(layout) ? 1800 : 1200)
     // The whole looks alike on any data; the second scene shows what the layout does.
-    if (layout === "particles") {
+    if (layout === "particles" || layout === "mosaic") {
       await page.locator("footer button").nth(1).click()
       await page.waitForTimeout(1500)
     }

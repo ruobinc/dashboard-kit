@@ -14,6 +14,7 @@ function sceneName(scene: ParticleScene) {
   if (scene.kind === "whole") return t.showcaseKit.sceneWhole
   if (scene.kind === "filter") return t.showcase.filterLabel
   if (scene.kind === "series") return t.showcaseKit.sceneSeries
+  if (scene.kind === "date" && "date" in scene.view.by && scene.view.by.date === "weekday") return t.showcaseKit.weekday
   if (scene.kind === "date") return periodUnit(recipe) === "month" ? t.showcaseKit.sceneMonths : t.showcaseKit.sceneDays
   return t.showcase.views[scene.id as ViewKey]
 }
@@ -23,8 +24,9 @@ function sceneName(scene: ParticleScene) {
  * choosing a scene, an arrow key or a press on the chart stops it there.
  */
 export function SceneBar() {
-  const { particles, deck, scene, setScene, playing, setPlaying } = useShowcase()
-  const scenes = particles ? particles.scenes.map((s) => ({ id: s.id, name: sceneName(s) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
+  const { particles, mosaic, deck, scene, setScene, playing, setPlaying } = useShowcase()
+  const cuts = (particles ?? mosaic)?.scenes
+  const scenes = cuts ? cuts.map((s) => ({ id: s.id, name: sceneName(s) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
   return (
     <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">

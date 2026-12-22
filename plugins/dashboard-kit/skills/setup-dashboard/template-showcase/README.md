@@ -14,19 +14,19 @@ npm run example -- web-traffic    # switch to a worked example: retail, web-traf
 npm run profile -- data/showcase.csv   # look at a CSV before writing its recipe
 ```
 
-Dev-only URL overrides: `?look=editorial-paper|tactile-pop|obsidian-stage|precision-glass|swiss-poster|blueprint|risograph|aurora-night`, `?layout=stage|timeline|particles|faceoff|deck`, `?view=<a view id in the recipe>`, `?locale=ja`.
+Dev-only URL overrides: `?look=editorial-paper|tactile-pop|obsidian-stage|precision-glass|swiss-poster|blueprint|risograph|aurora-night`, `?layout=stage|timeline|particles|faceoff|deck|mosaic`, `?view=<a view id in the recipe>`, `?locale=ja`.
 Builds ignore them.
 
 ## How the screen is put together
 
 | Path | Purpose |
 |---|---|
-| `src/showcase/recipe.ts` | The recipe: look and layout names (`stage`, `timeline`, `particles`, `faceoff` or `deck`), which fields are the date (and its period, in days or months), measure, series (colors), filter tabs and ranking; the KPIs; two to six views (bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell or bridge) |
+| `src/showcase/recipe.ts` | The recipe: look and layout names (`stage`, `timeline`, `particles`, `faceoff`, `deck` or `mosaic`), which fields are the date (and its period, in days or months), measure, series (colors), filter tabs and ranking; the KPIs; two to six views (bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell or bridge) |
 | `src/lib/data/fields.ts`, `src/i18n/messages/showcase.ts`, `data/showcase.csv` | With the recipe, the four files of a data set: field names, the screen's text in en and ja, and the dev data |
 | `examples/` | Worked examples (retail, web traffic, support desk with daily data; HR with monthly data), each the four files; `npm run example -- <name>` copies one in |
 | `docs/gallery/` | Reference screenshots of the worked examples, for the self-review |
 | `src/showcase/recipe.types.ts` | The recipe's shape, its limits and `recipeProblems()` (used by `check:showcase` and the tests) |
-| `src/showcase/stage/` | The Stage skeleton: fixed slots and sizes in two width bands (1280–1599, 1600+), the plot safe area, `FloatingPanel` (the only glass). `WideStage` is the skeleton without panels (particles) and `SplitStage` the one of two halves (face-off) and `DeckStage` the one of full-screen scenes (deck); all three also fit a phone; `skeletons.ts` names the skeleton of each layout |
+| `src/showcase/stage/` | The Stage skeleton: fixed slots and sizes in two width bands (1280–1599, 1600+), the plot safe area, `FloatingPanel` (the only glass). `WideStage` is the skeleton without panels (particles, mosaic) and `SplitStage` the one of two halves (face-off) and `DeckStage` the one of full-screen scenes (deck); all three also fit a phone; `skeletons.ts` names the skeleton of each layout |
 | `src/showcase/parts/` | Top bar (filter tabs), view switcher, KPI, series (legend and checkboxes), ranking; for the timeline layout the scrubber, the movers panel and the Compare panel (goal, leave one out, What-if) (`registry.tsx` places the parts of each layout) |
 | `src/showcase/chart/` | The hero chart in SVG: `layout.ts` (bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge and the timeline's race; d3-hierarchy for the treemap and bubbles), `morph.ts` (keyed transitions), `Tooltip.tsx` (values on hover). The particles layout draws on a canvas instead: `ParticleChart.tsx`, `particleLayout.ts` (where the dots rest), `particleEngine.ts` (how they move); its scenes and dot counts are in `data/particles.ts`. The face-off is `FaceoffChart.tsx` and `faceoffLayout.ts`, its numbers `data/versus.ts`. The deck uses the same views and forms as the Stage; `data/deck.ts` picks each scene's statement and `throughBands` in `morph.ts` is its way between them |
 | `src/showcase/data/` | Aggregate queries built from the recipe, the model (ratios as sum/sum, Other past the limits), synthetic data for `npm run dev`, the Tableau source for `npm run build` |

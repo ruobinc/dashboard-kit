@@ -64,6 +64,8 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.equal(deal(looks, { purpose: "2つの国の比較" })[0].layout, "faceoff")
   assert.equal(deal(looks, { purpose: "社内発表" })[0].layout, "deck")
   assert.ok(deal(looks, { purpose: "Event or keynote" }).slice(0, 2).some((c) => c.layout === "deck"))
+  assert.equal(deal(looks, { purpose: "商品の構成比と偏り" })[0].layout, "mosaic")
+  assert.equal(deal(looks, { purpose: "Sales meeting", show: "market share by segment" })[0].layout, "mosaic")
   // A workshop leans to the face-off, but what to show decides.
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time" })[0].layout, "timeline")
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "What the total is made of" })[0].layout, "particles")

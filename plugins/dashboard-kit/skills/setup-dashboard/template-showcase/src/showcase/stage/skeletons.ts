@@ -17,4 +17,5 @@ export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNod
   particles: WideStage,
   faceoff: SplitStage,
   deck: DeckStage,
+  mosaic: WideStage,
 }

@@ -28,6 +28,8 @@ The skeleton decides placement; nothing else does.
   every size, a phone held either way included, and every group's name is readable under it.
 - The face-off has no panels: 4–5 when both names, totals and all row names read at a glance, the two halves tell
   apart at thumbnail size, and nothing covers the spine; 2 when a row name is cut or a bar hides a number.
+- The mosaic has no panels: 4–5 when every column of 5% or more has its name, and the widths, not the names, say what is
+  large; 2 when all columns look alike in every cut.
 - The deck has no panels: 4–5 when the statement and its figure read from across a room, the figure never touches the
   filter tabs or the key, and the chart reaches both edges; 2 when two scenes say the same thing.
 - 3 or lower: a panel moved, grew or shrank to fit its content; a mark or label under a panel; a gap that differs
@@ -71,7 +73,7 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
 - 4–5: switching views moves the same keyed marks to their new places and shapes in 0.6–0.9 s with no flash,
   jump or blank frame; labels leave before the move and return after it; with `prefers-reduced-motion: reduce`
   the new view shows at once; nothing moves on its own.
-- The particles take about 1.1 s and the deck up to 1.4 s, because their marks go through a common state: that is their
+- The particles take about 1.1 s, the mosaic up to 1.3 s and the deck up to 1.4 s, because their marks go through a common state: that is their
   right time, not a fault. Dots may cross the headline on their way, and marks may shrink into the spine (face-off) or
   the floor (deck) and rise again.
 - 3 or lower: marks disappearing and reappearing instead of moving; a frame where marks overlap labels badly;
@@ -83,7 +85,7 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
   once; the active filter is visible in the controls; everything works from the keyboard. A recipe without a
   filter has no tabs: score the checkboxes alone, and say so in the evidence (no tabs is not a problem).
 - Layouts without checkboxes: score what the layout has instead. Particles: the color key lights one series in every
-  scene. Face-off: a new opponent changes both totals, the bars and the wins together. Deck: the tabs change the
+  scene. Mosaic: the color key puts one series on the baseline in every cut. Face-off: a new opponent changes both totals, the bars and the wins together. Deck: the tabs change the
   statement, the figure and the chart together, and the color key lights a series.
 - 3 or lower: a part that ignores a filter; a filter state that cannot be seen or undone.
 

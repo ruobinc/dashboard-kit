@@ -37,6 +37,12 @@ export const PARTICLE_MOTION = { extraMs: 200, stagger: 0.35, arc: 0.16, entranc
  */
 export const DECK_MOTION = { fold: 480, entrance: { ms: 1100, ease: "crisp", stagger: 0.45 } } as const satisfies { fold: number; entrance: LookMotion }
 
+/**
+ * The mosaic layout's motion (stop Q): the columns level out to the overall mix (`level` ms), are
+ * cut anew unseen, and part again in the look's own time. The entrance plays once: they rise.
+ */
+export const MOSAIC_MOTION = { level: 420, stagger: 0.25, entrance: { ms: 1100, ease: "crisp", stagger: 0.45 } } as const satisfies { level: number; stagger: number; entrance: LookMotion }
+
 /** Time per scene while a scene bar plays. */
 export const SCENE_MS = 3200
 

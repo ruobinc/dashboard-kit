@@ -664,3 +664,9 @@ Later:
 - The word that counts things in ja (件), from the recipe's text.
 - A `check:showcase` note when one thing's change stands far out and no view shows it.
 - The deck's bridge tooltip covers a row name. Two close navies in Editorial Paper.
+
+## Stop Q — Mosaic, the sixth layout (2026-12-22)
+
+- `layout: "mosaic"`, no new recipe entry. Between cuts the columns pass through the overall mix.
+- A widened column is marked as such, because its width no longer is its amount.
+- `hero` type is also limited by the width of the screen (11vw).

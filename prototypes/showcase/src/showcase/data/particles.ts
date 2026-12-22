@@ -26,46 +26,57 @@ export function foldTiny(buckets: Bucket[]): Bucket[] {
   return [...buckets.filter((b) => !tiny.includes(b)), tiny.reduce(add)]
 }
 
-/** The scenes of this data: the whole, the filter, the series, up to two field views, the days or months. */
-export function particleScenes(model: ShowcaseModel): ParticleScene[] {
-  const { recipe, series } = model
-  const all: Filter = { value: null, series: new Set(series) }
-  const spec = (by: BucketBy): ViewSpec => ({ id: "particles", form: "waffle", by })
-  const totals = model.seriesItems(all).map((s) => Math.max(0, s.value))
-  const total = sum(totals)
-  const scenes: ParticleScene[] = [{ id: "whole", kind: "whole", view: spec({ field: recipe.data.series }), buckets: [{ id: "whole", values: totals }] }]
-  if (recipe.data.filter !== undefined && model.filterValues.length > 1) {
-    const buckets = model.filterValues.map((value) => ({ id: value, values: model.seriesItems({ value, series: all.series }).map((s) => Math.max(0, s.value)) }))
-    scenes.push({ id: "filter", kind: "filter", view: spec({ field: recipe.data.filter }), buckets })
-  }
-  scenes.push({
-    id: "series",
-    kind: "series",
-    view: spec({ field: recipe.data.series }),
-    buckets: series.map((id, i) => ({ id, values: totals.map((v, j) => (i === j ? v : 0)) })),
-  })
+const everything = (model: ShowcaseModel): Filter => ({ value: null, series: new Set(model.series) })
+const amounts = (b: Bucket): Bucket => ({ id: b.id, values: b.values.map((x) => Math.max(0, x)) })
+const spec = (by: BucketBy, id = "particles"): ViewSpec => ({ id, form: "waffle", by })
+
+/** The scene that groups by the filter's values; none without a filter. */
+export function filterScene(model: ShowcaseModel): ParticleScene[] {
+  const field = model.recipe.data.filter
+  if (field === undefined || model.filterValues.length < 2) return []
+  const buckets = model.filterValues.map((value) => ({ id: value, values: model.seriesItems({ value, series: new Set(model.series) }).map((s) => Math.max(0, s.value)) }))
+  return [{ id: "filter", kind: "filter", view: spec({ field }), buckets }]
+}
+
+/** Up to `count` scenes that group by a field of the recipe's views, each with a few groups. */
+export function fieldScenes(model: ShowcaseModel, count: number): ParticleScene[] {
+  const { recipe } = model
+  const scenes: ParticleScene[] = []
   const seen = new Set<string>()
   // The ranked things first: people ask who leads, and there may be only one place.
   const ranked = (v: ViewSpec) => "field" in v.by && v.by.field === recipe.data.ranking.field
   for (const v of [...recipe.views.filter(ranked), ...recipe.views.filter((v) => !ranked(v))]) {
-    // The last place is the dates'. Ordered fields (hours, steps) are not groups of a whole.
-    if (scenes.length >= MAX_SCENES - 1) break
+    if (scenes.length >= count) break
+    // Ordered fields (hours, steps) are not groups of a whole.
     if (!("field" in v.by) || v.by.order === "number" || v.by.field === recipe.data.series || seen.has(v.by.field)) continue
     seen.add(v.by.field)
-    const raw = model.buckets({ ...spec({ field: v.by.field }), id: v.id, detail: v.detail }, all).map((b) => ({ id: b.id, values: b.values.map((x) => Math.max(0, x)) }))
-    const buckets = foldTiny(raw)
+    const view: ViewSpec = { ...spec({ field: v.by.field }, v.id), detail: v.detail }
+    const buckets = foldTiny(model.buckets(view, everything(model)).map(amounts))
+    const total = sum(buckets.flatMap((b) => b.values))
     const other = buckets.find((b) => b.id === OTHER)
     if (buckets.length < 2 || buckets.length > MAX_GROUPS || (other && sum(other.values) > total * MAX_OTHER)) continue
-    scenes.push({ id: v.id, kind: "field", view: { ...spec({ field: v.by.field }), id: v.id, detail: v.detail }, buckets })
+    scenes.push({ id: v.id, kind: "field", view, buckets })
   }
-  const by: BucketBy = { date: periodUnit(recipe) }
-  scenes.push({
-    id: "date",
-    kind: "date",
-    view: { id: "particles", form: "bars", by },
-    buckets: model.buckets({ id: "particles", form: "bars", by }, all).map((b) => ({ id: b.id, values: b.values.map((x) => Math.max(0, x)) })),
-  })
   return scenes
+}
+
+/** The scene of the period's days, months or weekdays, in order. */
+export function dateScene(model: ShowcaseModel, date: "day" | "month" | "weekday"): ParticleScene {
+  const view: ViewSpec = { id: "particles", form: "bars", by: { date } }
+  return { id: "date", kind: "date", view, buckets: model.buckets(view, everything(model)).map(amounts) }
+}
+
+/** The scenes of this data: the whole, the filter, the series, up to two field views, the days or months. */
+export function particleScenes(model: ShowcaseModel): ParticleScene[] {
+  const { recipe, series } = model
+  const totals = model.seriesItems(everything(model)).map((s) => Math.max(0, s.value))
+  const first: ParticleScene[] = [
+    { id: "whole", kind: "whole", view: spec({ field: recipe.data.series }), buckets: [{ id: "whole", values: totals }] },
+    ...filterScene(model),
+    { id: "series", kind: "series", view: spec({ field: recipe.data.series }), buckets: series.map((id, i) => ({ id, values: totals.map((v, j) => (i === j ? v : 0)) })) },
+  ]
+  // The last place is the dates'.
+  return [...first, ...fieldScenes(model, MAX_SCENES - 1 - first.length), dateScene(model, periodUnit(recipe))]
 }
 
 /** The amount of one dot: the smallest 1, 2 or 5 × 10ⁿ (at least 1) that makes at most `max` dots. */

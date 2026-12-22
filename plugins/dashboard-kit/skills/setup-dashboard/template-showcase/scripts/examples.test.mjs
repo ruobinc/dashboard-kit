@@ -15,6 +15,7 @@ const { recipeProblems, summingNotes, periodUnit } = await load("src/showcase/re
 const { periodTextProblems } = await load("scripts/check-showcase.mjs")
 const { ShowcaseModel, NET, sum } = await load("src/showcase/data/model.ts")
 const { particleScenes, dotAmount, wholeParts, splitDots } = await load("src/showcase/data/particles.ts")
+const { mosaicScenes } = await load("src/showcase/data/mosaic.ts")
 const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
 const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -82,6 +83,11 @@ for (const name of names) {
     const detailed = { ...recipe, views: recipe.views.map((v) => ("field" in v.by ? { ...v, detail: recipe.data.series } : v)) }
     const detailedScenes = particleScenes(new ShowcaseModel(await loadShowcase(source, detailed), detailed))
     assert.deepEqual(detailedScenes.map((s) => [s.id, s.buckets.length]), scenes.map((s) => [s.id, s.buckets.length]))
+
+    // The mosaic: at least two cuts of the same total, with the same amount of every color.
+    const cuts = mosaicScenes(model)
+    assert.ok(cuts.length >= 2 && cuts.length <= LIMITS.mosaic.scenes, `${cuts.length} cuts`)
+    for (const cut of cuts) scenes[0].buckets[0].values.forEach((v, s) => close(sum(cut.buckets.map((b) => b.values[s])), v))
 
     // The face-off: every breakdown and the days add up to each thing's total.
     const faceoff = { ...recipe, layout: "faceoff" }
