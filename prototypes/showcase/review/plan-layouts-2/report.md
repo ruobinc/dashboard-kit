@@ -1,6 +1,6 @@
 # New layouts, round 2: ideas that are fun to touch (2026-12-22)
 
-Status: ideas only. Nothing here is in the kit. Building starts after the owner has tried the prototype and picked.
+Status: the owner adopted all eight playable ideas on 2026-12-22 (see `../decisions.md`). None is in the kit yet; Gemini gives an opinion on the plan first.
 
 - Playable prototype of eight ideas: `prototype/index.html` (one file, made-up retail data, no network).
 - Images: `images/desktop.png` (1440 × 900), `images/phone.png` (844 × 390). Both read left to right, top to bottom, in the build order below.

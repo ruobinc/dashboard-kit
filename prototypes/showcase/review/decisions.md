@@ -704,3 +704,21 @@ Later:
 - No limit of eight layouts. A layout stays when Sonnet builds it correctly from data it has not seen.
 - Next: many ideas, ranked by difficulty and effect, the promising ones to touch first (`review/plan-layouts-2/`).
   Building starts after the owner has seen them.
+
+### The owner adopts all eight ideas (2026-12-22, 02:15)
+
+"I want to adopt all of them! Exactly this! Remember the taste and keep thinking."
+
+- Adopted, in build order: Drop, Magnets, Guess first, Balance, Trail, Strings, Dive, Flow. Gemini gives an opinion on the
+  plan first; then they are built one at a time.
+- The taste, used to judge every new idea from now on. What the owner said or chose:
+  - The first impression is surprise by motion; what wins is that it is fun to touch.
+  - It works both while presenting and in the hand, and is still readable as a work screen.
+  - Shape and color first, few words on the chart, values on touch.
+  - Variety comes from the arrangement and the interaction, not from the look.
+- Four questions for a new idea. They are our reading of the choices, not the owner's words:
+  1. What do I grab?
+  2. How does it react?
+  3. What does the reaction tell me about the data?
+  4. Is it unlike the others at a glance?
+- An idea with a weak answer to any of the four is not made playable.
