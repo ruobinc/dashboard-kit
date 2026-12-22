@@ -158,10 +158,15 @@ Pick KPIs that explain the headline: what it is made of (transactions, sessions)
 
 ## 6. The layout and the look
 
-A template is a **layout** × a **look**, and the user chooses both by picking one of three candidates: never pick
-on your own. `npm run deal -- --purpose "<purpose>" --ask <id> --show "<what to show most>"` deals three candidates (always
-one dark look), each with a fixed sample image in `looks/`; the user picks one, and its layout and look go into the
-recipe (`layout` and `look`).
+The screen is a **layout** × a **look**, and the user chooses both on the pick page, with this data in them: never pick
+on your own. `npm run pick -- --purpose "<purpose>" --ask <id> --show "<what to show most>"` works out which layouts fit and in what
+order; with `npm run dev` running, the page is at http://localhost:3000/pick/. `npm run pick -- --apply` writes what was picked into the
+recipe (`layout`, `look` and `switcher`); `npm run pick -- --layout <name> --look <name> --switch <name>,<name>` does the same from words.
+
+`switcher` is optional: two or three layouts, the recipe's `layout` among them, that the finished screen offers as buttons. Only what the user
+asked for goes in. `check:showcase` compares the numbers of each with the CSV. A filter tab stays when the next layout has tabs, and comes off, with a
+line that says so, when it has none. A layout that needs a computer screen has no button on a phone.
+`npm run pick -- --switch none` takes the buttons away.
 
 **Layouts** (`recipe.layout`, default `"stage"`):
 

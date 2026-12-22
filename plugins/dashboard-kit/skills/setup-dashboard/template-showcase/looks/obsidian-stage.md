@@ -14,7 +14,7 @@ keywords: keynote, stage, conference, event, exhibition, booth, projector, dark,
 
 - Keynotes, conferences, exhibition booths and any room with a projector or dimmed lights.
 - Operations and monitoring stories: live, always on, at a glance.
-- A demo that should feel like a show. Every deal includes one dark look: this one, Blueprint for
+- A demo that should feel like a show. The dark looks are this one, Blueprint for
   engineering and plant stories, or Aurora Night for vision and strategy.
 
 ## What the viewer sees

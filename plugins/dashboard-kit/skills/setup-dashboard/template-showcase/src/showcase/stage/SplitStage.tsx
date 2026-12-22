@@ -8,7 +8,7 @@ import { usePlot } from "./usePlot"
 //
 //   edge 24 (12 on a phone) · chart from the header's bottom to the footer's top, edge to edge
 
-export function SplitStage({ look, slots, chart }: StageProps) {
+export function SplitStage({ look, slots, switcher, chart }: StageProps) {
   const { stageRef, plotRef, plot } = usePlot()
   return (
     <div ref={stageRef} data-look={look} className="relative h-dvh w-screen overflow-hidden bg-stage font-sans text-body text-ink">
@@ -20,10 +20,12 @@ export function SplitStage({ look, slots, chart }: StageProps) {
           <div className="pointer-events-auto shrink-0 portrait:hidden">{slots.breakdown}</div>
           <div className="min-w-0 flex-1 text-right">{slots.sideB}</div>
         </header>
-        <div ref={plotRef} className="-mx-6 min-h-0 flex-1 max-md:-mx-3 short:-mx-3" aria-hidden="true" />
+        <div ref={plotRef} data-plot className="-mx-6 min-h-0 flex-1 max-md:-mx-3 short:-mx-3" aria-hidden="true" />
         <div className="pointer-events-auto hidden shrink-0 self-center portrait:block">{slots.breakdown}</div>
+        {switcher && <div className="pointer-events-auto hidden shrink-0 self-center portrait:block">{switcher}</div>}
         <footer className="flex h-11 shrink-0 items-center gap-2 short:h-9">
           <div className="min-w-0 flex-1 text-on-side-a">{slots.title}</div>
+          {switcher && <div className="pointer-events-auto shrink-0 portrait:hidden">{switcher}</div>}
           <div className="flex min-w-0 flex-1 justify-end">
             <div className="pointer-events-auto">{slots.bar}</div>
           </div>

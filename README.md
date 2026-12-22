@@ -21,7 +21,7 @@ drawn to magnets for growth, size or a share, which the viewer moves, **Guess**,
 period and the real line answers, **Zipper**, two running totals that open as they drift apart, **Hand of cards**, mixes laid on one another until only
 the difference is left, **Strings**, lines that ring together when they move alike, **Balloons**, pulled up to see whom one would pass, **Droplets**, water that runs together into any sum, **Knock-out**, towers that lose one part at a time and change places, **Balance**, any things against
 any others on two pans, and **Water**, a level the viewer moves to see what stays above it) and eight looks. `/dashboard-kit:showcase`
-deals three templates that fit the data and the purpose (always one dark look) for the user to pick. These are the same images the user picks from
+opens a page with every layout that fits the data, the best three first, with the user's own numbers in them to touch and pick. These are sample images
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
 Stage, in every look:
@@ -176,7 +176,7 @@ In the project, ask Claude Code for the dashboard you want. The `/dashboard-kit:
 2. **Spec**: it writes `docs/dashboard-spec.md` (screens, KPIs, chart types, annotations, linking, states, showpiece, data fields). You approve it.
 3. **Build and checks**: it builds the screens, runs the checks in `CLAUDE.md`, reviews the code, takes screenshots and scores them with a rubric (every item 4 of 5 or higher to pass, at most two rounds of fixes). It reports the screenshots, results, scores and any remaining issues.
 
-For a showcase, run `/dashboard-kit:showcase` with your CSV: it asks only what the screen is for and what to show most, sets up the project if needed, profiles the CSV, writes the recipe (which columns are the measure, colors, tabs, ranking and views), deals three templates (a layout and a look) with sample images (always one dark look) and stops for you to pick, then finishes, checks and scores the screen and stops again with screenshots. That is the whole flow: two stops. Worked examples: retail, web traffic and support desk (daily), HR (monthly).
+For a showcase, run `/dashboard-kit:showcase` with your CSV: it asks only what the screen is for and what to show most, sets up the project if needed, profiles the CSV, writes the recipe (which columns are the measure, colors, tabs, ranking and views), opens a page where you touch the layouts that fit with your own numbers in them, and stops for you to pick one and a look, then finishes, checks and scores the screen and stops again with screenshots. That is the whole flow: two stops. Worked examples: retail, web traffic and support desk (daily), HR (monthly).
 
 Publishing comes after, when you ask for it.
 

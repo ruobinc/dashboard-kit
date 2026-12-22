@@ -6,7 +6,6 @@
 // WEAK the picture would say little. The numbers were set on ten data sets
 // (review/stop-x-gemini-and-deal/report.md); `why` says in a few words what was measured.
 
-import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
@@ -22,44 +21,88 @@ const percent = (v) => `${Math.round(v * 100)}%`
 const at = (sorted, q) => sorted[Math.round(q * (sorted.length - 1))] ?? 0
 const ascending = (list) => [...list].sort((a, b) => a - b)
 
-/** The scores, from plain facts about the data: `measure` below reads them from the model. */
+/** The scores, from plain facts about the data: `measure` below reads them from the model. `why` in both languages, in plain words. */
 export const SCORES = {
   // The safe choice: it always works and never surprises.
-  stage: () => ({ score: 0.5, why: "works with any data" }),
-  timeline: ({ moved, top }) => ({ score: 0.2 + 0.8 * clamp(moved / top / 0.6), why: `${moved} of the top ${top} change places in the last two thirds of the period` }),
-  particles: ({ told, asked }) => ({ score: told === 0 ? 0.1 : told > 1 ? 0.8 : 0.4, why: told === 0 ? "most of the total would stand under Other" : `${told} ${told === 1 ? "way" : "ways"} to group the total with a named group in front` }),
+  stage: () => ({ score: 0.5, why: { en: "works with any data", ja: "どんなデータでも見やすい" } }),
+  timeline: ({ moved, top }) => ({
+    score: 0.2 + 0.8 * clamp(moved / top / 0.6),
+    why: { en: `${moved} of the top ${top} change places in the last two thirds of the period`, ja: `上位${top}件のうち${moved}件が、期間の途中から順位を変える` },
+  }),
+  particles: ({ told, asked }) => ({
+    score: told === 0 ? 0.1 : told > 1 ? 0.8 : 0.4,
+    why:
+      told === 0
+        ? { en: "most of the total would stand under Other", ja: "ほとんどが「その他」に入ってしまう" }
+        : { en: `${told} ${told === 1 ? "way" : "ways"} to group the total with a named group in front`, ja: `全体を分ける切り口が${told}つある` },
+  }),
   faceoff: ({ breakdowns, contest }) => ({
     score: 0.3 + 0.35 * clamp((breakdowns - 1) / 2) + 0.35 * clamp((contest - 0.3) / 0.5) - (breakdowns < 2 ? 0.3 : 0),
-    why: `the second has ${percent(contest)} of the first; ${breakdowns} ways to compare them`,
+    why: { en: `the second has ${percent(contest)} of the first; ${breakdowns} ways to compare them`, ja: `2位は1位の${percent(contest)}で、比べる切り口が${breakdowns}つある` },
   }),
-  deck: ({ forms }) => ({ score: forms < 3 ? 0.2 : 0.3 + 0.08 * forms, why: `${forms} kinds of charts in the views` }),
+  deck: ({ forms }) => ({ score: forms < 3 ? 0.2 : 0.3 + 0.08 * forms, why: { en: `${forms} kinds of charts in the views`, ja: `${forms}種類のグラフで順に話せる` } }),
   splitmap: ({ middle, whole, sizes, nested }) => {
     const spread = 0.2 + 0.7 * Math.max(clamp(middle / 0.15), 0.7 * clamp(whole / 0.5))
+    const points = Math.round(whole * 100)
     return {
       score: middle < 0.02 && whole < 0.1 ? 0.1 : spread * (nested ? 1 : 0.6) * (sizes < 1.5 ? 0.6 : 1),
-      why: `the one that grew most and the one that grew least are ${Math.round(whole * 100)} points apart${nested ? "" : "; no groups to split"}`,
+      why: { en: `the one that grew most and the one that grew least are ${points} points apart${nested ? "" : "; no groups to split"}`, ja: `伸び率は、いちばん上と下で${points}ポイント違う${nested ? "" : "（分ける上の段はない）"}` },
     }
   },
-  drop: ({ things, sorted, ratio }) => ({ score: (sorted ? 0.7 : 0.4) - (things < 10 ? 0.2 : 0) - (ratio > 50 ? 0.3 : 0), why: `${things} things${sorted ? " that belong to groups" : ", no field groups them"}` }),
-  magnets: ({ things, telling }) => ({ score: Math.min(0.9, 0.1 + 0.1 * telling) - (things < 10 ? 0.1 : 0), why: `${things} things differ clearly in ${telling} properties` }),
+  drop: ({ things, sorted, ratio }) => ({
+    score: (sorted ? 0.7 : 0.4) - (things < 10 ? 0.2 : 0) - (ratio > 50 ? 0.3 : 0),
+    why: { en: `${things} things${sorted ? " that belong to groups" : ", no field groups them"}`, ja: sorted ? `${things}件を、グループの箱に分けられる` : `${things}件ある（分けるグループはない）` },
+  }),
+  magnets: ({ things, telling }) => ({ score: Math.min(0.9, 0.1 + 0.1 * telling) - (things < 10 ? 0.1 : 0), why: { en: `${things} things differ clearly in ${telling} properties`, ja: `${things}件は、${telling}つの性質ではっきり違う` } }),
   // At most a middle score: it needs people who play along, so the user's words decide.
-  guess: ({ surprise }) => ({ score: 0.2 + 0.35 * clamp((surprise - 0.05) / 0.2), why: `the second part is up to ${percent(surprise)} off the pace of the first` }),
-  zipper: ({ swing, changes, names }) => ({ score: changes ? 0.45 + 0.4 * clamp(swing / 0.5) : 0.2, why: changes ? `the lead changes hands ${changes === 1 ? "once" : `${changes} times`} between ${names.join(" and ")}` : "in every pair one leads from start to end" }),
-  cards: ({ apart }) => ({ score: 0.15 + 0.65 * clamp((apart - 0.04) / 0.3), why: `the two most different mixes are ${percent(apart)} apart` }),
+  guess: ({ surprise }) => ({ score: 0.2 + 0.35 * clamp((surprise - 0.05) / 0.2), why: { en: `the second part is up to ${percent(surprise)} off the pace of the first`, ja: `後半は、前半のペースから最大${percent(surprise)}外れる` } }),
+  zipper: ({ swing, changes, names }) => ({
+    score: changes ? 0.45 + 0.4 * clamp(swing / 0.5) : 0.2,
+    why: changes
+      ? { en: `the lead changes hands ${changes === 1 ? "once" : `${changes} times`} between ${names.en.join(" and ")}`, ja: `${names.ja.join("と")}は、累計の先頭が${changes}回入れ替わる` }
+      : { en: "in every pair one leads from start to end", ja: "どの2つも、最初から最後まで同じほうが先頭" },
+  }),
+  cards: ({ apart }) => ({ score: 0.15 + 0.65 * clamp((apart - 0.04) / 0.3), why: { en: `the two most different mixes are ${percent(apart)} apart`, ja: `いちばん違う2つは、中身が${percent(apart)}違う` } }),
   // Nothing moves alike in half of the data sets: then the strings have nothing to say.
-  strings: ({ match, shifted }) => ({ score: match === null ? 0.05 : 0.4 + 0.4 * clamp((match - 0.5) / 0.45) + (shifted ? 0.1 : 0), why: match === null ? "no two lines move alike" : `two lines move alike (${match.toFixed(2)} of 1)${shifted ? ", some steps apart" : ""}` }),
-  balloons: ({ races, asked }) => ({ score: 0.3 + 0.45 * clamp(races / Math.max(1, Math.min(asked, 6))), why: `${races} of ${asked} could pass the one above with 25% more or less` }),
-  droplets: ({ things, levels }) => ({ score: 0.3 + 0.15 * clamp(levels - 1) + 0.15 * clamp(levels - 2) + 0.1 * clamp((things - 4) / 10), why: `${things} things to add up${levels > 1 ? `, in ${levels} levels to cut` : ", in no groups"}` }),
-  knockout: ({ moved, shown }) => ({ score: moved === 0 ? 0.2 : 0.35 + 0.45 * clamp(moved / shown / 0.6), why: moved === 0 ? "nobody changes places, whatever part is taken out" : `with one part taken out, ${moved} of the ${shown} largest change places` }),
+  strings: ({ match, shifted }) => ({
+    score: match === null ? 0.05 : 0.4 + 0.4 * clamp((match - 0.5) / 0.45) + (shifted ? 0.1 : 0),
+    why: match === null ? { en: "no two lines move alike", ja: "動きの似た線がない" } : { en: `two lines move alike (${match.toFixed(2)} of 1)${shifted ? ", some steps apart" : ""}`, ja: `動きのよく似た2本がある（1を完全一致として${match.toFixed(2)}）${shifted ? "。ずれて動くものもある" : ""}` },
+  }),
+  balloons: ({ races, asked, by }) => ({
+    score: 0.3 + 0.45 * clamp(races / Math.max(1, Math.min(asked, 6))),
+    why: { en: `${by.en}: ${races} of ${asked} could pass the one above with 25% more or less`, ja: `${by.ja}では、${asked}件のうち${races}件が、25%以内の増減で1つ上を抜ける` },
+  }),
+  droplets: ({ things, levels }) => ({
+    score: 0.3 + 0.15 * clamp(levels - 1) + 0.15 * clamp(levels - 2) + 0.1 * clamp((things - 4) / 10),
+    why: { en: `${things} things to add up${levels > 1 ? `, in ${levels} levels to cut` : ", in no groups"}`, ja: `${things}件を足し合わせられる${levels > 1 ? `（${levels}段に切り分けられる）` : ""}` },
+  }),
+  knockout: ({ moved, shown, by }) => ({
+    score: moved === 0 ? 0.2 : 0.35 + 0.45 * clamp(moved / shown / 0.6),
+    why: moved === 0 ? { en: "nobody changes places, whatever part is taken out", ja: "どれを抜いても順位が変わらない" } : { en: `${by.en}: with one part taken out, ${moved} of the ${shown} largest change places`, ja: `${by.ja}では、内訳を1つ抜くと、上位${shown}件のうち${moved}件の順位が変わる` },
+  }),
   // Something nearly always weighs the same, so the picture always works: the user's words decide.
-  balance: ({ things, against, off }) => ({ score: 0.3 + (against > 1 && off < 0.05 ? 0.1 : 0) + 0.1 * clamp((things - 4) / 6), why: against > 1 ? `${things} things to weigh; ${against} others come within ${percent(off)} of the largest side` : `${things} things to weigh` }),
-  water: ({ over, peaks, share, dated }) => ({ score: 0.2 + 0.45 * clamp((share - over / peaks) / 0.25), why: `${over} of ${peaks} ${dated ? "days or months" : "things"} lie above the average and make ${percent(share)} of the total` }),
+  balance: ({ things, against, off, by }) => ({
+    score: 0.3 + (against > 1 && off < 0.05 ? 0.1 : 0) + 0.1 * clamp((things - 4) / 6),
+    why:
+      against > 1
+        ? { en: `${by.en}: ${things} things to weigh; ${against} others come within ${percent(off)} of the largest side`, ja: `${by.ja}では、${things}件を量れる。${against}件を足すと、大きい側と${percent(off)}差まで釣り合う` }
+        : { en: `${by.en}: ${things} things to weigh`, ja: `${by.ja}の${things}件を量れる` },
+  }),
+  water: ({ over, peaks, share, unit }) => ({
+    score: 0.2 + 0.45 * clamp((share - over / peaks) / 0.25),
+    why: { en: `${over} of ${peaks} ${unit}s lie above the average and make ${percent(share)} of the total`, ja: ((n) => `${peaks}${n}のうち${over}${n}が平均を超え、全体の${percent(share)}を占める`)({ day: "日", month: "か月", thing: "件" }[unit]) },
+  }),
 }
 
 /** The facts SCORES asks for, read from a model that was loaded for the layout. */
 async function measure(layout, model, load) {
   const { OTHER, sum } = await load("src/showcase/data/model.ts")
   const { recipe } = model
+  // The user asks about the ranked things (which museum, not which city): when a scene shows them, it is the one that is measured.
+  const { showcaseText } = await load("src/i18n/messages/showcase.ts")
+  const asked = (scenes) => scenes.find((s) => s.kind === "field" && recipe.views.find((v) => v.id === s.id)?.by.field === recipe.data.ranking.field) ?? scenes[0]
+  const inBoth = (of) => Object.fromEntries(["en", "ja"].map((l) => [l, of(showcaseText[l], l)]))
+  const by = (s) => inBoth((t, l) => (s.kind === "filter" ? t.filterLabel : s.kind === "series" ? { en: "Breakdown", ja: "内訳" }[l] : t.views[s.id]))
   if (layout === "timeline") {
     const all = model.timeline({ value: null, series: new Set(model.series) })
     const plain = { index: false, without: null, lift: null }
@@ -116,7 +159,7 @@ async function measure(layout, model, load) {
   if (layout === "zipper") {
     const { leadChanges, swing, zipperData } = await load("src/showcase/data/zipper.ts")
     const [best] = zipperData(model).pairs.map((p) => ({ swing: swing(p.gap), changes: leadChanges(p.gap).length, names: p.names })).sort((a, b) => b.swing - a.swing)
-    return best
+    return { ...best, names: inBoth((t) => best.names.map((n) => t.values[n] ?? n)) }
   }
   if (layout === "cards") {
     const { apartness, cardsData, openingCards } = await load("src/showcase/data/cards.ts")
@@ -129,8 +172,9 @@ async function measure(layout, model, load) {
   }
   if (layout === "balloons") {
     const { balloonsData } = await load("src/showcase/data/balloons.ts")
-    const things = balloonsData(model).scenes[0].things.slice(0, 12)
-    return { races: things.slice(1).filter((o, i) => things[i].now / o.now <= 1.25).length, asked: things.length - 1 }
+    const scene = asked(balloonsData(model).scenes)
+    const things = scene.things.slice(0, 12)
+    return { by: by(scene), races: things.slice(1).filter((o, i) => things[i].now / o.now <= 1.25).length, asked: things.length - 1 }
   }
   if (layout === "droplets") {
     const { dropletsData } = await load("src/showcase/data/droplets.ts")
@@ -141,24 +185,26 @@ async function measure(layout, model, load) {
     const { knockoutData, nextPart, places } = await load("src/showcase/data/knockout.ts")
     const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const knockout = knockoutData(model)
-    const { towers } = knockout.scenes[0]
+    const scene = asked(knockout.scenes)
+    const { towers } = scene
     const shown = Math.min(towers.length, LIMITS.knockout.towers)
     const at = places(towers, new Set([nextPart(knockout, towers, shown, new Set())]))
-    return { shown, moved: at.filter((place, i) => i < shown && place !== i).length }
+    return { by: by(scene), shown, moved: at.filter((place, i) => i < shown && place !== i).length }
   }
   if (layout === "balance") {
     const { balanceData, heavier, openingPans } = await load("src/showcase/data/balance.ts")
-    const { things } = balanceData(model).scenes[0]
+    const scene = asked(balanceData(model).scenes)
+    const { things } = scene
     const { left, right } = openingPans(things)
     const amount = (list) => sum(list.map((i) => things[i].now))
-    return { things: things.length, against: right.length, off: heavier(amount(left), amount(right)) }
+    return { by: by(scene), things: things.length, against: right.length, off: heavier(amount(left), amount(right)) }
   }
   if (layout === "water") {
     const { above, waterData } = await load("src/showcase/data/water.ts")
     const water = waterData(model)
     const facts = water.scenes.map((s) => {
       const over = above(s, s.mean)
-      return { over: over.length, peaks: s.peaks.length, share: sum(over.map((i) => s.peaks[i].value)) / water.total, dated: s.kind === "day" || s.kind === "month" }
+      return { over: over.length, peaks: s.peaks.length, share: sum(over.map((i) => s.peaks[i].value)) / water.total, unit: s.kind === "day" || s.kind === "month" ? s.kind : "thing" }
     })
     return facts.sort((a, b) => b.share - b.over / b.peaks - (a.share - a.over / a.peaks))[0]
   }
@@ -166,11 +212,11 @@ async function measure(layout, model, load) {
 }
 
 /**
- * Layout name → `{ score, why }`, or `{ error }` when data/showcase.csv does not fit it. Problems
- * the stage has too are not the layout's. Empty without a CSV: the synthetic sample fits all.
+ * Layout name → `{ score, why }`, or `{ error }` when data/showcase.csv (or the synthetic sample that stands in for
+ * it) does not fit it, or when a number it draws is not what the rows add up to (reconcile.mjs). Problems
+ * the stage has too are not the layout's.
  */
 export async function layoutFits(names, dir = root) {
-  if (!existsSync(join(dir, "data/showcase.csv"))) return {}
   const load = (p) => import(pathToFileURL(join(dir, p)).href)
   const { recipe } = await load("src/showcase/recipe.ts")
   const { showcaseCsvFields } = await load("src/lib/data/fields.ts")

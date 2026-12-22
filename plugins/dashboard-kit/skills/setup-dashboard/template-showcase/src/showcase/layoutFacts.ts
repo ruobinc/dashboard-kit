@@ -1,0 +1,41 @@
+import { LAYOUTS, type LayoutName, type Recipe } from "./recipe.types.ts"
+
+// What each layout can not do, fixed by the kit. The pick page and the skill read it from here and never write
+// it themselves; layoutFacts.test.ts holds it against the parts and skeletons each layout really has.
+
+/**
+ * "filter": no tabs that narrow the whole screen. "kpis": the KPIs are not on the screen. "time": says nothing
+ * about how things moved through the period. "before": does not compare with the period before. "items": totals
+ * and tabs only, no single things. "phone": needs a screen 1280 px wide.
+ */
+export type Lack = "filter" | "kpis" | "time" | "before" | "items" | "phone"
+
+/** The most troublesome first: the pick page shows the first ones beside its button. */
+export const LACKS: Record<LayoutName, readonly Lack[]> = {
+  stage: ["phone"],
+  timeline: ["phone"],
+  particles: ["filter"],
+  faceoff: ["filter", "kpis"],
+  deck: ["kpis"],
+  mosaic: ["filter", "before"],
+  splitmap: ["filter", "time"],
+  drop: ["filter", "time"],
+  magnets: ["filter", "time"],
+  guess: ["filter", "items"],
+  zipper: ["filter", "before", "kpis"],
+  cards: ["filter", "before", "time", "kpis"],
+  strings: ["filter", "before", "kpis"],
+  balloons: ["filter", "time", "kpis"],
+  droplets: ["filter", "time", "kpis"],
+  knockout: ["filter", "before", "time", "kpis"],
+  balance: ["filter", "time", "kpis"],
+  water: ["filter", "before", "kpis"],
+}
+
+/** Whether the viewer can narrow the whole screen: only then a filter set on another layout counts here. */
+export const hasFilter = (layout: LayoutName) => !LACKS[layout].includes("filter")
+/** Whether the series can be switched off (the series panel). */
+export const hasSeriesSwitch = (layout: LayoutName) => layout === "stage" || layout === "timeline"
+
+/** The layouts the finished screen can switch between, its own among them; none without `switcher` in the recipe. */
+export const switchLayouts = (recipe: Pick<Recipe, "switcher">): readonly LayoutName[] => (recipe.switcher ?? []).filter((l) => LAYOUTS.includes(l))

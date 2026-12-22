@@ -1,12 +1,12 @@
 ---
 name: showcase
-description: The one command for a demo dashboard. The user gives their data, says what the screen is for and what to show most, picks one of three templates (a layout and a look) by their images, and gets a finished full-screen showcase that is fun to touch. Use when the user asks for a demo, showcase or presentation dashboard, or runs /dashboard-kit:showcase, with or without a data file.
+description: The one command for a demo dashboard. The user gives their data, says what the screen is for and what to show most, picks a layout and a look by touching them with that data on one page, and gets a finished full-screen showcase that is fun to touch. Use when the user asks for a demo, showcase or presentation dashboard, or runs /dashboard-kit:showcase, with or without a data file.
 argument-hint: "[path to a CSV file] [what the demo is for]"
 ---
 
 # Showcase: data in, demo screen out
 
-One command, **two stops**: when the user picks a template, and when the screen is finished. Ask nothing else unless
+One command, **two stops**: when the user picks on the pick page, and when the screen is finished. Ask nothing else unless
 this file says so. Talk in the user's language; write every file in English.
 
 Paths below: `PLUGIN` is `${CLAUDE_PLUGIN_ROOT}`; `PROJECT` is the showcase project folder.
@@ -22,13 +22,13 @@ From the arguments and the message, take:
   | Header | Question | Options |
   |---|---|---|
   | Purpose | What is the screen for? | Customer demo for executives · Product or technical demo · Workshop or training · Event or keynote |
-  | Show | What should the audience see first? | Change over time · What the total is made of · Which items lead · How two of them compare |
+  | Show | What should the audience see first? | What grew and what shrank · What the total is made of · Which items lead, and how that changed · What it would take to reach a target or pass someone |
 
 - **Goal**: only if the user mentions one (a number for the period, or a goal column in the data). Never ask
-  for it and never invent it; it shows only in the timeline layout (`data.goal`, SHOWCASE.md section 6).
+  for it and never invent it; it shows only in the Timeline layout (`data.goal`, SHOWCASE.md section 6).
 - **Language**: the user's language (`ja` or `en`). **Currency**: from the data's column names or values. When the
   data has money and the currency is not clear, do not ask now: use the language's usual currency (JPY for `ja`,
-  USD for `en`) and ask at stop 1, in the same AskUserQuestion call as the template.
+  USD for `en`) and ask at stop 1, in the same AskUserQuestion call as the choice.
 
 ## 2. Project
 
@@ -57,19 +57,21 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    calendar, treemap, beeswarm, bubbles, waffle, dumbbell, bridge), so every switch shows something new (the timeline layout does not show the views, but the recipe still needs them;
    the particles layout turns a `{ field }` view with 3–8 values into a scene, so include one; the
    face-off splits both sides by such a view, so choose one whose values both sides can have).
-   Then order the other views as a presenter would tell them; when the user picks the deck, put the date view first, because the deck
-   shows them in that order. When fields nest (region, country, store), give each step its own view: the split map
+   Then order the other views as a presenter would tell them;
+   the deck shows them in that order. When fields nest (region, country, store), give each step its own view: the split map
    is made of them.
-   Keep the `look` that `recipe.ts` came with and name no `layout` for now.
+   Keep the `look` that `recipe.ts` came with and name no `layout` and no `switcher` for now: one recipe serves every layout.
 3. Run `npm run check:showcase` and fix the four files until it passes.
 
-## 4. Deal three templates → stop 1
+## 4. The pick page → stop 1
+
+Prepare it only after the four files pass `check:showcase`:
 
 ```
-npm run deal -- --purpose "<purpose>" --ask <id> --show "<what to show most>" --grain <daily|monthly>
+npm run pick -- --purpose "<purpose>" --ask <id> --show "<what to show most>" --grain <daily|monthly>
 ```
 
-`--ask` says what the user's sentence asks of the data, and decides the layouts. Read the sentence for its meaning, not its words, and
+`--ask` says what the user's sentence asks of the data, and decides the order. Read the sentence for its meaning, not its words, and
 pass every id that it holds, at most three, the most important first (`--ask parts --ask what-if` for "where the bill comes from and what it
 would take to bring it down"). Pass none when none fits:
 
@@ -93,65 +95,71 @@ would take to bring it down"). Pass none when none fits:
 | `present` | telling it scene by scene from a big screen |
 | `guess` | letting people guess before they see |
 
-`--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, even when the
-user writes in another language, **followed by the user's own words as they wrote them**, in their language: the words
-decide the looks, and the layouts when there is no `--ask` (`--show "Which items lead. どの店舗が大きく伸びたか"`). When no purpose
-option fits, pass only their words, and the same for `--show`. When they named two things to show, repeat `--show`, the first one first. When the
-recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
-the What-if.
+`--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, **followed by the user's own
+words as they wrote them**, in their language: the words decide which look comes first, and the layouts when there is no `--ask`. When they
+named two things to show, repeat `--show`, the first one first.
 
-It prints three templates with a line on what each layout does, the recommended one first: each is a layout (`stage`: one chart that morphs between
-views; `timeline`: the ranking races through the period with a time scrubber; `particles`: the total as dots that fly into
-new groups; `faceoff`: two halves, one thing against another; `deck`: the views as full-screen
-scenes with one huge figure each; `splitmap`: circles by size and growth that split from region into country into store;
-`drop`: every thing a ball that falls into bins and can be grabbed and thrown;
-`magnets`: things drawn to magnets that stand for growth, size, a ratio or a share, and that the viewer moves; `guess`: the
-viewer draws the second half of the period, then the real line answers; `zipper`: two running totals that open as they drift
-apart; `cards`: mixes laid on one another until only the difference is left; `strings`: lines that ring together when they
-move alike; `balloons`: things pulled up to see whom they would pass; `droplets`: groups that run together into any sum;
-`knockout`: towers that lose one part at a time and change places; `balance`: any things against any others on two pans; `water`: a level
-that the viewer moves to count what stays above it)
-and a look (always one dark), with a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal tries every layout on
-`data/showcase.csv`: it leaves out those that do not fit (amounts below zero, too few or too many things; it says
-why), and between layouts that the user's words do not decide, the data does. "In this data" is what it measured.
-So deal only after the four files pass `check:showcase`. Start `npm run dev` in the background so the user can
-also see their own data in each template at `http://localhost:3000/?look=<look>&layout=<layout>`.
+The script tries every layout on the data and prints them by group: `recommended` (three), `first` (shown at once with them), `on request`
+(they fit too; one press on the page shows them), and those that say little or do not fit, with the reason. **Never re-order, add or
+drop any yourself**, and never write a reason of your own: the page has its own words for what each one tells and what it cannot do.
 
-Show the three: give each image as a path the user can open from where they started (the deal prints paths inside
-`PROJECT`; prefix them with the subfolder when step 2 made one), or show it if this app can show images, with its
-layout, title and summary, one short clause on why it fits this data (from "In this data", in plain words), and the live link.
-Pass on every "Note:" line. When the deal printed the goal note, say in one line that only the
-Timeline shows the goal (and the What-if). Then **stop** and ask with AskUserQuestion: one question, the three
-templates as options in the deal's order, the first marked "(Recommended)"; add the currency question here when
-step 1 left it open. Never pick for the user, never add a fourth.
+Start `npm run dev` in the background and keep it running until the user is done. Use the address that it prints: the port is
+not 3000 when that one is taken. Open `<address>/pick/` for the user if you can, and then write, in their language:
 
-Read only the chosen look's `looks/<name>.md`, then set `look` and `layout` in `src/showcase/recipe.ts` (leave
-`layout` out for `stage`, the default). Run `npm run check:showcase` again: a timeline needs a period of 6 or more
-days or months and 6 or more things to rank. For a timeline, also decide `whatIf` (SHOWCASE.md section 6): add it
-with the fields that move with the measure when an assumption makes sense for the data, or leave it out.
+1. The link to the pick page, and how it works in one sentence: touch the large one, press a card to swap it, change the look above it, and
+   press the button that decides. More than one can be kept: the finished screen then has buttons to switch between them.
+2. One line on what was read, from the `Read:` line: "I read `<column>` as the amount, `<column>` as the things, …, `<from>` to `<to>`.
+   Tell me if that is wrong."
+3. Every "Note:" line, in plain words.
+
+Then **stop** and ask with AskUserQuestion: "Which one?" with "I decided on the page (Recommended)" first and then the
+recommended layouts by name, for someone who would rather answer here. Add the currency question to the same call when step 1 left it
+open. Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
+
+If the user cannot open the address (a cloud session, a phone), take a screenshot of the pick page with `?locale=` set to their
+language, show it, and let them answer by name.
+
+Write the answer into the recipe:
+
+- Decided on the page: `npm run pick -- --apply`. If it says that nothing was picked, the button was not pressed: ask once.
+- Answered by name: `npm run pick -- --layout <layout> --look <look>`; without a look named, the first one of the "Looks" line.
+
+Read only the chosen look's `looks/<name>.md`. Run `npm run check:showcase` again: it compares the numbers of the chosen layout,
+and of every one behind a button, with the CSV. When the Timeline is among them, also decide `whatIf` (SHOWCASE.md section 6): add it with the
+fields that move with the measure when an assumption makes sense for the data, or leave it out.
 
 ## 5. Finish
 
 1. Every command in the Checks table of `PROJECT/CLAUDE.md`. All must pass. Act on the notes `check:showcase`
    prints (shorten a name; choose a field with fewer values).
 2. With the dev server running (keep it running until the user is done: the report links to it):
-   `npm run shots -- --out qa-screenshots/showcase`. If Playwright is missing,
+   `npm run shots -- --out qa-screenshots/showcase` (add `--url <address>` when the server is not on port 3000). If Playwright is missing,
    take the screenshots another way (built-in browser, agent-browser), or ask the user to open the page. Open
    every image.
-3. Open the chosen template's sample image next to yours and score with `PROJECT/review/RUBRIC.md`. Pass: every item 4
+3. Open the sample image of the chosen layout and look (`looks/<look>.png`, or `looks/<look>.<layout>.png`) next to yours and score with `PROJECT/review/RUBRIC.md`. Pass: every item 4
    or higher. Otherwise change the four files (shorter text, other roles or views) and score again, **at most two
    rounds**. Never change the look's files, the Stage, the parts, the chart or `globals.css` for a data set.
 
 ## 6. Completion report → stop 2
 
-In the user's language: the live link (`http://localhost:3000`), the screenshots (attach them), what each view
+In the user's language: the live link (the address of the dev server), the screenshots (attach them), what each view
 shows in one line, the check results, the score table with evidence, the notes from `check:showcase`, and
-anything under 4 after two rounds as a remaining issue. Then **stop**.
+anything under 4 after two rounds as a remaining issue. When the screen has no buttons to switch layouts, suggest **one**
+second layout in one sentence: the first of the pick page's list that answers what the chosen one cannot (`LACKS` in
+`src/showcase/layoutFacts.ts`; the pick page says it in words). Add it only when the user says yes. Then **stop**.
 
 After the report, take change requests directly ("bigger title", "another view", "the dark look after all"): make
-the change, run the checks again, and show the new screenshots. To change the template, deal again only if the
-user asks for other candidates; otherwise set the layout or look they name. When a change leaves the timeline for
-another layout, tell the user that the goal and the What-if leave the screen (keep them in the recipe, for a way back).
+the change, run the checks again, and show the new screenshots. Layouts, looks and buttons change without touching the rest:
+
+| The user says | Do |
+|---|---|
+| "As a split map instead", "the dark one" | `npm run pick -- --layout splitmap`, `npm run pick -- --look obsidian-stage` |
+| "I want to switch between the two" | `npm run pick -- --layout splitmap --switch splitmap,timeline` (two or three layouts) |
+| "Take the buttons away" | `npm run pick -- --switch none` |
+| "Show me the others again" | `npm run pick` with the words of step 4 again, and the link to the pick page |
+
+When a change leaves a layout, say what leaves the screen with it: the goal and the What-if are only in the Timeline, and a filter tab
+comes off where a layout has none (the screen says so too). Keep them in the recipe, for a way back.
 
 Publishing as a Tableau Data App is optional: when the user asks, hand over to the `tableau-data-app-authoring`
 skill (tableau-plugin) with `npm run build` into `dist/` and `tableauDataSourceName` in `src/lib/data/fields.ts`.

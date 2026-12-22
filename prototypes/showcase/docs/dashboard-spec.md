@@ -36,7 +36,7 @@ Status: {draft | approved on YYYY-MM-DD}
 |---|---|---|---|
 | {name} | {bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell} | {field or date} | {the question its shape answers} |
 
-Look: {the one the user picked from the deal}. Languages: en and ja; shown first: {en or ja}.
+Look: {the one the user picked}. Layout: {the one the user picked; the ones behind buttons}. Languages: en and ja; shown first: {en or ja}.
 
 ## Notes from check:showcase
 

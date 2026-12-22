@@ -21,6 +21,6 @@
       "@showcase-source": ["./src/showcase/data/source-sample.ts"]
     }
   },
-  "include": ["src", "scripts", "vite.config.ts"],
+  "include": ["src", "pick", "scripts", "vite.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

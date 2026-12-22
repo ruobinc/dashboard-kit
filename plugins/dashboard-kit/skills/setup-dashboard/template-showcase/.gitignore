@@ -7,6 +7,9 @@
 # testing
 /coverage
 
+# the pick page's candidates and choice (npm run pick)
+/.pick
+
 # screenshots taken during quality checks
 /qa-screenshots
 

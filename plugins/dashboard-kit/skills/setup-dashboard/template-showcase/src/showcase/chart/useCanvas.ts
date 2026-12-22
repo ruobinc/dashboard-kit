@@ -2,6 +2,8 @@ import * as React from "react"
 
 import { useReducedMotion } from "@/lib/motion"
 
+import { useShowcase } from "../state"
+
 // One canvas that is only redrawn while something moves. The layout brings an engine (how things
 // move) and a paint (how they look).
 
@@ -43,10 +45,12 @@ export function useCanvas<E extends CanvasEngine>({
 
   // The running frame always calls the newest paint (the selection may change mid-flight).
   const drawRef = React.useRef(draw)
+  const { look } = useShowcase()
   React.useLayoutEffect(() => {
     drawRef.current = draw
     draw()
-  }, [draw])
+    // A canvas at rest has the colors of the look it was painted in.
+  }, [draw, look])
 
   const restRef = React.useRef(onRest)
   React.useLayoutEffect(() => {

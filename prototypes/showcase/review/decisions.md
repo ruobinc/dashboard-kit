@@ -842,3 +842,36 @@ Stop AA (`review/stop-aa-entry-trial/`): Sonnet went from the entry to the finis
 - On an axis with outliers, they stand apart in their order; two different values never share an edge.
 - A layout that tries "what if" goes the way that is good news.
 - The questions and the stops of the skill are not touched here; a new flow is designed on its own.
+
+### The new flow of the skill, Stop AB: the pick page (2026-12-22)
+
+The owner on the plan: choose by touching; not three candidates but every layout that fits the data and the wish. Gemini reviewed the plan (page and text). The owner
+said yes to buttons on the finished screen that switch between layouts. Report: `review/stop-ab-pick-page/`.
+
+Decided:
+
+- Still two stops. One recipe serves every layout; the page shows them all with the user's own data.
+- The wish decides the order, the data's score only cuts off. The order, the reasons and what a layout cannot do come from the kit, never from Claude's words.
+- Three recommended and up to three of other kinds stand first, the rest that fit behind one press, those that do not at the bottom with the reason.
+- The look is changed on the page, for the layout that is being touched. "Always one dark look" is gone: a light one comes first, unless the words ask for a dark room.
+- The finished screen has buttons only for the two or three layouts the user kept, each checked against the file. They can be taken away.
+
+Gemini's review of the plan, sorted:
+
+| Point | Severity | Decision | How |
+| --- | --- | --- | --- |
+| Fit, order and limits must come from code, not from generated text | Critical | Fix | `layout-fit.mjs`, `deal-looks.mjs` (`candidates`), `layoutFacts.ts`; the page's words are fixed messages |
+| Every number of every layout must be compared with the CSV before the user sees it | Critical | Fix | `reconcile.mjs`: `check:showcase` compares the chosen layouts, the tests all layouts on four data sets |
+| The recipe must be validated; long labels and doubled headings | Critical | Exists, extended | `check:showcase` rules 8 and 10 and its notes on lengths; `switcher` is validated |
+| All fitting layouts at once is too much to choose from | High | Fix | Six at most first, the rest behind one press |
+| The wish first, the data as a gate; say so when they disagree | High | Fix | A layout that the wish asks for and the data cannot carry is named, with the reason |
+| Deck and Stage, Face-off and Zipper are alike | High | Fix | One of a family among the first ones, unless the wish asks for both |
+| Timeline and Stage on a narrow screen | High | Fix | They stand last on a phone, marked as needing a computer screen, and have no button there |
+| Buttons on the finished screen: only with checked numbers, filters kept or warned about | High | Fix | A tab stays where the next layout has tabs; otherwise it comes off and a line says so |
+| Confirm the columns in one line; the look is no step of its own | High | Fix | A line on the page and in the chat, no extra stop |
+| Stills with cut titles; no hint what to do with them | Medium | Fix | The still is the chart alone; the card says what one can do |
+| The top one runs large at once | Medium | Fix | It does |
+| A look switcher with about three looks | Medium | Not | All eight fit in one row or two and a press shows them at once; the best match stands first |
+| "Cannot show" in plain words by the button that decides | Medium | Fix | Next to it, for the layout being touched |
+| Fold away what does not fit | Medium | Fix | Closed, with the reasons inside |
+| Balloons against the Timeline's What-if: the wording | Medium | Passed on | To the thread that builds the layouts |

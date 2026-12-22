@@ -11,6 +11,7 @@ import type { ParticleScene } from "./data/particles"
 import type { SplitMap } from "./data/splitMap"
 import type { Versus } from "./data/versus"
 import type { Adjust, Timeline } from "./data/timeline"
+import type { LookName } from "./looks"
 import type { Play } from "./plays"
 import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
@@ -43,6 +44,11 @@ export type ShowcaseState = {
   /** Every ranked thing under the current filter, in rank order (for "you are here"). */
   ranked: RankItem[]
   layout: LayoutName
+  look: LookName
+  /** The finished screen's switch (`recipe.switcher`): the same data in another layout. */
+  setLayout: (layout: LayoutName) => void
+  /** A filter tab the viewer set on another layout and this one cannot apply; null when there is none. */
+  dropped: string | null
   /** The timeline layout's running sums for the current filter; null in the stage layout. */
   timeline: Timeline | null
   /** The timeline's two moments, as step indexes: compare from `from`, everything shows up to `to`. */

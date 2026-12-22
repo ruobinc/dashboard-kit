@@ -40,6 +40,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
+import { CLAIMS, reconcile } from "./reconcile.mjs"
+
 const root = fileURLToPath(new URL("..", import.meta.url))
 const read = (p) => readFileSync(join(root, p), "utf8")
 
@@ -649,23 +651,49 @@ export function lengthNotes(text, shown) {
  * mislead a viewer fail; folds into Other are printed as notes.
  */
 async function dataFileProblems(recipe, fields, shown) {
+  if (!existsSync(join(root, "data/showcase.csv"))) return []
   const { errors, notes } = await dataFit(recipe, fields, shown)
+  // The layouts the finished screen can switch to are held to the same.
+  const own = recipe.layout ?? "stage"
+  for (const layout of recipe.switcher ?? [])
+    if (layout !== own) {
+      const other = await dataFit({ ...recipe, layout }, fields)
+      errors.push(...other.errors.filter((e) => !errors.includes(e)).map((e) => `switcher: ${e}`))
+      notes.push(...other.notes.filter((n) => !notes.includes(n)))
+    }
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }
 
-/** How data/showcase.csv fits the recipe and its layout. A note about the layout itself starts with the layout's name. */
+/** The rows the dev server shows: data/showcase.csv, else the synthetic retail rows. Read once. */
+let rowsOnce
+export function projectRecords() {
+  rowsOnce ??= (async () => {
+    const load = (p) => import(pathToFileURL(join(root, p)).href)
+    const path = join(root, "data/showcase.csv")
+    if (existsSync(path)) return (await load("src/lib/data/csv.ts")).parseCsv(readFileSync(path, "utf8"))
+    return (await load("src/showcase/data/synthetic.ts")).buildSyntheticRecords()
+  })()
+  return rowsOnce
+}
+/** Most layouts ask for the same rows: each query runs once. */
+const answers = new Map()
+function asked(query, run) {
+  const key = JSON.stringify(query)
+  if (!answers.has(key)) answers.set(key, run())
+  return answers.get(key)
+}
+
+/** How the project's rows (projectRecords) fit the recipe and its layout. A note about the layout itself starts with the layout's name. */
 export async function dataFit(recipe, fields, shown = {}) {
-  const path = join(root, "data/showcase.csv")
-  if (!existsSync(path)) return { errors: [], notes: [] }
   const load = (p) => import(pathToFileURL(join(root, p)).href)
-  const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
+  const { runQuery } = await load("src/lib/data/csv.ts")
   const { loadShowcase } = await load("src/showcase/data/queries.ts")
   const { ShowcaseModel } = await load("src/showcase/data/model.ts")
-  const records = parseCsv(readFileSync(path, "utf8"))
+  const records = await projectRecords()
   let data
   try {
-    data = await loadShowcase({ query: async (q) => runQuery(records, q, fields) }, recipe)
+    data = await loadShowcase({ query: async (q) => asked(q, () => runQuery(records, q, fields)) }, recipe)
   } catch (error) {
     return { errors: [error.message], notes: [] }
   }
@@ -810,6 +838,12 @@ export async function dataFit(recipe, fields, shown = {}) {
     const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const { least, steps, peaks } = LIMITS.water
     if (!waterData(model)) errors.push(`layout "water" needs ${steps} or more days or months, or a field with ${least} to ${peaks} things`)
+  }
+  // The numbers this layout draws, against the rows added up again (reconcile.mjs).
+  if (errors.length === 0 && CLAIMS[recipe.layout ?? "stage"]) {
+    const { compared, wrong } = await reconcile(recipe.layout ?? "stage", { model, records, fields })
+    shown.compared = compared
+    errors.push(...wrong.slice(0, 3))
   }
   return { errors, notes }
 }

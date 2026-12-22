@@ -16,11 +16,13 @@ import type { SlotName } from "../parts/registry"
 export type StageProps = {
   look: LookName
   slots: Partial<Record<SlotName, React.ReactNode>>
+  /** The buttons that swap the layout, when the recipe asks for them; beside the bottom bar. */
+  switcher?: React.ReactNode
   /** Draws the main chart for the plot safe area (in stage coordinates). */
   chart: (plot: Rect) => React.ReactNode
 }
 
-export function Stage({ look, slots, chart }: StageProps) {
+export function Stage({ look, slots, switcher, chart }: StageProps) {
   const stageRef = React.useRef<HTMLDivElement>(null)
   const plotRef = React.useRef<HTMLDivElement>(null)
   const [plot, setPlot] = React.useState<Rect | null>(null)
@@ -56,13 +58,14 @@ export function Stage({ look, slots, chart }: StageProps) {
             <div className="h-60 shrink-0">{slots.leftTop}</div>
             <div className="h-70 shrink-0">{slots.leftBottom}</div>
           </div>
-          <div ref={plotRef} className="min-w-0 flex-1" aria-hidden="true" />
+          <div ref={plotRef} data-plot className="min-w-0 flex-1" aria-hidden="true" />
           <div className="pointer-events-auto w-66 shrink-0 wide:w-84">
             <div className="h-134">{slots.right}</div>
           </div>
         </div>
-        <footer className="flex h-12 shrink-0 justify-center">
+        <footer className="flex h-12 shrink-0 justify-center gap-4">
           <div className="pointer-events-auto w-140">{slots.bottom}</div>
+          {switcher && <div className="pointer-events-auto shrink-0">{switcher}</div>}
         </footer>
       </div>
     </div>

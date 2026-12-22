@@ -342,7 +342,7 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
       layout: layout.name,
       layoutTitle: layout.title,
       layoutSummary: layout.summary,
-      layoutFit: fits[layout.name]?.why ?? "",
+      layoutFit: fits[layout.name]?.why?.en ?? "",
       look: look.name,
       title: look.title,
       tone: look.tone,
@@ -352,6 +352,47 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
       recommended: i === 0,
     }
   })
+}
+
+/** From this score on a layout may stand among the first ones without the user's words. */
+const GOOD = 0.5
+const scoreOf = score
+
+/** How many layouts the pick page shows before "show all". */
+export const FIRST = 6
+
+/**
+ * Everything the pick page shows, decided here and never by the AI. `first`: the three of the deal, which follow what
+ * the user asks (`recommended`), then those that show most of this data from families not there yet, so no two of them look alike.
+ * `rest`: every other layout that fits, best first. `weak`: those that would say little of this data, `out`: those that cannot
+ * show it. The looks stand apart: best match first, the first one light unless the user's words ask for a dark one.
+ */
+export function candidates(looks, options = {}) {
+  const { fits = {}, timeline = true, grain = "daily", asks = [] } = options
+  const cards = deal(looks, options)
+  const all = LAYOUTS.filter((l) => l.dealt !== false && l.grains.includes(grain))
+  const cannot = (l) => Boolean(fits[l.name]?.error) || (l.name === "timeline" && !timeline)
+  const score = (l) => fits[l.name]?.score ?? 0.5
+  const by = (a, b) => score(b) - score(a)
+  const recommended = cards.map((c) => all.find((l) => l.name === c.layout))
+  const open = all.filter((l) => !cannot(l) && !recommended.includes(l)).sort(by)
+  const fit = open.filter((l) => score(l) >= WEAK)
+  const first = [...recommended]
+  // A deck of scenes and the stage draw the same charts: `family` keeps them apart.
+  const seen = new Set(first.map((l) => l.family))
+  for (const l of fit) if (first.length < FIRST && score(l) >= GOOD && !seen.has(l.family)) seen.add(first[first.push(l) - 1].family)
+  const card = (l) => ({ layout: l.name, score: score(l), why: fits[l.name]?.why ?? null, recommended: recommended.includes(l) })
+  // What answers the question best but has little to show here: the page says why it stands back.
+  const missed = asks.flatMap((a) => ASKS[a].layouts.slice(0, 1)).filter((n) => !first.some((l) => l.name === n))
+  const text = `${options.purpose ?? ""} ${options.show ?? ""}`
+  const rankedLooks = looks.map((l, order) => ({ ...l, order, words: scoreOf(l, text) })).sort((a, b) => b.words - a.words || Number(a.tone === "dark") - Number(b.tone === "dark") || a.order - b.order)
+  return {
+    first: first.map(card),
+    rest: fit.filter((l) => !first.includes(l)).map(card),
+    weak: open.filter((l) => score(l) < WEAK).map((l) => ({ ...card(l), missed: missed.includes(l.name) })),
+    out: all.filter(cannot).map((l) => ({ layout: l.name, error: fits[l.name]?.error ?? "the period or the ranking field is too short for a race", missed: missed.includes(l.name) })),
+    looks: rankedLooks.map(({ name, title, tone, summary }) => ({ name, title, tone, summary })),
+  }
 }
 
 async function main() {

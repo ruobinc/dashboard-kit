@@ -158,6 +158,12 @@ export type Recipe<F extends string = string, V extends string = string, K exten
    * face-off, the zipper and the hand of cards open on them.
    */
   versus?: { field: F; pair?: [string, string] }
+  /**
+   * Buttons on the finished screen that swap the layout in front of the audience: the recipe's own layout and one or
+   * two more, chosen by the user, in the order of the buttons. Leave it out for no buttons. check:showcase compares
+   * the numbers of each with the CSV.
+   */
+  switcher?: LayoutName[]
   /** Two or three KPIs under the headline (fewer leaves the KPI panel half empty). */
   kpis: KpiSpec<F, K>[]
   /** Two to six views; the first one shows first. */
@@ -183,6 +189,8 @@ export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosai
 export const LIMITS = {
   views: [2, 6],
   kpis: [2, 3],
+  /** Layouts the finished screen can switch between, its own among them. */
+  switcher: [2, 3],
   periodDays: [7, 31],
   periodMonths: [3, 12],
   series: 6,
@@ -256,6 +264,13 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
   if (recipe.layout !== undefined && !LAYOUTS.includes(recipe.layout))
     problems.push(`layout must be one of ${LAYOUTS.join(", ")}`)
+  if (recipe.switcher) {
+    const [least, most] = LIMITS.switcher
+    if (recipe.switcher.length < least || recipe.switcher.length > most) problems.push(`switcher: ${least} or ${most} layouts, found ${recipe.switcher.length}; leave it out for no buttons`)
+    if (new Set(recipe.switcher).size !== recipe.switcher.length) problems.push("switcher: each layout once")
+    for (const l of recipe.switcher) if (!LAYOUTS.includes(l)) problems.push(`switcher: "${l}" is no layout`)
+    if (!recipe.switcher.includes(recipe.layout ?? "stage")) problems.push(`switcher must include the recipe's own layout "${recipe.layout ?? "stage"}"`)
+  }
   const goal = data.goal
   if (goal && "field" in goal) {
     known(goal.field, "data.goal")
