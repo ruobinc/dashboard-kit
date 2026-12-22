@@ -26,4 +26,5 @@ export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNod
   cards: WideStage,
   strings: WideStage,
   balloons: WideStage,
+  droplets: WideStage,
 }

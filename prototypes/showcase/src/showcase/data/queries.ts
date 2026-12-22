@@ -159,8 +159,8 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
   }
-  if (recipe.layout === "splitmap" || recipe.layout === "balloons" || recipe.layout === "drop" || recipe.layout === "magnets") {
-    const dimensions = (recipe.layout === "splitmap" || recipe.layout === "balloons" ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
+  if (["splitmap", "balloons", "droplets", "drop"].includes(recipe.layout ?? "") || recipe.layout === "magnets") {
+    const dimensions = (["splitmap", "balloons", "droplets"].includes(recipe.layout ?? "") ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
     // The magnets also pull by the ratio KPIs.
     queries.split = { name: "split", dimensions, measures: recipe.layout === "magnets" ? measures : only, filters: current }

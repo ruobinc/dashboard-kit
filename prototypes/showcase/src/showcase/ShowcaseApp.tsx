@@ -10,6 +10,7 @@ import { DropChart } from "./chart/DropChart"
 import { MagnetChart } from "./chart/MagnetChart"
 import { GuessChart } from "./chart/GuessChart"
 import { BalloonsChart } from "./chart/BalloonsChart"
+import { DropletsChart } from "./chart/DropletsChart"
 import { StringsChart } from "./chart/StringsChart"
 import { ZipperChart } from "./chart/ZipperChart"
 import { MosaicChart } from "./chart/MosaicChart"
@@ -436,6 +437,8 @@ export function ShowcaseApp() {
             play?.layout === "strings" && <StringsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "balloons" ? (
             play?.layout === "balloons" && <BalloonsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "droplets" ? (
+            play?.layout === "droplets" && <DropletsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
