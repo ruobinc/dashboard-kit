@@ -14,7 +14,7 @@ Images: `desktop.png`, `phone.png` (390 × 844), `sonnet-trial.png` (left as the
 
 ## Understood by touching, without an explanation?
 
-Four viewers (Claude Sonnet) who knew nothing opened the screens and touched them; score 1–5, 5 is "at once".
+Three viewers (Claude Sonnet, one after the other) who knew nothing opened the screens and touched them; score 1–5, 5 is "at once".
 
 | | First | Second | Last (three screens) |
 | --- | --- | --- | --- |
