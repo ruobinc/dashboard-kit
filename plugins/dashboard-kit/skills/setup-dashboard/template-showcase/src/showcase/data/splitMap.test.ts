@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
 import type { ShowcaseData } from "./queries.ts"
-import { nests, splitMap } from "./splitMap.ts"
+import { childrenOf, nests, splitInside, splitMap } from "./splitMap.ts"
 
 const recipe = (extra: Partial<Recipe["data"]> = {}): Recipe => ({
   look: "blueprint",
@@ -48,4 +48,19 @@ test("a thing that is gone stays in its groups' past; things without parents sta
   const flat = splitMap(data(() => 1, () => 1), { ...recipe({ filter: undefined }), views: [{ id: "store", form: "treemap", by: { field: "store" } }] })!
   assert.deepEqual(flat.levels.map((l) => l.id), ["whole", "store"])
   assert.deepEqual(flat.roots, [])
+})
+
+test("inside a group: its parts only, adding up to it, and the things keep their order", () => {
+  const map = splitMap(data((i) => i + 1, () => 2), recipe())!
+  const asia = map.levels[0].groups.findIndex((g) => g.id === "Asia")
+  assert.deepEqual(childrenOf(map, 0, asia).map((g) => map.levels[1].groups[g].id).sort(), ["JP", "KR"])
+  assert.deepEqual(childrenOf(map, 2, 0), [])
+  const inner = splitInside(map, 0, asia)
+  assert.deepEqual(inner.leaves.map((l) => l.id), map.leaves.map((l) => l.id))
+  for (const l of inner.levels.slice(1)) assert.equal(l.groups.reduce((a, g) => a + g.now, 0), map.levels[0].groups[asia].now)
+  for (const leaf of inner.leaves) {
+    const [store, country, region] = stores.find((s) => s[0] === leaf.id)!
+    const ids = leaf.group.map((g, l) => inner.levels[l].groups[g]?.id)
+    assert.deepEqual(ids, region === "Asia" ? [region, country, store] : [region, undefined, undefined])
+  }
 })

@@ -3,6 +3,7 @@ import * as React from "react"
 import { useReducedMotion } from "@/lib/motion"
 
 import { bodyAt, type Body } from "./balls"
+import type { useLasso } from "./useLasso"
 
 // The canvas and the hand of the layouts whose marks are bodies (drop, magnets): frames only while
 // something moves, a body to grab, a tap, a swipe beside the bodies. The layout brings an engine (how
@@ -32,6 +33,7 @@ export function useBalls<E extends BodyEngine>({
   onTap,
   onStep,
   onTouch,
+  lasso,
 }: {
   /** Draws one frame; the canvas is cleared and scaled to CSS pixels. */
   paint: (g: CanvasRenderingContext2D, engine: E, css: CSSStyleDeclaration) => void
@@ -41,11 +43,13 @@ export function useBalls<E extends BodyEngine>({
   onTap: (body: number, at: Point, mouse: boolean) => void
   onStep: (by: 1 | -1) => void
   onTouch: () => void
+  /** The rubber band: it gets the presses beside the bodies. */
+  lasso: Pick<ReturnType<typeof useLasso>, "start" | "move" | "end" | "cancel" | "tap" | "clear" | "onBand" | "refit">
 }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const engine = React.useRef<E | null>(null)
   const frame = React.useRef(0)
-  const down = React.useRef<(Point & { ball: number; moved: boolean }) | null>(null)
+  const down = React.useRef<(Point & { ball: number; moved: boolean; /** The press is on the rubber band. */ band: boolean }) | null>(null)
   const reduced = useReducedMotion()
 
   const draw = React.useCallback(() => {
@@ -68,6 +72,11 @@ export function useBalls<E extends BodyEngine>({
     draw()
   }, [draw])
 
+  const lassoRef = React.useRef(lasso)
+  React.useLayoutEffect(() => {
+    lassoRef.current = lasso
+  })
+
   const run = React.useCallback(() => {
     if (frame.current) return
     const tick = (now: number) => {
@@ -76,6 +85,7 @@ export function useBalls<E extends BodyEngine>({
       const busy = engine.current.step(now)
       drawRef.current()
       if (busy) frame.current = requestAnimationFrame(tick)
+      else lassoRef.current.refit()
     }
     frame.current = requestAnimationFrame(tick)
   }, [])
@@ -130,7 +140,10 @@ export function useBalls<E extends BodyEngine>({
     onPointerDown: (ev: React.PointerEvent) => {
       onTouch()
       const p = at(ev)
-      down.current = { ...p, ball: engine.current ? bodyAt(engine.current.balls, p.x, p.y) : -1, moved: false }
+      // Close beside a body, the band goes first.
+      const band = lasso.onBand(p, !!engine.current && bodyAt(engine.current.balls, p.x, p.y, 0) >= 0)
+      down.current = { ...p, ball: engine.current && !band ? bodyAt(engine.current.balls, p.x, p.y) : -1, moved: false, band }
+      if (down.current.ball < 0) lasso.start(p)
       ev.currentTarget.setPointerCapture(ev.pointerId)
       onHover(null)
     },
@@ -141,22 +154,31 @@ export function useBalls<E extends BodyEngine>({
         if (ev.pointerType === "mouse") onHover(p)
       } else if (!press.moved && Math.hypot(p.x - press.x, p.y - press.y) > TAP) {
         press.moved = true
+        if (press.ball < 0) lasso.move(p)
         // With reduced motion a body stays where it is.
         if (press.ball >= 0 && !reduced) {
+          lasso.clear()
           engine.current?.grab(press.ball, p)
           run()
         }
       } else if (press.moved && press.ball >= 0) engine.current?.moveTo(p)
+      else if (press.moved) lasso.move(p)
     },
     onPointerUp: (ev: React.PointerEvent) => {
       const p = at(ev)
       const press = release()
       if (!press) return
       const dx = p.x - press.x
+      if (press.moved && press.ball < 0 && lasso.end()) return
+      if (!press.moved) lasso.cancel()
+      if (!press.moved && lasso.tap(p, press.ball >= 0)) return
       if (!press.moved) onTap(press.ball, p, ev.pointerType === "mouse")
       else if (press.ball < 0 && Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(p.y - press.y)) onStep(dx < 0 ? 1 : -1)
     },
-    onPointerCancel: release,
+    onPointerCancel: () => {
+      lasso.cancel()
+      release()
+    },
     onPointerLeave: (ev: React.PointerEvent) => {
       if (ev.pointerType === "mouse" && !down.current) onHover(null)
     },

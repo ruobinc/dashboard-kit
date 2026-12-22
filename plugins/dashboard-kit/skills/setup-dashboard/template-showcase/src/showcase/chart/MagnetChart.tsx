@@ -3,6 +3,7 @@ import * as React from "react"
 import { formatDelta, formatPercent, t } from "@/i18n"
 
 import type { Magnets, Property } from "../data/magnets"
+import { sum } from "../data/model"
 import { displayValue, formatKpi, measure, seriesName } from "../format"
 import { recipe } from "../recipe"
 import type { KpiKey } from "../recipe.types"
@@ -13,6 +14,7 @@ import { textWidth, type Rect } from "./layout"
 import { freePlace, MagnetEngine, magnetPlaces, magnetRadii, type Magnet } from "./magnetEngine"
 import { RowsTooltip } from "./RowsTooltip"
 import { useBalls, type Point } from "./useBalls"
+import { useLasso } from "./useLasso"
 
 // The magnets layout's chart: the things are circles on one canvas; the magnets are SVG over it. A
 // magnet stands for one property and draws the things that have much of it. Drag a magnet and
@@ -122,6 +124,15 @@ export function MagnetChart({
   const [hot, setHot] = React.useState<{ index: number; box: Rect } | null>(null)
   const nodes = React.useRef(new Map<string, SVGGElement>())
 
+  const total = React.useMemo(() => sum(data.list.map((x) => x.now)), [data])
+  const lasso = useLasso({
+    marks: () => (engine.current?.balls ?? []).map(({ x, y, r }, i) => ({ x, y, r, now: data.list[i].now, was: data.list[i].was })),
+    total,
+    area: field,
+    scene: magnets,
+  })
+  const { members, clear } = lasso
+
   const paint = React.useCallback(
     (g: CanvasRenderingContext2D, e: MagnetEngine, css: CSSStyleDeclaration) => {
       const accent = css.getPropertyValue("--accent")
@@ -155,7 +166,7 @@ export function MagnetChart({
       }
       e.balls.forEach((b, i) => {
         const { root } = data.list[i]
-        g.globalAlpha = lit >= 0 && lit !== root ? DIM : 1
+        g.globalAlpha = (members ? !members.includes(i) : lit >= 0 && lit !== root) ? DIM : 1
         g.fillStyle = css.getPropertyValue(`--series-${root + 1}`)
         g.beginPath()
         g.arc(b.x, b.y, b.r, 0, 2 * Math.PI)
@@ -186,7 +197,7 @@ export function MagnetChart({
         }
       })
     },
-    [data, names, lit, hot, halo]
+    [data, names, lit, hot, halo, members]
   )
 
   const show = (p: Point | null) => {
@@ -205,6 +216,7 @@ export function MagnetChart({
     },
     onStep,
     onTouch,
+    lasso,
   })
   React.useLayoutEffect(() => {
     change((e) => {
@@ -241,6 +253,7 @@ export function MagnetChart({
 
   const svg = (
     <svg className="size-full">
+      {lasso.node}
       {pills.map(({ property, name, width }) => {
         const on = !!standing[property.id]
         return (
@@ -259,6 +272,7 @@ export function MagnetChart({
             onPointerDown={(ev) => {
               onTouch()
               setHot(null)
+              clear()
               const p = at(ev)
               const m = engine.current?.magnets.find((o) => o.id === property.id)
               drag.current = { id: property.id, ...p, dx: (m?.x ?? p.x) - p.x, dy: (m?.y ?? p.y) - p.y, moved: false }
