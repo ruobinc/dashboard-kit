@@ -3,16 +3,16 @@ import { recipe } from "../recipe"
 import { useShowcase } from "../state"
 import { Swatch } from "./internal"
 
-/** The wide layouts' color key: the series, or the top groups of the split map and the drop layout. Clicking a name lights its series in every scene; again, or Esc, clears it. */
+/** The wide layouts' color key: the series, or the top groups of the split map, the drop and the magnets layout. Clicking a name lights its series in every scene; again, or Esc, clears it. */
 export function SeriesKey() {
-  const { model, selection, select, deck, split, drop } = useShowcase()
+  const { model, selection, select, deck, split, drop, magnets } = useShowcase()
   // Dumbbells and bridges show totals, not series: the key steps aside but keeps its place.
   const form = deck && recipe.views.find((v) => v.id === deck.view)?.form
   const unused = form === "dumbbell" || form === "bridge"
   const lit = selection?.kind === "series" ? selection.series : null
   return (
     <ul className={`${unused ? "invisible" : ""} flex flex-wrap justify-end gap-x-1 portrait:-ml-2 portrait:justify-start`}>
-      {(split || drop ? (split ?? drop)!.roots : model?.series)?.map((s, i) => (
+      {(split || drop || magnets ? (split ?? drop ?? magnets)!.roots : model?.series)?.map((s, i) => (
         <li key={s}>
           <button
             type="button"

@@ -18,6 +18,7 @@ const { particleScenes, dotAmount, wholeParts, splitDots } = await load("src/sho
 const { mosaicScenes } = await load("src/showcase/data/mosaic.ts")
 const { splitMap } = await load("src/showcase/data/splitMap.ts")
 const { dropData } = await load("src/showcase/data/drop.ts")
+const { magnetsData } = await load("src/showcase/data/magnets.ts")
 const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
 const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -117,6 +118,15 @@ for (const name of names) {
         for (const b of scene.bins) close(sum(b.balls.map((i) => drop.balls[i].was)), b.was)
       }
     }
+
+    // The magnets: every thing once, the same total, and enough properties to play with.
+    const asMagnets = { ...recipe, layout: "magnets" }
+    const magnets = magnetsData(new ShowcaseModel(await loadShowcase(source, asMagnets), asMagnets))
+    assert.ok(magnets && magnets.list.length <= LIMITS.magnets.things, "nothing to pull")
+    close(sum(magnets.list.map((x) => x.now)), total)
+    assert.ok(magnets.properties.length >= 4 && magnets.scenes.length >= 2, `${magnets.properties.length} properties`)
+    for (const p of magnets.properties) assert.ok(Math.min(...p.pull) === 0 && Math.max(...p.pull) === 1, p.id)
+    for (const s of magnets.scenes) for (const id of s.on) assert.ok(magnets.properties.some((p) => p.id === id))
 
     // The face-off: every breakdown and the days add up to each thing's total.
     const faceoff = { ...recipe, layout: "faceoff" }

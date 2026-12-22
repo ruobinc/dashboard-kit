@@ -1,12 +1,13 @@
 import { Toggle } from "@base-ui/react/toggle"
 import { ToggleGroup } from "@base-ui/react/toggle-group"
-import { Pause, Play, Shuffle } from "lucide-react"
+import { Pause, Play, RotateCcw, Shuffle } from "lucide-react"
 
 import { t } from "@/i18n"
 
 import { periodUnit } from "../recipe.types"
 import { recipe } from "../recipe"
 import type { DropScene } from "../data/drop"
+import type { MagnetScene } from "../data/magnets"
 import type { ParticleScene } from "../data/particles"
 import type { ViewKey } from "../recipe.types"
 import { useShowcase } from "../state"
@@ -22,14 +23,16 @@ function sceneName(scene: { id: string; kind: ParticleScene["kind"] | DropScene[
   return t.showcase.views[scene.id as ViewKey]
 }
 
+const magnetScene = (id: MagnetScene["id"]) => ({ growth: t.showcaseKit.sceneGrowth, sizeGrowth: t.showcaseKit.magnetBoth, mix: t.showcaseKit.sceneSeries })[id]
+
 /**
  * The wide layouts' scenes and play. Playing shows one scene after another and starts over;
  * choosing a scene, an arrow key or a press on the chart stops it there.
  */
 export function SceneBar() {
-  const { particles, mosaic, split, drop, deck, scene, setScene, playing, setPlaying } = useShowcase()
-  const cuts = split?.levels ?? (particles ?? mosaic ?? drop)?.scenes
-  const scenes = cuts ? cuts.map((s) => ({ id: s.id, name: sceneName(s) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
+  const { particles, mosaic, split, drop, magnets, act, deck, scene, setScene, playing, setPlaying } = useShowcase()
+  const cuts = split?.levels ?? (particles ?? mosaic ?? drop ?? magnets)?.scenes
+  const scenes = cuts ? cuts.map((s) => ({ id: s.id, name: "kind" in s ? sceneName(s) : magnetScene(s.id) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
   return (
     <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
@@ -51,15 +54,15 @@ export function SceneBar() {
           </Toggle>
         ))}
       </ToggleGroup>
-      {drop && (
+      {(drop || magnets) && (
         <button
           type="button"
-          onClick={drop.shake}
-          aria-label={t.showcaseKit.dropShake}
-          title={t.showcaseKit.dropShake}
+          onClick={act}
+          aria-label={drop ? t.showcaseKit.dropShake : t.showcaseKit.magnetReset}
+          title={drop ? t.showcaseKit.dropShake : t.showcaseKit.magnetReset}
           className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:size-9"
         >
-          <Shuffle aria-hidden="true" className="size-4" />
+          {drop ? <Shuffle aria-hidden="true" className="size-4" /> : <RotateCcw aria-hidden="true" className="size-4" />}
         </button>
       )}
       <button

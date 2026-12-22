@@ -9,7 +9,7 @@
 //     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
 //     exists, data/showcase.csv; without it, the synthetic sample, which fits).
 //   - The three candidates show different layouts, as many as fit: the ones whose keywords (LAYOUTS
-//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck, Split map, Drop; the Mosaic is never dealt). Without
+//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck, Split map, Drop, Magnets; the Mosaic is never dealt). Without
 //     the timeline, Stage, Particles, Face-off.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
@@ -82,6 +82,13 @@ export const LAYOUTS = [
     grains: ["daily", "monthly"],
     keywords: ["play", "playful", "hands-on", "try it", "sort", "sorting", "classify", "weight", "heavy", "kiosk", "体験", "遊", "仕分け", "分類", "重さ", "来場者"],
     related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
+  },
+  {
+    name: "magnets",
+    title: "Magnets",
+    grains: ["daily", "monthly"],
+    keywords: ["similar", "alike", "profile", "character", "characteristic", "traits", "cluster", "explore", "exploring", "find out", "似", "性格", "特徴", "傾向", "タイプ", "探", "分析"],
+    related: ["workshop", "discover", "touch", "ワークショップ", "触"],
   },
 ]
 

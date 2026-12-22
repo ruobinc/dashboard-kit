@@ -747,3 +747,5 @@ wait for Gemini; its opinion is worked in when it comes.
 
 - Drop: Stop T (`review/stop-t-drop/`). "Stands out" (share against the total's share) replaces the plain largest series, which
   is often the same for every thing. Bin totals show on touch, not on the chart: no value labels on charts.
+- Magnets: Stop U (`review/stop-u-magnets/`). The pull goes by rank; properties come from the measure, the series and the ratio
+  KPIs, so the recipe gets no new entry. Weekend share, a magnet in the prototype, is Later: it needs daily rows per thing.

@@ -13,8 +13,8 @@ export type Body = {
   ghost: boolean
 }
 
-/** One pass that moves overlapping bodies apart, the lighter one (by area) further. */
-export function separate(bodies: readonly Body[], gap = 1.5) {
+/** One pass that moves overlapping bodies apart, the lighter one (by area) further. `strength`: 1 parts them fully, less lets them slip past one another. */
+export function separate(bodies: readonly Body[], gap = 1.5, strength = 1) {
   for (let i = 0; i < bodies.length; i++) {
     const a = bodies[i]
     if (a.ghost) continue
@@ -27,7 +27,7 @@ export function separate(bodies: readonly Body[], gap = 1.5) {
       if (Math.abs(dx) >= reach || Math.abs(dy) >= reach) continue
       const d = Math.hypot(dx, dy) || 0.01
       if (d >= reach) continue
-      const push = (reach - d) / 2 / d
+      const push = ((reach - d) / 2 / d) * strength
       const wa = a.held ? 0 : b.held ? 2 : (2 * b.r * b.r) / (a.r * a.r + b.r * b.r)
       const wb = 2 - wa
       a.x -= dx * push * wa

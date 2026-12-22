@@ -4,6 +4,7 @@ import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
 import type { SceneFact } from "./data/deck"
 import type { Drop } from "./data/drop"
+import type { Magnets } from "./data/magnets"
 import type { MosaicScene } from "./data/mosaic"
 import type { ParticleScene } from "./data/particles"
 import type { SplitMap } from "./data/splitMap"
@@ -49,11 +50,15 @@ export type ShowcaseState = {
   mosaic: { scenes: MosaicScene[] } | null
   /** The split map layout: its levels and things; null in other layouts. */
   split: SplitMap | null
-  /** The drop layout: its balls and bins, and the shake button; null in other layouts. */
-  drop: (Drop & { shake: () => void }) | null
+  /** The drop layout: its balls and bins; null in other layouts. */
+  drop: Drop | null
+  /** The magnets layout: its things and their properties; null in other layouts. */
+  magnets: Magnets | null
+  /** The scene bar's own button: shakes the balls (drop), puts the magnets back (magnets). */
+  act: () => void
   /** The deck layout: the shown scene's view and its statement; null in other layouts. */
   deck: { view: ViewKey; fact: SceneFact | null } | null
-  /** Index of the shown scene (particles, deck, mosaic, drop), level (split map) or breakdown (face-off). */
+  /** Index of the shown scene (particles, deck, mosaic, drop, magnets), level (split map) or breakdown (face-off). */
   scene: number
   setScene: (scene: number) => void
   /** Timeline (stop J): a ranked thing left out of every sum, or null. */

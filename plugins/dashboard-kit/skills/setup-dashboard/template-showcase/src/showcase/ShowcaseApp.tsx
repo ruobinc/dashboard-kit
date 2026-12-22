@@ -6,6 +6,7 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
 import { DropChart } from "./chart/DropChart"
+import { MagnetChart } from "./chart/MagnetChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import { SplitMapChart } from "./chart/SplitMapChart"
@@ -14,6 +15,7 @@ import { sceneFact } from "./data/deck"
 import { ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
 import { dropData } from "./data/drop"
+import { magnetsData } from "./data/magnets"
 import { mosaicScenes } from "./data/mosaic"
 import { splitMap } from "./data/splitMap"
 import { openingPair, versusData } from "./data/versus"
@@ -192,7 +194,9 @@ export function ShowcaseApp() {
   const mosaic = React.useMemo(() => (layout === "mosaic" && model ? { scenes: mosaicScenes(model) } : null), [model])
   const split = React.useMemo(() => (layout === "splitmap" && model ? splitMap(model.data, recipe) : null), [model])
   const drop = React.useMemo(() => (layout === "drop" && model ? dropData(model, LIMITS.drop[narrow ? "narrowBins" : small ? "phoneBins" : "bins"]) : null), [model, narrow, small])
-  const [shakes, setShakes] = React.useState(0)
+  const magnets = React.useMemo(() => (layout === "magnets" && model ? magnetsData(model) : null), [model])
+  /** Presses of the scene bar's own button. */
+  const [acts, setActs] = React.useState(0)
   // The face-off: any two things, opening on the largest pair that makes a contest.
   const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
   const [pair, setPair] = React.useState<[string, string] | null>(null)
@@ -210,7 +214,7 @@ export function ShowcaseApp() {
     },
     [versus, opening]
   )
-  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic ?? drop)?.scenes.length ?? 0)
+  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic ?? drop ?? magnets)?.scenes.length ?? 0)
   const deck = React.useMemo(() => {
     if (layout !== "deck" || !model) return null
     const { current, previous } = model.kpis(filter)
@@ -284,12 +288,11 @@ export function ShowcaseApp() {
     particles,
     mosaic,
     split,
-    drop: drop && {
-      ...drop,
-      shake: () => {
-        setPlaying(false)
-        setShakes((n) => n + 1)
-      },
+    drop,
+    magnets,
+    act: () => {
+      setPlaying(false)
+      setActs((n) => n + 1)
     },
     deck,
     versus:
@@ -334,7 +337,7 @@ export function ShowcaseApp() {
     },
   }
 
-  /** Swiping through the scenes (deck, mosaic, split map, drop); any press stops playing. */
+  /** Swiping through the scenes (deck, mosaic, split map, drop, magnets); any press stops playing. */
   const sceneTouch = {
     onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
     onTouch: () => setPlaying(false),
@@ -369,7 +372,9 @@ export function ShowcaseApp() {
           ) : layout === "splitmap" ? (
             split && <SplitMapChart map={split} level={scene} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
           ) : layout === "drop" ? (
-            drop && <DropChart drop={drop} scene={scene} shakes={shakes} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
+            drop && <DropChart drop={drop} scene={scene} shakes={acts} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
+          ) : layout === "magnets" ? (
+            magnets && <MagnetChart magnets={magnets} scene={scene} resets={acts} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

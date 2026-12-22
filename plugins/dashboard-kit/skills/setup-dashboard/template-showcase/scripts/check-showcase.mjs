@@ -691,6 +691,15 @@ async function dataFileProblems(recipe, fields, shown) {
     else if (!drop.scenes.some((s) => s.kind === "filter" || s.kind === "field"))
       notes.push("drop: no field groups the things, so the bins are only growth and where a thing stands out; a field with one value per thing (its region, its type) as filter shows more")
   }
+  if (recipe.layout === "magnets") {
+    const { magnetsData } = await load("src/showcase/data/magnets.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, things } = LIMITS.magnets
+    const magnets = magnetsData(model)
+    if (!magnets) errors.push(`layout "magnets" needs a field with ${least} or more things that sold in the period and differ in growth, size or mix`)
+    else if (magnets.list.length > things) errors.push(`layout "magnets": ${magnets.list.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
+    else if (magnets.properties.length < 4) notes.push(`magnets: only ${magnets.properties.length} properties tell the things apart; a ratio KPI (divide) or a series they differ in adds a magnet`)
+  }
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }

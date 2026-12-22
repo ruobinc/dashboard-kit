@@ -62,6 +62,12 @@ Drop, in two of them (every look has one: `looks/<look>.drop.png`); it also fits
 |---|---|
 | ![Tactile Pop drop](prototypes/showcase/looks/tactile-pop.drop.png) | ![Aurora Night drop](prototypes/showcase/looks/aurora-night.drop.png) |
 
+Magnets, in two of them (every look has one: `looks/<look>.magnets.png`); it also fits a phone:
+
+| Precision Glass | Obsidian Stage (dark) |
+|---|---|
+| ![Precision Glass magnets](prototypes/showcase/looks/precision-glass.magnets.png) | ![Obsidian Stage magnets](prototypes/showcase/looks/obsidian-stage.magnets.png) |
+
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 
 | Swiss Poster | Aurora Night (dark) |
