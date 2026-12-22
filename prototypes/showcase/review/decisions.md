@@ -652,3 +652,15 @@ Later:
 Later:
 - Use the way through bands on the Stage as well.
 - Dumbbell and bridge on a phone held sideways: something better than a large Other row.
+
+## Stop P — Sonnet builds the new layouts from scratch (2026-12-22)
+
+- Two fresh Sonnet sessions, two unseen data sets, three layouts each: all six screens built, numbers right.
+- The owner chose to add **Mosaic** and **Split map** (quadrant) as layouts six and seven.
+- Particles: the ranking field gets the first field scene. Face-off: opens on a contest among the ten largest; the split
+  by series goes when the compared things share none.
+
+Later:
+- The word that counts things in ja (件), from the recipe's text.
+- A `check:showcase` note when one thing's change stands far out and no view shows it.
+- The deck's bridge tooltip covers a row name. Two close navies in Editorial Paper.

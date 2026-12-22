@@ -78,6 +78,11 @@ for (const name of names) {
       counts.forEach((n, s) => assert.equal(sum(cells.map((row) => row[s])), n))
     }
 
+    // A view with a detail line is asked for under another key; its scene must not get lost.
+    const detailed = { ...recipe, views: recipe.views.map((v) => ("field" in v.by ? { ...v, detail: recipe.data.series } : v)) }
+    const detailedScenes = particleScenes(new ShowcaseModel(await loadShowcase(source, detailed), detailed))
+    assert.deepEqual(detailedScenes.map((s) => [s.id, s.buckets.length]), scenes.map((s) => [s.id, s.buckets.length]))
+
     // The face-off: every breakdown and the days add up to each thing's total.
     const faceoff = { ...recipe, layout: "faceoff" }
     assert.deepEqual(recipeProblems(faceoff, Object.keys(showcaseCsvFields)), [])

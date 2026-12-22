@@ -366,7 +366,7 @@ export type BubbleCircle = { slot: number; total: number; cx: number; cy: number
  * 2. product circles get raw radii √value, placed with packSiblings, enclosed by E;
  * 3. one global factor s = min(R·(1 − padding) / (k·E)) scales every product circle;
  * 4. method circles are placed with packSiblings, and k fits the group into the rect.
- * `inRow`: side by side instead, largest first, which fills a wide, low area (the deck).
+ * `inRow`: side by side instead when that makes them larger (a wide, low area on the deck).
  */
 export function bubbleCircles(buckets: Bucket[], rect: Rect, inRow = false): BubbleCircle[] {
   type Inner = { product: number; value: number; x: number; y: number; r: number }
@@ -399,9 +399,10 @@ export function bubbleCircles(buckets: Bucket[], rect: Rect, inRow = false): Bub
     }
     k = Math.min(rect.width / (box.x1 - box.x0), rect.height / (box.y1 - box.y0))
   }
-  if (inRow) {
-    const gaps = maxRaw * BUBBLE_GAP * 2 * (present.length - 1)
-    k = Math.min(rect.width / (2 * sumOf(present.map((m) => m.raw)) + gaps), Math.max(0, rect.height - BUBBLE_LABEL) / (2 * maxRaw))
+  const gaps = maxRaw * BUBBLE_GAP * 2 * (present.length - 1)
+  const rowK = Math.min(rect.width / (2 * sumOf(present.map((m) => m.raw)) + gaps), Math.max(0, rect.height - BUBBLE_LABEL) / (2 * maxRaw))
+  if (inRow && rowK > k) {
+    k = rowK
     // Spare width goes between the circles; their middles share one line.
     const spare = (rect.width / k - 2 * sumOf(present.map((m) => m.raw))) / (present.length + 1)
     let x = spare
@@ -439,7 +440,7 @@ export function bubbleCircles(buckets: Bucket[], rect: Rect, inRow = false): Bub
 }
 
 export function layoutBubbles(buckets: Bucket[], rect: Rect, fmt: Formatters): ChartLayout {
-  const circles = bubbleCircles(buckets, rect, fmt.bleed && rect.width > 1.8 * rect.height)
+  const circles = bubbleCircles(buckets, rect, fmt.bleed)
   const marks: Mark[] = []
   const labels: Label[] = []
   const rings: Ring[] = []

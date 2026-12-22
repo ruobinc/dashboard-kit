@@ -58,6 +58,9 @@ const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff]"
 /** The layouts that also fit a phone. */
 const fitsPhone = ["particles", "faceoff", "deck"].includes(layout)
 
+/** Until a view switch has ended and its names are back: the deck goes the longer way. */
+const SETTLE = layout === "deck" ? 1900 : 1300
+
 const browser = await chromium.launch()
 
 async function open(width, height, params = {}) {
@@ -93,7 +96,7 @@ for (const locale of ["en", "ja"]) {
   const count = await buttons.count()
   for (let i = 0; i < count; i++) {
     await buttons.nth(i).click()
-    await page.waitForTimeout(layout === "deck" ? 1900 : 1300)
+    await page.waitForTimeout(SETTLE)
     const name = `view-${i + 1}`
     await shot(page, `${name}${suffix}-1440.png`)
     // Hover the largest mark inside the plot.
@@ -138,7 +141,7 @@ for (const locale of ["en", "ja"]) {
   const buttons = await switcher(page)
   for (let i = 0; i < Math.min(2, await buttons.count()); i++) {
     await buttons.nth(i).click()
-    await page.waitForTimeout(1300)
+    await page.waitForTimeout(SETTLE)
     await shot(page, `view-${i + 1}-ja-1920.png`)
   }
   await page.close()
@@ -150,7 +153,7 @@ if (fitsPhone) {
   const buttons = await switcher(page)
   for (let i = 0; i < (await buttons.count()); i++) {
     await buttons.nth(i).click()
-    await page.waitForTimeout(layout === "deck" ? 1900 : 1300)
+    await page.waitForTimeout(SETTLE)
     await shot(page, `phone-${i + 1}-ja.png`)
   }
   await page.close()

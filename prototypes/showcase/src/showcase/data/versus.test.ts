@@ -26,6 +26,9 @@ test("when less is better, the smaller value wins; swapping the sides swaps the 
 test("the screen opens on the largest neighbors that make a contest, else on the two largest", () => {
   assert.deepEqual(openingPair(versus({ A: [9, 9, 9, 9, 9], B: [5, 1, 5, 1, 5], C: [1, 5, 1, 5, 1] })), ["B", "C"])
   assert.deepEqual(openingPair(versus({ A: [9, 9, 9, 9, 9], B: [5, 5, 5, 5, 5] })), ["A", "B"])
+  // Eight things in fixed order but for the last two, one of which is on its way up.
+  const steady = Object.fromEntries([90, 80, 70, 60, 50, 40].map((v, i) => [`S${i}`, [v, v, v, v, v]]))
+  assert.deepEqual(openingPair(versus({ ...steady, Old: [20, 20, 20, 20, 20], New: [5, 10, 18, 25, 30] })), ["Old", "New"])
 })
 
 test("fields cross only when both sides can share values", () => {

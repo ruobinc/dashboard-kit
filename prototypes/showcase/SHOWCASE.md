@@ -38,7 +38,8 @@ It prints every column: date, number or text; how many distinct values; ranges, 
 (the list you need for display names). For the date it says whether the data is **daily or monthly**. Decide from
 that output, not from guesses. The data needs:
 
-- **one date column** (`YYYY-MM-DD`, or a date-time whose first 10 characters are that) covering at least twice the
+- **one date column** (`YYYY-MM-DD`, or a date-time whose first 10 characters are that; months written `YYYY-MM`
+  get `-01` added in `data/showcase.csv`) covering at least twice the
   period you show, so the screen can compare with the period before. Daily data (many dates a month) uses
   `periodDays`; monthly data (one date a month, such as an HR or finance export) uses `periodMonths`. Weekly or
   quarterly data does not fit: tell the user;
@@ -57,7 +58,15 @@ must never be the measure or a `{ sum }` KPI:
   still be the **denominator** of a rate: `exits / headcount` over 12 months is exits per person-month, an
   honest average monthly rate (name it so: "Exit rate / mo").
 
-`check:showcase` prints a note when a summed field's name looks like either kind.
+- **Counts of different people** (`unique_users`, `listeners`, `active_customers`): one person counts again on every
+  row, so a sum over days is too high. Leave the column out and tell the user.
+
+`check:showcase` prints a note when a summed field's name looks like one of the first two kinds.
+
+**A column of your own** may be added to `data/showcase.csv` when each row's value follows from that row alone: a
+part of the measure (`visits_65plus`: the visits on rows of that age, else 0) when there are too few numbers for two
+KPIs, or an average turned back into its sum (`wait_minutes` = average wait × visits) so that it can be divided
+again. Never estimate. Tell the user which columns you added: the Tableau source needs the same calculated fields.
 
 ## 3. Choose the roles (`recipe.data`)
 
@@ -175,7 +184,8 @@ then `?layout=timeline`): agents who handle many tickets climb and fall as the d
 
 The particles layout needs no entry of its own. Three choices you already make decide how good it is: the `filter`
 (2–4 values make the first regrouping), a `{ field }` view with **3–8 values** (a scene of its own; a field with many
-things, such as 45 stores, is left out when Other would hold more than half), and the `series` order by size (the
+things, such as 45 stores, is left out when Other would hold more than half; with a `filter`
+only one such view gets a scene, the ranking field's first, then in your order), and the `series` order by size (the
 bands). It has no filter tabs, because the filter is a scene, and no ranking panel. The name of a scene is the
 view's name, `filterLabel` for the filter; keep them to 5 characters in ja so five fit on a phone.
 
@@ -183,8 +193,9 @@ The face-off has one optional entry, `versus: { field }`: whose values meet (def
 when people compare something other than the ranked things: the retail example ranks 45 stores but compares countries
 (`versus: { field: "country" }`). It may be any text field except the series. A `{ field }` view becomes a breakdown
 only when both sides can have its values: payment types cross countries, stores do not. It has no filter tabs, no KPIs
-and no ranking panel. The screen opens on the largest two neighbors that make a contest (the loser wins at least a
-fifth of the days). With `measure.good: "down"` the smaller value wins a day.
+and no ranking panel. The screen opens on the first two neighbors among the ten largest that make a contest (the loser wins at
+least a fifth of the days). Things that have one series value each (an artist's genre) are not split by the series.
+When people compare things, also give the recipe a dumbbell of that field: it shows at once which of them grew. With `measure.good: "down"` the smaller value wins a day.
 
 The deck needs no entry of its own: its scenes are your `views`, in your order, so put them in the order a presenter
 would tell them, and give the first place to the total over time. The statement of a scene is written by the kit from

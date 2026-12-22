@@ -68,7 +68,8 @@ npm run deal -- --purpose "<purpose>" --show "<what to show most>" --grain <dail
 ```
 
 `--purpose` and `--show` take the option labels of step 1 **in English, as written in the table**, even when the
-user writes in another language; when the user answered in their own words, pass the closest option. When the
+user writes in another language; when the user answered in their own words, pass the closest option. When they named
+two things to show, pass both, the first one first. When the
 recipe has a goal, the deal puts the timeline first and ends with a note that only the timeline shows the goal and
 the What-if.
 

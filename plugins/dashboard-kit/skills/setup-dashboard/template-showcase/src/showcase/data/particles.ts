@@ -45,16 +45,18 @@ export function particleScenes(model: ShowcaseModel): ParticleScene[] {
     buckets: series.map((id, i) => ({ id, values: totals.map((v, j) => (i === j ? v : 0)) })),
   })
   const seen = new Set<string>()
-  for (const v of recipe.views) {
+  // The ranked things first: people ask who leads, and there may be only one place.
+  const ranked = (v: ViewSpec) => "field" in v.by && v.by.field === recipe.data.ranking.field
+  for (const v of [...recipe.views.filter(ranked), ...recipe.views.filter((v) => !ranked(v))]) {
     // The last place is the dates'. Ordered fields (hours, steps) are not groups of a whole.
     if (scenes.length >= MAX_SCENES - 1) break
     if (!("field" in v.by) || v.by.order === "number" || v.by.field === recipe.data.series || seen.has(v.by.field)) continue
     seen.add(v.by.field)
-    const raw = model.buckets({ ...spec({ field: v.by.field }), id: v.id }, all).map((b) => ({ id: b.id, values: b.values.map((x) => Math.max(0, x)) }))
+    const raw = model.buckets({ ...spec({ field: v.by.field }), id: v.id, detail: v.detail }, all).map((b) => ({ id: b.id, values: b.values.map((x) => Math.max(0, x)) }))
     const buckets = foldTiny(raw)
     const other = buckets.find((b) => b.id === OTHER)
     if (buckets.length < 2 || buckets.length > MAX_GROUPS || (other && sum(other.values) > total * MAX_OTHER)) continue
-    scenes.push({ id: v.id, kind: "field", view: { ...spec({ field: v.by.field }), id: v.id }, buckets })
+    scenes.push({ id: v.id, kind: "field", view: { ...spec({ field: v.by.field }), id: v.id, detail: v.detail }, buckets })
   }
   const by: BucketBy = { date: periodUnit(recipe) }
   scenes.push({

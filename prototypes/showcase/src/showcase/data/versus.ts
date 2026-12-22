@@ -115,6 +115,9 @@ export function versusData(model: ShowcaseModel): Versus | null {
     }
     breakdowns.push({ id, kind: "field", rows: names, values: cells.m })
   }
+  // Things with one series each (an artist's genre) have no row in common: that split goes when another is left.
+  const inSeries = [...bySeries.m].flatMap(([thing, v]) => v.flatMap((x, i): [string, string][] => (x > 0 ? [[thing, series[i]]] : [])))
+  if (breakdowns.length > 1 && !crosses(inSeries)) breakdowns.shift()
   return { things, breakdowns, steps, bySteps: bySteps.m }
 }
 
@@ -136,11 +139,12 @@ export function winsBetween(versus: Versus, a: string, b: string, good: "up" | "
 }
 
 /** How many of the largest things the opening pair is looked for in, and the share of days the loser must win. */
-const OPENING = { among: 6, loserWins: 0.2 }
+const OPENING = { among: 10, loserWins: 0.2 }
 
 /**
  * The pair the screen opens on: the two largest neighbors by total that make a contest (the
- * loser wins at least a fifth of the days), else simply the two largest.
+ * loser wins at least a fifth of the days). Below the tenth place
+ * nobody knows the names: with no contest above it, the two largest.
  */
 export function openingPair(versus: Versus, good: "up" | "down" = "up"): [string, string] {
   const ids = versus.things.slice(0, OPENING.among).map((x) => x.id)
