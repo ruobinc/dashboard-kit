@@ -53,6 +53,7 @@ export function drawHops(g: CanvasRenderingContext2D, e: HopsEngine, parts: read
     if (e.out.has(i) || e.drawn(i) < 0.5) continue
     const { from, to, top } = e.arch(i)
     const middle = (from + to) / 2
+    const wide = Math.abs(to - from)
     const side = top >= 0 ? 1 : -1
     if (full.has(side)) continue
     full.add(side)
@@ -66,6 +67,16 @@ export function drawHops(g: CanvasRenderingContext2D, e: HopsEngine, parts: read
       const spot = { x: x - width / 2 - 3, right: x + width / 2 + 3, y: Math.min(near, far), bottom: Math.max(near, far) }
       if (spot.y < stage.y + size * 1.3 || spot.bottom > shelf.y - size) continue
       if (used.some((u) => spot.x < u.right && u.x < spot.right && spot.y < u.bottom && u.y < spot.bottom)) continue
+      // A name on another part's arch reads as that part's.
+      const onOther = parts.some((_, j) => {
+        if (j === i || e.out.has(j)) return false
+        const other = e.arch(j)
+        const [left, right] = [Math.min(other.from, other.to), Math.max(other.from, other.to)]
+        // The name of an arch too narrow to see needs the plain ground.
+        const inset = wide < 6 ? 0 : (right - left) * 0.2
+        return spot.x < right - inset && left + inset < spot.right && spot.y < Math.max(line, line - other.top) && Math.min(line, line - other.top) < spot.bottom
+      })
+      if (onOther) continue
       used.push(spot)
       full.delete(side)
       if (step > 0) stroke(g, [{ x: middle, y: line - top - side * 3 }, { x, y: near }], muted, 1)

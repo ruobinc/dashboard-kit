@@ -54,10 +54,21 @@ export const without = (thing: Pick<Changed, "parts">, out: ReadonlySet<number>)
 
 /** The part that moved a thing most in the direction it went, and the one that pulled hardest the other way, if any did. */
 export function mainParts({ parts, written }: Pick<Changed, "parts" | "written">): { most: number; against: number | null } {
-  const [first, last] = [0, parts.length - 1]
-  const [most, other] = written >= 0 ? [first, last] : [last, first]
-  return { most, against: parts[most].change * parts[other].change < 0 ? other : null }
+  const way = written >= 0 ? 1 : -1
+  // "Other" is a bundle: it is named only when nothing else went that way.
+  const largest = (side: number) =>
+    parts
+      .map((_, i) => i)
+      .filter((i) => parts[i].change * side > 0)
+      .sort((a, b) => Number(parts[a].id === OTHER) - Number(parts[b].id === OTHER) || (parts[b].change - parts[a].change) * side)[0]
+  const against = largest(-way)
+  const most = largest(way) ?? against
+  return { most, against: against === undefined || against === most ? null : against }
 }
+
+/** Rises, the largest first, then falls, the smallest first; "Other" between them, whatever its size. */
+const inOrder = (a: Part, b: Part) =>
+  Number(b.change > 0) - Number(a.change > 0) || (Number(a.id === OTHER) - Number(b.id === OTHER)) * (a.change > 0 ? 1 : -1) || b.change - a.change || a.id.localeCompare(b.id)
 
 /** The thing that opens the screen: the one that changed most in the direction everything went, with more than one part to show. */
 export function openingThing(things: readonly Changed[], change: number): number {
@@ -108,7 +119,7 @@ export function causesData(model: ShowcaseModel): Causes | null {
         list = [...list.slice(0, some - 1), { id: OTHER, now: n, was: w, change: n - w, written: 0, color: list[0].color }]
       }
       // Sums of decimals: a part that did not change must not show as a tiny one.
-      list = list.filter((p) => Math.abs(p.change) > 1e-6 * Math.max(1, p.now, p.was)).sort((a, b) => b.change - a.change || a.id.localeCompare(b.id))
+      list = list.filter((p) => Math.abs(p.change) > 1e-6 * Math.max(1, p.now, p.was)).sort(inOrder)
       const change = sum(list.map((p) => p.change))
       const written = wholes(list.map((p) => p.change))
       return { id: name, now: sum([...sums.values()].map((s) => s.now)), was: sum([...sums.values()].map((s) => s.was)), change, written: sum(written), parts: list.map((p, i) => ({ ...p, written: written[i] })) }

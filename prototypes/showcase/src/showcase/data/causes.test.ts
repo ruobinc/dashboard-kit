@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
 import { causesData, mainParts, openingThing, wholes, without } from "./causes.ts"
-import { ShowcaseModel } from "./model.ts"
+import { OTHER, ShowcaseModel } from "./model.ts"
 
 test("whole numbers add up to the rounded sum, below zero too", () => {
   assert.deepEqual(wholes([1.4, 1.4, 1.4]), [2, 1, 1])
@@ -40,6 +40,15 @@ test("every thing's change is the sum of its parts, a series that is gone among 
   assert.equal(without(a, new Set([0])), -5)
   assert.deepEqual(mainParts(a), { most: 0, against: 1 })
   assert.deepEqual(mainParts(c), { most: 1, against: null })
+})
+
+test("a bundle of small parts is never the reason named, and stands after the named ones", () => {
+  const many = (scale: number) => ["n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9"].flatMap((s, i) => [row(s, s, "x", scale * (100 + i)), row(s, s, "y", 50), row(s, s, "z", 50 - scale)])
+  const scene = make(many(2), many(1))!.scenes.find((s) => s.kind === "series")!
+  const { parts, written } = scene.things.find((o) => o.id === "x")!
+  assert.equal(parts.at(-1)!.id, OTHER)
+  assert.ok(parts.at(-1)!.change > parts[0].change)
+  assert.equal(mainParts({ parts, written }).most, 0)
 })
 
 test("the screen opens on what moved most the way everything went", () => {

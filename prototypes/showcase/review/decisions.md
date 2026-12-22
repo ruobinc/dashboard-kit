@@ -910,4 +910,9 @@ Gemini's code review of the pull request (27 points): 21 fixed, 5 not, 1 later; 
 
 ### What made this one grow (2026-12-22, prototype)
 
-The owner agreed to the order: first a movement that shows what one thing's change is made of, then flow, trails, spiral, dice. It is a new direction, so three playable ideas come before any build: stepping stones, tug of war, jack-in-the-box (`review/plan-why/`). Waiting for the owner's pick.
+The owner agreed to the order: first a movement that shows what one thing's change is made of, then flow, trails, spiral, dice. It is a new direction, so three playable ideas come before any build: stepping stones, tug of war, jack-in-the-box (`review/plan-why/`).
+
+The owner picked the jack-in-the-box and the stepping stones; the tug of war is not built. Built as `jackbox` and `hops` (`review/stop-ad-jackbox-hops/`). Decided on the way:
+
+- One data module and one chart for both, so their numbers cannot differ. "Other" is never named as the largest part.
+- Later: `check:showcase` should notice empty rows from stray line ends in a CSV.

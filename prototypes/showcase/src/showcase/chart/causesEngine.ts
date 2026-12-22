@@ -19,7 +19,10 @@ export type CausesFrame = {
   named: boolean
 }
 
-export function causesFrame(plot: Rect, small: boolean, count: number): CausesFrame {
+export function causesFrame(all: Rect, small: boolean, count: number): CausesFrame {
+  // Words and dots keep off the edge of the screen.
+  const edge = small ? 8 : 20
+  const plot = { ...all, x: all.x + edge, width: Math.max(1, all.width - 2 * edge) }
   const named = count <= 12 && plot.width / count > (small ? 56 : 80)
   const per = Math.min(count, Math.max(1, Math.floor(plot.width / (small ? 20 : 26))))
   const row = named ? (small ? 28 : 38) : small ? 17 : 22

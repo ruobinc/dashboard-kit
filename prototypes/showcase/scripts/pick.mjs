@@ -131,7 +131,7 @@ async function main() {
     for (const c of list) console.log(`| ${c.recommended ? "recommended" : group} | ${names[c.layout]} (${c.layout}) | ${c.score.toFixed(2)} | ${c.why?.en ?? ""} | ${c.why?.ja ?? ""} |`)
   for (const o of found.out) console.log(`Left out: ${names[o.layout]}: ${o.error}`)
   for (const m of [...found.weak, ...found.out]) if (m.missed) console.log(`Note: the ${names[m.layout]} would answer the user's question, but this data gives it little to show. The page says so; say it too.`)
-  if (read.drove) console.log(`Note: ${(await load("src/showcase/recipe.ts")).recipe.views.some((v) => v.form === "bridge") ? "what made it grow or shrink stands only in the Stage and the Scene deck (the bridge view), for the whole and each tab, not for a single item." : "no view shows what made it grow or shrink: add a bridge by the series field to the views, then run this again."}`)
+  if (read.drove) console.log(`Note: ${(await load("src/showcase/recipe.ts")).recipe.views.some((v) => v.form === "bridge") ? "what made a single item grow or shrink stands in the jack-in-the-box and the stepping stones; the Stage and the Scene deck show it for the whole and each tab only (the bridge view)." : "what made a single item grow or shrink stands in the jack-in-the-box and the stepping stones; no view shows it for the whole: add a bridge by the series field to the views, then run this again."}`)
   if (goal) console.log("Note: only the Timeline shows the goal and the What-if.")
   console.log(`\nLooks, best match first: ${found.looks.map((l) => l.name).join(", ")}`)
   console.log("Pick page (with npm run dev running): http://localhost:3000/pick/")

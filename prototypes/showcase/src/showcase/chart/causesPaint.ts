@@ -91,10 +91,47 @@ export function drawScale(g: CanvasRenderingContext2D, ink: CausesInk, scale: nu
   write(g, ink, text, at.x, end - up * size * 0.8, size, muted, { weight: 500 })
 }
 
+/** Names of circles too small to hold one, beside them, where there is room: of a few things all, of many those that changed most. */
+function namesBeside(g: CanvasRenderingContext2D, e: CausesEngine, things: readonly Changed[], names: readonly string[], ink: CausesInk) {
+  const { small, plot } = e.frame
+  // Not while they are on their way.
+  if (e.bodies.some((b) => Math.hypot(b.x - b.field.x, b.y - b.field.y) > 1.5)) return
+  const size = small ? 11 : 13
+  const most = things.length <= 14 ? things.length : 6
+  const used: { x: number; right: number; y: number; bottom: number }[] = []
+  const byChange = things.map((_, i) => i).sort((a, b) => Math.abs(things[b].change) - Math.abs(things[a].change))
+  for (const i of byChange.slice(0, most)) {
+    const b = e.bodies[i]
+    if (nameSize(b.r, textWidth(names[i], 1)) >= 9) continue
+    const width = textWidth(names[i], size) * 1.08
+    const side = b.r + 5 + width / 2
+    const off = b.r + size * 0.85
+    for (const [x, y] of [[b.x, b.y + off], [b.x, b.y - off], [b.x + side, b.y], [b.x - side, b.y]]) {
+      const box = { x: x - width / 2, right: x + width / 2, y: y - size * 0.6, bottom: y + size * 0.6 }
+      if (box.x < plot.x || box.right > plot.x + plot.width || box.y < plot.y + size * 2 || box.bottom > plot.y + plot.height) continue
+      if (box.x < e.middle + 3 && e.middle - 3 < box.right) continue
+      if (used.some((u) => box.x < u.right + 4 && u.x < box.right + 4 && box.y < u.bottom && u.y < box.bottom)) continue
+      if (e.bodies.some((o) => Math.hypot(Math.max(box.x - o.x, 0, o.x - box.right), Math.max(box.y - o.y, 0, o.y - box.bottom)) < o.r)) continue
+      used.push(box)
+      write(g, ink, names[i], x, y, size, ink.color("--ink"))
+      break
+    }
+  }
+}
+
 /** Every thing: on the field by its change, or on the shelf while one is open. */
 export function drawField(g: CanvasRenderingContext2D, e: CausesEngine, things: readonly Changed[], names: readonly string[], hot: number | null, ink: CausesInk) {
   const { small, plot, named, shelf } = e.frame
   if (e.thing === null) drawAxis(g, ink, e.frame, e.middle, plot.y + plot.height)
+  if (e.thing !== null) {
+    // The open thing left its place on the shelf: a ring keeps it.
+    const { shelf: home } = e.bodies[e.thing]
+    g.beginPath()
+    g.arc(home.x, home.y, home.r, 0, 2 * Math.PI)
+    g.strokeStyle = ink.color("--ink-muted")
+    g.lineWidth = 1.5
+    g.stroke()
+  } else namesBeside(g, e, things, names, ink)
   const order = things.map((_, i) => i).sort((a, b) => Number(a === e.thing) - Number(b === e.thing))
   for (const i of order) {
     const b = e.bodies[i]
