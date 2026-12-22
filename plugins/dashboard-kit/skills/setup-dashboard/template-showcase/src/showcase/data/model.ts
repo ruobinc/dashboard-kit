@@ -1,5 +1,5 @@
 import type { Row } from "../../lib/data/types.ts"
-import { LIMITS, periodLength, periodUnit, summedFields, versusField, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { LIMITS, NEEDS_POSITIVE, periodLength, periodUnit, summedFields, versusField, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
 import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
 import { Timeline } from "./timeline.ts"
 
@@ -120,6 +120,14 @@ export class ShowcaseModel {
     const span = `${n} ${unit === "month" ? "months" : "days"}`
     if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${span}: the data needs twice the period`)
     errors.push(...this.dateProblems(unit, n, span))
+    const { base, split, versus, groups } = this.data.rows
+    // The views' groups count only where the layout draws them.
+    const drawn = ["stage", "deck", "particles", "mosaic"].includes(this.recipe.layout ?? "stage") ? Object.values(groups) : []
+    if ([base, split ?? [], versus ?? [], ...drawn].some((rows) => rows.some((r) => Number(r[data.measure.field] ?? 0) < 0))) {
+      const layout = this.recipe.layout ?? "stage"
+      if (NEEDS_POSITIVE.includes(layout)) errors.push(`layout "${layout}": "${data.measure.field}" has totals below zero, which it would show as nothing; use layout "stage" or "timeline", or a measure without returns`)
+      else notes.push(`"${data.measure.field}" has totals below zero; most charts show them as nothing, so say so to the user or use a measure without returns`)
+    }
     if (this.series.includes(OTHER)) notes.push(`series "${data.series}" has more than ${LIMITS.series} values: the smallest are shown as Other`)
     if (this.filterValues.includes(OTHER)) notes.push(`filter "${data.filter}" has more than ${LIMITS.filterValues} values: the smallest share an Other tab`)
     if (this.recipe.layout === "timeline") {

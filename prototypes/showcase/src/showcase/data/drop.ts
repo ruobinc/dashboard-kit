@@ -16,7 +16,7 @@ export type DropScene = {
   kind: "whole" | "filter" | "field" | "growth" | "feature"
   bins: DropBin[]
 }
-export type Drop = { balls: Ball[]; scenes: DropScene[]; /** The names behind the colors. */ roots: string[]; /** What the colors are: the groups of a field, or the feature. */ colors: "field" | "feature"; /** The total rose: "ahead" grew more than it, "behind" less, "against" fell. When it fell, "ahead" rose, "behind" fell less, "against" fell more. */ rose: boolean }
+export type Drop = { balls: Ball[]; scenes: DropScene[]; /** The names behind the colors. */ roots: string[]; /** What the colors are: the groups of a field, or the feature. */ colors: "field" | "feature"; /** The total rose: "ahead" grew more than it, "behind" less, "against" fell. When it fell, "ahead" rose, "behind" fell less, "against" fell more. */ rose: boolean; /** Things with nothing now (things.ts). */ gone: number }
 
 /** Null without its rows (another layout) or with too few things. `most`: bins that fit side by side; the smallest share one, Other. */
 export function dropData(model: ShowcaseModel, most: number = LIMITS.drop.bins): Drop | null {
@@ -59,5 +59,5 @@ export function dropData(model: ShowcaseModel, most: number = LIMITS.drop.bins):
   if (byGrowth.length > 1) scenes.push({ id: "growth", kind: "growth", bins: byGrowth })
   if (scenes.length < LIMITS.drop.scenes && new Set(feature).size > 1) scenes.push({ id: "feature", kind: "feature", bins: bins(feature) })
   if (scenes.length < 2) scenes.unshift({ id: "whole", kind: "whole", bins: bins(list.map(() => "whole")) })
-  return { balls: list, scenes, roots: things.roots, colors: things.colors, rose }
+  return { balls: list, scenes, roots: things.roots, colors: things.colors, rose, gone: things.gone }
 }

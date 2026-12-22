@@ -9,8 +9,8 @@ import { displayValue, measure, stepLabel, weekdayLabel, weekdayLong } from "../
 import type { LookMotion } from "../looks"
 import { recipe } from "../recipe"
 import { LIMITS, periodUnit } from "../recipe.types"
-import { faceoffFrame, layoutFaceoff, moveMs, type FaceoffFrame, type FaceoffMove } from "./faceoffLayout"
-import { textWidth, type Rect } from "./layout"
+import { faceoffFrame, layoutFaceoff, moveMs, nearestDot, type FaceoffFrame, type FaceoffMove } from "./faceoffLayout"
+import { fitText, textWidth, type Rect } from "./layout"
 import { placeTooltip } from "./tooltipPlace"
 import { useSwipe } from "./useSwipe"
 
@@ -58,6 +58,8 @@ export function FaceoffChart({
     const names = breakdown.rows.map((row) => (breakdown.kind === "weekday" ? weekdayLabel(row) : displayValue(row)))
     return layoutFaceoff({ values: [breakdown.values.get(a) ?? none, breakdown.values.get(b) ?? none], names, wins, steps: versus.steps, plot, labelWidth: wonWidth })
   }, [versus, breakdown, a, b, wins, plot, wonWidth])
+  /** A row name as the spine holds it; the details give it whole. */
+  const spineName = (row: string) => fitText(rowName(row), layout.spine.width - 16, small ? 12 : 14) || `${[...rowName(row)].slice(0, 3).join("")}…`
   const totals = sides.map((id) => versus.things.find((x) => x.id === id)?.total ?? 0)
   const lead = totals[0] >= totals[1] === (good === "up") ? 0 : 1
 
@@ -143,9 +145,15 @@ export function FaceoffChart({
   } else if (hovered?.kind === "dot") {
     const d = layout.dots[hovered.index]
     const win = wins.find((w) => w.step === versus.steps[hovered.index])
-    if (d && win) detail = { mark: { x: d.x - layout.gap / 2, y: d.y - layout.gap / 2, w: layout.gap, h: layout.gap }, title: stepLabel(win.step), values: win.values, shares: false }
+    if (d && win) detail = { mark: { x: d.x - layout.gap / 2, y: d.y - layout.gap / 2, w: layout.gap, h: layout.gap }, title: t.showcaseKit.stepOf.replace("{step}", stepLabel(win.step)).replace("{n}", String(hovered.index + 1)).replace("{count}", String(versus.steps.length)), values: win.values, shares: false }
   }
 
+  const stripReach = Math.max(13, (layout.lines * layout.gap) / 2 + 4)
+  const nearestStep = (e: React.PointerEvent | React.MouseEvent) => {
+    const box = e.currentTarget.closest("svg")!.getBoundingClientRect()
+    const index = nearestDot(layout.dots, e.clientX - box.left, e.clientY - box.top)
+    return index === null ? null : { kind: "dot" as const, index }
+  }
   const point = (kind: "row" | "dot", index: number) => ({
     onPointerEnter: (e: React.PointerEvent) => {
       if (e.pointerType === "mouse") setHovered({ kind, index })
@@ -192,7 +200,7 @@ export function FaceoffChart({
           <g ref={rowTexts}>
             {breakdown.rows.map((row, i) => (
               <text key={row} x={layout.center} y={layout.rows[i].y + layout.rows[i].height / 2 + 5} textAnchor="middle" className={`fill-ink font-medium ${small ? "text-caption" : "text-body"}`}>
-                {rowName(row)}
+                {spineName(row)}
               </text>
             ))}
             {layout.ticks.map((tick) => (
@@ -217,7 +225,21 @@ export function FaceoffChart({
           {layout.rows.map((r, i) => (
             <rect key={i} x={r.x} y={r.y} width={r.width} height={r.height} data-row={i} {...point("row", i)} />
           ))}
-          {layout.dots.map((d, i) => d.o > 0 && <rect key={versus.steps[i]} x={d.x - layout.gap / 2} y={d.y - (layout.lines > 1 ? layout.gap / 2 : 13)} width={layout.gap} height={layout.lines > 1 ? layout.gap : 26} data-dot={i} {...point("dot", i)} />)}
+          {/* The dot nearest to the finger: dots may be 8 px apart. */}
+          <rect
+            x={plot.x}
+            y={layout.strip.y - stripReach}
+            width={plot.width}
+            height={2 * stripReach}
+            data-strip=""
+            onPointerMove={(e) => {
+              if (e.pointerType === "mouse") setHovered(nearestStep(e))
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setHovered(null)
+            }}
+            onClick={(e) => setHovered(nearestStep(e))}
+          />
         </g>
         {detail && <Details {...detail} names={names} totals={totals} plot={{ ...plot, x: plot.x + 12, width: plot.width - 24 }} />}
       </svg>

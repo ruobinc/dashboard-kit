@@ -83,13 +83,16 @@ scenes with one huge figure each; `splitmap`: circles by size and growth that sp
 `drop`: every thing a ball that falls into bins and can be grabbed and thrown;
 `magnets`: things drawn to magnets that stand for growth, size, a ratio or a share, and that the viewer moves; `guess`: the
 viewer draws the second half of the period, then the real line answers)
-and a look (always one dark), with a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal leaves
-the timeline out when the data has too few things to rank. Start `npm run dev` in the background so the user can
+and a look (always one dark), with a fixed sample image (`looks/<look>.png` or `looks/<look>.<layout>.png`) and a one-line summary. The deal tries every layout on
+`data/showcase.csv`: it leaves out those that do not fit (amounts below zero, too few or too many things; it says
+why), and between layouts that the user's words do not decide, the data does. "In this data" is what it measured.
+So deal only after the four files pass `check:showcase`. Start `npm run dev` in the background so the user can
 also see their own data in each template at `http://localhost:3000/?look=<look>&layout=<layout>`.
 
 Show the three: give each image as a path the user can open from where they started (the deal prints paths inside
 `PROJECT`; prefix them with the subfolder when step 2 made one), or show it if this app can show images, with its
-layout, title and summary, and the live link. When the deal printed the goal note, say in one line that only the
+layout, title and summary, one short clause on why it fits this data (from "In this data", in plain words), and the live link.
+Pass on every "Note:" line. When the deal printed the goal note, say in one line that only the
 Timeline shows the goal (and the What-if). Then **stop** and ask with AskUserQuestion: one question, the three
 templates as options in the deal's order, the first marked "(Recommended)"; add the currency question here when
 step 1 left it open. Never pick for the user, never add a fourth.

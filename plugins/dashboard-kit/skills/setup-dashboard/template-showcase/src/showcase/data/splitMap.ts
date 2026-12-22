@@ -13,7 +13,7 @@ export type SplitLevel = { id: string; kind: "whole" | "filter" | "series" | "fi
 export type SplitMap = {
   /** Few groups first. */
   levels: SplitLevel[]
-  /** The things of the last level that have something now: their group's index in every level. */
+  /** The things of the last level, those that have nothing now included: their group's index in every level. */
   leaves: { id: string; group: number[] }[]
   /** The groups that give the colors, as their names; empty when nothing is above the things. */
   roots: string[]
@@ -88,7 +88,7 @@ export function splitMap(data: ShowcaseData, recipe: Recipe): SplitMap | null {
         g[key] += amount(row)
         groups.set(id, g)
       }
-    return [...groups].map(([id, g]) => ({ id, ...g })).filter((g) => g.now > 0).sort((a, b) => b.now - a.now || a.id.localeCompare(b.id))
+    return [...groups].map(([id, g]) => ({ id, ...g })).filter((g) => g.now > 0 || g.was > 0).sort((a, b) => b.now - a.now || a.id.localeCompare(b.id))
   }
   const tallies = path.map(tally)
   // The top level gives the colors, when there are enough of them.

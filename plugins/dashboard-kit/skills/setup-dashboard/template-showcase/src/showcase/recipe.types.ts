@@ -157,6 +157,9 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 /** The screen's recipe: field names from fields.ts, view and KPI names from the locale files. */
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
+/** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess"]
+
 // Limits the screen is designed for.
 // - series, filterValues, treemap and bubbles buckets: past the limit, the smallest
 //   are folded into Other at run time, so totals still agree. The ranking of

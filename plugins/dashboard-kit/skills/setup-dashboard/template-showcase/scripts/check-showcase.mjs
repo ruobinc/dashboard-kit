@@ -649,8 +649,15 @@ export function lengthNotes(text, shown) {
  * mislead a viewer fail; folds into Other are printed as notes.
  */
 async function dataFileProblems(recipe, fields, shown) {
+  const { errors, notes } = await dataFit(recipe, fields, shown)
+  for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
+  return errors.map((e) => `data/showcase.csv: ${e}`)
+}
+
+/** How data/showcase.csv fits the recipe and its layout. A note about the layout itself starts with the layout's name. */
+export async function dataFit(recipe, fields, shown = {}) {
   const path = join(root, "data/showcase.csv")
-  if (!existsSync(path)) return []
+  if (!existsSync(path)) return { errors: [], notes: [] }
   const load = (p) => import(pathToFileURL(join(root, p)).href)
   const { parseCsv, runQuery } = await load("src/lib/data/csv.ts")
   const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -660,14 +667,26 @@ async function dataFileProblems(recipe, fields, shown) {
   try {
     data = await loadShowcase({ query: async (q) => runQuery(records, q, fields) }, recipe)
   } catch (error) {
-    return [`data/showcase.csv: ${error.message}`]
+    return { errors: [error.message], notes: [] }
   }
-  if (!data) return ["data/showcase.csv: no rows with a date"]
+  if (!data) return { errors: ["no rows with a date"], notes: [] }
   const model = new ShowcaseModel(data, recipe)
   shown.model = model
   shown.series = model.series
   shown.tabs = model.filterValues
   const { errors, notes } = model.dataProblems()
+  if (recipe.layout === "particles") {
+    const { fieldScenes } = await load("src/showcase/data/particles.ts")
+    const { OTHER, sum } = await load("src/showcase/data/model.ts")
+    const scenes = fieldScenes(model, 2)
+    if (scenes.length && scenes.every((s) => s.buckets.every((b) => b.id === OTHER || sum(b.values) < sum(s.buckets.find((x) => x.id === OTHER)?.values ?? []))))
+      notes.push("particles: in every scene of a field, Other is the largest group, so no name leads; a coarser field (a country, not a store) tells more")
+  }
+  if (recipe.layout === "faceoff") {
+    const { versusData } = await load("src/showcase/data/versus.ts")
+    if ((versusData(model)?.breakdowns.length ?? 0) < 2) notes.push("faceoff: no field cuts across the two things, so there is little to compare them by")
+  }
+  if (recipe.layout === "deck" && new Set(recipe.views.map((v) => v.form)).size < 3) notes.push("deck: the views have fewer than three forms, so the scenes look alike")
   if (recipe.layout === "mosaic") {
     const { mosaicContrast, mosaicScenes } = await import(pathToFileURL(join(root, "src/showcase/data/mosaic.ts")).href)
     const cuts = mosaicScenes(model)
@@ -682,7 +701,13 @@ async function dataFileProblems(recipe, fields, shown) {
     const map = splitMap(data, recipe)
     if (!map) errors.push(`layout "splitmap" needs a field with ${least} or more things that sold in the period`)
     else if (map.leaves.length > things) errors.push(`layout "splitmap": ${map.leaves.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
-    else if (map.roots.length === 0) notes.push("splitmap: no filter or series groups the things, so all circles have one color; a field above the ranking field (its region, its type) as filter shows more")
+    else {
+      const groups = map.levels.at(-1).groups.filter((g) => g.now > 0)
+      const change = groups.filter((g) => g.was > 0).map((g) => g.now / g.was - 1).sort((a, b) => a - b)
+      const at = (q) => change[Math.round(q * (change.length - 1))]
+      if (change.length > 3 && at(0.75) - at(0.25) < 0.02) notes.push("splitmap: most things changed by nearly the same rate, so the circles stand in one row")
+    }
+    if (map && map.leaves.length <= things && map.roots.length === 0) notes.push("splitmap: no filter or series groups the things, so all circles have one color; a field above the ranking field (its region, its type) as filter shows more")
   }
   if (recipe.layout === "drop") {
     const { dropData } = await load("src/showcase/data/drop.ts")
@@ -691,7 +716,8 @@ async function dataFileProblems(recipe, fields, shown) {
     const drop = dropData(model)
     if (!drop) errors.push(`layout "drop" needs a field with ${least} or more things that sold in the period`)
     else if (drop.balls.length > things) errors.push(`layout "drop": ${drop.balls.length} things are too many to grab (${things} at most); rank a coarser field, or use another layout`)
-    else if (!drop.scenes.some((s) => s.kind === "filter" || s.kind === "field"))
+    else if (drop.balls[0].now > 100 * drop.balls.at(-1).now) notes.push("drop: the largest thing is more than 100 times the smallest, so small balls are hard to grab; a finer or a coarser field evens them out")
+    if (drop && !drop.scenes.some((s) => s.kind === "filter" || s.kind === "field"))
       notes.push("drop: no field groups the things, so the bins are only growth and where a thing stands out; a field with one value per thing (its region, its type) as filter shows more")
   }
   if (recipe.layout === "magnets") {
@@ -713,8 +739,7 @@ async function dataFileProblems(recipe, fields, shown) {
       if (Math.max(...off) < 0.05) notes.push("guess: in every scene the second part repeats the first (less than 5% off), so the answer is no surprise; another measure, a longer period or another layout tells more")
     }
   }
-  for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
-  return errors.map((e) => `data/showcase.csv: ${e}`)
+  return { errors, notes }
 }
 
 function report(palettes) {

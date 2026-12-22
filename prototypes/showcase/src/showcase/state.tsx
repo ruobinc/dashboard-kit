@@ -2,7 +2,7 @@ import * as React from "react"
 
 import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
-import type { SceneFact } from "./data/deck"
+import type { DeckRest, SceneFact } from "./data/deck"
 import type { Drop } from "./data/drop"
 import type { Guess } from "./data/guess"
 import type { Magnets } from "./data/magnets"
@@ -63,7 +63,7 @@ export type ShowcaseState = {
   /** The scene bar's own button: shakes the balls (drop), puts the magnets back (magnets), clears the drawing (guess). */
   act: () => void
   /** The deck layout: the shown scene's view and its statement; null in other layouts. */
-  deck: { view: ViewKey; fact: SceneFact | null } | null
+  deck: { view: ViewKey; fact: SceneFact | null; rest: DeckRest | null } | null
   /** Index of the shown scene (particles, deck, mosaic, drop, magnets, guess), level (split map) or breakdown (face-off). */
   scene: number
   setScene: (scene: number) => void

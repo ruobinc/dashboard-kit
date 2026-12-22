@@ -12,6 +12,8 @@ export function Headline() {
   const { model, filter, status, particles, mosaic, split, drop, magnets, guess, scene } = useShowcase()
   const { current, previous } = model ? model.kpis(filter) : { current: {}, previous: {} }
   const bodies = drop ?? magnets
+  // Things that sold only in the period before have no body, but the headline's change counts them.
+  const goneNote = bodies?.gone ? ` · ${t.showcaseKit.thingsGone.replace("{count}", String(bodies.gone))}` : ""
   const field = recipe.data.measure.field
   // The guess layout: the total would give the answer away, so it stands at the shown part until the real line has run.
   const early = guess && !guess.open ? sum(guess.data.scenes[scene].values.slice(0, guess.data.known)) : null
@@ -38,7 +40,7 @@ export function Headline() {
                   <dt className="text-ink-muted">{t.showcase.kpis[k.id]}</dt>
                   <dd className="font-medium tabular-nums">{formatKpi(now, k)}</dd>
                   <dd>
-                    <Delta current={now} previous={kpiValue(k, previous)} good={k.good} />
+                    <Delta current={now} previous={kpiValue(k, previous)} good={k.good} points={k.format === "percent"} />
                   </dd>
                 </div>
               )
@@ -46,13 +48,14 @@ export function Headline() {
             {(mosaic || split || drop || magnets || guess) && (
               <div className="text-ink-muted">
                 <dt className="sr-only">{t.showcaseKit.howToRead}</dt>
-                <dd>{guess ? t.showcaseKit.guessKey : bodies ? `${drop ? t.showcaseKit.dropKey : t.showcaseKit.magnetKey}${bodies.colors === "feature" ? ` · ${t.showcaseKit.dropColor}` : ""}` : split ? t.showcaseKit.splitKey : t.showcaseKit.mosaicKey}</dd>
+                <dd>{guess ? t.showcaseKit.guessKey : bodies ? `${drop ? t.showcaseKit.dropKey : t.showcaseKit.magnetKey}${bodies.colors === "feature" ? ` · ${t.showcaseKit.dropColor}` : ""}${goneNote}` : split ? t.showcaseKit.splitKey : t.showcaseKit.mosaicKey}</dd>
               </div>
             )}
             {particles && (
               <div className="flex items-baseline text-ink-muted">
                 <dt className="sr-only">{t.showcaseKit.dotLabel}</dt>
-                <dd className="tabular-nums">{t.showcaseKit.dotUnit.replace("{value}", measure.short(particles.unit))}</dd>
+                <dd className="tabular-nums"><span aria-hidden="true" className="pr-5 short:hidden max-md:hidden">|</span>
+                  {t.showcaseKit.dotUnit.replace("{value}", measure.short(particles.unit))}</dd>
               </div>
             )}
           </dl>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { deal, LAYOUTS, mentions, readLooks } from "./deal-looks.mjs"
+import { SCORES, WEAK } from "./layout-fit.mjs"
 
 const looks = readLooks()
 
@@ -88,4 +89,29 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   // A workshop leans to the face-off, but what to show decides.
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "Change over time" })[0].layout, "timeline")
   assert.equal(deal(looks, { purpose: "Workshop or training", show: "What the total is made of" })[0].layout, "particles")
+})
+
+test("a layout the data does not fit is never dealt, and one that would say little steps back", () => {
+  const all = Object.fromEntries(["particles", "faceoff", "splitmap", "drop", "magnets", "guess"].map((n) => [n, { error: "below zero" }]))
+  assert.deepEqual(deal(looks, { purpose: "guess", fits: all }).map((c) => c.layout), ["stage", "timeline", "deck"])
+  // The user's own word still beats a weak score; the place alone does not.
+  assert.equal(deal(looks, { purpose: "Workshop with a quiz", fits: { guess: { score: 0.1, why: "" } } })[0].layout, "guess")
+  assert.notEqual(deal(looks, { purpose: "keynote", fits: { deck: { score: 0.1, why: "" }, stage: { score: 0.5, why: "" } } })[0].layout, "deck")
+})
+
+test("without words for a layout the data decides, with three kinds of questions", () => {
+  const score = (s) => ({ score: s, why: "" })
+  const fits = { stage: score(0.5), timeline: score(0.2), particles: score(0.4), faceoff: score(0.75), deck: score(0.6), splitmap: score(0.9), drop: score(0.7), magnets: score(0.8), guess: score(0.5) }
+  assert.deepEqual(deal(looks, { purpose: "Customer demo", fits }).map((c) => c.layout), ["splitmap", "faceoff", "deck"])
+  // Words still come first.
+  assert.equal(deal(looks, { purpose: "Customer demo", show: "Change over time", fits })[0].layout, "timeline")
+})
+
+test("the scores follow what was measured", () => {
+  assert.ok(SCORES.timeline({ moved: 9, top: 10 }).score > 0.9 && SCORES.timeline({ moved: 0, top: 10 }).score < WEAK)
+  assert.ok(SCORES.guess({ surprise: 0.03 }).score < WEAK && SCORES.guess({ surprise: 0.5 }).score > 0.5)
+  assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.05, sizes: 5, nested: true }).score < WEAK)
+  assert.ok(SCORES.splitmap({ middle: 0.01, whole: 0.77, sizes: 10, nested: true }).score > 0.6)
+  assert.ok(SCORES.magnets({ things: 14, telling: 1 }).score < WEAK && SCORES.magnets({ things: 20, telling: 7 }).score > 0.7)
+  assert.ok(SCORES.particles({ told: 0, asked: 2 }).score < WEAK)
 })

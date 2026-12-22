@@ -149,9 +149,20 @@ export function DropChart({
 
   const rootName = (root: number) => (drop.colors === "feature" ? t.showcaseKit.dropFeature.replace("{name}", displayValue(drop.roots[root])) : displayValue(drop.roots[root]))
 
+  /** The largest bin's total, and the length of its bar: what the narrowest bin holds. */
+  const most = Math.max(1e-9, ...shown.bins.map((b) => b.now))
+  const room = Math.min(...shape.bins.map((b) => b.x1 - b.x0)) - 12
+
   const svg = (
     <svg className="size-full" aria-hidden="true">
       <rect x={plot.x} y={shape.floor} width={plot.width} height={2} className="fill-ink" />
+      {/* A pile's height is no total (large balls leave gaps): a bar on the floor is, on one scale for all bins. */}
+      {shown.bins.length > 1 &&
+        shown.bins.map((bin, i) => {
+          const { x0, x1 } = shape.bins[i]
+          const width = (bin.now / most) * room
+          return <rect key={bin.id} data-total={bin.id} x={(x0 + x1 - width) / 2} y={shape.floor} width={width} height={low ? 5 : 7} rx={2} className="fill-ink" />
+        })}
       {shape.bins.slice(1).map((b, i) => (
         <rect key={i} x={b.x0 - 1} y={shape.floor - (shape.floor - plot.y) * 0.4} width={2} height={(shape.floor - plot.y) * 0.4} className="fill-ink-muted/40" />
       ))}
@@ -160,7 +171,7 @@ export function DropChart({
         const name = binName(shown, bin, drop.rose)
         const large = !low && textWidth(name, 14) < x1 - x0 - 8
         return (
-          <text key={bin.id} x={(x0 + x1) / 2} y={shape.floor + (low ? 16 : 22)} textAnchor="middle" className={`fill-ink font-medium ${large ? "text-body" : "text-caption"}`}>
+          <text key={bin.id} x={(x0 + x1) / 2} y={shape.floor + (low ? 18 : 25)} textAnchor="middle" className={`fill-ink font-medium ${large ? "text-body" : "text-caption"}`}>
             {large ? name : fitText(name, x1 - x0 - 6)}
           </text>
         )

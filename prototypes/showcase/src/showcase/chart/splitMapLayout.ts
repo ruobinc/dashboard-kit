@@ -7,9 +7,10 @@ import { EASES, easeInOut } from "./morph.ts"
 // Geometry and motion of the split map, pure. A circle's area is its total, on one scale for
 // all levels, so the circles of every level add up to the same area. Across: the total again,
 // on a square-root scale (small things would huddle on a plain one). Up: the change from the
-// period before, on a scale that is even near zero and closes up further out, so that one thing
-// that doubled does not press all others into a row. Things that had nothing before have no
-// change: they stand in a lane of their own above the axis. Every thing has one circle; in a level above, the circles of a group lie on
+// period before, on a scale that is widest where most of the things are and closes up further out,
+// so that one thing that doubled does not press all others into a row; its ticks say the true values. Things that had nothing before have no
+// change: they stand in a lane of their own above the axis, and things that have nothing now in one
+// below it, side by side: they have no size to stand by. Every thing has one circle; in a level above, the circles of a group lie on
 // one another as one, and fly apart from there.
 
 export type Circle = { x: number; y: number; r: number }
@@ -19,14 +20,16 @@ export type SplitLayout = {
   circles: Circle[]
   /** The group's change; null when it had nothing before. */
   growth: (number | null)[]
+  /** The group has nothing now: a small mark without an area. */
+  gone: boolean[]
   labels: SplitLabel[]
-  /** The line of no change, and the line of the middle size (null for fewer than three groups). */
+  /** The line of no change, and the line of the middle size (null for few groups: it would run through one of them). */
   zero: number
   middle: number | null
   /** Whether the groups differ enough in size to be called small and large. */
   sized: boolean
   xTicks: { x: number; value: number }[]
-  yTicks: { y: number; value: number; /** beyond: things past the axis stand on this edge. new: the lane of the new things. */ kind: "value" | "beyond" | "new" }[]
+  yTicks: { y: number; value: number; /** beyond, below: things past the axis stand on this edge. new, gone: the lanes. */ kind: "value" | "beyond" | "below" | "new" | "gone" }[]
   /** The upper edge of the axis: under the lane of the new things, when there are some. */
   top: number
   area: Rect
@@ -36,67 +39,123 @@ export type SplitLayout = {
 const COVER = 0.15
 /** Things below this share of the total do not stretch the axis: they may stand on its edge. */
 const MINOR = 0.005
+/** Changes this many times the middle half's spread away from it are outliers, when at most this share of the things are. */
+const FENCE = { spreads: 3, share: 0.15 }
+/** The lane of the things that have nothing now, and the radius of their marks. */
+const GONE = { lane: 26, r: 7 }
+/** From this many groups on there is a line of the middle size. */
+const MIDDLE = 5
 /** The largest is at least this many times the smallest, before the corners say small and large. */
 const SIZED = 1.5
 /** The changes a tick may name. */
 const ROUND = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10]
+/** More of them, where the first leave a wide gap. */
+const BETWEEN = [0.03, 0.04, 0.06, 0.08, 0.15, 0.3, 0.7, 1.5, 3]
 
 export function layoutSplitMap(map: SplitMap, level: number, plot: Rect, names: string[]): SplitLayout {
   const small = plot.height < 300 || plot.width < 600
   const area: Rect = { x: plot.x + (small ? 50 : 64), y: plot.y + 6, width: plot.width - (small ? 62 : 88), height: plot.height - 6 - 22 }
   const { groups } = map.levels[level]
-  const total = groups.reduce((a, g) => a + g.now, 0)
+  const total = Math.max(1e-9, groups.reduce((a, g) => a + g.now, 0))
+  const gone = groups.map((g) => g.now <= 0)
   const unit = Math.min(Math.sqrt((COVER * area.width * area.height) / Math.PI), area.height * 0.42, area.width * 0.42)
-  const radius = groups.map((g) => Math.max(3, Math.sqrt(g.now / total) * unit))
+  const radius = groups.map((g, i) => (gone[i] ? GONE.r : Math.max(3, Math.sqrt(g.now / total) * unit)))
   const growth = groups.map((g) => (g.was > 0 ? g.now / g.was - 1 : null))
 
-  const major = growth.filter((v, i): v is number => v !== null && groups[i].now >= total * MINOR)
-  const low = Math.min(-0.02, ...major)
-  const high = Math.max(0.02, ...major)
+  const major = growth.filter((v, i): v is number => v !== null && !gone[i] && groups[i].now >= total * MINOR)
+  const [low, high] = axis(major)
   // Room for the circles that stand highest and lowest.
   const widest = Math.max(...radius)
   const pad = Math.min(widest, area.height * 0.42)
   const fresh = radius.filter((_, i) => growth[i] === null)
   const lane = fresh.length ? 2 * Math.min(Math.max(...fresh), area.height * 0.16) + 8 : 0
   const top = area.y + lane + Math.min(pad, area.height * 0.42 - lane / 2)
-  const bottom = area.y + area.height - pad
-  const usual = [...major].map(Math.abs).sort((a, b) => a - b)[Math.floor(major.length / 2)] ?? 0
-  const bend = (v: number) => Math.asinh(v / Math.max(0.02, usual))
+  const under = gone.some(Boolean) ? GONE.lane : 0
+  const bottom = area.y + area.height - under - pad
+  const ordered = [...major].sort((a, b) => a - b)
+  const quarter = (q: number) => ordered[Math.round(q * (ordered.length - 1))] ?? 0
+  const [mid, wide] = [quarter(0.5), Math.max(0.01, quarter(0.75) - quarter(0.25))]
+  const bend = (v: number) => Math.asinh((v - mid) / wide)
   const yOf = (v: number) => bottom - ((bend(Math.max(low, Math.min(high, v))) - bend(low)) / (bend(high) - bend(low))) * (bottom - top)
 
-  const roots = groups.map((g) => Math.sqrt(g.now))
+  const sizes = groups.filter((_, i) => !gone[i]).map((g) => g.now)
+  const roots = sizes.length ? sizes.map(Math.sqrt) : [0]
   const [least, most] = [Math.min(...roots), Math.max(...roots)]
-  const side = Math.min(widest, area.width * 0.42)
+  // Groups of nearly one size keep together in the middle: spread over the whole width they would look far apart.
+  const ratio = (most / Math.max(1e-9, least)) ** 2
+  const spread = Math.min(1, Math.max(0.35, (ratio - 1) / (SIZED - 1)))
+  const edge = Math.min(widest, area.width * 0.42)
+  const side = edge + ((1 - spread) * (area.width - 2 * edge)) / 2
   const xOf = (now: number) => (most - least < 1e-9 ? area.x + area.width / 2 : area.x + side + ((Math.sqrt(now) - least) / (most - least)) * (area.width - 2 * side))
   const newY = area.y + (lane - 8) / 2
-  const circles = groups.map((g, i) => ({ x: xOf(g.now), y: growth[i] === null ? newY : yOf(growth[i]!), r: radius[i] }))
+  const goneY = area.y + area.height - under / 2
+  const step = Math.min(120, (area.width - 2 * GONE.r) / Math.max(1, gone.filter(Boolean).length))
+  let left = area.x + GONE.r + 2 - step
+  const circles = groups.map((g, i) => (gone[i] ? { x: (left += step), y: goneY, r: radius[i] } : { x: xOf(g.now), y: growth[i] === null ? newY : yOf(growth[i]!), r: radius[i] }))
 
-  const sorted = groups.map((g) => g.now).sort((a, b) => a - b)
+  const sorted = [...sizes].sort((a, b) => a - b)
   const half = Math.floor(sorted.length / 2)
-  const middle = groups.length < 3 ? null : xOf(sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2)
+  const middle = sorted.length < MIDDLE ? null : xOf(sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2)
 
-  // Zero first, then outward the round changes that have room.
+  // Zero first, then outward the round changes that have room, then those between.
   const yTicks: SplitLayout["yTicks"] = [{ y: yOf(0), value: 0, kind: "value" }]
-  for (const sign of [1, -1])
-    for (const v of ROUND) {
+  for (const [sign, values] of [[1, ROUND], [-1, ROUND], [1, BETWEEN], [-1, BETWEEN]] as const)
+    for (const v of values) {
       const y = yOf(sign * v)
       if (sign * v <= high + 1e-9 && sign * v >= low - 1e-9 && yTicks.every((k) => Math.abs(k.y - y) >= (small ? 24 : 40))) yTicks.push({ y, value: sign * v, kind: "value" })
     }
   yTicks.sort((a, b) => b.y - a.y)
-  // The edge is named when something stands beyond it.
+  // An edge is named when something stands beyond it.
+  if (growth.some((v, i) => v !== null && !gone[i] && v < low - 1e-9)) {
+    while (yTicks.length && yOf(low) - yTicks[0].y < 18) yTicks.shift()
+    yTicks.unshift({ y: yOf(low), value: low, kind: "below" })
+  }
   if (growth.some((v) => v !== null && v > high + 1e-9)) {
     while (yTicks.length && yTicks[yTicks.length - 1].y - yOf(high) < 18) yTicks.pop()
     yTicks.push({ y: yOf(high), value: high, kind: "beyond" })
   }
   if (lane) yTicks.push({ y: newY, value: 0, kind: "new" })
+  if (under) yTicks.unshift({ y: goneY, value: 0, kind: "gone" })
   const xTicks: SplitLayout["xTicks"] = []
-  if (groups.length > 1 && most - least > 1e-9) {
+  if (sizes.length > 1 && most - least > 1e-9) {
     const [from, to] = [least ** 2, most ** 2]
     const across = tickStep(to - from, small ? 3 : 5)
     for (let v = Math.ceil(from / across) * across; v <= to + 1e-9; v += across)
       if (!xTicks.length || xOf(v) - xTicks[xTicks.length - 1].x > 64) xTicks.push({ x: xOf(v), value: v })
   }
-  return { circles, growth, labels: placeLabels(circles, growth, names, area, yOf(0), middle, small), zero: yOf(0), middle, sized: most ** 2 >= least ** 2 * SIZED, xTicks, yTicks, area, top: area.y + lane }
+  return { circles, growth, gone, labels: placeLabels(circles, growth, names, area, yOf(0), middle, small), zero: yOf(0), middle, sized: most ** 2 >= least ** 2 * SIZED, xTicks, yTicks, area, top: area.y + lane }
+}
+
+/**
+ * The ends of the growth axis. A few things far off the rest do not stretch it: they stand on
+ * its edge, which says so, and the rest get the height.
+ */
+function axis(changes: number[]): [number, number] {
+  const sorted = [...changes].sort((a, b) => a - b)
+  const at = (q: number) => sorted[Math.round(q * (sorted.length - 1))] ?? 0
+  const spread = Math.max(0.02, at(0.75) - at(0.25))
+  const [floor, roof] = [at(0.25) - FENCE.spreads * spread, at(0.75) + FENCE.spreads * spread]
+  const inside = sorted.filter((v) => v >= floor && v <= roof)
+  const few = sorted.length >= 8 && sorted.length - inside.length <= sorted.length * FENCE.share
+  const used = few ? inside : sorted
+  const [from, to] = [Math.min(-0.02, ...used), Math.max(0.02, ...used)]
+  if (!few) return [from, to]
+  // A gap between the edge and the last thing on the axis, never past the first outlier.
+  const gap = (to - from) * 0.12
+  const [below, above] = [sorted.filter((v) => v < floor), sorted.filter((v) => v > roof)]
+  return [below.length ? Math.max(from - gap, ...below) : from, above.length ? Math.min(to + gap, ...above) : to]
+}
+
+/** How many others each circle nearly hides: smaller circles are drawn over larger ones. */
+export function hides(circles: Circle[], gone: boolean[]): number[] {
+  const count = circles.map(() => 0)
+  circles.forEach((c, i) => {
+    if (gone[i]) return
+    const over = circles.map((_, k) => k).filter((k) => k !== i && !gone[k] && (circles[k].r < c.r || (circles[k].r === c.r && k > i)) && Math.hypot(circles[k].x - c.x, circles[k].y - c.y) < 0.4 * c.r && circles[k].r > 0.7 * c.r)
+    // Under several, it counts once: at the one on top.
+    if (over.length) count[over.reduce((best, k) => (circles[k].r <= circles[best].r ? k : best))]++
+  })
+  return count
 }
 
 /** Groups up to this many are all named, if there is room; of more, only those that stand out. */

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { ViewSpec } from "../recipe.types.ts"
-import { sameThings, sceneFact } from "./deck.ts"
+import { keepMover, sameThings, sceneFact } from "./deck.ts"
 import { NET, OTHER } from "./model.ts"
 
 const view = (form: string, by: object) => ({ id: "v", form, by }) as unknown as ViewSpec
@@ -38,4 +38,19 @@ test("marks travel to their namesakes only between views of the same things", ()
   assert.equal(sameThings(days, stores), false)
   assert.equal(sameThings(stores, view("beeswarm", { field: "store" })), true)
   assert.equal(sameThings(stores, view("treemap", { field: "country" })), false)
+})
+
+test("a dumbbell names the thing whose amount moved most, never Other", () => {
+  const pairs = view("dumbbell", { field: "country" })
+  const b = (id: string, now: number, was: number) => ({ id, values: [now], previous: [was] })
+  assert.deepEqual(sceneFact(pairs, false, [b("A", 12, 10), b("B", 60, 75), b("New", 40, 0), b(OTHER, 90, 40)], totals), { kind: "mover", id: "B", now: 60, was: 75 })
+  assert.deepEqual(sceneFact(pairs, false, [b(OTHER, 9, 4)], totals), { kind: "change", ...totals })
+})
+
+test("the thing that moved most has a row, and the rows still add up", () => {
+  const b = (id: string, now: number, was: number) => ({ id, values: [now], previous: [was] })
+  const all = [b("A", 50, 49), b("B", 40, 41), b("C", 9, 30), b("D", 5, 5)]
+  const shown = [all[0], all[1], b(OTHER, 14, 35)]
+  assert.deepEqual(keepMover(shown, all), [all[0], all[2], b(OTHER, 45, 46)])
+  assert.equal(keepMover([all[2], b(OTHER, 95, 95)], all).length, 2)
 })

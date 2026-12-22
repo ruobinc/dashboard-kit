@@ -3,7 +3,7 @@ import { test } from "node:test"
 
 import type { SplitMap } from "../data/splitMap.ts"
 import { LOOK_MOTION } from "../looks.ts"
-import { layoutSplitMap, splitAt, splitMs, type Circle } from "./splitMapLayout.ts"
+import { hides, layoutSplitMap, splitAt, splitMs, type Circle } from "./splitMapLayout.ts"
 
 const values = [[90, 80], [40, 44], [30, 20], [25, 0], [10, 10], [0.2, 0.01]]
 const map: SplitMap = {
@@ -67,4 +67,35 @@ test("a split starts and ends exactly, and no circle is ever negative", () => {
     assert.equal(splitAt(from, to, "split", splitMs("split", motion), motion), to)
     for (let ms = 0; ms < 1400; ms += 50) for (const move of ["split", "enter"] as const) splitAt(from, to, move, ms, motion).forEach((c) => assert.ok(c.r >= 0))
   }
+})
+
+test("things that have nothing now stand side by side in a lane under the axis", () => {
+  const groups = [[90, 80], [40, 44], [30, 20], [0, 25], [0, 10]].map(([now, was], i) => ({ id: `T${i}`, now, was, root: 0 }))
+  for (const plot of areas) {
+    const l = layoutSplitMap({ levels: [{ id: "x", kind: "field", groups }], leaves: [], roots: [] }, 0, plot, names)
+    const [d, e] = [l.circles[3], l.circles[4]]
+    assert.deepEqual(l.gone, [false, false, false, true, true])
+    assert.ok(e.x - d.x > d.r + e.r && d.y === e.y)
+    for (const c of l.circles.slice(0, 3)) assert.ok(c.y + c.r <= d.y - d.r)
+    assert.equal(l.yTicks[0].kind, "gone")
+  }
+})
+
+test("a few outliers stand on the edges, so the rest get the height; groups of one size keep together", () => {
+  const change = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0, -0.01, -0.02, 3]
+  const groups = change.map((v, i) => ({ id: `T${i}`, now: 100 * (1 + v), was: 100, root: 0 }))
+  const l = layoutSplitMap({ levels: [{ id: "x", kind: "field", groups }], leaves: [], roots: [] }, 0, areas[0], change.map(String))
+  const ys = l.circles.map((c) => c.y)
+  const rest = ys.slice(0, 9)
+  assert.ok((Math.max(...rest) - Math.min(...rest)) / (Math.max(...ys) - Math.min(...ys)) > 0.75)
+  assert.equal(l.yTicks.at(-1)!.kind, "beyond")
+  const near = [100, 110, 120].map((now, i) => ({ id: `T${i}`, now, was: 100, root: 0 }))
+  const n = layoutSplitMap({ levels: [{ id: "x", kind: "field", groups: near }], leaves: [], roots: [] }, 0, areas[0], names)
+  assert.ok(n.circles[2].x - n.circles[0].x < 0.5 * areas[0].width)
+  assert.equal(n.middle, null)
+})
+
+test("a circle that lies right under another one is counted at the one on top", () => {
+  const c = (x: number, r: number) => ({ x, y: 0, r })
+  assert.deepEqual(hides([c(0, 40), c(5, 38), c(8, 36), c(200, 40), c(230, 38), c(200, 5)], [false, false, false, false, false, false]), [0, 0, 2, 0, 0, 0])
 })

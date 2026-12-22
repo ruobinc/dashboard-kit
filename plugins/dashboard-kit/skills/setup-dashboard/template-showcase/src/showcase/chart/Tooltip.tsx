@@ -33,6 +33,7 @@ export function Tooltip({
   exact,
   fresh,
   dot,
+  more,
 }: {
   mark: Mark
   bucket: Bucket
@@ -52,6 +53,8 @@ export function Tooltip({
   fresh?: boolean
   /** The series whose color the mark has, when it stands for a total (drop). */
   dot?: number
+  /** A last line of its own (split map: how many others lie under the pointer). */
+  more?: string
 }) {
   const value = bucket.values[mark.product] ?? 0
   const total = sum(bucket.values)
@@ -86,9 +89,9 @@ export function Tooltip({
   const changeText = change ? `  ${change.text}` : ""
   // An unusual day (stop L): how far its total is from its usual weekday.
   const odd = bucket.unusual ? formatDelta(total / bucket.unusual.usual - 1, { maximumFractionDigits: 0 }) : null
-  const note = odd
+  const note = more ?? (odd
     ? t.showcaseKit.unusualNote.replace("{change}", odd.text).replace("{weekday}", weekdayLong(new Date(`${bucket.id}T00:00:00Z`).getUTCDay()))
-    : null
+    : null)
   // The shared estimate (layout.ts), with room for medium weight and mixed scripts.
   const width = Math.ceil(
     SLACK +

@@ -765,3 +765,17 @@ Later:
 - A fifth series gets no magnet: four at most.
 - The profile could warn about unusual or missing days.
 - English amounts in Guess's answer are rounded coarsely.
+
+### Gemini's two reviews and the order of work (2026-12-22, Stop X)
+
+Sorted in `review/stop-x-gemini-and-deal/report.md`. The owner set the order (10:00): fix misleading numbers, let the data choose the
+three candidates, bring all of it to master, then the third round of ideas.
+
+- Numbers that can mislead come before anything new.
+- The deal scores every layout on the data (`scripts/layout-fit.mjs`). A new layout needs a score there.
+- Dive in becomes the Split map's zoom, and Rubber band a shared tool to circle things. Strings and Hand of cards are redesigned so
+  that touching them tells something, and are shown with the third round. The first prototypes stay.
+- Gemini's order for the rest: Knock-out, Balance, Water, Flow, Trails, Coil, Dice.
+
+Later: Deck, grab two points to measure; Drop, a ball held over another bin shows both totals as if it belonged there; contrast of the change on
+the Face-off's left half; the thin moment between two deck scenes. (The change of a rate, Later until now, is done.)

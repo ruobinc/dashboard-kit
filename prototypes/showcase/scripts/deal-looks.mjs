@@ -7,10 +7,15 @@
 //   - Candidates are layout × look. A layout is left out when the data does not fit it: the
 //     timeline needs a period of at least LIMITS.timeline.steps days or months and at least
 //     LIMITS.timeline.things things in the ranking field (read from recipe.ts and, when it
-//     exists, data/showcase.csv; without it, the synthetic sample, which fits).
-//   - The three candidates show different layouts, as many as fit: the ones whose keywords (LAYOUTS
-//     below) the purpose names come first, else Stage, Timeline, Particles (then Face-off, Scene deck, Split map, Drop, Magnets, Guess; the Mosaic is never dealt). Without
-//     the timeline, Stage, Particles, Face-off.
+//     exists, data/showcase.csv; without it, the synthetic sample, which fits). The other layouts
+//     are tried on data/showcase.csv (layout-fit.mjs): one whose errors check:showcase would report
+//     (amounts below zero, too few or too many things) is left out, and the rest get a score for
+//     how much their picture would show of this data.
+//   - The three candidates show different layouts. The words come first: a layout's `keywords`
+//     (LAYOUTS below) count double, `place` once, and a layout whose picture would say little of
+//     this data loses one. Between equals the data decides, by the score; without a CSV, the order below.
+//   - The second and third answer another question than the ones before them (`family`), unless the
+//     user's words ask for them. The Mosaic is never dealt.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -27,6 +32,7 @@ import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 
 import { lookFrontMatter } from "./check-showcase.mjs"
+import { layoutFits, WEAK } from "./layout-fit.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 
@@ -36,9 +42,10 @@ const root = fileURLToPath(new URL("..", import.meta.url))
  * words that make it the second or third candidate, before the layouts that nothing speaks for.
  */
 export const LAYOUTS = [
-  { name: "stage", title: "Stage", summary: "One large chart that morphs between the views; panels for KPIs, series and ranking", grains: ["daily", "monthly"], keywords: [] },
+  { name: "stage", family: "views", title: "Stage", summary: "One large chart that morphs between the views; panels for KPIs, series and ranking", grains: ["daily", "monthly"], keywords: [] },
   {
     name: "timeline",
+    family: "time",
     title: "Timeline",
     summary: "The ranking races through the period with a time scrubber",
     grains: ["daily", "monthly"],
@@ -46,6 +53,7 @@ export const LAYOUTS = [
   },
   {
     name: "particles",
+    family: "parts",
     title: "Particles",
     summary: "The total as dots of one amount that fly into new groups",
     grains: ["daily", "monthly"],
@@ -54,6 +62,7 @@ export const LAYOUTS = [
   },
   {
     name: "faceoff",
+    family: "pair",
     title: "Face-off",
     summary: "Two things, one per half of the screen, bar against bar",
     grains: ["daily", "monthly"],
@@ -62,6 +71,7 @@ export const LAYOUTS = [
   },
   {
     name: "deck",
+    family: "views",
     title: "Scene deck",
     summary: "The views as full-screen scenes, one statement and one huge figure each",
     grains: ["daily", "monthly"],
@@ -71,6 +81,7 @@ export const LAYOUTS = [
   {
     // Kept and checked, but never dealt: the owner did not like it (review/decisions.md, 2026-12-22).
     name: "mosaic",
+    family: "parts",
     dealt: false,
     title: "Mosaic",
     summary: "The total as one surface, cut into columns again and again",
@@ -80,6 +91,7 @@ export const LAYOUTS = [
   },
   {
     name: "splitmap",
+    family: "things",
     title: "Split map",
     summary: "Circles by size and growth that split from group to thing",
     grains: ["daily", "monthly"],
@@ -88,6 +100,7 @@ export const LAYOUTS = [
   },
   {
     name: "drop",
+    family: "things",
     title: "Drop",
     summary: "Every thing a ball in the bin it belongs to; the scenes sort them anew, a thrown ball flies home (viewers do not sort by hand)",
     grains: ["daily", "monthly"],
@@ -96,6 +109,7 @@ export const LAYOUTS = [
   },
   {
     name: "magnets",
+    family: "things",
     title: "Magnets",
     summary: "Every thing drawn to magnets for its properties; viewers move the magnets and see what is alike",
     grains: ["daily", "monthly"],
@@ -104,6 +118,7 @@ export const LAYOUTS = [
   },
   {
     name: "guess",
+    family: "time",
     title: "Guess",
     summary: "Viewers draw the second half of the period, then the real line answers (totals and tabs, no single things)",
     grains: ["daily", "monthly"],
@@ -186,16 +201,23 @@ export function score(look, text) {
  * Three candidates: the best-scoring dark look and the two best-scoring light looks (ties
  * in looks.ts order), listed best first. Throws when the looks cannot make such a deal.
  */
-export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false } = {}) {
-  const layouts = LAYOUTS.filter((l) => l.dealt !== false && l.grains.includes(grain) && (l.name !== "timeline" || timeline))
+export function deal(looks, { purpose = "", show = "", grain = "daily", count = 3, timeline = true, goal = false, fits = {} } = {}) {
+  const layouts = LAYOUTS.filter((l) => l.dealt !== false && l.grains.includes(grain) && (l.name !== "timeline" || timeline) && !fits[l.name]?.error)
   if (layouts.length === 0) throw new Error(`no layout fits ${grain} data`)
   const text = `${purpose} ${show}`
   // The layouts in turn, best match first (ties in LAYOUTS order); the timeline first when the user
   // gave a goal (only the timeline shows it).
-  const first = (l) => (goal && l.name === "timeline" ? 100 : 0) + 2 * score(l, text) + score({ keywords: l.place ?? [] }, text)
+  const fit = (l) => fits[l.name]?.score ?? 0.5
+  const first = (l) => (goal && l.name === "timeline" ? 100 : 0) + 2 * score(l, text) + score({ keywords: l.place ?? [] }, text) - (fit(l) < WEAK ? 1 : 0)
   const near = (l) => score({ keywords: l.related ?? [] }, text)
-  const [best, ...others] = [...layouts].sort((a, b) => first(b) - first(a) || (first(a) > 0 ? near(b) - near(a) : 0))
-  const order = [best, ...others.sort((a, b) => first(b) - first(a) || near(b) - near(a))]
+  // Without a word for a layout the data decides, and `related` words tip the balance when it is measured.
+  const pull = (l) => (fits[l.name] ? fit(l) + 0.25 * Math.min(1, near(l)) : fit(l))
+  const [best, ...others] = [...layouts].sort((a, b) => first(b) - first(a) || (first(a) > 0 ? near(b) - near(a) : 0) || pull(b) - pull(a))
+  const rest = others.sort((a, b) => first(b) - first(a) || near(b) - near(a) || fit(b) - fit(a))
+  const order = [best]
+  const seen = new Set([best.family])
+  for (const l of rest) if (order.length < count && (first(l) > 0 || near(l) > 0 || !seen.has(l.family))) seen.add(order[order.push(l) - 1].family)
+  for (const l of rest) if (order.length < count && !order.includes(l)) order.push(l)
   const ranked = looks
     .map((look, order) => ({ ...look, order, score: score(look, text) }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
@@ -209,6 +231,7 @@ export function deal(looks, { purpose = "", show = "", grain = "daily", count = 
       layout: layout.name,
       layoutTitle: layout.title,
       layoutSummary: layout.summary,
+      layoutFit: fits[layout.name]?.why ?? "",
       look: look.name,
       title: look.title,
       tone: look.tone,
@@ -231,19 +254,22 @@ async function main() {
   })
   const timeline = await timelineFits()
   const goal = timeline && (await hasGoal())
-  const cards = deal(readLooks(), { ...values, show: values.show.join(". "), timeline, goal })
+  const fits = await layoutFits(LAYOUTS.filter((l) => l.dealt !== false && (l.name !== "timeline" || timeline)).map((l) => l.name))
+  const cards = deal(readLooks(), { ...values, show: values.show.join(". "), timeline, goal, fits })
   for (const c of cards) if (!existsSync(join(root, c.image))) console.error(`warning: ${c.image} is missing`)
   if (values.json) {
     console.log(JSON.stringify(cards, null, 2))
     return
   }
-  console.log("| # | Layout | What it does | Look | Tone | The look in one line | Sample image | Live preview (dev server) |")
-  console.log("|---|---|---|---|---|---|---|---|")
+  console.log("| # | Layout | What it does | In this data | Look | Tone | The look in one line | Sample image | Live preview (dev server) |")
+  console.log("|---|---|---|---|---|---|---|---|---|")
   cards.forEach((c, i) =>
     console.log(
-      `| ${i + 1} | ${c.layoutTitle} | ${c.layoutSummary} | ${c.title}${c.recommended ? " (Recommended)" : ""} | ${c.tone} | ${c.summary} | \`${c.image}\` | http://localhost:3000/?look=${c.look}&layout=${c.layout} |`
+      `| ${i + 1} | ${c.layoutTitle} | ${c.layoutSummary} | ${c.layoutFit} | ${c.title}${c.recommended ? " (Recommended)" : ""} | ${c.tone} | ${c.summary} | \`${c.image}\` | http://localhost:3000/?look=${c.look}&layout=${c.layout} |`
     )
   )
+  for (const { error } of Object.values(fits)) if (error) console.log(`\nLeft out: ${error}`)
+  for (const c of cards) if (fits[c.layout]?.score < WEAK) console.log(`\nNote: the ${c.layoutTitle} would show little of this data (${c.layoutFit}). Say so to the user.`)
   if (goal && cards.some((c) => c.layout !== "timeline"))
     console.log("\nNote: only the Timeline shows the goal and the What-if. Tell the user before they pick another layout.")
 }

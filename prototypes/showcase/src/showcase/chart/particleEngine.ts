@@ -12,7 +12,7 @@ const PUSH = 4.2
 const SPRING = 0.045
 const DAMPING = 0.86
 
-export type Flight = { ms: number; stagger: number; arc: number; ease: LookMotion["ease"] }
+export type Flight = { ms: number; stagger: number; arc: number; ease: LookMotion["ease"]; /** Dots never rise above this: the headline is there. */ top?: number }
 
 /** When a dot starts within the stagger: spread evenly over the dots, in no visible order. */
 const turn = (i: number) => (i * 0.618034) % 1
@@ -116,7 +116,9 @@ export class ParticleEngine {
       const dy = this.to.y[i] - this.fromY[i]
       const bend = q === 0 || q === 1 ? 0 : Math.sin(Math.PI * q) * f.arc
       this.x[i] = this.fromX[i] + dx * k - dy * bend
-      this.y[i] = this.fromY[i] + dy * k + dx * bend
+      const y = this.fromY[i] + dy * k + dx * bend
+      // An arc that would rise into the headline bends back instead.
+      this.y[i] = f.top !== undefined && y < f.top ? f.top + (f.top - y) * 0.4 : y
     }
     this.size = this.fromSize + (this.to.size - this.fromSize) * p
     if (p >= 1) this.jump(this.to)

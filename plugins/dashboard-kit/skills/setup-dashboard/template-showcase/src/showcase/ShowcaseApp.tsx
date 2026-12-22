@@ -12,8 +12,8 @@ import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import { SplitMapChart } from "./chart/SplitMapChart"
 import type { Scale } from "./chart/views"
-import { sceneFact } from "./data/deck"
-import { ShowcaseModel, sum, type Filter } from "./data/model"
+import { keepMover, sceneFact } from "./data/deck"
+import { OTHER, ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
 import { dropData } from "./data/drop"
 import { guessData } from "./data/guess"
@@ -159,10 +159,19 @@ export function ShowcaseApp() {
     }),
     [scale, withoutHere, lift, liftIndex]
   )
-  const buckets = React.useMemo(
-    () => (timeline ? timeline.race(shownSpan.to, LIMITS.buckets.race, adjust) : (model?.buckets(spec, filter, layout === "deck" && low && (spec.form === "dumbbell" || spec.form === "bridge") ? LIMITS.deckLowRows : undefined) ?? [])),
-    [timeline, shownSpan.to, model, spec, filter, adjust, low]
+  const deckLow = layout === "deck" && low && (spec.form === "dumbbell" || spec.form === "bridge")
+  const allBuckets = React.useMemo(
+    () => {
+      if (timeline) return timeline.race(shownSpan.to, LIMITS.buckets.race, adjust)
+      const rows = model?.buckets(spec, filter, deckLow ? LIMITS.deckLowRows : undefined) ?? []
+      return model && layout === "deck" && spec.form === "dumbbell" ? keepMover(rows, model.buckets(spec, filter, Infinity)) : rows
+    },
+    [timeline, shownSpan.to, model, spec, filter, adjust, deckLow]
   )
+  // On a low screen a dumbbell's Other is many things in one row, longer than any named one: it goes, and the
+  // headline says what the rows cover. A bridge keeps it: without that step it would not add up.
+  const noOther = deckLow && spec.form === "dumbbell"
+  const buckets = React.useMemo(() => (noOther ? allBuckets.filter((b) => b.id !== OTHER) : allBuckets), [allBuckets, noOther])
   const race = React.useMemo(() => {
     if (!timeline) return undefined
     const ranks = timeline.ranks(shownSpan.to, adjust)
@@ -225,8 +234,15 @@ export function ShowcaseApp() {
     if (layout !== "deck" || !model) return null
     const { current, previous } = model.kpis(filter)
     const field = recipe.data.measure.field
-    return { view: spec.id as ViewKey, fact: sceneFact(spec, spec === recipe.views[0], buckets, { now: current[field] ?? 0, was: previous[field] ?? 0 }) }
-  }, [model, filter, spec, buckets])
+    return {
+      view: spec.id as ViewKey,
+      fact: sceneFact(spec, spec === recipe.views[0], buckets, { now: current[field] ?? 0, was: previous[field] ?? 0 }),
+      rest:
+        buckets.length < allBuckets.length && "field" in spec.by
+          ? { count: buckets.length, all: model.buckets(spec, filter, Infinity).length, share: sum(buckets.flatMap((b) => b.values)) / Math.max(1e-9, sum(allBuckets.flatMap((b) => b.values))) }
+          : null,
+    }
+  }, [model, filter, spec, buckets, allBuckets])
   React.useEffect(() => {
     if (!sceneCount && !versus) return
     // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.

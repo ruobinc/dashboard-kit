@@ -68,7 +68,8 @@ export function layoutFaceoff({ values, names, wins, steps, plot, labelWidth = 0
   const step = tickStep(max, Math.max(1, Math.min(4, Math.floor(length / 56))))
   const tickY = start + pitch * names.length + 14
   const ticks = [0, 1].flatMap((side) =>
-    Array.from({ length: Math.floor(max / step + 1e-9) + 1 }, (_, i) => ({ side: side as 0 | 1, value: i * step, y: tickY, x: inner[side] + (side === 0 ? -1 : 1) * ((i * step) / max) * length }))
+    // The spine is zero: a tick of its own would stand there twice.
+    Array.from({ length: Math.floor(max / step + 1e-9) }, (_, i) => ({ side: side as 0 | 1, value: (i + 1) * step, y: tickY, x: inner[side] + (side === 0 ? -1 : 1) * (((i + 1) * step) / max) * length }))
   )
   // The strip of dots: each side fills outward from the spine in time order; the counts sit at the outer edges.
   const count = small ? 40 : 72
@@ -101,6 +102,17 @@ export function layoutFaceoff({ values, names, wins, steps, plot, labelWidth = 0
     strip: { y: stripY, left: plot.x + edge, right: plot.x + plot.width - edge },
     ticks,
   }
+}
+
+/** The shown dot nearest to a point, at most a finger away; null without one. */
+export function nearestDot(dots: FaceoffFrame["dots"], x: number, y: number, reach = 24): number | null {
+  let best: number | null = null
+  let least = reach
+  dots.forEach((d, i) => {
+    const far = Math.hypot(d.x - x, d.y - y)
+    if (d.o > 0 && far <= least) [best, least] = [i, far]
+  })
+  return best
 }
 
 /** enter: once, on opening. swap: another opponent. rows: another breakdown. fit: a resize. */

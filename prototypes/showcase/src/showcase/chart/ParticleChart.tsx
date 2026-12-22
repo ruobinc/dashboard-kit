@@ -42,7 +42,7 @@ export function ParticleChart({
   plot: Rect
   motion: LookMotion
   selection: Selection | null
-  /** A mouse click on a dot selects its series; a click beside the dots clears. */
+  /** A mouse click on a dot, or a second tap, selects its series; a press beside the dots clears. */
   onSelect: (next: Selection | null) => void
   /** Any press on the chart: playing stops there. */
   onTouch: () => void
@@ -51,7 +51,7 @@ export function ParticleChart({
   const labelsRef = React.useRef<SVGGElement>(null)
   const engine = React.useRef<ParticleEngine | null>(null)
   const frame = React.useRef(0)
-  const down = React.useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const down = React.useRef<{ x: number; y: number; moved: boolean; /** The dot whose details were open. */ was: number | null } | null>(null)
   const [hovered, setHovered] = React.useState<number | null>(null)
   const reduced = useReducedMotion()
   const shown = scenes[scene]
@@ -127,7 +127,7 @@ export function ParticleChart({
     if (flies) {
       if (entrance) e.scatter(canvas.clientWidth, canvas.clientHeight)
       const { entrance: first, extraMs, stagger, arc } = PARTICLE_MOTION
-      e.fly(layout, { ease: motion.ease, ...(entrance ? first : { ms: motion.ms + extraMs, stagger, arc }) })
+      e.fly(layout, { ease: motion.ease, ...(entrance ? first : { ms: motion.ms + extraMs, stagger, arc, top: plot.y + layout.size / 2 }) })
       labelsRef.current?.setAttribute("opacity", "0")
       run()
     } else {
@@ -135,7 +135,7 @@ export function ParticleChart({
       labelsRef.current?.setAttribute("opacity", "1")
       paintRef.current()
     }
-  }, [layout, shown, reduced, motion, run])
+  }, [layout, shown, reduced, motion, run, plot.y])
 
   React.useEffect(
     () => () => {
@@ -192,6 +192,12 @@ export function ParticleChart({
   const svg = (
       <svg className="size-full" aria-hidden="true">
         <g ref={labelsRef}>
+          {/* Other is many small groups together, not one large one: a dashed ring says so. */}
+          {shown.kind === "field" &&
+            shown.buckets.map((b, g) => {
+              const box = layout.boxes[g]
+              return b.id === OTHER && box ? <circle key="ring" cx={box.x + box.width / 2} cy={box.y + box.height / 2} r={Math.max(box.width, box.height) / 2 + 5} className="fill-transparent stroke-ink-muted" strokeWidth={1.5} strokeDasharray="4 5" /> : null
+            })}
           {layout.labels.map((l, g) => {
             // Dates are named from the last one back; groups all have a name.
             if ((lastLabel - g) % every !== 0) return null
@@ -228,7 +234,7 @@ export function ParticleChart({
         onPointerDown={(ev) => {
           onTouch()
           const p = at(ev)
-          down.current = { ...p, moved: false }
+          down.current = { ...p, moved: false, was: hovered }
           ev.currentTarget.setPointerCapture(ev.pointerId)
           setHovered(null)
           push(p)
@@ -246,8 +252,10 @@ export function ParticleChart({
           if (!press || press.moved) return
           const dot = dotAt(at(ev))
           setHovered(dot)
-          // A tap shows the value; a mouse, which shows it on hover, selects the series.
-          if (ev.pointerType === "mouse") onSelect(dot == null ? null : { kind: "series", series: series[seriesOf(dot)] })
+          // A tap shows the value, and a second one in the same group and color selects the series; a mouse,
+          // which shows the value on hover, selects at once.
+          const again = dot != null && press.was != null && layout.group[dot] === layout.group[press.was] && seriesOf(dot) === seriesOf(press.was)
+          if (ev.pointerType === "mouse" || again || (dot == null && selection != null)) onSelect(dot == null ? null : { kind: "series", series: series[seriesOf(dot)] })
         }}
         onPointerCancel={release}
         onPointerLeave={(ev) => {

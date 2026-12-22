@@ -1,5 +1,8 @@
 import * as React from "react"
 
+/** A swipe that starts this close to the side of the screen belongs to the browser (Safari goes a page back). */
+const BROWSER_EDGE = 20
+
 /**
  * Pointer handlers that call `onStep` on a sideways swipe: to the left is the next (1), to the
  * right the previous (−1). `onTouch`: any press.
@@ -9,7 +12,8 @@ export function useSwipe(onStep?: (by: 1 | -1) => void, onTouch?: () => void) {
   return {
     onPointerDown: (e: React.PointerEvent) => {
       onTouch?.()
-      down.current = { x: e.clientX, y: e.clientY }
+      const edge = e.pointerType !== "mouse" && (e.clientX < BROWSER_EDGE || e.clientX > window.innerWidth - BROWSER_EDGE)
+      down.current = edge ? null : { x: e.clientX, y: e.clientY }
     },
     onPointerUp: (e: React.PointerEvent) => {
       const from = down.current

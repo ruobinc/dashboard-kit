@@ -42,7 +42,8 @@ test("the levels are the nested fields, few groups first, and each adds up to th
 
 test("a thing that is gone stays in its groups' past; things without parents start from the whole", () => {
   const map = splitMap(data((i) => (i === 0 ? 0 : 1), () => 1), recipe())!
-  assert.equal(map.leaves.length, 4)
+  assert.equal(map.leaves.length, 5)
+  assert.deepEqual(map.levels.at(-1)!.groups.at(-1), { id: "s1", now: 0, was: 4, root: map.roots.indexOf("Asia") })
   assert.equal(map.levels[0].groups.find((g) => g.id === "Asia")!.was, 12)
   const flat = splitMap(data(() => 1, () => 1), { ...recipe({ filter: undefined }), views: [{ id: "store", form: "treemap", by: { field: "store" } }] })!
   assert.deepEqual(flat.levels.map((l) => l.id), ["whole", "store"])

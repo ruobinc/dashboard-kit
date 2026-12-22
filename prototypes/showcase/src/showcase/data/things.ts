@@ -33,6 +33,8 @@ export type Things = {
   total: number
   /** The total of the period before, with the things that are gone, as in the headline. */
   before: number
+  /** How many had something before and nothing now: no body, but they count in the change. */
+  gone: number
 }
 
 const text = (row: Row, field: string) => String(row[field] ?? "")
@@ -113,5 +115,6 @@ export function thingsOf(model: ShowcaseModel, limits: Limits): Things | null {
     colors: top ? "field" : "feature",
     total,
     before: sum([...things.values()].map((x) => x.was)),
+    gone: [...things.values()].filter((x) => x.now <= 0 && x.was > 0).length,
   }
 }
