@@ -68,6 +68,12 @@ Magnets, in two of them (every look has one: `looks/<look>.magnets.png`); it als
 |---|---|
 | ![Precision Glass magnets](prototypes/showcase/looks/precision-glass.magnets.png) | ![Obsidian Stage magnets](prototypes/showcase/looks/obsidian-stage.magnets.png) |
 
+Guess, drawn and answered, in two of them (every look has one: `looks/<look>.guess.png`); it also fits a phone:
+
+| Editorial Paper | Blueprint (dark) |
+|---|---|
+| ![Editorial Paper guess](prototypes/showcase/looks/editorial-paper.guess.png) | ![Blueprint guess](prototypes/showcase/looks/blueprint.guess.png) |
+
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 
 | Swiss Poster | Aurora Night (dark) |

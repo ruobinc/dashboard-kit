@@ -25,6 +25,8 @@ import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 
+import { drawGuess } from "./draw-guess.mjs"
+
 // Playwright is not a dependency of the project: it is resolved like require()
 // does (local node_modules, then NODE_PATH), so a machine-wide install works.
 const { chromium } = createRequire(import.meta.url)("playwright")
@@ -54,9 +56,9 @@ const layout = values.layout ?? recipe.layout ?? "stage"
 const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
 
 /** Something is drawn: marks, the particles' canvas or the face-off's halves. */
-const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets]"
+const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets], svg[data-guess]"
 /** The layouts that also fit a phone. */
-const fitsPhone = ["particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets"].includes(layout)
+const fitsPhone = ["particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess"].includes(layout)
 
 /** Until a view switch has ended and its names are back: the deck goes the longer way. */
 /** What the drop and the magnets layout add to the look's time in the morph frames: the bodies move for about two seconds. */
@@ -64,6 +66,8 @@ const DROP_FALL_MS = 1200
 
 /** Weight and pull take their own time to come to rest. */
 const bodies = layout === "drop" || layout === "magnets"
+
+const guess = layout === "guess"
 
 const SETTLE = bodies ? 6000 : layout === "deck" ? 1900 : 1300
 
@@ -104,6 +108,11 @@ for (const locale of ["en", "ja"]) {
     await buttons.nth(i).click()
     await page.waitForTimeout(SETTLE)
     const name = `view-${i + 1}`
+    // The guess: every scene waiting, then answered.
+    if (guess) {
+      await shot(page, `waiting-${name}${suffix}-1440.png`)
+      await drawGuess(page)
+    }
     await shot(page, `${name}${suffix}-1440.png`)
     // Hover the largest mark inside the plot.
     const box = await page.$$eval("svg rect[data-key], svg rect[data-row], svg circle[data-key]", (rects) => {
@@ -114,7 +123,7 @@ for (const locale of ["en", "ja"]) {
       }
       return best
     })
-    if (layout === "particles" || bodies) {
+    if (layout === "particles" || bodies || guess) {
       // Hover a dot or a ball: the canvas has no marks to find, so try points across the plot until details show.
       const { width, height } = page.viewportSize()
       find: for (const y of [0.55, 0.4, 0.75, 0.8]) for (const x of [0.5, 0.25, 0.75, 0.4, 0.45, 0.55]) {
@@ -153,23 +162,25 @@ for (const locale of ["en", "ja"]) {
   await page.close()
 }
 
-// Particles, the face-off, the deck, the mosaic, the split map, the drop and the magnets layout also fit a phone: every scene held sideways, the first one upright.
+// Particles, the face-off, the deck, the mosaic, the split map, the drop, the magnets and the guess layout also fit a phone: every scene held sideways, the first one upright.
 if (fitsPhone) {
   const page = await open(844, 390, { locale: "ja" })
   const buttons = await switcher(page)
   for (let i = 0; i < (await buttons.count()); i++) {
     await buttons.nth(i).click()
     await page.waitForTimeout(SETTLE)
+    if (guess && i > 0) await drawGuess(page)
     await shot(page, `phone-${i + 1}-ja.png`)
   }
   await page.close()
   const upright = await open(390, 844, { locale: "ja" })
+  if (guess) await drawGuess(upright)
   await shot(upright, "phone-upright-ja.png")
   await upright.close()
 }
 
 // Linked filtering: second filter tab, last series unchecked, in both languages.
-// (Particles, the mosaic, the split map, the drop and the magnets layout have no tabs or checkboxes: a series is lit instead. The face-off has neither: it meets the next opponent.)
+// (Particles, the mosaic, the split map, the drop and the magnets layout have no tabs or checkboxes: a series is lit instead. The guess has neither: a line half drawn. The face-off has neither: it meets the next opponent.)
 for (const locale of ["en", "ja"]) {
   const page = await open(1440, 900, { locale })
   const tabs = page.locator("header button")
@@ -178,7 +189,8 @@ for (const locale of ["en", "ja"]) {
     await (await switcher(page)).last().click()
     await page.waitForTimeout(SETTLE)
   }
-  if (layout === "faceoff") await page.keyboard.press("ArrowRight")
+  if (guess) await drawGuess(page, { settle: 0, share: 0.6 })
+  else if (layout === "faceoff") await page.keyboard.press("ArrowRight")
   else if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : layout === "mosaic" ? 2 : layout === "splitmap" || bodies ? 0 : 1).click()
   const boxes = page.locator('[role="checkbox"]')
   const n = await boxes.count()
@@ -232,11 +244,12 @@ if (layout === "timeline") {
 // Morph frames: every switch in order and back to the first, at 1/4, 1/2 and 3/4 of the
 // shown look's motion length.
 if (layout !== "timeline") {
-  const { DECK_MOTION, LOOK_MOTION, MOSAIC_MOTION, PARTICLE_MOTION, SPLIT_MOTION } = await load("src/showcase/looks.ts")
+  const { DECK_MOTION, GUESS_MOTION, LOOK_MOTION, MOSAIC_MOTION, PARTICLE_MOTION, SPLIT_MOTION } = await load("src/showcase/looks.ts")
   const look = values.look ?? recipe.look
   const motion = LOOK_MOTION[look]
   if (!motion) throw new Error(`unknown look "${look}"`)
-  const ms = motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : layout === "deck" ? DECK_MOTION.fold : layout === "mosaic" ? MOSAIC_MOTION.level : layout === "splitmap" ? SPLIT_MOTION.extraMs : bodies ? DROP_FALL_MS : 0)
+  // The guess: its move is the real line running over a drawing, in every scene.
+  const ms = guess ? GUESS_MOTION.reveal : motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : layout === "deck" ? DECK_MOTION.fold : layout === "mosaic" ? MOSAIC_MOTION.level : layout === "splitmap" ? SPLIT_MOTION.extraMs : bodies ? DROP_FALL_MS : 0)
   const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * ms))
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()
@@ -252,12 +265,16 @@ if (layout !== "timeline") {
   let from = 0
   for (const target of order) {
     await buttons.nth(target).click()
+    if (guess) {
+      await page.clock.runFor(1500)
+      await drawGuess(page, { settle: 0 })
+    }
     let t = 0
     for (const at of times) {
       await page.clock.runFor(at - t)
       t = at
       const png = await page.screenshot({ clip: { x: 0, y: 0, width: 1440, height: 900 } })
-      frames.push({ png, label: `${names[from]} → ${names[target]} · ${at} ms of ${ms} (${look})` })
+      frames.push({ png, label: `${guess ? names[target] : `${names[from]} → ${names[target]}`} · ${at} ms of ${ms} (${look})` })
     }
     from = target
     await page.clock.runFor(ms + (bodies ? 4000 : 450) - t)

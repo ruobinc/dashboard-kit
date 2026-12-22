@@ -4,6 +4,7 @@ import type { LayoutName } from "../recipe.types"
 import { BreakdownSwitch } from "./BreakdownSwitch"
 import { DeckHeadline } from "./DeckHeadline"
 import { DeckFilter } from "./FilterTabs"
+import { GuessKey } from "./GuessKey"
 import { Headline } from "./Headline"
 import { KpiPanel } from "./KpiPanel"
 import { RankingPanel } from "./RankingPanel"
@@ -31,6 +32,7 @@ export const parts = {
   scrubber: Scrubber,
   headline: Headline,
   seriesKey: SeriesKey,
+  guessKey: GuessKey,
   sceneBar: SceneBar,
   versusLeft: VersusLeft,
   versusRight: VersusRight,
@@ -56,6 +58,7 @@ export const SLOT_PARTS: Record<LayoutName, Partial<Record<SlotName, PartName>>>
   splitmap: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   drop: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   magnets: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
+  guess: { headline: "headline", key: "guessKey", bar: "sceneBar" },
   mosaic: { headline: "headline", key: "seriesKey", bar: "sceneBar" },
   deck: { headline: "deckHeadline", filter: "deckFilter", key: "seriesKey", bar: "sceneBar" },
 }

@@ -7,6 +7,7 @@ import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
 import { DropChart } from "./chart/DropChart"
 import { MagnetChart } from "./chart/MagnetChart"
+import { GuessChart } from "./chart/GuessChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import { SplitMapChart } from "./chart/SplitMapChart"
@@ -15,6 +16,7 @@ import { sceneFact } from "./data/deck"
 import { ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
 import { dropData } from "./data/drop"
+import { guessData } from "./data/guess"
 import { magnetsData } from "./data/magnets"
 import { mosaicScenes } from "./data/mosaic"
 import { splitMap } from "./data/splitMap"
@@ -22,13 +24,13 @@ import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
 import { displayValue } from "./format"
-import { DROP_SCENE_MS, LOOK_MOTION, LOOKS, SCENE_MS, type LookName } from "./looks"
+import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, SCENE_MS, type LookName } from "./looks"
 import { parts, SLOT_PARTS, type PartName, type SlotName } from "./parts/registry"
 import { recipe } from "./recipe"
 import { LAYOUTS, LIMITS, type LayoutName, type ViewKey, type ViewSpec } from "./recipe.types"
 import { SKELETONS } from "./stage/skeletons"
 import { standing, toggleSelection, type Selection } from "./select"
-import { ShowcaseContext, type LoadState, type ShowcaseState } from "./state"
+import { ShowcaseContext, type GuessAnswer, type LoadState, type ShowcaseState } from "./state"
 
 /** Dev only: ?look=<name> overrides recipe.ts, to preview the dealt candidates on the user's data. */
 function lookFromUrl(): LookName | null {
@@ -128,9 +130,13 @@ export function ShowcaseApp() {
     }
   }, [])
 
+  // The guess layout: a scene is a filter, so the headline follows it.
+  const guess = React.useMemo(() => (layout === "guess" && model ? guessData(model) : null), [model])
+  const [answers, setAnswers] = React.useState<Record<string, { answer: GuessAnswer; open: boolean }>>({})
+  const guessScene = guess?.scenes[scene]
   const filter = React.useMemo<Filter>(
-    () => ({ value: filterValue, series: new Set((model?.series ?? []).filter((s) => !hidden.has(s))) }),
-    [filterValue, hidden, model]
+    () => guessScene?.filter ?? { value: filterValue, series: new Set((model?.series ?? []).filter((s) => !hidden.has(s))) },
+    [filterValue, hidden, model, guessScene]
   )
   const timeline = React.useMemo(() => (layout === "timeline" && model ? model.timeline(filter) : null), [model, filter])
   const last = timeline ? timeline.last : 0
@@ -214,7 +220,7 @@ export function ShowcaseApp() {
     },
     [versus, opening]
   )
-  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic ?? drop ?? magnets)?.scenes.length ?? 0)
+  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic ?? drop ?? magnets ?? guess)?.scenes.length ?? 0)
   const deck = React.useMemo(() => {
     if (layout !== "deck" || !model) return null
     const { current, previous } = model.kpis(filter)
@@ -235,7 +241,7 @@ export function ShowcaseApp() {
   }, [sceneCount, versus, nextOpponent])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
-    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : SCENE_MS)
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
   }, [playing, sceneCount, versus, nextOpponent])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
@@ -257,6 +263,10 @@ export function ShowcaseApp() {
             .replace("{top}", formatPercent(spot.top, { maximumFractionDigits: 0 })),
         }
       : null
+
+  /** Keeps a scene's guess until it is drawn again; null clears it. The headline shows the total once the real line has run. */
+  const answerGuess = (id: string, answer: GuessAnswer | null) =>
+    setAnswers((all) => ({ ...Object.fromEntries(Object.entries(all).filter(([k]) => k !== id)), ...(answer && { [id]: { answer, open: false } }) }))
 
   const state: ShowcaseState = {
     status,
@@ -290,9 +300,11 @@ export function ShowcaseApp() {
     split,
     drop,
     magnets,
+    guess: guess && guessScene ? { data: guess, answer: answers[guessScene.id]?.answer ?? null, open: answers[guessScene.id]?.open ?? false } : null,
     act: () => {
       setPlaying(false)
       setActs((n) => n + 1)
+      if (guessScene) answerGuess(guessScene.id, null)
     },
     deck,
     versus:
@@ -337,7 +349,7 @@ export function ShowcaseApp() {
     },
   }
 
-  /** Swiping through the scenes (deck, mosaic, split map, drop, magnets); any press stops playing. */
+  /** Swiping through the scenes (deck, mosaic, split map, drop, magnets, guess); any press stops playing. */
   const sceneTouch = {
     onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
     onTouch: () => setPlaying(false),
@@ -375,6 +387,20 @@ export function ShowcaseApp() {
             drop && <DropChart drop={drop} scene={scene} shakes={acts} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
           ) : layout === "magnets" ? (
             magnets && <MagnetChart magnets={magnets} scene={scene} resets={acts} plot={plot} selection={selection} onSelect={state.select} {...sceneTouch} />
+          ) : layout === "guess" ? (
+            state.guess && guessScene && (
+              <GuessChart
+                guess={state.guess.data}
+                scene={guessScene}
+                answer={state.guess.answer}
+                playing={playing}
+                plot={plot}
+                motion={LOOK_MOTION[look]}
+                onAnswer={(answer) => answerGuess(guessScene.id, answer)}
+                onOpen={(id) => setAnswers((all) => (all[id] && !all[id].open ? { ...all, [id]: { ...all[id], open: true } } : all))}
+                {...sceneTouch}
+              />
+            )
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

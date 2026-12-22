@@ -749,3 +749,5 @@ wait for Gemini; its opinion is worked in when it comes.
   is often the same for every thing. Bin totals show on touch, not on the chart: no value labels on charts.
 - Magnets: Stop U (`review/stop-u-magnets/`). The pull goes by rank; properties come from the measure, the series and the ratio
   KPIs, so the recipe gets no new entry. Weekend share, a magnet in the prototype, is Later: it needs daily rows per thing.
+- Guess: Stop V (`review/stop-v-guess/`). The total stays hidden until the answer; the score stands beside "the same pace as before", so it says
+  whether the data or the guess was unusual. Weekends are shaded: they carry meaning, they are no grid.

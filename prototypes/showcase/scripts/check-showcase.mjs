@@ -700,6 +700,16 @@ async function dataFileProblems(recipe, fields, shown) {
     else if (magnets.list.length > things) errors.push(`layout "magnets": ${magnets.list.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
     else if (magnets.properties.length < 4) notes.push(`magnets: only ${magnets.properties.length} properties tell the things apart; a ratio KPI (divide) or a series they differ in adds a magnet`)
   }
+  if (recipe.layout === "guess") {
+    const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const guess = guessData(model)
+    if (!guess) errors.push(`layout "guess" needs ${LIMITS.guess.steps} or more days or months, with sales in the first and in the second part of the period`)
+    else {
+      const off = guess.scenes.map((s) => scoreOf(samePace(s.values, guess.known, guess.unit), s.values.slice(guess.known)).error)
+      if (Math.max(...off) < 0.05) notes.push("guess: in every scene the second part repeats the first (less than 5% off), so the answer is no surprise; another measure, a longer period or another layout tells more")
+    }
+  }
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }

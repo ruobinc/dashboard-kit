@@ -4,6 +4,7 @@ import type { Scale } from "./chart/views"
 import type { Filter, RankItem, ShowcaseModel } from "./data/model"
 import type { SceneFact } from "./data/deck"
 import type { Drop } from "./data/drop"
+import type { Guess } from "./data/guess"
 import type { Magnets } from "./data/magnets"
 import type { MosaicScene } from "./data/mosaic"
 import type { ParticleScene } from "./data/particles"
@@ -14,6 +15,9 @@ import type { LayoutName, ViewKey } from "./recipe.types"
 import type { Selection } from "./select"
 
 export type LoadState = "loading" | "empty" | "error" | "ready"
+
+/** A finished guess: the line (chart/stroke.ts) and who drew it, the viewer or the kit while it plays. */
+export type GuessAnswer = { line: number[]; by: "viewer" | "kit" }
 
 export type ShowcaseState = {
   status: LoadState
@@ -54,11 +58,13 @@ export type ShowcaseState = {
   drop: Drop | null
   /** The magnets layout: its things and their properties; null in other layouts. */
   magnets: Magnets | null
-  /** The scene bar's own button: shakes the balls (drop), puts the magnets back (magnets). */
+  /** The guess layout: its line and scenes, the shown scene's guess and whether the real line has run. Null in other layouts. */
+  guess: { data: Guess; answer: GuessAnswer | null; open: boolean } | null
+  /** The scene bar's own button: shakes the balls (drop), puts the magnets back (magnets), clears the drawing (guess). */
   act: () => void
   /** The deck layout: the shown scene's view and its statement; null in other layouts. */
   deck: { view: ViewKey; fact: SceneFact | null } | null
-  /** Index of the shown scene (particles, deck, mosaic, drop, magnets), level (split map) or breakdown (face-off). */
+  /** Index of the shown scene (particles, deck, mosaic, drop, magnets, guess), level (split map) or breakdown (face-off). */
   scene: number
   setScene: (scene: number) => void
   /** Timeline (stop J): a ranked thing left out of every sum, or null. */

@@ -1,6 +1,6 @@
 import { t } from "@/i18n"
 
-import { kpiValue } from "../data/model"
+import { kpiValue, sum } from "../data/model"
 import { formatKpi, measure, withPeriod } from "../format"
 import { recipe } from "../recipe"
 import { useShowcase } from "../state"
@@ -9,11 +9,13 @@ import { useRoll } from "./useRoll"
 
 /** The wide layouts' headline: title, the measure's total and change, and one row with the KPIs and the period. */
 export function Headline() {
-  const { model, filter, status, particles, mosaic, split, drop, magnets } = useShowcase()
+  const { model, filter, status, particles, mosaic, split, drop, magnets, guess, scene } = useShowcase()
   const { current, previous } = model ? model.kpis(filter) : { current: {}, previous: {} }
   const bodies = drop ?? magnets
   const field = recipe.data.measure.field
-  const total = useRoll(model ? (current[field] ?? 0) : null)
+  // The guess layout: the total would give the answer away, so it stands at the shown part until the real line has run.
+  const early = guess && !guess.open ? sum(guess.data.scenes[scene].values.slice(0, guess.data.known)) : null
+  const total = useRoll(model ? (early ?? current[field] ?? 0) : null)
   return (
     <div className="flex flex-col">
       <h1 className="look-heading text-title font-semibold">{t.showcase.title}</h1>
@@ -22,12 +24,14 @@ export function Headline() {
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="look-figure text-hero tabular-nums">{measure.full(total ?? 0)}</span>
             <span className="flex items-baseline gap-2">
-              <Delta current={current[field] ?? 0} previous={previous[field] ?? 0} good={recipe.data.measure.good} />
-              <span className="text-caption text-ink-muted">{withPeriod(t.showcase.deltaNote)}</span>
+              {early === null && <Delta current={current[field] ?? 0} previous={previous[field] ?? 0} good={recipe.data.measure.good} />}
+              <span className="text-caption text-ink-muted">
+                {early === null ? withPeriod(t.showcase.deltaNote) : t.showcaseKit[guess?.data.unit === "month" ? "guessFirstMonths" : "guessFirstDays"].replace("{count}", String(guess?.data.known))}
+              </span>
             </span>
           </p>
           <dl className="flex flex-wrap gap-x-5 text-body">
-            {recipe.kpis.map((k) => {
+            {(early === null ? recipe.kpis : []).map((k) => {
               const now = kpiValue(k, current)
               return (
                 <div key={k.id} className="flex items-baseline gap-1.5 short:hidden max-md:hidden">
@@ -39,10 +43,10 @@ export function Headline() {
                 </div>
               )
             })}
-            {(mosaic || split || drop || magnets) && (
+            {(mosaic || split || drop || magnets || guess) && (
               <div className="text-ink-muted">
                 <dt className="sr-only">{t.showcaseKit.howToRead}</dt>
-                <dd>{bodies ? `${drop ? t.showcaseKit.dropKey : t.showcaseKit.magnetKey}${bodies.colors === "feature" ? ` · ${t.showcaseKit.dropColor}` : ""}` : split ? t.showcaseKit.splitKey : t.showcaseKit.mosaicKey}</dd>
+                <dd>{guess ? t.showcaseKit.guessKey : bodies ? `${drop ? t.showcaseKit.dropKey : t.showcaseKit.magnetKey}${bodies.colors === "feature" ? ` · ${t.showcaseKit.dropColor}` : ""}` : split ? t.showcaseKit.splitKey : t.showcaseKit.mosaicKey}</dd>
               </div>
             )}
             {particles && (

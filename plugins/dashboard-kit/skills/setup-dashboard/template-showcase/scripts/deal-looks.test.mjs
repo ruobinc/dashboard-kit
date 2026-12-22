@@ -76,6 +76,8 @@ test("a deal shows three different layouts, the one the purpose asks for first",
   assert.deepEqual(deal(looks, { purpose: "展示会で触ってもらう" }).slice(0, 2).map((c) => c.layout), ["particles", "drop"])
   assert.equal(deal(looks, { purpose: "似た店舗を探したい" })[0].layout, "magnets")
   assert.equal(deal(looks, { purpose: "Which depots are alike and in what" })[0].layout, "magnets")
+  assert.equal(deal(looks, { purpose: "研修の参加者に売上を予想してもらう" })[0].layout, "guess")
+  assert.equal(deal(looks, { purpose: "A quiz that surprises the audience" })[0].layout, "guess")
   // The user's own words count beside the option.
   assert.equal(deal(looks, { purpose: "区の図書館会議", show: "What the total is made of. 区や図書館ごとの構成比の違いを見せたい" })[0].layout, "particles")
   assert.equal(deal(looks, { purpose: "Network meeting", show: "Which items lead. which depots stand out: how big they are and how much they grew" })[0].layout, "splitmap")

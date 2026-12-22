@@ -21,4 +21,5 @@ export const SKELETONS: Record<LayoutName, (props: StageProps) => React.ReactNod
   splitmap: WideStage,
   drop: WideStage,
   magnets: WideStage,
+  guess: WideStage,
 }

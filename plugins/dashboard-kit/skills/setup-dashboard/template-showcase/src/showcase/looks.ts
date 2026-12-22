@@ -53,6 +53,10 @@ export const SPLIT_MOTION = { extraMs: 250, stagger: 0.3, arc: 0.1, entrance: { 
 export const SCENE_MS = 3200
 /** The same for the drop layout: the balls fall and come to rest first. */
 export const DROP_SCENE_MS = 5200
+/** The guess layout: how long the real line takes to run over the drawing, and how long play waits, then draws a line of its own. */
+export const GUESS_MOTION = { reveal: 1900, wait: 700, draw: 1300 } as const
+/** The same for the guess layout: waiting, drawing, the real line, and time to read. */
+export const GUESS_SCENE_MS = 7000
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.

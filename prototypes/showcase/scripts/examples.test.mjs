@@ -19,6 +19,7 @@ const { mosaicScenes } = await load("src/showcase/data/mosaic.ts")
 const { splitMap } = await load("src/showcase/data/splitMap.ts")
 const { dropData } = await load("src/showcase/data/drop.ts")
 const { magnetsData } = await load("src/showcase/data/magnets.ts")
+const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts")
 const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
 const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -127,6 +128,18 @@ for (const name of names) {
     assert.ok(magnets.properties.length >= 4 && magnets.scenes.length >= 2, `${magnets.properties.length} properties`)
     for (const p of magnets.properties) assert.ok(Math.min(...p.pull) === 0 && Math.max(...p.pull) === 1, p.id)
     for (const s of magnets.scenes) for (const id of s.on) assert.ok(magnets.properties.some((p) => p.id === id))
+
+    // The guess: the whole first, every step once, and an answer that is not zero in any scene.
+    const asGuess = { ...recipe, layout: "guess" }
+    const guess = guessData(new ShowcaseModel(await loadShowcase(source, asGuess), asGuess))
+    assert.ok(guess && guess.scenes.length >= 2 && guess.scenes.length <= LIMITS.guess.scenes, "nothing to guess")
+    close(sum(guess.scenes[0].values), total)
+    for (const s of guess.scenes) {
+      assert.equal(s.values.length, guess.steps.length)
+      const pace = samePace(s.values, guess.known, guess.unit)
+      assert.equal(pace.length, guess.steps.length - guess.known)
+      assert.ok(Number.isFinite(scoreOf(pace, s.values.slice(guess.known)).error), s.id)
+    }
 
     // The face-off: every breakdown and the days add up to each thing's total.
     const faceoff = { ...recipe, layout: "faceoff" }
