@@ -725,6 +725,6 @@ Later:
 
 ### Round 3 of ideas (2026-12-22)
 
-- Six more ideas are playable in `review/plan-layouts-3/`: Knock-out, Rubber band, Water, Hand of cards, Coil, Dice. Not yet seen
-  by the owner, not adopted.
+- Six more ideas are playable in `review/plan-layouts-3/`: Knock-out, Rubber band, Water, Hand of cards, Coil, Dice. The owner
+  likes them (08:09: "the second set is good too"). They are candidates, built after the eight adopted ones.
 - Dropped: Orbit. Not a layout: Lens. Not proposed: Spotlight wall. Later: Map.

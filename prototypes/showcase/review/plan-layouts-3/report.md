@@ -1,6 +1,6 @@
 # New layouts, round 3: six more ideas to touch (2026-12-22)
 
-Status: ideas only. The owner has not seen them yet. The eight adopted ideas of round 2 come first (`../plan-layouts-2/report.md`).
+Status: the owner likes them (2026-12-22, 08:09); they are candidates and not in the kit. The eight adopted ideas of round 2 come first (`../plan-layouts-2/report.md`).
 
 - Playable prototype: `prototype/index.html` (one file, made-up retail data).
 - Images: `images/desktop.png` (1440 × 900, two moments of each idea) and `images/phone.png` (844 × 390).
