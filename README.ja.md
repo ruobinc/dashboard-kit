@@ -14,6 +14,8 @@ English: [README.md](README.md)
 
 ショーケースの見た目は8種類あり、`/dashboard-kit:showcase` がそのうち3つ（必ず1つは暗い見た目）を出して、利用者が選びます。下の画像は、選ぶときに見せるものと同じです（`prototypes/showcase/looks/`。見た目を変えたら `npm run look-images` で撮り直します）。
 
+画面は「配置 × 見た目」の組み合わせです。配置は9種類あり、データと目的に合う3つが候補に出ます：Stage（大きなチャートが形を変える）、Timeline（順位が期間を追って動く）、Particles（合計が粒になって集まり直す）、Face-off（2つを左右で比べる）、Scene deck（1画面1メッセージで進める）、Split map（規模と伸びの円が分裂する）、Drop（玉が箱に落ち、つかんで投げられる）、Magnets（磁石を動かして似たものを探す）、Guess（続きを予想して描き、答え合わせをする）。画像は [README.md](README.md) にあります。
+
 | Editorial Paper | Tactile Pop |
 |---|---|
 | ![Editorial Paper](prototypes/showcase/looks/editorial-paper.png) | ![Tactile Pop](prototypes/showcase/looks/tactile-pop.png) |

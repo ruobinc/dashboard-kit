@@ -12,12 +12,14 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: six layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: nine layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
 fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
-them, and **Scene deck**, the views as full-screen
-scenes with one huge figure each) and eight looks. `/dashboard-kit:showcase`
-deals three templates (always one dark look) for the user to pick. These are the same images the user picks from
+them, **Scene deck**, the views as full-screen
+scenes with one huge figure each, **Drop**, every thing a ball that falls into its bin and can be thrown, **Magnets**, things
+drawn to magnets for growth, size or a share, which the viewer moves, and **Guess**, where the viewer draws the second half of the
+period and the real line answers) and eight looks. `/dashboard-kit:showcase`
+deals three templates that fit the data and the purpose (always one dark look) for the user to pick. These are the same images the user picks from
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
 Stage, in every look:
@@ -67,6 +69,12 @@ Magnets, in two of them (every look has one: `looks/<look>.magnets.png`); it als
 | Precision Glass | Obsidian Stage (dark) |
 |---|---|
 | ![Precision Glass magnets](prototypes/showcase/looks/precision-glass.magnets.png) | ![Obsidian Stage magnets](prototypes/showcase/looks/obsidian-stage.magnets.png) |
+
+Guess, in two of them (every look has one: `looks/<look>.guess.png`); it also fits a phone:
+
+| Editorial Paper | Aurora Night (dark) |
+|---|---|
+| ![Editorial Paper guess](prototypes/showcase/looks/editorial-paper.guess.png) | ![Aurora Night guess](prototypes/showcase/looks/aurora-night.guess.png) |
 
 Guess, drawn and answered, in two of them (every look has one: `looks/<look>.guess.png`); it also fits a phone:
 
