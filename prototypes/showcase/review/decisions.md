@@ -670,3 +670,15 @@ Later:
 - `layout: "mosaic"`, no new recipe entry. Between cuts the columns pass through the overall mix.
 - A widened column is marked as such, because its width no longer is its amount.
 - `hero` type is also limited by the width of the screen (11vw).
+
+## Stop R — Split map, the seventh layout (2026-12-22)
+
+- `layout: "splitmap"`, no new recipe entry: which fields nest is read from the data, not asked of the recipe.
+- The owner-facing name is 「分裂マップ」: a region's circle splits into its countries. It is not a screen in four parts.
+- Across is a square-root scale of the total, up is the change; the area of a circle is its total on one scale for all levels.
+- The corners say "small" and "large" only when the largest is at least 1.5 times the smallest.
+- A dimmed circle covers what lies under it, so overlapping colors never mix.
+
+Later:
+- Circles with nearly the same size and change lie on one another (Canada over Germany in the retail data); hovering the
+  edge or a tap still reaches the lower one. Nudging them apart would move them off their true place.

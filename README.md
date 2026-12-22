@@ -12,10 +12,11 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: six layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: seven layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
 fly into new groups, **Face-off**, two things side by side on two halves, **Mosaic**, the total as one surface
-cut along one field after another, and **Scene deck**, the views as full-screen
+cut along one field after another, **Split map**, circles by size and growth that split into the ones below
+them, and **Scene deck**, the views as full-screen
 scenes with one huge figure each) and eight looks. `/dashboard-kit:showcase`
 deals three templates (always one dark look) for the user to pick. These are the same images the user picks from
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
@@ -55,6 +56,12 @@ Mosaic, in two of them (every look has one: `looks/<look>.mosaic.png`); it also 
 | Precision Glass | Blueprint (dark) |
 |---|---|
 | ![Precision Glass mosaic](prototypes/showcase/looks/precision-glass.mosaic.png) | ![Blueprint mosaic](prototypes/showcase/looks/blueprint.mosaic.png) |
+
+Split map, in two of them (every look has one: `looks/<look>.splitmap.png`); it also fits a phone:
+
+| Swiss Poster | Obsidian Stage (dark) |
+|---|---|
+| ![Swiss Poster split map](prototypes/showcase/looks/swiss-poster.splitmap.png) | ![Obsidian Stage split map](prototypes/showcase/looks/obsidian-stage.splitmap.png) |
 
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 

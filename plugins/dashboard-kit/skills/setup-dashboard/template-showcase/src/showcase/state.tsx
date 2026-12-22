@@ -5,6 +5,7 @@ import type { Filter, RankItem, ShowcaseModel } from "./data/model"
 import type { SceneFact } from "./data/deck"
 import type { MosaicScene } from "./data/mosaic"
 import type { ParticleScene } from "./data/particles"
+import type { SplitMap } from "./data/splitMap"
 import type { Versus } from "./data/versus"
 import type { Adjust, Timeline } from "./data/timeline"
 import type { LayoutName, ViewKey } from "./recipe.types"
@@ -45,9 +46,11 @@ export type ShowcaseState = {
   versus: { data: Versus; sides: [string, string]; setSide: (side: 0 | 1, id: string) => void; touch: () => void } | null
   /** The mosaic layout: its cuts; null in other layouts. */
   mosaic: { scenes: MosaicScene[] } | null
+  /** The split map layout: its levels and things; null in other layouts. */
+  split: SplitMap | null
   /** The deck layout: the shown scene's view and its statement; null in other layouts. */
   deck: { view: ViewKey; fact: SceneFact | null } | null
-  /** Index of the shown scene (particles, deck, mosaic) or breakdown (face-off). */
+  /** Index of the shown scene (particles, deck, mosaic), level (split map) or breakdown (face-off). */
   scene: number
   setScene: (scene: number) => void
   /** Timeline (stop J): a ranked thing left out of every sum, or null. */

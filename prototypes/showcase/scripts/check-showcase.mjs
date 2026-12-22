@@ -653,6 +653,15 @@ async function dataFileProblems(recipe, fields, shown) {
     else if (cuts.every((c) => mosaicContrast(c) < 0.05))
       notes.push("mosaic: every column has nearly the same mix, so the picture is flat; another layout, or another series field, shows more")
   }
+  if (recipe.layout === "splitmap") {
+    const { splitMap } = await import(pathToFileURL(join(root, "src/showcase/data/splitMap.ts")).href)
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const { least, things } = LIMITS.splitmap
+    const map = splitMap(data, recipe)
+    if (!map) errors.push(`layout "splitmap" needs a field with ${least} or more things that sold in the period`)
+    else if (map.leaves.length > things) errors.push(`layout "splitmap": ${map.leaves.length} things are too many to tell apart (${things} at most); rank a coarser field, or use another layout`)
+    else if (map.roots.length === 0) notes.push("splitmap: no filter or series groups the things, so all circles have one color; a field above the ranking field (its region, its type) as filter shows more")
+  }
   for (const note of notes) console.log(`note: data/showcase.csv: ${note}`)
   return errors.map((e) => `data/showcase.csv: ${e}`)
 }

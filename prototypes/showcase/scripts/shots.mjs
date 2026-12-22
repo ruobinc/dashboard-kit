@@ -54,9 +54,9 @@ const layout = values.layout ?? recipe.layout ?? "stage"
 const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
 
 /** Something is drawn: marks, the particles' canvas or the face-off's halves. */
-const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff]"
+const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap]"
 /** The layouts that also fit a phone. */
-const fitsPhone = ["particles", "faceoff", "deck", "mosaic"].includes(layout)
+const fitsPhone = ["particles", "faceoff", "deck", "mosaic", "splitmap"].includes(layout)
 
 /** Until a view switch has ended and its names are back: the deck goes the longer way. */
 const SETTLE = layout === "deck" ? 1900 : 1300
@@ -147,7 +147,7 @@ for (const locale of ["en", "ja"]) {
   await page.close()
 }
 
-// Particles, the face-off, the deck and the mosaic also fit a phone: every scene held sideways, the first one upright.
+// Particles, the face-off, the deck, the mosaic and the split map also fit a phone: every scene held sideways, the first one upright.
 if (fitsPhone) {
   const page = await open(844, 390, { locale: "ja" })
   const buttons = await switcher(page)
@@ -163,12 +163,12 @@ if (fitsPhone) {
 }
 
 // Linked filtering: second filter tab, last series unchecked, in both languages.
-// (Particles and the mosaic have no tabs or checkboxes: a series is lit instead. The face-off has neither: it meets the next opponent.)
+// (Particles, the mosaic and the split map have no tabs or checkboxes: a series is lit instead. The face-off has neither: it meets the next opponent.)
 for (const locale of ["en", "ja"]) {
   const page = await open(1440, 900, { locale })
   const tabs = page.locator("header button")
   if (layout === "faceoff") await page.keyboard.press("ArrowRight")
-  else if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : layout === "mosaic" ? 2 : 1).click()
+  else if ((await tabs.count()) > 1) await tabs.nth(layout === "particles" ? 0 : layout === "mosaic" ? 2 : layout === "splitmap" ? 0 : 1).click()
   const boxes = page.locator('[role="checkbox"]')
   const n = await boxes.count()
   if (n > 1) await boxes.nth(n - 1).click()
@@ -221,11 +221,11 @@ if (layout === "timeline") {
 // Morph frames: every switch in order and back to the first, at 1/4, 1/2 and 3/4 of the
 // shown look's motion length.
 if (layout !== "timeline") {
-  const { DECK_MOTION, LOOK_MOTION, MOSAIC_MOTION, PARTICLE_MOTION } = await load("src/showcase/looks.ts")
+  const { DECK_MOTION, LOOK_MOTION, MOSAIC_MOTION, PARTICLE_MOTION, SPLIT_MOTION } = await load("src/showcase/looks.ts")
   const look = values.look ?? recipe.look
   const motion = LOOK_MOTION[look]
   if (!motion) throw new Error(`unknown look "${look}"`)
-  const ms = motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : layout === "deck" ? DECK_MOTION.fold : layout === "mosaic" ? MOSAIC_MOTION.level : 0)
+  const ms = motion.ms + (layout === "particles" ? PARTICLE_MOTION.extraMs : layout === "deck" ? DECK_MOTION.fold : layout === "mosaic" ? MOSAIC_MOTION.level : layout === "splitmap" ? SPLIT_MOTION.extraMs : 0)
   const times = [0.25, 0.5, 0.75].map((f) => Math.round(f * ms))
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
   const page = await context.newPage()

@@ -33,11 +33,11 @@ for (const look of readLooks()) {
     if (values.layout && values.layout !== layout) continue
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: "en-US" })
     await page.goto(`${values.url}/?look=${look.name}&layout=${layout}&locale=en`)
-    await page.waitForSelector({ particles: "canvas[data-dots]", faceoff: "svg[data-faceoff]" }[layout] ?? "svg rect[data-key]")
+    await page.waitForSelector({ particles: "canvas[data-dots]", faceoff: "svg[data-faceoff]", splitmap: "svg[data-splitmap]" }[layout] ?? "svg rect[data-key]")
     await page.evaluate(() => document.fonts.ready)
-    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck", "mosaic"].includes(layout) ? 1800 : 1200)
+    await page.waitForTimeout(layout === "stage" ? 400 : ["particles", "faceoff", "deck", "mosaic", "splitmap"].includes(layout) ? 1800 : 1200)
     // The whole looks alike on any data; the second scene shows what the layout does.
-    if (layout === "particles" || layout === "mosaic") {
+    if (["particles", "mosaic", "splitmap"].includes(layout)) {
       await page.locator("footer button").nth(1).click()
       await page.waitForTimeout(1500)
     }

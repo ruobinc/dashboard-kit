@@ -7,11 +7,13 @@ import { MainChart } from "./chart/MainChart"
 import { FaceoffChart } from "./chart/FaceoffChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
+import { SplitMapChart } from "./chart/SplitMapChart"
 import type { Scale } from "./chart/views"
 import { sceneFact } from "./data/deck"
 import { ShowcaseModel, sum, type Filter } from "./data/model"
 import { dotAmount, particleScenes, wholeParts } from "./data/particles"
 import { mosaicScenes } from "./data/mosaic"
+import { splitMap } from "./data/splitMap"
 import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase } from "./data/queries"
@@ -183,6 +185,7 @@ export function ShowcaseApp() {
     return { scenes, unit, counts: wholeParts(totals, Math.round(sum(totals) / unit)) }
   }, [model, small])
   const mosaic = React.useMemo(() => (layout === "mosaic" && model ? { scenes: mosaicScenes(model) } : null), [model])
+  const split = React.useMemo(() => (layout === "splitmap" && model ? splitMap(model.data, recipe) : null), [model])
   // The face-off: any two things, opening on the largest pair that makes a contest.
   const versus = React.useMemo(() => (layout === "faceoff" && model ? versusData(model) : null), [model])
   const [pair, setPair] = React.useState<[string, string] | null>(null)
@@ -200,7 +203,7 @@ export function ShowcaseApp() {
     },
     [versus, opening]
   )
-  const sceneCount = layout === "deck" && model ? recipe.views.length : ((particles ?? mosaic)?.scenes.length ?? 0)
+  const sceneCount = layout === "deck" && model ? recipe.views.length : (split?.levels.length ?? (particles ?? mosaic)?.scenes.length ?? 0)
   const deck = React.useMemo(() => {
     if (layout !== "deck" || !model) return null
     const { current, previous } = model.kpis(filter)
@@ -273,6 +276,7 @@ export function ShowcaseApp() {
     adjust,
     particles,
     mosaic,
+    split,
     deck,
     versus:
       versus && sides
@@ -316,7 +320,7 @@ export function ShowcaseApp() {
     },
   }
 
-  /** Swiping through the scenes (deck, mosaic); any press stops playing. */
+  /** Swiping through the scenes (deck, mosaic, split map); any press stops playing. */
   const sceneTouch = {
     onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
     onTouch: () => setPlaying(false),
@@ -348,6 +352,8 @@ export function ShowcaseApp() {
                 onTouch={() => setPlaying(false)}
               />
             )
+          ) : layout === "splitmap" ? (
+            split && <SplitMapChart map={split} level={scene} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />

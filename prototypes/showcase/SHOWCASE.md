@@ -172,6 +172,7 @@ recipe (`layout` and `look`).
 | `faceoff` | The screen in two halves, one thing of a field in each: totals on top, mirrored bars from a center spine on one shared scale, and a dot per day (or month) on the winner's side. Tap a name to choose another opponent, swipe or play to meet one after another; the winner pushes the center line. The switch splits both by the `series`, by weekday, or by a `{ field }` view that crosses the compared field (three at most). Also fits a phone, held either way | The question is how two of them differ: countries, teams, channels, plans. Needs **2 or more** values in the compared field; best with up to about 20 that people know by name | `looks/<look>.faceoff.png` |
 | `deck` | The recipe's views as full-screen scenes: one statement, one figure in the largest type the screen allows, and the chart from edge to edge under it. The filter tabs stay in sight, a name in the color key lights that series in every scene. Between views of different things the marks join into one band per series and leave it again. Play, arrow keys or a swipe step through. Also fits a phone, held either way | Always. Best when someone presents the screen: a keynote, a big screen, a meeting | `looks/<look>.deck.png` |
 | `mosaic` | The total as one surface without panels, cut into columns: a column's width is its share of the total, the height of a color its share of the column. Every scene cuts the same total along another field: the `filter`, up to four `{ field }` views, then the weekdays or months (five at most). Between scenes the columns level out to the overall mix and part again. A tap widens a column; a name in the color key puts that series on the baseline, where its columns can be compared. Also fits a phone, held either way | The question is how the mix differs: products by country, reasons by team. Needs **two or more** cuts; flat when every group has the same mix (`check:showcase` says so) | `looks/<look>.mosaic.png` |
+| `splitmap` | Size against growth, without panels: every circle stands further right the larger it is and higher the more it grew since the period before; its area is its total. It opens on the top groups (regions); then every circle splits into the ones below it (countries, then stores), which fly to their own places and keep the color of their top group. A tap or hover shows the values; a name in the color key lights that group; swipe, arrow keys or play change the level. Also fits a phone, held either way | The question is which things are large, which grow, and which stand out from their group. Needs a `{ field }` view with **4 to 80** things; best when a filter or the series sits above it | `looks/<look>.splitmap.png` |
 
 The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
 stage), but the timeline screen does not show them. Clicking a bar picks that thing (its pin shows its rank at the
@@ -192,6 +193,13 @@ view's name, `filterLabel` for the filter; keep them to 5 characters in ja so fi
 
 The mosaic needs no entry of its own either. Its cuts follow the same rules as the particles' scenes: a field with many
 things is left out when Other would hold more than half. It has no filter tabs, because the filter is a cut.
+
+The split map needs no entry of its own. The kit reads from the data which fields nest: every store lies in one country,
+every country in one region. The candidates are the `filter`, the `series` and the fields of your `{ field }` views, so give
+every step of a hierarchy a view (the retail example has `country` and `store`). It shows the longest chain, three levels
+at most, the ranking field last when it can; a field that crosses the others (payment type) is no level. With fewer than
+three levels it opens on the whole, as one circle. The top level gives the colors (six at most); when nothing sits above the
+things, all circles have one color, and `check:showcase` says so. It has no filter tabs, no ranking panel and no Other.
 
 The face-off has one optional entry, `versus: { field }`: whose values meet (default: the ranking field). Name a field
 when people compare something other than the ranked things: the retail example ranks 45 stores but compares countries

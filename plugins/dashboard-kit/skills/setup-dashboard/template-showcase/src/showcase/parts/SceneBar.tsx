@@ -10,11 +10,11 @@ import type { ParticleScene } from "../data/particles"
 import type { ViewKey } from "../recipe.types"
 import { useShowcase } from "../state"
 
-function sceneName(scene: ParticleScene) {
+function sceneName(scene: Pick<ParticleScene, "id" | "kind"> & { view?: ParticleScene["view"] }) {
   if (scene.kind === "whole") return t.showcaseKit.sceneWhole
   if (scene.kind === "filter") return t.showcase.filterLabel
   if (scene.kind === "series") return t.showcaseKit.sceneSeries
-  if (scene.kind === "date" && "date" in scene.view.by && scene.view.by.date === "weekday") return t.showcaseKit.weekday
+  if (scene.kind === "date" && scene.view && "date" in scene.view.by && scene.view.by.date === "weekday") return t.showcaseKit.weekday
   if (scene.kind === "date") return periodUnit(recipe) === "month" ? t.showcaseKit.sceneMonths : t.showcaseKit.sceneDays
   return t.showcase.views[scene.id as ViewKey]
 }
@@ -24,8 +24,8 @@ function sceneName(scene: ParticleScene) {
  * choosing a scene, an arrow key or a press on the chart stops it there.
  */
 export function SceneBar() {
-  const { particles, mosaic, deck, scene, setScene, playing, setPlaying } = useShowcase()
-  const cuts = (particles ?? mosaic)?.scenes
+  const { particles, mosaic, split, deck, scene, setScene, playing, setPlaying } = useShowcase()
+  const cuts = split?.levels ?? (particles ?? mosaic)?.scenes
   const scenes = cuts ? cuts.map((s) => ({ id: s.id, name: sceneName(s) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
   return (

@@ -16,6 +16,7 @@ const { periodTextProblems } = await load("scripts/check-showcase.mjs")
 const { ShowcaseModel, NET, sum } = await load("src/showcase/data/model.ts")
 const { particleScenes, dotAmount, wholeParts, splitDots } = await load("src/showcase/data/particles.ts")
 const { mosaicScenes } = await load("src/showcase/data/mosaic.ts")
+const { splitMap } = await load("src/showcase/data/splitMap.ts")
 const { versusData, openingPair, winsBetween } = await load("src/showcase/data/versus.ts")
 const { LIMITS } = await load("src/showcase/recipe.types.ts")
 const { loadShowcase } = await load("src/showcase/data/queries.ts")
@@ -88,6 +89,18 @@ for (const name of names) {
     const cuts = mosaicScenes(model)
     assert.ok(cuts.length >= 2 && cuts.length <= LIMITS.mosaic.scenes, `${cuts.length} cuts`)
     for (const cut of cuts) scenes[0].buckets[0].values.forEach((v, s) => close(sum(cut.buckets.map((b) => b.values[s])), v))
+
+    // The split map: every level adds up to the same total, now and before; no thing is lost.
+    const asSplit = { ...recipe, layout: "splitmap" }
+    assert.deepEqual(recipeProblems(asSplit, Object.keys(showcaseCsvFields)), [])
+    const split = splitMap(await loadShowcase(source, asSplit), asSplit)
+    assert.ok(split, "nothing to split")
+    assert.ok(split.levels.length >= 2 && split.levels.length <= LIMITS.splitmap.levels, `${split.levels.length} levels`)
+    assert.ok(split.leaves.length <= LIMITS.splitmap.things, `${split.leaves.length} things`)
+    for (const level of split.levels) {
+      close(sum(level.groups.map((g) => g.now)), total)
+      close(sum(level.groups.map((g) => g.was)), sum(split.levels[0].groups.map((g) => g.was)))
+    }
 
     // The face-off: every breakdown and the days add up to each thing's total.
     const faceoff = { ...recipe, layout: "faceoff" }

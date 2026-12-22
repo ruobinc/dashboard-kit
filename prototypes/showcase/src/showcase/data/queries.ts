@@ -1,4 +1,5 @@
 import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
+import { splitFields } from "./splitMap.ts"
 import { periodLength, periodUnit, summedFields, versusField, type Recipe } from "../recipe.types.ts"
 
 // The showcase's queries, built from the recipe. Every query sums the measure and
@@ -25,6 +26,9 @@ export type ShowcaseRows = {
   previousDays?: Row[]
   /** The timeline layout's rows: date × ranking field × filter × series, both periods. */
   timeline?: Row[]
+  /** The split map's rows: every field that may be a level (splitMap.ts), now and in the period before. */
+  split?: Row[]
+  previousSplit?: Row[]
   /** The face-off's rows: date × versus field × series, both periods. */
   versus?: Row[]
   /** The face-off's other breakdowns: versus field × a view's field, current period, keyed by that field. */
@@ -141,6 +145,12 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       if ("field" in v.by && v.by.field !== versus && v.by.field !== series)
         queries[`versus:${v.by.field}`] = { name: `versus ${v.by.field}`, dimensions: [{ field: versus }, { field: v.by.field }], measures: only, filters: current }
   }
+  if (recipe.layout === "splitmap") {
+    const dimensions = splitFields(recipe).map(({ field }) => ({ field }))
+    const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
+    queries.split = { name: "split", dimensions, measures: only, filters: current }
+    queries.previousSplit = { name: "previous split", dimensions, measures: only, filters: [{ field: date, ...periods.previous }] }
+  }
   return queries
 }
 
@@ -160,6 +170,8 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   keys.forEach((k, i) => {
     if (k === "base") rows.base = results[i]
     else if (k === "timeline") rows.timeline = results[i]
+    else if (k === "split") rows.split = results[i]
+    else if (k === "previousSplit") rows.previousSplit = results[i]
     else if (k === "versus") rows.versus = results[i]
     else if (k.startsWith("versus:")) (rows.versusGroups ??= {})[k.slice("versus:".length)] = results[i]
     else if (k === "previousDays") rows.previousDays = results[i]

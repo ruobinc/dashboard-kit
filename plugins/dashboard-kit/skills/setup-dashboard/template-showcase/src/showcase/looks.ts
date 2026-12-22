@@ -43,6 +43,12 @@ export const DECK_MOTION = { fold: 480, entrance: { ms: 1100, ease: "crisp", sta
  */
 export const MOSAIC_MOTION = { level: 420, stagger: 0.25, entrance: { ms: 1100, ease: "crisp", stagger: 0.45 } } as const satisfies { level: number; stagger: number; entrance: LookMotion }
 
+/**
+ * The split map's motion (stop R): the things fly out of their group (or back into it) in the look's
+ * time plus `extraMs`, starting over `stagger`, on a slightly bent way. The entrance plays once.
+ */
+export const SPLIT_MOTION = { extraMs: 250, stagger: 0.3, arc: 0.1, entrance: { ms: 1100, ease: "spring", stagger: 0.35 } } as const satisfies { extraMs: number; stagger: number; arc: number; entrance: LookMotion }
+
 /** Time per scene while a scene bar plays. */
 export const SCENE_MS = 3200
 
