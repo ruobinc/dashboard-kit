@@ -108,3 +108,12 @@ test("when a group opens, everything outside it leaves by the way it stands", ()
   assert.deepEqual(right, { x: 1060, y: 100, r: 5 })
   assert.ok(Math.abs(Math.hypot(on.x - 100, on.y - 100) - 900) < 1e-6)
 })
+
+test("a large circle whose middle is covered still gets its name", () => {
+  const groups = [[300, 290], [262, 252], [60, 40], [50, 60]].map(([now, was], i) => ({ id: `T${i}`, now, was, root: 0 }))
+  const l = layoutSplitMap({ levels: [{ id: "x", kind: "field", groups }], leaves: [], roots: [] }, 0, areas[0], groups.map((g) => g.id))
+  const [large, over] = l.circles
+  const label = l.labels.find((x) => x.group === 0)
+  assert.ok(label)
+  assert.ok(Math.hypot(label.x - over.x, label.y - 5 - over.y) > over.r || large.r <= over.r)
+})

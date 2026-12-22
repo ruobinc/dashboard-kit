@@ -182,19 +182,19 @@ function placeLabels(circles: Circle[], growth: (number | null)[], names: string
   const covers = (c: Circle, b: Rect) => Math.hypot(c.x - Math.max(b.x, Math.min(c.x, b.x + b.width)), c.y - Math.max(b.y, Math.min(c.y, b.y + b.height))) < c.r
   for (const i of order) {
     const c = circles[i]
-    const inside = c.r * 2 > textWidth(names[i], 14) + 10
-    const width = textWidth(names[i], inside ? 14 : 12)
-    const across = Math.max(area.x + width / 2, Math.min(area.x + area.width - width / 2, c.x))
-    // The middle of the name: in the circle, else below, above, right or left of it.
-    const spots = inside
-      ? [{ x: c.x, y: c.y }]
-      : [
-          { x: across, y: c.y + c.r + 9 },
-          { x: across, y: c.y - c.r - 9 },
-          { x: c.x + c.r + 5 + width / 2, y: c.y },
-          { x: c.x - c.r - 5 - width / 2, y: c.y },
-        ]
-    for (const { x, y } of spots) {
+    const [wide, width12] = [textWidth(names[i], 14), textWidth(names[i], 12)]
+    const across = Math.max(area.x + width12 / 2, Math.min(area.x + area.width - width12 / 2, c.x))
+    // The middle of the name: in the circle, its middle first and then where no circle on top covers it; else below, above, right or left of it.
+    const within = [0, 0.3, -0.3, 0.55, -0.55].map((k) => k * c.r).filter((dy) => 2 * Math.sqrt(c.r ** 2 - (Math.abs(dy) + (dy === 0 ? 0 : 7)) ** 2) > wide + 10)
+    const spots = [
+      ...within.map((dy) => ({ x: c.x, y: c.y + dy, inside: true })),
+      { x: across, y: c.y + c.r + 9, inside: false },
+      { x: across, y: c.y - c.r - 9, inside: false },
+      { x: c.x + c.r + 5 + width12 / 2, y: c.y, inside: false },
+      { x: c.x - c.r - 5 - width12 / 2, y: c.y, inside: false },
+    ]
+    for (const { x, y, inside } of spots) {
+      const width = inside ? wide : width12
       const box: Rect = { x: x - width / 2 - 2, y: y - (inside ? 9 : 7), width: width + 4, height: inside ? 18 : 14 }
       if (box.x < area.x - 2 || box.x + box.width > area.x + area.width + 2 || box.y < area.y - 2 || box.y + box.height > area.y + area.height + 2) continue
       // A name that stands free keeps off the two lines.

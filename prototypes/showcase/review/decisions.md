@@ -893,3 +893,10 @@ Sonnet then went the whole way on a file it had not seen. It got through and eve
 - "What made it grow" is a question of its own (`--ask drove`): only a bridge by the series answers it, in the Stage and the deck, for the whole and each tab. The page says so
   on every other layout, but only when it was asked.
 - When the wish has two halves and one layout answers one of them, the skill says so before the choice and names the layout for the other half.
+
+### Small fixes after the pick page's trial (2026-12-22)
+
+- Split map: a name whose circle is covered in the middle moves up or down inside it, or beside it; before, it was left out.
+- Magnets: beside the growth magnet, things that shrank carry a small ▼.
+- Balloons: the result is "→ Past Juices, to no. 5"; "if" stands only in the line above it.
+- `npm run shots` took the layout buttons for scenes and so shot scenes twice; it counts the scenes only.

@@ -314,7 +314,7 @@ export const ja: Messages = {
     dropletsOfAll: "全体に占める割合",
     dropletsAct: "元に戻す",
     cardsSide: "{name}が多い分",
-    balloonsWould: "もしも、{place}",
+    balloonsWould: "→ {place}",
     stringsScale: "（1.00 なら同じ動き）",
     stringsBetter: "いちばん近いのは、{count}ずらしたときの {value} です",
     knockoutKey: "段を横に払うと、すべての塔からその分が抜けます",

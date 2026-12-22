@@ -168,7 +168,7 @@ const ja: PickText = {
     strings: { tells: "いっしょに動くのはどれか、遅れて動くのはどれか", touch: "弦をはじく", needs: "{days}日か{months}か月以上、途切れのない項目が{least}件以上必要です" },
     balloons: { tells: "何%伸びれば、1つ上に届くか", touch: "風船を引き上げる", needs: "{least}件以上の項目が必要です" },
     droplets: { tells: "好きな組み合わせで、合わせていくらか", touch: "水滴をくっつける", needs: "{least}〜{things}件の項目が必要です" },
-    knockout: { tells: "何に頼っているか。1つ抜くと順位がどうなるか", touch: "ブロックを横に払う", needs: "色分けが{parts}種類以上、項目が{least}件以上必要です" },
+    knockout: { tells: "何に頼っているか。1つ抜くと順位がどうなるか", touch: "段を横に払う", needs: "色分けが{parts}種類以上、項目が{least}件以上必要です" },
     balance: { tells: "小さいものをいくつ足すと、大きいものに並ぶか", touch: "皿に載せる", needs: "{least}件以上の項目が必要です" },
     water: { tells: "ある高さを超えたのは、いくつで、どれか", touch: "水面を動かす", needs: "{steps}日（か月）以上か、{least}〜{peaks}件の項目が必要です" },
   },

@@ -133,6 +133,7 @@ export function MagnetChart({
   })
   const { members, clear } = lasso
 
+  const shrank = React.useMemo(() => data.list.map((x) => x.was > 0 && x.now < x.was), [data])
   const paint = React.useCallback(
     (g: CanvasRenderingContext2D, e: MagnetEngine, css: CSSStyleDeclaration) => {
       const accent = css.getPropertyValue("--accent")
@@ -188,6 +189,17 @@ export function MagnetChart({
           g.fillStyle = css.getPropertyValue(unknown ? "--ink" : `--on-series-${root + 1}`)
           name.lines.forEach((text, k) => g.fillText(text, b.x, b.y + (k - (name.lines.length - 1) / 2) * name.size * 1.15))
         }
+        // Next to the growth magnet the order alone does not tell who shrank: a small ▼ does.
+        if (shrank[i] && b.r > 10 && e.magnets.some((m) => m.on && m.id === "growth")) {
+          const size = Math.max(3.5, Math.min(6, b.r * 0.16))
+          const y = b.y + b.r * 0.78
+          g.fillStyle = css.getPropertyValue(`--on-series-${root + 1}`)
+          g.beginPath()
+          g.moveTo(b.x - size, y - size * 0.6)
+          g.lineTo(b.x + size, y - size * 0.6)
+          g.lineTo(b.x, y + size * 0.7)
+          g.fill()
+        }
         if (b.held || hot?.index === i) {
           g.strokeStyle = css.getPropertyValue("--ink")
           g.lineWidth = 2
@@ -197,7 +209,7 @@ export function MagnetChart({
         }
       })
     },
-    [data, names, lit, hot, halo, members]
+    [data, names, shrank, lit, hot, halo, members]
   )
 
   const show = (p: Point | null) => {

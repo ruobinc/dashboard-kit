@@ -332,7 +332,7 @@ export const en = {
     dropletsOfAll: "Of everything",
     dropletsAct: "Put it back",
     cardsSide: "{name} has more",
-    balloonsWould: "If so: {place}",
+    balloonsWould: "→ {place}",
     stringsScale: " (1.00 = the same movement)",
     stringsBetter: "They are closest {count} apart: {value}",
     knockoutKey: "Swipe a block sideways: that part leaves every tower",

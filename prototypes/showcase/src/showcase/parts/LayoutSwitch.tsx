@@ -21,6 +21,7 @@ export function LayoutSwitch() {
       )}
       <ToggleGroup
         aria-label={t.showcaseKit.layoutLabel}
+        data-layout-switch
         value={[layout]}
         onValueChange={(value) => {
           const next = value[0] as LayoutName | undefined

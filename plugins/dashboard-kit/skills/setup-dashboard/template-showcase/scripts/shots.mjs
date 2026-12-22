@@ -95,7 +95,8 @@ async function switcher(page) {
   if (layout === "timeline") return { count: async () => 1, nth: () => ({ click: async () => {} }) }
   // The face-off's breakdown switch stands in the header (at the bottom on an upright phone).
   if (layout === "faceoff") return page.locator('[role="group"] button[aria-pressed]:visible')
-  return page.locator("footer button[aria-pressed]")
+  // The buttons that swap the layout stand there, too: they are no scenes.
+  return page.locator("footer [role='group']:not([data-layout-switch]) button[aria-pressed]")
 }
 
 const saved = []
