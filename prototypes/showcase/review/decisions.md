@@ -953,4 +953,8 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
   circle lets it show through. The words stand off the line.
 - Jack-in-the-box and stepping stones: "as ways of showing they are of little use for analysis, but the content is good". Both are set aside like the coil; `data/causes.ts` stays for what comes next.
   The ask "what drove it" is answered by the stage's bridge, for the whole and not for one item.
-- Next: three prototypes that set the parts of many things side by side (`plan-compare/`). Nothing goes into the kit before the owner picks.
+- Trails, later that day: "better now, but moving left and right switches to the next tab; it would be nice to move inside the same one". A drag beside the circles moves the view, the arrow keys
+  go through time, and only the tabs change the scene.
+- Flow, later that day: "it would be good to see the difference in volume from the balls that come out on the left, or their number". Balls wait in front of every source, each a round amount, so
+  their number is its amount; a part of a ball is drawn smaller. The grains leave through a mouth of the same height, so more of them come out closer together.
+- Three prototypes that set the parts of many things side by side (`plan-compare/`): the owner chose all three (turning town, bead curtain, tablecloth).

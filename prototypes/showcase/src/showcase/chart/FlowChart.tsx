@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { formatPercent, t } from "@/i18n"
 
-import { grainOf, grainsOf, hardest, passing, sameGate, stopped, widest, type Flow, type FlowScene, type Gate } from "../data/flow"
+import { ballOf, grainOf, grainsOf, hardest, passing, sameGate, stopped, widest, type Flow, type FlowScene, type Gate } from "../data/flow"
 import { OTHER } from "../data/model"
 import { displayValue, measure } from "../format"
 import { levelName } from "../plays"
@@ -60,8 +60,17 @@ export function FlowChart({
     const strip = small ? 24 : 30
     const ends = [names[0], names.at(-1)!].flat()
     const side = Math.min(plot.width * 0.24, Math.max(...ends.map((n) => textWidth(n, size)), ...scene.columns.flatMap((c) => c.nodes.map((n) => textWidth(measure.short(n.value), size)))) * 1.08 + (small ? 14 : 34))
-    return { area: { x: plot.x, y: plot.y + 4 + head, width: plot.width, height: plot.height - head - strip - (small ? 8 : 18) }, bar: small ? 10 : 16, side, chips: { x: plot.x, y: plot.y + plot.height - strip, width: plot.width, height: strip } }
-  }, [plot, small, size, names, scene])
+    // The balls that wait in front of the river stand between the names and the bars.
+    const most = Math.min(plot.width * 0.16, small ? 100 : 170)
+    const nodes = scene.columns[0].nodes
+    const high = plot.height - head - strip - (small ? 8 : 18)
+    const slot = (Math.min(...nodes.map((n) => n.value)) / data.total) * high * 0.85 + Math.min(16, high * 0.035)
+    const rows = Math.max(1, Math.min(3, Math.floor(slot / (small ? 6 : 9))))
+    const gap = Math.max(small ? 6 : 9, Math.min(small ? 8 : 13, slot / rows))
+    const ball = ballOf(scene, Math.max(4, Math.floor((most - 16) / gap) - 1) * rows)
+    const lead = (Math.ceil(Math.max(...nodes.map((n) => n.value)) / ball / rows) + 1) * gap + 14
+    return { lead, queue: { gap, rows, ball }, area: { x: plot.x, y: plot.y + 4 + head, width: plot.width, height: plot.height - head - strip - (small ? 8 : 18) }, bar: small ? 10 : 16, side, chips: { x: plot.x, y: plot.y + plot.height - strip, width: plot.width, height: strip } }
+  }, [plot, small, size, names, scene, data])
   /** As large as leaves the river its water: the grains cover about a quarter of it. */
   const radius = React.useMemo(() => Math.max(1.2, Math.min(3.2, Math.sqrt((frame.area.width * frame.area.height * 0.2) / Math.max(1, data.total / grain) / Math.PI / 1.6))), [frame, data, grain])
   const [gates, setGates] = React.useState<readonly Gate[]>([])
@@ -127,7 +136,7 @@ export function FlowChart({
         g.font = `700 ${letters}px ${css.fontFamily}`
         g.fillStyle = color("--ink")
         g.textAlign = j === 0 ? "right" : j === last ? "left" : "center"
-        const room = j === 0 || j === last ? frame.side + b.width : (frame.area.width - 2 * frame.side) / last
+        const room = j === 0 || j === last ? frame.side + b.width + (j === 0 ? frame.lead : 0) : (frame.area.width - 2 * frame.side - frame.lead) / last
         g.fillText(fitText(title, room, letters), j === 0 ? b.x + b.width : j === last ? b.x : b.cx, frame.area.y - (small ? 11 : 18))
         g.textAlign = "center"
       })
@@ -147,6 +156,23 @@ export function FlowChart({
             g.beginPath()
             g.roundRect(b.x, b.y + (b.height * (1 - share)) / 2, b.width, b.height * share, 3)
             g.fill()
+          }
+          if (j === 0) {
+            // Its amount as balls to count: the way they take in is as long as the source is large.
+            const { gap, rows, ball } = frame.queue
+            const many = n.value / ball
+            const from = e.queue * rows
+            for (let q = Math.floor(from); q < from + many; q++) {
+              const part = Math.min(q + 1, from + many) - Math.max(q, from)
+              if (part <= 0) continue
+              const [col, row] = [Math.floor(q / rows), q % rows]
+              g.globalAlpha = q + 0.5 - from <= share * many ? 1 : 0.22
+              g.fillStyle = own
+              g.beginPath()
+              g.arc(b.x - 5 - (col + 0.5 - e.queue) * gap, b.y + b.height / 2 + (row - (rows - 1) / 2) * gap, (gap / 2 - 0.8) * Math.sqrt(part), 0, 2 * Math.PI)
+              g.fill()
+            }
+            g.globalAlpha = 1
           }
           if (shut) {
             // The sluice is down: a plate over the bar.
@@ -182,7 +208,7 @@ export function FlowChart({
             g.fillStyle = color(name)
             g.font = `${weight} ${size}px ${css.fontFamily}`
             g.textAlign = j === 0 ? "right" : "left"
-            g.fillText(fitText(text, wide, size), j === 0 ? b.x - 8 : b.x + b.width + 8, y + dy)
+            g.fillText(fitText(text, wide, size), j === 0 ? b.x - frame.lead : b.x + b.width + 8, y + dy)
             g.textAlign = "center"
           }
           put(names[j][i], two ? -size * 0.65 : 0, 600, "--ink")
@@ -257,7 +283,7 @@ export function FlowChart({
   React.useEffect(() => {
     const k = t.showcaseKit
     const title = t.showcase.measureTitle
-    const each = k.flowGrain.replace("{value}", measure.short(grain))
+    const each = k.flowGrain.replace("{value}", measure.short(grain)).replace("{ball}", measure.short(frame.queue.ball))
     if (gates.length === 0) {
       const most = widest(scene)
       const wide = k.flowWidest.replace("{from}", nameOf(most.from)).replace("{to}", nameOf(most.to)).replace("{value}", measure.full(most.value))
@@ -273,7 +299,7 @@ export function FlowChart({
       k.flowBack,
     ]
     onSay({ lead: k.flowWithout.replace("{names}", gates.map(nameOf).join(k.knockoutAnd)), value: measure.full(left), note: parts.join(" · ") })
-  }, [gates, grain, scene, data, titles, nameOf, onSay])
+  }, [gates, grain, frame.queue.ball, scene, data, titles, nameOf, onSay])
 
   const spotOf = (e: FlowEngine, h: Hot, p: { x: number; y: number }): Rect => ("node" in h ? e.boxes[h.node.column][h.node.node] : { x: p.x - 4, y: p.y - 4, width: 8, height: 8 })
   const at = (e: FlowEngine, p: { x: number; y: number }): Hot | null => {

@@ -20,6 +20,8 @@ const SHORT = 150
 /** How near the view goes at most, and the part of the area that the chosen way then fills. */
 const NEAREST = 3.2
 const FILLS = 0.52
+/** How much of a pull past the edge the view follows. */
+const SLACK = 0.25
 
 export class TrailEngine implements CanvasEngine {
   /** The moment, between 0 and the last. */
@@ -30,6 +32,9 @@ export class TrailEngine implements CanvasEngine {
   private flat!: { x: (v: number) => number; y: (g: number) => number; ax: (x: number) => number; ay: (y: number) => number }
   /** The thing the view goes near to; null for all of them. */
   private near: number | null = null
+  /** Where a hand has moved the view to; null while it follows the chosen way. */
+  private free: { z: number; x: number; y: number } | null = null
+  private panning = false
   /** The view: how near, and the place of the whole picture that stands in the middle. */
   private readonly view: { z: Sprung; x: Sprung; y: Sprung } = { z: { at: 1, v: 0 }, x: { at: 0, v: 0 }, y: { at: 0, v: 0 } }
   scale!: TrailScale
@@ -64,6 +69,7 @@ export class TrailEngine implements CanvasEngine {
 
   resize(frame: TrailFrame) {
     this.frame = frame
+    this.free = null
     this.lay()
     const to = this.aim(this.near)
     for (const k of ["z", "x", "y"] as const) this.view[k] = { at: to[k], v: 0 }
@@ -73,6 +79,34 @@ export class TrailEngine implements CanvasEngine {
   /** The view goes near to one thing's way, or back until all are in sight. */
   focus(i: number | null) {
     this.near = i
+    this.free = null
+  }
+  /** The view moves with the hand, in px. Past the edge of the picture it follows less and comes back when let go. */
+  pan(dx: number, dy: number) {
+    const { view } = this
+    const free = (this.free ??= { z: view.z.at, x: view.x.at, y: view.y.at })
+    this.panning = true
+    free.x -= dx / free.z
+    free.y -= dy / free.z
+    const edge = this.inside(free)
+    view.z = { at: free.z, v: 0 }
+    view.x = { at: lerp(edge.x, free.x, SLACK), v: 0 }
+    view.y = { at: lerp(edge.y, free.y, SLACK), v: 0 }
+    this.look()
+  }
+  endPan() {
+    this.panning = false
+    if (this.free) this.free = this.inside(this.free)
+  }
+  /** Whether a hand has moved the view. */
+  get moved() {
+    return this.free !== null
+  }
+  /** Never past the edge of the whole picture. */
+  private inside({ z, x, y }: { z: number; x: number; y: number }) {
+    const { area } = this.frame
+    const within = (v: number, from: number, long: number) => clamp(v, from + long / z / 2, from + long - long / z / 2)
+    return { z, x: within(x, area.x, area.width), y: within(y, area.y, area.height) }
   }
   get playing() {
     return this.running
@@ -82,15 +116,14 @@ export class TrailEngine implements CanvasEngine {
     return this.view.z.at
   }
   private aim(i: number | null): { z: number; x: number; y: number } {
+    if (this.free) return this.inside(this.free)
     const { area } = this.frame
     const middle = { z: 1, x: area.x + area.width / 2, y: area.y + area.height / 2 }
     if (i === null) return middle
     const [xs, ys] = [this.whole[i].map((o) => o.x), this.whole[i].map((o) => o.y)]
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
     const z = clamp(Math.min((area.width * FILLS) / Math.max(1, x1 - x0), (area.height * FILLS) / Math.max(1, y1 - y0)), 1, NEAREST)
-    // Never past the edge of the whole picture.
-    const inside = (v: number, from: number, long: number) => clamp(v, from + long / z / 2, from + long - long / z / 2)
-    return { z, x: inside((x0 + x1) / 2, area.x, area.width), y: inside((y0 + y1) / 2, area.y, area.height) }
+    return this.inside({ z, x: (x0 + x1) / 2, y: (y0 + y1) / 2 })
   }
   /** Puts the ways and the scale where the view has them. */
   private look() {
@@ -149,7 +182,7 @@ export class TrailEngine implements CanvasEngine {
 
   /** From the first moment to the last. */
   play(chosen: number) {
-    this.near = chosen
+    this.focus(chosen)
     this.t = this.to = 0
     this.running = true
     this.since = -WAIT
@@ -201,7 +234,7 @@ export class TrailEngine implements CanvasEngine {
     const dt = this.clock.tick(now)
     const turning = this.turn(dt)
     // The view stands still while the hand holds a circle.
-    const going = this.held === null && this.go(dt)
+    const going = this.held === null && !this.panning && this.go(dt)
     return turning || going
   }
   private go(dt: number): boolean {
@@ -231,7 +264,7 @@ export class TrailEngine implements CanvasEngine {
     this.running = false
     this.t = this.to
     this.lately = { at: this.t, v: 0 }
-    if (this.held !== null) return
+    if (this.held !== null || this.panning) return
     const to = this.aim(this.near)
     for (const k of ["z", "x", "y"] as const) this.view[k] = { at: to[k], v: 0 }
     this.look()

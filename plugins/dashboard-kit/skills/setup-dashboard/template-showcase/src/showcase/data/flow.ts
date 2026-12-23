@@ -83,6 +83,9 @@ export function grainsOf(cells: readonly FlowCell[], grain: number): number[] {
   return out
 }
 
+/** What one ball in front of the river stands for: a round amount, so that the largest source has no more than `most` of them. */
+export const ballOf = (scene: FlowScene, most: number) => grainOf(Math.max(...scene.columns[0].nodes.map((n) => n.value)), most)
+
 /** Null without the split rows (another layout), or without a second field to run to. */
 export function flowData(model: ShowcaseModel): Flow | null {
   const { recipe, data } = model

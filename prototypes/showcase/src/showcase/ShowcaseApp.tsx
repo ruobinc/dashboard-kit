@@ -322,7 +322,8 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     }
   }, [model, filter, spec, buckets, allBuckets, layout])
   React.useEffect(() => {
-    if (!sceneCount && !versus) return
+    // On the trails the arrow keys go through time (TrailChart).
+    if ((!sceneCount && !versus) || layout === "trail") return
     // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.
     const onKey = (e: KeyboardEvent) => {
       if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button, input")) return
@@ -332,7 +333,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [sceneCount, versus, nextOpponent])
+  }, [sceneCount, versus, nextOpponent, layout])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
     const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : layout === "trail" ? TRAIL_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)

@@ -167,6 +167,12 @@ export function TrailChart({
       // The chosen circle lets its way show through; the way lies on top of everything, from thin and pale to thick and full.
       const c = bodies[chosen]
       const stage = color("--stage")
+      // A view that was moved by hand may cut the way: it ends at the edge of the area.
+      const sees = (p: { x: number; y: number }) => p.x >= area.x && p.x <= area.x + area.width && p.y >= area.y && p.y <= area.y + area.height
+      g.save()
+      g.beginPath()
+      g.rect(area.x, area.y, area.width + 8, area.height + 4)
+      if (e.moved) g.clip()
       g.globalAlpha = 0.28
       disc(g, c.x, c.y, c.r, own)
       g.globalAlpha = 1
@@ -197,12 +203,14 @@ export function TrailChart({
       }
       disc(g, c.x, c.y, small ? 5.5 : 8, color("--ink"))
       disc(g, c.x, c.y, small ? 3.5 : 5.5, own)
+      g.restore()
 
       // Names that do not fit in their circle stand beside it where there is room, the chosen one's first.
       const taken: { x: number; right: number; y: number; bottom: number }[] = []
       // The words of the chosen way stand off the line and off the circle: its name, where it started, then the days between.
       const spots = done.filter((_, i) => i % 2 === 0)
       const room = (text: string, at: { x: number; y: number }, away: number, letters: number, weight: number, tint: string, must: boolean) => {
+        if (!sees(at)) return
         const [half, high] = [(textWidth(text, letters) * 1.1) / 2, letters * 0.7]
         const fits: { x: number; y: number; bad: number }[] = []
         for (const far of [away, away + letters * 1.4, away + letters * 3])
@@ -305,12 +313,15 @@ export function TrailChart({
     setHot(null)
   }
   const taken = React.useRef(false)
+  /** Whether the circle in the hand was not the chosen one before. */
+  const fresh = React.useRef(false)
   const handlers = usePress({
     take: (p) => {
       const e = engine.current
       const hit = e?.at(p, chosen) ?? null
       taken.current = hit !== null
       if (!e || hit === null) return false
+      fresh.current = hit !== chosen
       choose(hit)
       e.grab(hit, p)
       go()
@@ -322,8 +333,8 @@ export function TrailChart({
     },
     onDrop: () => {
       engine.current?.drop()
-      // The view goes there once the hand has let go, never under the finger.
-      engine.current?.focus(chosenRef.current)
+      // The view goes there once the hand has let go, never under the finger; a view moved by hand stays for the same circle.
+      if (!engine.current?.moved || fresh.current) engine.current?.focus(chosenRef.current)
       go()
     },
     onTap: () => {
@@ -340,15 +351,54 @@ export function TrailChart({
       const b = e.body(hit)
       setHot((h) => (h?.thing === hit ? h : { thing: hit, spot: { x: b.x - b.r, y: b.y - b.r, width: 2 * b.r, height: 2 * b.r } }))
     },
+    // Beside the circles the hand moves the view; only the tabs change what the circles are.
+    onPan: (by) => {
+      if (by) engine.current?.pan(by.dx, by.dy)
+      else engine.current?.endPan()
+      go()
+    },
     onStep,
     onTouch,
   })
+  // Two fingers on a trackpad, or the wheel, move it too (and never take the browser a page back).
+  React.useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const onWheel = (ev: WheelEvent) => {
+      if (ev.ctrlKey) return
+      ev.preventDefault()
+      const line = ev.deltaMode === 1 ? 16 : 1
+      const [dx, dy] = ev.shiftKey && ev.deltaX === 0 ? [ev.deltaY, 0] : [ev.deltaX, ev.deltaY]
+      setHot(null)
+      onTouch()
+      engine.current?.pan(-dx * line, -dy * line)
+      engine.current?.endPan()
+      go()
+    }
+    canvas.addEventListener("wheel", onWheel, { passive: false })
+    return () => canvas.removeEventListener("wheel", onWheel)
+  }, [canvasRef, engine, go, onTouch])
 
   const move = (by: number) => {
     onTouch()
     engine.current?.goto(moment + by)
     go()
   }
+  // The arrow keys go through time; on a control they keep their usual meaning.
+  const moveRef = React.useRef(move)
+  React.useEffect(() => {
+    moveRef.current = move
+  })
+  React.useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      const by = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]
+      if (!by || (ev.target as Element).closest?.("button, input")) return
+      ev.preventDefault()
+      moveRef.current(by)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
   return (
     <>
       <Overlay

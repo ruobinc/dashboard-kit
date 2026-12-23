@@ -8,6 +8,8 @@ import type { CanvasEngine, Point } from "./useCanvas"
 // A closed gate holds the grains that want through it; they pile up in front of it.
 
 export type FlowBox = Rect & { /** Its middle. */ cx: number }
+/** `side`: room for the names on both sides; `lead`: room for the balls that wait on the left. */
+export type FlowFrame = { area: Rect; bar: number; side: number; lead: number }
 export type FlowLink = { from: Gate; to: Gate; value: number; cells: number[]; y0: number; y1: number; h0: number; h1: number }
 type Grain = { cell: number; lane: number; phase: number; /** Where it is on its way, 0 the first column. */ t: number; /** The gate that holds it and its place in the pile. */ held: { gate: number; place: number } | null; x: number; y: number }
 
@@ -15,6 +17,8 @@ type Grain = { cell: number; lane: number; phase: number; /** Where it is on its
 const SPEED = 0.42
 /** How long the river runs after a change, in s. */
 const RUN = { opening: 6.5, change: 4.2 }
+/** Every source lets its grains out through a mouth of the same height, so that more of them come out closer together; by this part of the way they have spread to the width of the stream. */
+const MOUTH = 0.3
 
 export class FlowEngine implements CanvasEngine {
   readonly boxes: FlowBox[][] = []
@@ -35,7 +39,7 @@ export class FlowEngine implements CanvasEngine {
     private readonly scene: FlowScene,
     counts: readonly number[],
     public radius: number,
-    private frame: { area: Rect; bar: number; side: number }
+    private frame: FlowFrame
   ) {
     this.length = scene.columns.length - 1
     this.run = -this.length - 0.2
@@ -49,7 +53,7 @@ export class FlowEngine implements CanvasEngine {
     this.place()
   }
 
-  resize(frame: { area: Rect; bar: number; side: number }, radius: number) {
+  resize(frame: FlowFrame, radius: number) {
     this.frame = frame
     this.radius = radius
     this.place()
@@ -57,7 +61,7 @@ export class FlowEngine implements CanvasEngine {
   }
 
   private place() {
-    const { area, bar, side } = this.frame
+    const { area, bar, side, lead } = this.frame
     const { columns, cells } = this.scene
     const total = cells.reduce((s, c) => s + c.value, 0)
     this.boxes.length = 0
@@ -65,7 +69,7 @@ export class FlowEngine implements CanvasEngine {
     columns.forEach((c, j) => {
       const gap = Math.min(16, area.height * 0.035)
       const high = area.height - gap * (c.nodes.length - 1)
-      const cx = area.x + side + ((area.width - 2 * side) * j) / this.length
+      const cx = area.x + side + lead + ((area.width - 2 * side - lead) * j) / this.length
       let y = area.y
       this.boxes.push(
         c.nodes.map((n) => {
@@ -76,6 +80,7 @@ export class FlowEngine implements CanvasEngine {
         })
       )
     })
+    this.mouth = Math.max(this.radius * 6, Math.min(...this.boxes[0].map((b) => b.height)) * 0.6)
     for (let j = 0; j < this.length; j++) {
       const by = new Map<string, FlowLink>()
       cells.forEach((c, i) => {
@@ -104,6 +109,7 @@ export class FlowEngine implements CanvasEngine {
     this.byCell = cells.map((c) => c.at.slice(0, -1).map((a, j) => this.links.find((l) => l.from.column === j && l.from.node === a && l.to.node === c.at[j + 1])!))
   }
   private byCell: FlowLink[][] = []
+  private mouth = 0
 
   /** Where a grain is in the stream, `t` columns along its way. */
   at(cell: number, lane: number, t: number): Point {
@@ -111,7 +117,11 @@ export class FlowEngine implements CanvasEngine {
     const link = this.byCell[cell][j]
     const [a, b] = [this.boxes[j][link.from.node], this.boxes[j + 1][link.to.node]]
     const k = clamp(t - j, 0, 1)
-    return { x: lerp(a.x + a.width, b.x, k), y: lerp(link.y0 + lane * link.h0 * 0.88, link.y1 + lane * link.h1 * 0.88, smooth(k)) }
+    const y = lerp(link.y0 + lane * link.h0 * 0.88, link.y1 + lane * link.h1 * 0.88, smooth(k))
+    if (j > 0 || k >= MOUTH) return { x: lerp(a.x + a.width, b.x, k), y }
+    const middle = a.y + a.height / 2
+    const mouth = middle + ((link.y0 + lane * link.h0 * 0.88 - middle) / a.height) * Math.min(a.height, this.mouth)
+    return { x: lerp(a.x + a.width, b.x, k), y: lerp(mouth, y, smooth(k / MOUTH)) }
   }
 
   private gateOf(cell: FlowCell, from: number): number {
@@ -211,6 +221,10 @@ export class FlowEngine implements CanvasEngine {
   /** Runs for a while, with nothing changed. */
   stir() {
     this.left = Math.max(this.left, RUN.change)
+  }
+  /** How far the balls in front of the river have moved up, in places from 0 to 1. */
+  get queue() {
+    return (Math.max(0, this.run) * 2) % 1
   }
   /** Not to be drawn: not in yet, or kept back at the source. */
   hidden = (g: Grain) => (g.held ? g.held.gate === 0 : g.t < 0)

@@ -20,6 +20,7 @@ export function usePress({
   onHover,
   onStep,
   onTouch,
+  onPan,
   upright = false,
 }: {
   /** The pointer goes down; true when something was taken. */
@@ -34,6 +35,8 @@ export function usePress({
   onHover: (at: Point | null) => void
   onStep: (by: 1 | -1) => void
   onTouch: () => void
+  /** A drag beside everything, by how much; `null` once it is over. With it, such a drag is no swipe: it moves the view. */
+  onPan?: (by: { dx: number; dy: number } | null) => void
   /** What is taken only moves up and down: a drag that starts sideways lets it go and is a swipe. */
   upright?: boolean
 }) {
@@ -48,10 +51,11 @@ export function usePress({
     if (press?.pointer !== ev.pointerId) return
     down.current = null
     if (press.taken) onDrop(press, cancelled)
+    else if (press.moved) onPan?.(null)
     if (cancelled) return
     const [dx, dy] = [press.x - press.from.x, press.y - press.from.y]
     if (!press.moved) onTap(press)
-    else if (!press.taken && Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy)) onStep(dx < 0 ? 1 : -1)
+    else if (!onPan && !press.taken && Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy)) onStep(dx < 0 ? 1 : -1)
   }
   return {
     onPointerDown: (ev: React.PointerEvent) => {
@@ -70,6 +74,7 @@ export function usePress({
         return
       }
       if (press.pointer !== ev.pointerId) return
+      const before = { x: press.x, y: press.y }
       Object.assign(press, p)
       const [dx, dy] = [p.x - press.from.x, p.y - press.from.y]
       if (!press.moved && Math.hypot(dx, dy) > TAP) {
@@ -80,6 +85,7 @@ export function usePress({
         }
       }
       if (press.moved && press.taken) onDrag(press)
+      else if (press.moved) onPan?.({ dx: p.x - before.x, dy: p.y - before.y })
     },
     onPointerUp: (ev: React.PointerEvent) => up(ev, false),
     onPointerCancel: (ev: React.PointerEvent) => up(ev, true),

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
-import { flowData, grainOf, grainsOf, hardest, passing, uneven, widest } from "./flow.ts"
+import { ballOf, flowData, grainOf, grainsOf, hardest, passing, uneven, widest } from "./flow.ts"
 import { OTHER, ShowcaseModel } from "./model.ts"
 
 const recipe: Recipe = {
@@ -73,4 +73,11 @@ test("without a second field there is nowhere to run; two columns still say some
   assert.equal(make(rows.map((r) => ({ ...r, region: "n", store: "a" }))), null)
   assert.equal(make(rows.map((r) => ({ ...r, store: "a" })))!.scenes[0].columns.length, 2)
   assert.ok(uneven(make(rows)!.scenes[0]) > 0.15)
+})
+
+test("a ball in front of the river is a round amount, and the largest source has no more of them than there is room for", () => {
+  const [s] = make(rows)!.scenes
+  // 80 and 45: in a room for 10 a ball is 10, so 8 balls against 4 and a half.
+  assert.equal(ballOf(s, 10), 10)
+  for (const most of [4, 7, 20]) assert.ok(80 / ballOf(s, most) <= most)
 })
