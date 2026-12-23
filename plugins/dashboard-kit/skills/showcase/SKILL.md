@@ -166,6 +166,21 @@ the change, run the checks again, and show the new screenshots. Layouts, looks a
 | "Take the buttons away" | `npm run pick -- --switch none` |
 | "Show me the others again" | `npm run pick` with the words of step 4 again, and the link to the pick page |
 
+Most requests name a feeling, not a change. Find what causes it on the screenshot, make the **one** change in the four files that takes it
+away, and say what you changed and how to go back. Another layout or look you only propose: the user says yes first. Ask only when two
+readings lead to different screens.
+
+| The user says something like | Do |
+|---|---|
+| "Too fast, I don't know where to look" | The speed is fixed. Say which one thing to follow (the one the headline names) and how to go at one's own pace: hold it and pull, or the arrow keys. Offer a layout that stands still for the same question |
+| "What is it trying to say?" | Answer in one sentence with figures from the data. Then make the view that shows this sentence the first one in `views`: the dates come first only when the story is time |
+| "I can't tell the amounts apart" | Areas hide differences, lengths show them: put a `bars` view of the same field with `order: "size"` in place of the view that says least |
+| "Plain", "An ordinary dashboard", "They all look alike" | Another **layout**, not another look. First the buttons that they may not have pressed yet: say what the hand does there. Then run step 4's `npm run pick` again, name the first of its list that has no button and no side panels (so not `timeline`), and link the pick page |
+
+What the kit cannot do: numbers printed on the marks, a company's own color or logo, another speed. Say so in one line and give the nearest
+thing that it can do (the values on hover, another look, the customer's name in the title, moving it by hand). **Never change kit code for it
+and never offer to**, not even when the user would agree: the checks and the next data set rely on it.
+
 Take the new screenshots into a folder of their own, so the earlier ones stay, and score again only what the change touches. When a change leaves a layout, say what leaves the screen with it: the goal and the What-if are only in the Timeline, and a filter tab
 comes off where a layout has none (the screen says so too). Keep them in the recipe, for a way back.
 

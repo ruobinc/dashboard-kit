@@ -989,3 +989,10 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - A drag that the system or a second finger takes away never counts: everything goes back to where it was.
 - `reconcile.mjs` also works out the words and names of a headline from the rows, not only its numbers.
 - Later: play shows what the first tab does before it goes on to the next one.
+
+### Requests in everyday words (2026-12-23)
+
+- SKILL.md section 6 has a small table from what people say about the finished screen to what the kit can change. A row stays only when Sonnet did better with it than without
+  (`stop-aj-spoken-requests/report.md`).
+- Kit code is never changed for a wish, and never offered: values printed on the marks, a company's color or logo, another speed. The nearest thing is named instead.
+- Changes in the four files are made at once, with the way back; another layout or look is only proposed.
