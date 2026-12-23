@@ -77,6 +77,8 @@ export const WATER_MOTION = { wait: 1100 } as const
 export const CAUSES_MOTION = { wait: 2400 } as const
 /** The same for the layouts that play with one thing (plays.ts). */
 export const PLAY_SCENE_MS = 7000
+/** The trails take their time: one run, then a few seconds to read what it came to. */
+export const TRAIL_SCENE_MS = 18000
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.

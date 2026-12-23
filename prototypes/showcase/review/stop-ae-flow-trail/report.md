@@ -41,4 +41,13 @@ Two of the ideas the owner adopted, now in the kit. Images: `flow.png` and `trai
 
 ## Not checked
 
-A real iPhone and Safari. No person has touched the two in the kit yet.
+A real iPhone and Safari.
+
+## After the owner touched them (2026-12-23)
+
+The images show the screens after these changes. The scores above are from before.
+
+| What the owner said | What was changed |
+| --- | --- |
+| Flow: "what does region → product → country mean?" | The country belongs to the region, so the two never stand at both ends now: region → product → payment, and country → product by itself. Each column has its name, the headline says the way and the widest stream |
+| Trails: "too fast, and I can not see what to read from it" | One run takes 12 seconds instead of 5. The one that turned most is lit, a ring marks where it started, and the headline says what became of it ("Growing faster"), from what to what |

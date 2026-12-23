@@ -365,7 +365,7 @@ export const CLAIMS = {
   jackbox: causeClaims,
   hops: causeClaims,
   *flow(c) {
-    const { model, recipe, csv, flowData, passing, OTHER } = c
+    const { model, recipe, csv, flowData, passing, widest, OTHER } = c
     const { total: all, scenes } = flowData(model)
     yield ["the total", all, csv.add()]
     for (const s of scenes) {
@@ -378,6 +378,11 @@ export const CLAIMS = {
         const alone = column.nodes.filter((n) => n.id !== OTHER).length
         if (column.kind !== "series") yield [`${s.id}, column ${j + 1}, all that are named`, total(column.nodes.filter((n) => n.id !== OTHER).map((n) => n.value)), total(csv.amounts(fields[j]).slice(0, alone))]
       }
+      // The headline names the widest stream of all.
+      const wide = widest(s)
+      const streams = s.columns.slice(1).flatMap((column, j) => s.columns[j].nodes.flatMap((a, i) => column.nodes.flatMap((b, k) => (a.id === OTHER || b.id === OTHER ? [] : [both(c, [where(j, i), where(j + 1, k)])]))))
+      yield [`${s.id}, the widest`, wide.value, both(c, [where(wide.from.column, wide.from.node), where(wide.to.column, wide.to.node)])]
+      if (streams.length) yield [`${s.id}, none is wider`, wide.value, Math.max(...streams)]
       for (const cell of s.cells) yield [`${s.id}, ${cell.at.map((n, j) => s.columns[j].nodes[n].id).join(" > ")}`, cell.value, both(c, cell.at.map((n, j) => where(j, n)))]
       for (const [i, n] of s.columns[s.series].nodes.entries()) yield [`${s.id}, without ${n.id}`, passing(s, [{ column: s.series, node: i }]), csv.add() - csv.add(where(s.series, i))]
     }

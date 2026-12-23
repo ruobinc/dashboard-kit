@@ -4,7 +4,7 @@ import { test } from "node:test"
 import type { Recipe } from "../recipe.types.ts"
 import { ShowcaseModel } from "./model.ts"
 import { shiftDays } from "./queries.ts"
-import { growth, rolling, trailData, wanderer } from "./trail.ts"
+import { growth, rolling, trailData, turnOf, wanderer } from "./trail.ts"
 
 const recipe: Recipe = {
   layout: "trail",
@@ -42,4 +42,10 @@ test("a thing that was not there all the time is left out, and counted", () => {
   const [scene] = make(["a", "b", "c", "d"], (s, day) => (s === "d" && day < 10 ? 0 : 10))!.scenes
   assert.deepEqual([scene.things.length, scene.of], [3, 4])
   assert.equal(make(["a", "b"], () => 10), null)
+})
+
+test("what became of the growth is one word", () => {
+  const turn = (from: number, to: number) => turnOf({ now: [100 + from, 100 + to], was: [100, 100] })
+  assert.deepEqual([turn(5, 11), turn(11, 5), turn(-5, 5), turn(5, -5), turn(-5, -11), turn(-11, -5), turn(5, 5.5)], ["faster", "slower", "toGrowth", "toLoss", "worse", "better", "same"])
+  assert.equal(turn(0, 5), "faster")
 })

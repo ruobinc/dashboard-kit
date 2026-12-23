@@ -2,9 +2,10 @@ import * as React from "react"
 
 import { formatPercent, t } from "@/i18n"
 
-import { grainOf, grainsOf, hardest, passing, sameGate, stopped, type Flow, type FlowScene, type Gate } from "../data/flow"
+import { grainOf, grainsOf, hardest, passing, sameGate, stopped, widest, type Flow, type FlowScene, type Gate } from "../data/flow"
 import { OTHER } from "../data/model"
 import { displayValue, measure } from "../format"
+import { levelName } from "../plays"
 import { LIMITS } from "../recipe.types"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
@@ -52,11 +53,14 @@ export function FlowChart({
   const size = small ? 11 : 14
   const grain = React.useMemo(() => grainOf(data.total, small ? LIMITS.flow.smallGrains : LIMITS.flow.grains), [data, small])
   const names = React.useMemo(() => scene.columns.map((c) => c.nodes.map((n) => displayValue(n.id))), [scene])
+  /** What each column is, over it: the river is read before it is touched. */
+  const titles = React.useMemo(() => scene.columns.map((c) => levelName(c)), [scene])
   const frame = React.useMemo(() => {
+    const head = small ? 20 : 32
     const strip = small ? 24 : 30
     const ends = [names[0], names.at(-1)!].flat()
     const side = Math.min(plot.width * 0.24, Math.max(...ends.map((n) => textWidth(n, size)), ...scene.columns.flatMap((c) => c.nodes.map((n) => textWidth(measure.short(n.value), size)))) * 1.08 + (small ? 14 : 34))
-    return { area: { x: plot.x, y: plot.y + 4, width: plot.width, height: plot.height - strip - (small ? 8 : 18) }, bar: small ? 10 : 16, side, chips: { x: plot.x, y: plot.y + plot.height - strip, width: plot.width, height: strip } }
+    return { area: { x: plot.x, y: plot.y + 4 + head, width: plot.width, height: plot.height - head - strip - (small ? 8 : 18) }, bar: small ? 10 : 16, side, chips: { x: plot.x, y: plot.y + plot.height - strip, width: plot.width, height: strip } }
   }, [plot, small, size, names, scene])
   /** As large as leaves the river its water: the grains cover about a quarter of it. */
   const radius = React.useMemo(() => Math.max(1.2, Math.min(3.2, Math.sqrt((frame.area.width * frame.area.height * 0.2) / Math.max(1, data.total / grain) / Math.PI / 1.6))), [frame, data, grain])
@@ -117,6 +121,16 @@ export function FlowChart({
       }
       g.globalAlpha = 1
       const last = scene.columns.length - 1
+      titles.forEach((title, j) => {
+        const b = e.boxes[j][0]
+        const letters = small ? 11 : 15
+        g.font = `700 ${letters}px ${css.fontFamily}`
+        g.fillStyle = color("--ink")
+        g.textAlign = j === 0 ? "right" : j === last ? "left" : "center"
+        const room = j === 0 || j === last ? frame.side + b.width : (frame.area.width - 2 * frame.side) / last
+        g.fillText(fitText(title, room, letters), j === 0 ? b.x + b.width : j === last ? b.x : b.cx, frame.area.y - (small ? 11 : 18))
+        g.textAlign = "center"
+      })
       scene.columns.forEach((column, j) =>
         column.nodes.forEach((n, i) => {
           const b = e.boxes[j][i]
@@ -177,7 +191,7 @@ export function FlowChart({
       )
       drawChips(g, css, chips, size)
     },
-    [scene, names, gates, hot, chips, frame, size, small]
+    [scene, names, titles, gates, hot, chips, frame, size, small]
   )
   const { canvasRef, engine, change: set, go } = useCanvas<FlowEngine>({ paint })
 
@@ -244,7 +258,11 @@ export function FlowChart({
     const k = t.showcaseKit
     const title = t.showcase.measureTitle
     const each = k.flowGrain.replace("{value}", measure.short(grain))
-    if (gates.length === 0) return onSay({ lead: k.flowLead.replace("{measure}", title), value: measure.full(data.total), note: `${each} · ${k.flowKey}` })
+    if (gates.length === 0) {
+      const most = widest(scene)
+      const wide = k.flowWidest.replace("{from}", nameOf(most.from)).replace("{to}", nameOf(most.to)).replace("{value}", measure.full(most.value))
+      return onSay({ lead: k.flowLead.replace("{measure}", title).replace("{way}", titles.join(" → ")), value: measure.full(data.total), note: `${each} · ${wide} · ${k.flowKey}` })
+    }
     const left = passing(scene, gates)
     const hit = hardest(scene, gates)
     // The three figures add up as written.
@@ -255,7 +273,7 @@ export function FlowChart({
       k.flowBack,
     ]
     onSay({ lead: k.flowWithout.replace("{names}", gates.map(nameOf).join(k.knockoutAnd)), value: measure.full(left), note: parts.join(" · ") })
-  }, [gates, grain, scene, data, nameOf, onSay])
+  }, [gates, grain, scene, data, titles, nameOf, onSay])
 
   const spotOf = (e: FlowEngine, h: Hot, p: { x: number; y: number }): Rect => ("node" in h ? e.boxes[h.node.column][h.node.node] : { x: p.x - 4, y: p.y - 4, width: 8, height: 8 })
   const at = (e: FlowEngine, p: { x: number; y: number }): Hot | null => {

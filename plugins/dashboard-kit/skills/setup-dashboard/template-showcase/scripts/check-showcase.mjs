@@ -858,7 +858,7 @@ export async function dataFit(recipe, fields, shown = {}) {
     const flow = flowData(model)
     if (!flow) errors.push('layout "flow" needs two or more series and another field (the filter or a view\'s) with two or more values')
     else {
-      if (flow.scenes[0].columns.length < 3) notes.push("flow: there is one field beside the series, so the river has two columns; a filter and a { field } view give it three")
+      if (flow.scenes[0].columns.length < 3) notes.push("flow: the river has two columns; a filter and a { field } view that do not belong to one another (region and payment, not region and country) give it three")
       if (flow.scenes.every((s) => uneven(s) < 0.03)) notes.push("flow: every end is fed by all parts alike, so closing one tells little; another series tells more")
     }
   }

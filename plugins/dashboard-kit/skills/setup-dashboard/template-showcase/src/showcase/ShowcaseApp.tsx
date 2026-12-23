@@ -37,7 +37,7 @@ import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase, type ShowcaseData } from "./data/queries"
 import { displayValue } from "./format"
-import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, PLAY_SCENE_MS, SCENE_MS, type LookName } from "./looks"
+import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, PLAY_SCENE_MS, SCENE_MS, TRAIL_SCENE_MS, type LookName } from "./looks"
 import { hasFilter, hasSeriesSwitch, switchLayouts } from "./layoutFacts"
 import { LayoutSwitch } from "./parts/LayoutSwitch"
 import { playOf, playScenes } from "./plays"
@@ -335,7 +335,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
   }, [sceneCount, versus, nextOpponent])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
-    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : layout === "trail" ? TRAIL_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
   }, [playing, sceneCount, versus, nextOpponent, play, layout])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])

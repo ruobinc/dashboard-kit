@@ -1,11 +1,12 @@
 import type { Row } from "../../lib/data/types.ts"
 import { LIMITS } from "../recipe.types.ts"
 import { OTHER, sum, type ShowcaseModel } from "./model.ts"
-import { splitFields, type SplitLevel } from "./splitMap.ts"
+import { nests, splitFields, type SplitLevel } from "./splitMap.ts"
 
 // The flow layout's data: the total as it runs from one field through the series to another. The recipe adds
 // nothing: the filter (or the field with the fewest values) stands on the left, the series in the middle, and
-// every other field makes a scene on the right.
+// every other field makes a scene on the right. A field that belongs to the left one (a country to its region) is
+// no place to arrive at: it gets a river of its own, from it straight to the series.
 
 export type FlowNode = { id: string; value: number; /** Position in the series colors; null beside the series. */ color: number | null }
 export type FlowColumn = { id: string; kind: SplitLevel["kind"]; nodes: FlowNode[] }
@@ -36,6 +37,21 @@ export function hardest(scene: FlowScene, gates: readonly Gate[]): (Gate & { sha
     })
   })
   return most
+}
+
+/** The widest stream between two columns that stand side by side; Other is no name to give. */
+export function widest(scene: FlowScene): { from: Gate; to: Gate; value: number } {
+  const all = new Map<string, { from: Gate; to: Gate; value: number }>()
+  for (const c of scene.cells)
+    for (let j = 0; j + 1 < c.at.length; j++) {
+      const one = all.get(`${j} ${c.at[j]} ${c.at[j + 1]}`) ?? { from: { column: j, node: c.at[j] }, to: { column: j + 1, node: c.at[j + 1] }, value: 0 }
+      one.value += c.value
+      all.set(`${j} ${c.at[j]} ${c.at[j + 1]}`, one)
+    }
+  const other = (g: Gate) => scene.columns[g.column].nodes[g.node].id === OTHER
+  const list = [...all.values()]
+  const named = list.filter((l) => !other(l.from) && !other(l.to))
+  return (named.length ? named : list).reduce((a, b) => (b.value > a.value ? b : a))
 }
 
 /** How far the mix of the ends is from the mix of the whole, 0–1: at 0 every end is fed alike and the streams say little. */
@@ -114,6 +130,9 @@ export function flowData(model: ShowcaseModel): Flow | null {
   const others = sides.filter((s) => s !== left)
   const rights = others.some((s) => rest(s) <= 0.5) ? others.filter((s) => rest(s) <= 0.5) : others.slice(0, 1)
   const ranked = (s: (typeof sides)[number]) => Number(s.field === recipe.data.ranking.field && s.column.nodes.every((n) => n.id !== OTHER))
-  const scenes = rights.length === 0 ? [scene([left, middle], left)] : rights.sort((a, b) => ranked(b) - ranked(a)).map((r) => scene([left, middle, r], r))
+  rights.sort((a, b) => ranked(b) - ranked(a))
+  const within = (s: (typeof sides)[number]) => nests(rows, s.field, left.field) !== null || nests(rows, left.field, s.field) !== null
+  const ends = rights.filter((s) => !within(s))
+  const scenes = [...(ends.length > 0 ? ends.map((r) => scene([left, middle, r], r)) : [scene([left, middle], left)]), ...rights.filter(within).map((s) => scene([s, middle], s))]
   return { total, scenes: scenes.slice(0, count) }
 }

@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { formatDelta, formatPercent, t } from "@/i18n"
 
-import { growth, wanderer, type Trail, type TrailScene } from "../data/trail"
+import { growth, turnOf, wanderer, type Trail, type TrailScene, type Turn } from "../data/trail"
 import { dayLabel, displayValue, measure, monthLabel, signed } from "../format"
 import { earlier } from "../plays"
 import { recipe } from "../recipe"
@@ -13,6 +13,7 @@ import { disc, stroke, write, type CausesInk } from "./causesPaint"
 import { textWidth, type Rect } from "./layout"
 import { RowsTooltip } from "./RowsTooltip"
 import { TrailEngine } from "./trailEngine"
+import { clamp } from "./spring"
 import { useCanvas } from "./useCanvas"
 import { usePress } from "./usePress"
 
@@ -23,6 +24,15 @@ import { usePress } from "./usePress"
 const MARKS = [-0.9, -0.75, -0.5, -0.3, -0.2, -0.1, -0.05, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 4, 9]
 /** Less than this is no change: the color stays quiet. */
 const STILL = 0.005
+const TURNS: Record<Turn, () => string> = {
+  faster: () => t.showcaseKit.trailFaster,
+  slower: () => t.showcaseKit.trailSlower,
+  toGrowth: () => t.showcaseKit.trailToGrowth,
+  toLoss: () => t.showcaseKit.trailToLoss,
+  worse: () => t.showcaseKit.trailWorse,
+  better: () => t.showcaseKit.trailBetter,
+  same: () => t.showcaseKit.trailSame,
+}
 const delta = (v: number) => formatDelta(v, { maximumFractionDigits: 1 }).text
 
 export function TrailChart({
@@ -88,13 +98,16 @@ export function TrailChart({
         mark(v, y)
       }
       const k = t.showcaseKit
-      if (zero - words[0] > size * 1.6) write(g, ink, k.trailUp, plot.x + 6, words[0], size, ink.up, { align: "left" })
-      if (words[1] - zero > size * 1.6) write(g, ink, k.trailDown, plot.x + 6, words[1], size, ink.down, { align: "left" })
+      const ago = earlier(data)
+      const more = k.trailMore.replace("{measure}", t.showcase.measureTitle)
+      write(g, ink, k.trailZero.replace("{earlier}", ago), area.x + 4, zero + size, size, muted, { align: "left", weight: 500, halo: true })
+      if (zero - words[0] > size * 1.6) write(g, ink, k.trailUp.replace("{earlier}", ago), plot.x + 6, words[0], size, ink.up, { align: "left" })
+      if (words[1] - zero > size * 1.6) write(g, ink, k.trailDown.replace("{earlier}", ago), plot.x + 6, words[1], size, ink.down, { align: "left" })
       const foot = plot.y + plot.height - size * 0.8
-      write(g, ink, k.trailMore, area.x + area.width, foot, size, muted, { align: "right" })
+      write(g, ink, more, area.x + area.width, foot, size, muted, { align: "right" })
       const [low, high] = scale.amounts
       let from = area.x - size
-      const until = area.x + area.width - textWidth(k.trailMore, size) - 24
+      const until = area.x + area.width - textWidth(more, size) - 24
       for (const v of amounts(low, high)) {
         const text = measure.short(v)
         const half = textWidth(text, size) / 2
@@ -116,7 +129,8 @@ export function TrailChart({
       // Where each came from lately; the chosen one's whole way, the part behind it stronger.
       things.forEach((_, i) => {
         if (i === chosen) return
-        g.globalAlpha = focus === i ? 0.8 : 0.45
+        if (focus !== i && now === e.last) return
+        g.globalAlpha = focus === i ? 0.8 : 0.3
         stroke(g, [...e.ways[i].slice(focus === i ? 0 : Math.max(0, now - 7), now + 1), bodies[i]], tone(i), small ? 1.5 : 2.5)
       })
       const way = e.ways[chosen]
@@ -125,22 +139,31 @@ export function TrailChart({
       stroke(g, way, own, small ? 2 : 3)
       g.globalAlpha = 1
       stroke(g, [...way.slice(0, now + 1), bodies[chosen]], own, small ? 3 : 4.5)
-      way.forEach((p, i) => {
-        disc(g, p.x, p.y, small ? 2.5 : 4, own)
-        if (i > e.t) disc(g, p.x, p.y, small ? 1.3 : 2.2, color("--stage"))
-      })
+      // Where it started: a ring with its date and its growth, so that the way reads from there to here.
+      const start = way[0]
+      const thing = things[chosen]
+      const r0 = e.radius(thing.now[0])
+      if (e.t > 0.5) {
+        g.setLineDash([4, 4])
+        g.beginPath()
+        g.arc(start.x, start.y, r0, 0, 2 * Math.PI)
+        g.strokeStyle = growth(thing, 0) < 0 ? ink.down : ink.up
+        g.lineWidth = 2
+        g.stroke()
+        g.setLineDash([])
+      }
 
       const order = things.map((_, i) => i).sort((a, b) => Number(a === chosen) - Number(b === chosen) || bodies[b].r - bodies[a].r)
       const beside: number[] = []
       for (const i of order) {
         const b = bodies[i]
         disc(g, b.x, b.y, b.r + 1.5, color("--stage"))
-        g.globalAlpha = focus === null || focus === i || i === chosen ? 1 : 0.55
+        g.globalAlpha = focus === i || i === chosen ? 1 : 0.38
         disc(g, b.x, b.y, b.r, tone(i))
         g.globalAlpha = 1
         const fit = Math.min(small ? 12 : 16, nameSize(b.r, textWidth(names[i], 1)))
         const covered = order.slice(order.indexOf(i) + 1).some((j) => Math.hypot(bodies[j].x - b.x, bodies[j].y - b.y) < bodies[j].r + b.r * 0.45)
-        if (fit >= 9 && !covered) write(g, ink, names[i], b.x, b.y, fit, on(i))
+        if (fit >= 9 && !covered) write(g, ink, names[i], b.x, b.y, fit, i === chosen || focus === i ? on(i) : color("--ink"))
         else beside.push(i)
       }
       const c = bodies[chosen]
@@ -149,6 +172,15 @@ export function TrailChart({
       g.strokeStyle = color("--ink")
       g.lineWidth = 2
       g.stroke()
+      if (e.t > 0.5) {
+        const letters = small ? 11 : 13
+        const text = `${dated(data.moments[0].to)} ${delta(growth(thing, 0))}`
+        const half = (textWidth(text, letters) * 1.1) / 2
+        // Away from where it went.
+        const under = start.y >= c.y
+        const y = clamp(start.y + (under ? 1 : -1) * (r0 + letters), area.y + letters, area.y + area.height - letters)
+        if (Math.hypot(start.x - c.x, start.y - c.y) > c.r * 0.6) write(g, ink, text, clamp(start.x, area.x + half, area.x + area.width - half), y, letters, color("--ink"), { halo: true, weight: 600 })
+      }
       // Names that do not fit in their circle stand beside it where there is room, the chosen one's first.
       const taken: { x: number; right: number; y: number; bottom: number }[] = []
       for (const i of beside.sort((a, b) => Number(b === chosen) - Number(a === chosen) || bodies[b].r - bodies[a].r)) {
@@ -198,10 +230,19 @@ export function TrailChart({
     const k = t.showcaseKit
     const thing = things[chosen]
     const { from, to } = data.moments[moment]
-    const at = (i: number) => delta(growth(thing, i))
-    const note = [k.trailThan.replace("{change}", at(moment)).replace("{earlier}", earlier(data)), ...(moment === 0 ? [] : [k.trailStart.replace("{change}", at(0)).replace("{from}", dated(data.moments[0].from)).replace("{to}", dated(data.moments[0].to))]), k.trailKey]
-    onSay({ lead: k.trailLead.replace("{name}", names[chosen]).replace("{from}", dated(from)).replace("{to}", dated(to)), value: measure.full(thing.now[moment]), note: note.join(" · ") })
-  }, [things, names, chosen, moment, data, dated, onSay])
+    const ago = earlier(data)
+    if (moment === last)
+      return onSay({
+        lead: (chosen === wanderer(things) ? k.trailMost : k.trailOne).replace("{name}", names[chosen]),
+        value: TURNS[turnOf(thing)](),
+        note: [k.trailFromTo.replace("{earlier}", ago).replace("{from}", delta(growth(thing, 0))).replace("{to}", delta(growth(thing, last))), `${t.showcase.measureTitle} ${measure.full(thing.now[last])}`, k.trailKey].join(" · "),
+      })
+    onSay({
+      lead: k.trailLead.replace("{name}", names[chosen]).replace("{from}", dated(from)).replace("{to}", dated(to)),
+      value: delta(growth(thing, moment)),
+      note: k.trailThan.replace("{earlier}", ago).replace("{measure}", t.showcase.measureTitle).replace("{value}", measure.full(thing.now[moment])),
+    })
+  }, [things, names, chosen, moment, last, data, dated, onSay])
 
   const choose = (i: number) => {
     setChosen(i)

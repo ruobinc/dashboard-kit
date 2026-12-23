@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
-import { flowData, grainOf, grainsOf, hardest, passing, uneven } from "./flow.ts"
+import { flowData, grainOf, grainsOf, hardest, passing, uneven, widest } from "./flow.ts"
 import { OTHER, ShowcaseModel } from "./model.ts"
 
 const recipe: Recipe = {
@@ -25,6 +25,20 @@ test("every column carries the whole total, and every way is one of its rows", (
   for (const c of s.columns) assert.equal(c.nodes.reduce((a, n) => a + n.value, 0), 125)
   assert.equal(s.cells.reduce((a, c) => a + c.value, 0), 125)
   assert.equal(s.cells.length, 5)
+})
+
+test("a store that belongs to one region never stands at the other end: it gets a river of its own", () => {
+  const own = rows.filter((r) => r.region === "n" || r.store === "b")
+  const { scenes } = make(own)!
+  assert.deepEqual(scenes.map((s) => s.columns.map((c) => c.id)), [["filter", "series"], ["stores", "series"]])
+  for (const s of scenes) assert.equal(s.cells.reduce((a, c) => a + c.value, 0), 120)
+})
+
+test("the widest stream is named by its two ends", () => {
+  const [s] = make(rows)!.scenes
+  const { from, to, value } = widest(s)
+  const id = (g: { column: number; node: number }) => s.columns[g.column].nodes[g.node].id
+  assert.deepEqual([id(from), id(to), value], ["n", "x", 60])
 })
 
 test("a closed gate takes out what runs through it, once, however many gates it meets", () => {

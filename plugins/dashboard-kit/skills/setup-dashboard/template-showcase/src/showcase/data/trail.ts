@@ -45,6 +45,17 @@ export const growth = (o: Pick<TrailThing, "now" | "was">, moment: number) => o.
 export const wanderer = (things: readonly TrailThing[]) =>
   things.map((o, i) => ({ i, far: Math.abs(Math.log(1 + growth(o, o.now.length - 1)) - Math.log(1 + growth(o, 0))) })).sort((a, b) => b.far - a.far || a.i - b.i)[0].i
 
+export type Turn = "faster" | "slower" | "toGrowth" | "toLoss" | "worse" | "better" | "same"
+/** What became of a thing's growth between the first and the last moment, in one word. Within a point it is the same. */
+export function turnOf(thing: Pick<TrailThing, "now" | "was">): Turn {
+  const [from, to] = [growth(thing, 0), growth(thing, thing.now.length - 1)]
+  if (Math.abs(to - from) < 0.01) return "same"
+  if (from < 0 && to > 0) return "toGrowth"
+  if (from > 0 && to < 0) return "toLoss"
+  if (from + to > 0) return to > from ? "faster" : "slower"
+  return to < from ? "worse" : "better"
+}
+
 /** Null without its rows (another layout), with too short a period, or too few things that are there all the time. */
 export function trailData(model: ShowcaseModel): Trail | null {
   const { recipe, data } = model

@@ -935,3 +935,12 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - The dice open on the size when anything goes with it clearly. A tab changes only what is across.
 - Every rolled-up bar of the coil is equally wide, so no turn looks like more than another.
 - Later: a filter by the color key on all layouts; how the turns grew from one to the next.
+
+### The owner touched flow, trails, coil and dice (2026-12-23)
+
+- Dice: "very good, comparing several things in 3D is easy to read". It stays as it is.
+- Coil: "I do not understand it". Set aside like the Mosaic: the code stays and is tested, no pick page shows it, no words bring it.
+- Flow: "what does region → product → country mean?". A field that belongs to another one never stands at the other end of the river: it gets a river of two columns. Every column carries its
+  name, the headline says the way and the widest stream.
+- Trails: "too fast, and I can not see what to read from it". One run takes 12 seconds instead of 5. The thing that turned most is lit and the others step back; the headline says what became of it
+  in words ("Growing faster", "Now shrinking"), the note from what to what, and a ring marks where it started.

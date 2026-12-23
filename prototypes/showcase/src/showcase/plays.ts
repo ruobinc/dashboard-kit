@@ -48,6 +48,9 @@ function fieldName(field: string): string {
   return view ? t.showcase.views[view.id] : t.showcase.rankingTitle
 }
 
+/** What a field is called on the screen: the filter, the series or a view's. */
+export const levelName = ({ id, kind }: { id: string; kind: "filter" | "series" | "field" | "whole" }) => (kind === "series" ? t.showcase.seriesTitle : kind === "filter" ? t.showcase.filterLabel : t.showcase.views[id as ViewKey])
+
 /** The names in the scene bar. */
 export function playScenes(play: Play): { id: string; name: string }[] {
   if (play.layout === "zipper") return play.data.pairs.map((p) => ({ id: p.id, name: p.names.map(displayValue).join(" × ") }))

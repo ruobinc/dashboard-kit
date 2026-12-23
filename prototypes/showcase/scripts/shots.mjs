@@ -85,7 +85,7 @@ async function open(width, height, params = {}) {
   const query = new URLSearchParams({ ...params, ...overrides }).toString()
   await page.goto(`${base}/${query ? `?${query}` : ""}`)
   await page.waitForSelector(READY)
-  await page.waitForTimeout(bodies ? 6000 : played ? 5000 : fitsPhone ? 1800 : 300)
+  await page.waitForTimeout(layout === "trail" ? 14500 : bodies ? 6000 : played ? 5000 : fitsPhone ? 1800 : 300)
   return page
 }
 

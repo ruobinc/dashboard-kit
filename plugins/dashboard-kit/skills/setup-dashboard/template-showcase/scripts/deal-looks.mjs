@@ -17,7 +17,7 @@
 //     this data loses one. Between equals the data decides, by the score; without a CSV, the order below.
 //   - The second and third answer another question than the ones before them (`family`), unless the
 //     user's words ask for them. The layouts that set two things side by side (Face-off, Zipper, Hand of
-//     cards, Balance) never meet in one deal. The Mosaic is never dealt.
+//     cards, Balance) never meet in one deal. The Mosaic and the Coil are never dealt.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -239,8 +239,10 @@ export const LAYOUTS = [
     related: ["over time", "trend", "growth", "grew", "changed", "touch", "推移", "伸び", "時間", "変化", "触"],
   },
   {
+    // Kept and checked, but never dealt: its meaning did not come across to the owner (review/decisions.md, 2026-12-23).
     name: "coil",
     family: "time",
+    dealt: false,
     title: "Coil",
     summary: "The days as one tape, rolled up: with the right number of days to a turn the peaks fall into line; pull it and it rolls out",
     grains: ["daily", "monthly"],
@@ -266,7 +268,7 @@ export const ASKS = {
   change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "trail", "guess", "stage"] },
   parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
   through: { means: "where it comes from and where it goes: which of one field run into which of another", layouts: ["flow", "cards", "faceoff"] },
-  repeats: { means: "whether something comes back, and how often: every week, every season", layouts: ["coil", "stage", "water"] },
+  repeats: { means: "whether something comes back, and how often: every week, every season", layouts: ["stage", "water", "strings"] },
   relate: { means: "which two numbers of the items go together: whether the large ones also grow", layouts: ["dice", "magnets", "splitmap"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },

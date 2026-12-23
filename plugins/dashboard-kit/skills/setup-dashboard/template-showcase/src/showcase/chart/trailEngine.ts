@@ -1,6 +1,6 @@
 import type { TrailThing } from "../data/trail"
 import type { Rect } from "./layout"
-import { clamp, Clock, lerp, pull, type Sprung } from "./spring"
+import { clamp, Clock, lerp, pull, smooth, type Sprung } from "./spring"
 import type { CanvasEngine, Point } from "./useCanvas"
 
 // How the trails move. Every thing has a way: one place for each moment, to the right by its amount, up by its
@@ -10,8 +10,10 @@ export type TrailFrame = { /** Where the points may stand. */ area: Rect; small:
 /** What the ways are drawn on: amounts by their root, growth by its logarithm, so that twice and half are as far. */
 export type TrailScale = { x: (v: number) => number; y: (g: number) => number; amounts: [number, number]; growth: [number, number] }
 
-/** Seconds from the first moment to the last. */
-const RUN = 4.6
+/** Seconds from the first moment to the last: slow enough to follow one circle and read its headline. */
+const RUN = 11
+/** Seconds it stands at the first moment, so that the eye finds the one to follow. */
+const WAIT = 1.4
 /** A way that gets no further than this, in px, is no handle: the hand's way sideways turns the clock then. */
 const SHORT = 150
 
@@ -23,6 +25,8 @@ export class TrailEngine implements CanvasEngine {
   radius: (v: number) => number = () => 1
   held: number | null = null
   private running = false
+  /** Seconds since it set off; below 0 it still stands. */
+  private since = 0
   private lately: Sprung
   /** Where the clock goes, when it does not run. */
   private to: number
@@ -38,6 +42,7 @@ export class TrailEngine implements CanvasEngine {
     this.t = this.to = start === "end" ? this.last : 0
     this.lately = { at: this.t, v: 0 }
     this.running = start === "run"
+    this.since = -WAIT
     this.lay()
   }
 
@@ -77,6 +82,7 @@ export class TrailEngine implements CanvasEngine {
   play() {
     this.t = this.to = 0
     this.running = true
+    this.since = -WAIT
     this.lately = { at: 0, v: 0 }
   }
   /** Straight to a moment. */
@@ -124,7 +130,10 @@ export class TrailEngine implements CanvasEngine {
   step(now: number): boolean {
     const dt = this.clock.tick(now)
     if (this.running) {
-      this.t = Math.min(this.last, this.t + (dt * this.last) / RUN)
+      this.since += dt
+      const k = clamp(this.since / RUN, 0, 1)
+      // Gently off and gently in.
+      this.t = this.last * lerp(k, smooth(k), 0.6)
       this.to = this.t
       this.lately = { at: this.t, v: 0 }
       if (this.t < this.last) return true
