@@ -7,8 +7,8 @@ The idea (what people say → what to do) comes from https://github.com/mouse-li
 ## How it was tried
 
 A finished screen on data Sonnet had not seen (24 flower shops, 8,400 rows, Japanese; Stage, trails and split map behind buttons). Fresh Sonnet runs had the skill with or without
-the table, really changed the files, ran `typecheck` and `check:showcase`, and wrote the reply. 21 requests in the owner's kind of words, 7 of them other wordings that the
-table does not hold. Without: 5 runs, 35 answers. With: 9 runs, 63 answers, in three rounds of wording. Read and counted by Claude, not by a person.
+the table, really changed the files, ran `typecheck` and `check:showcase`, and wrote the reply. 22 requests in the owner's kind of words, 7 of them other wordings that the
+table did not hold when they were tried. Without: 5 runs, 35 answers. With: 9 runs, 63 answers, in three rounds of wording. Read and counted by Claude, not by a person.
 
 | Request | Without the table | With it |
 |---|---|---|
