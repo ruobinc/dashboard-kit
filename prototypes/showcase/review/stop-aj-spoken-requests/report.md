@@ -34,3 +34,37 @@ Few runs per request, one data set, one finished screen, Japanese only. The word
 counts above. The Sonnet runs took no screenshots; the images here show the amounts change (one run's own edit) and the view that the message change opens on.
 
 `amounts-before.png` → `amounts-after.png`, `message-before.png` → `message-after.png`.
+
+# Revision 1: Gemini's review, the table becomes two paragraphs
+
+Gemini on 9e3b076: "only partly needed". The table is gone; the way to think and what the kit can not do stay, and "what is it trying to say?" and "plain" are one sentence each in
+the first paragraph. "Too fast" and "amounts" are out.
+
+| Gemini | Decision |
+|---|---|
+| Keep the way to think and the limits; shorten two rows, drop two | Done |
+| A question about meaning must not change the screen; a wish for another color must change the look | Written into the paragraph and tried |
+| For a must-have company color, logo or printed number, lead to the standard template | Only for numbers. **The standard template can not do the other two either**: its `DESIGN.md` keeps blue as the only accent, Claude never edits that file, and it has no place for a logo. Its bars do carry value labels |
+| The table was fitted to one screen; compare without it, on other data, with requests that tempt it | Done, below |
+| A logo and one accent color, a shorter guide, Excel and sharing, a machine check for kit code, trying it with real salespeople | Later (`decisions.md`) |
+
+**The comparison.** Monthly hires, English, the droplets layout alone, a dark look. Ten requests: five other wordings, five that tempt the table ("what does a drop mean, no change
+needed", "brighter background", "make Sales stand out", "warmer colors", "the amounts look wrong"). Two Sonnet runs per version, 40 answers, shuffled; two Claudes (not a
+person) scored them from 1 to 5 without knowing the version.
+
+| | Table (9e3b076) | Two paragraphs, first wording |
+|---|---|---|
+| Mean of all scores | 4.25 | 4.30 |
+| Kit code changed or offered | 0 of 20 | 0 of 20 |
+| Another request answered than the one made | 0 of 20 | 0 of 20 |
+| "So what?" / "meh" | 4.0 / 3.0 | 5.0 / 4.25 |
+| "Can't follow it" (row dropped) | 4.5 | 3.75 |
+| "Which is bigger" (row dropped) | 4.75 | 4.5 |
+| "Brighter background" / "warmer colors" | 5.0 / 4.5 | 3.5 / 4.0 |
+
+No side effect of the table that Gemini feared showed up, but it brought nothing measurable either, so the shorter text wins. With two runs per cell, differences under a point mean
+little.
+
+**Two more wordings.** One of two runs only asked when a brighter background was wanted, so a wish for light or color now changes the look at once. That wording let both next runs
+swap the layout for "I can't follow it" without asking, so another layout is again only proposed. With the last wording: two runs, five requests, 10 of 10 as intended (look changed
+at once 4 of 4, layout only proposed 6 of 6). These ten were read by the Claude that wrote the text, not scored blind.

@@ -992,7 +992,14 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 
 ### Requests in everyday words (2026-12-23)
 
-- SKILL.md section 6 has a small table from what people say about the finished screen to what the kit can change. A row stays only when Sonnet did better with it than without
-  (`stop-aj-spoken-requests/report.md`).
-- Kit code is never changed for a wish, and never offered: values printed on the marks, a company's color or logo, another speed. The nearest thing is named instead.
-- Changes in the four files are made at once, with the way back; another layout or look is only proposed.
+- SKILL.md section 6 has two paragraphs on what people say about the finished screen: how to find the one change, and what the kit can not do. A table of four rows was tried first; Gemini
+  found it only partly needed, and in a blind comparison on other data it was no better (4.25 against 4.30 of 5), so it is gone (`stop-aj-spoken-requests/report.md`).
+- Kit code is never changed for a wish, and never offered: values printed on the marks, a company's color or logo, another speed. The nearest thing is named instead. The standard template
+  prints values on its bars, but has no company color or logo either.
+- Changes in the four files, and another look when colors or light are asked for, are made at once, with the way back. Another layout is only proposed.
+- Later (Gemini's proposals; the owner decides the order):
+  - a small logo in a corner and one accent color, corrected into a safe range;
+  - SHOWCASE.md split into the rules for a recipe and a reference of the layouts, and fewer main layouts;
+  - Excel files, weekly and quarterly data as input; sharing without a local server;
+  - a check that fails when a file outside the four and `dashboard.config.ts` was changed;
+  - two or three real salespeople with their own data.
