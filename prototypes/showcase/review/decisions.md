@@ -989,3 +989,7 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - A drag that the system or a second finger takes away never counts: everything goes back to where it was.
 - `reconcile.mjs` also works out the words and names of a headline from the rows, not only its numbers.
 - Later: play shows what the first tab does before it goes on to the next one.
+
+### Comparing several things in 3D (2026-12-23, prototype)
+
+The owner chose this as the next batch. Three playable ideas: the slice, the pull-out box, the tilting disc (`review/plan-3d/`). An idea counts only when one sentence says what the third dimension lets one read. Folding time and squeezing a distribution fell out by that rule; the tilt became the disc. Nothing is built before the owner picks.
