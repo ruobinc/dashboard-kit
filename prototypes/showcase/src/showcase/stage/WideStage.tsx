@@ -21,7 +21,7 @@ export function WideStage({ look, slots, switcher, chart }: StageProps) {
         </header>
         <div ref={plotRef} data-plot className="-mx-6 min-h-0 flex-1 max-md:-mx-3 short:-mx-3" aria-hidden="true" />
         <footer className="flex shrink-0 items-center justify-center gap-3 portrait:flex-col short:gap-2">
-          <div className="pointer-events-auto max-w-full min-w-0">{slots.bar}</div>
+          <div className="pointer-events-auto max-w-full min-w-0 portrait:w-full">{slots.bar}</div>
           {switcher && <div className="pointer-events-auto max-w-full shrink-0">{switcher}</div>}
         </footer>
       </div>

@@ -19,9 +19,8 @@ import { drawOn, emptyStroke, filled, FINE, reachesEnd, stepValues, strokeOf, ty
 // in the color of good or bad news. While playing, the kit draws "the same pace as before" instead.
 // Reduced motion shows every end state at once.
 
-/** A press that moves further than this, in px, draws or swipes; less is a tap. */
+/** A press that moves further than this, in px, draws; less is a tap. */
 const TAP = 5
-const SWIPE = 60
 /** Room above the highest known value: the guess may rise, and the frame says nothing about the answer. */
 const HEADROOM = 1.35
 
@@ -57,7 +56,6 @@ export function GuessChart({
   motion,
   onAnswer,
   onOpen,
-  onStep,
   onTouch,
 }: {
   guess: Guess
@@ -70,7 +68,6 @@ export function GuessChart({
   onAnswer: (answer: GuessAnswer | null) => void
   /** The real line has run to the end, in the scene of this id. */
   onOpen: (id: string) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { unit, steps, known } = guess
@@ -232,13 +229,12 @@ export function GuessChart({
       const d = press.current
       press.current = null
       if (!d) return
-      const dx = p.x - d.x
       if (!d.moved) show(p)
       else if (d.draws) {
         if (!reachesEnd(d.stroke)) return
         setDraft(null)
         onAnswer({ line: filled(d.stroke), by: "viewer" })
-      } else if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(p.y - d.y)) onStep(dx < 0 ? 1 : -1)
+      }
     },
     onPointerCancel: () => {
       press.current = null

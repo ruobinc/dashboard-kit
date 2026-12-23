@@ -957,4 +957,11 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
   go through time, and only the tabs change the scene.
 - Flow, later that day: "it would be good to see the difference in volume from the balls that come out on the left, or their number". Balls wait in front of every source, each a round amount, so
   their number is its amount; a part of a ball is drawn smaller. The grains leave through a mouth of the same height, so more of them come out closer together.
+- Flow, once more: "show by the number of balls how much runs from every region to coffee, and from coffee to every way to pay; the balls on the left are not needed then". Every stream holds
+  exactly as many balls as its amount has, in as many files as they need; the last one is smaller when it is part of a ball, so no stream is empty. One speed everywhere, because another speed would
+  change how many one seems to see. With many streams a ball stands for more (at most 800 in all, 450 on a phone).
+- Trails, once more: "good; how about scrolling to set the zoom". The wheel zooms around the pointer (up to 8 times), two fingers do on a phone, sideways it moves. At the end of the zoom the
+  scroll goes on to the page around, but not within the same gesture.
+- Only the scene bar changes the scene, in every layout but the deck and the face-off, where turning over is the point: whoever just missed an object was thrown into another scene. The arrow keys
+  follow the same rule. On a finger's screen the bar's buttons are 44 px high, on an upright phone the bar takes the whole width and long names two lines.
 - Three prototypes that set the parts of many things side by side (`plan-compare/`): the owner chose all three (turning town, bead curtain, tablecloth).

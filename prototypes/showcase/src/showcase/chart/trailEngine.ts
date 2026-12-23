@@ -20,6 +20,8 @@ const SHORT = 150
 /** How near the view goes at most, and the part of the area that the chosen way then fills. */
 const NEAREST = 3.2
 const FILLS = 0.52
+/** How near a hand may bring it. */
+export const CLOSEST = 8
 /** How much of a pull past the edge the view follows. */
 const SLACK = 0.25
 
@@ -35,6 +37,10 @@ export class TrailEngine implements CanvasEngine {
   /** Where a hand has moved the view to; null while it follows the chosen way. */
   private free: { z: number; x: number; y: number } | null = null
   private panning = false
+  /** Zooming by the wheel: what is still to do (a logarithm) and the point that stays where it is. */
+  private zooming: { left: number; at: Point } | null = null
+  /** A hand has set how near the view is: it stays so, whichever circle is chosen. */
+  zoomed = false
   /** The view: how near, and the place of the whole picture that stands in the middle. */
   private readonly view: { z: Sprung; x: Sprung; y: Sprung } = { z: { at: 1, v: 0 }, x: { at: 0, v: 0 }, y: { at: 0, v: 0 } }
   scale!: TrailScale
@@ -69,7 +75,7 @@ export class TrailEngine implements CanvasEngine {
 
   resize(frame: TrailFrame) {
     this.frame = frame
-    this.free = null
+    this.letGo()
     this.lay()
     const to = this.aim(this.near)
     for (const k of ["z", "x", "y"] as const) this.view[k] = { at: to[k], v: 0 }
@@ -79,7 +85,29 @@ export class TrailEngine implements CanvasEngine {
   /** The view goes near to one thing's way, or back until all are in sight. */
   focus(i: number | null) {
     this.near = i
-    this.free = null
+    this.letGo()
+  }
+  private letGo() {
+    this.free = this.zooming = null
+    this.zoomed = false
+  }
+  /** Nearer (or back) by the wheel, around the pointer; it takes a moment. */
+  zoomBy(by: number, at: Point) {
+    const left = (this.zooming?.left ?? 0) + Math.log(by)
+    this.zooming = { left: clamp(left, -Math.log(this.zoom), Math.log(CLOSEST / this.zoom)), at }
+  }
+  /** Nearer (or back) at once, as under two fingers: the place that was at `from` goes to `to`. */
+  zoomTo(by: number, to: Point, from: Point = to) {
+    const { area } = this.frame
+    const { z, x, y } = this.free ?? { z: this.view.z.at, x: this.view.x.at, y: this.view.y.at }
+    const next = clamp(z * by, 1, CLOSEST)
+    const [cx, cy] = [area.x + area.width / 2, area.y + area.height / 2]
+    this.free = this.inside({ z: next, x: x + (from.x - cx) / z - (to.x - cx) / next, y: y + (from.y - cy) / z - (to.y - cy) / next })
+    this.zoomed = true
+    for (const k of ["z", "x", "y"] as const) this.view[k] = { at: this.free[k], v: 0 }
+    // All in sight again: as if it had never been moved.
+    if (next <= 1.001 && by < 1) this.focus(null)
+    this.look()
   }
   /** The view moves with the hand, in px. Past the edge of the picture it follows less and comes back when let go. */
   pan(dx: number, dy: number) {
@@ -238,6 +266,13 @@ export class TrailEngine implements CanvasEngine {
     return turning || going
   }
   private go(dt: number): boolean {
+    if (this.zooming) {
+      const { left, at } = this.zooming
+      const part = Math.abs(left) < 0.004 ? left : left * (1 - Math.exp(-dt * 16))
+      this.zoomTo(Math.exp(part), at)
+      if (this.zooming) this.zooming = part === left ? null : { left: left - part, at }
+      return true
+    }
     const to = this.aim(this.near)
     const moving = [pull(this.view.z, to.z, dt, 34, 11.5, 0.002), pull(this.view.x, to.x, dt, 34, 11.5, 0.1), pull(this.view.y, to.y, dt, 34, 11.5, 0.1)].some(Boolean)
     this.look()
@@ -265,6 +300,8 @@ export class TrailEngine implements CanvasEngine {
     this.t = this.to
     this.lately = { at: this.t, v: 0 }
     if (this.held !== null || this.panning) return
+    if (this.zooming) this.zoomTo(Math.exp(this.zooming.left), this.zooming.at)
+    this.zooming = null
     const to = this.aim(this.near)
     for (const k of ["z", "x", "y"] as const) this.view[k] = { at: to[k], v: 0 }
     this.look()

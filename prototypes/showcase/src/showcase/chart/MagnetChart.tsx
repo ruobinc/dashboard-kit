@@ -59,7 +59,6 @@ export function MagnetChart({
   plot,
   selection,
   onSelect,
-  onStep,
   onTouch,
 }: {
   magnets: Magnets
@@ -71,7 +70,6 @@ export function MagnetChart({
   /** A lit group, as a series selection. */
   selection: Selection | null
   onSelect: (next: Selection | null) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const shown = data.scenes[Math.min(scene, data.scenes.length - 1)]
@@ -210,7 +208,6 @@ export function MagnetChart({
       // A tap shows the values; a mouse, which shows them on hover, lights the group.
       if (mouse) onSelect(ball < 0 ? null : { kind: "series", series: data.roots[data.list[ball].root] })
     },
-    onStep,
     onTouch,
     lasso,
   })

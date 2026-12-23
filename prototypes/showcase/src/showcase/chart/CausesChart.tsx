@@ -39,7 +39,6 @@ export function CausesChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   kind: "jackbox" | "hops"
@@ -51,7 +50,6 @@ export function CausesChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { things } = scene
@@ -234,7 +232,6 @@ export function CausesChart({
       const hit = p && e ? over(p, e) : null
       setHot((h) => (hit === null || !e ? null : h?.kind === hit.kind && h.index === hit.index ? h : { ...hit, spot: spotOf(e, hit) }))
     },
-    onStep,
     onTouch,
   })
 

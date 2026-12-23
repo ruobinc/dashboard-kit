@@ -28,7 +28,6 @@ export function CoilChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Coil
@@ -39,7 +38,6 @@ export function CoilChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { steps, unit } = data
@@ -205,7 +203,6 @@ export function CoilChart({
   const find = (p: { x: number; y: number }) => (engine.current ? engine.current.hit(p, engine.current.bars(most)) : null)
   const before = React.useRef<number | null>(null)
   const handlers = usePress({
-    upright: false,
     take: (p) => {
       before.current = p.x
       return true
@@ -234,7 +231,6 @@ export function CoilChart({
       const step = p ? find(p) : null
       setHot((h) => (step === null ? null : h?.step === step ? h : { step, spot: spot(step) }))
     },
-    onStep,
     onTouch,
   })
 

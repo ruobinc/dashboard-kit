@@ -322,9 +322,9 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     }
   }, [model, filter, spec, buckets, allBuckets, layout])
   React.useEffect(() => {
-    // On the trails the arrow keys go through time (TrailChart).
-    if ((!sceneCount && !versus) || layout === "trail") return
-    // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.
+    // The arrow keys turn the deck's scenes and call the next opponent, as a swipe does; everywhere else only the scene
+    // bar changes the scene. On a control they keep their usual meaning.
+    if (layout !== "deck" && !versus) return
     const onKey = (e: KeyboardEvent) => {
       if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button, input")) return
       setPlaying(false)
@@ -449,11 +449,8 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     },
   }
 
-  /** Swiping through the scenes (deck, mosaic, split map, drop, magnets, guess); any press stops playing. */
-  const sceneTouch = {
-    onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
-    onTouch: () => setPlaying(false),
-  }
+  /** Any press on the chart stops playing. */
+  const sceneTouch = { onTouch: () => setPlaying(false) }
 
   const slots = Object.fromEntries(
     (Object.entries(SLOT_PARTS[layout]) as [SlotName, PartName][]).map(([slot, name]) => {
@@ -565,7 +562,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
                 scale={scale}
                 spotlight={spotlight}
                 race={race}
-                deck={deck ? sceneTouch : undefined}
+                deck={deck ? { ...sceneTouch, onStep: (by) => setScene((s) => (s + by + sceneCount) % sceneCount) } : undefined}
               />
             )
           )

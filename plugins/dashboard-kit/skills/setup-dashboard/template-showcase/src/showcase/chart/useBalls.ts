@@ -5,12 +5,10 @@ import { useCanvas, type CanvasEngine, type Point } from "./useCanvas"
 import type { useLasso } from "./useLasso"
 
 // The canvas (useCanvas.ts) and the hand of the layouts whose marks are bodies (drop, magnets): a body
-// to grab, a tap, a swipe beside the bodies.
+// to grab, a tap, a rubber band beside the bodies.
 
 /** A press that moves further than this, in px, grabs; less is a tap. */
 const TAP = 5
-/** Where a dragged pointer on the empty chart counts as a swipe, in px. */
-const SWIPE = 60
 
 export type { Point }
 
@@ -25,7 +23,6 @@ export function useBalls<E extends BodyEngine>({
   paint,
   onHover,
   onTap,
-  onStep,
   onTouch,
   lasso,
 }: {
@@ -35,7 +32,6 @@ export function useBalls<E extends BodyEngine>({
   onHover: (at: Point | null) => void
   /** A press without a drag, on a body or beside them (−1). */
   onTap: (body: number, at: Point, mouse: boolean) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
   /** The rubber band: it gets the presses beside the bodies. */
   lasso: Pick<ReturnType<typeof useLasso>, "start" | "move" | "end" | "cancel" | "tap" | "clear" | "onBand" | "refit">
@@ -88,12 +84,10 @@ export function useBalls<E extends BodyEngine>({
       const p = at(ev)
       const press = release()
       if (!press) return
-      const dx = p.x - press.x
       if (press.moved && press.ball < 0 && lasso.end()) return
       if (!press.moved) lasso.cancel()
       if (!press.moved && lasso.tap(p, press.ball >= 0)) return
       if (!press.moved) onTap(press.ball, p, ev.pointerType === "mouse")
-      else if (press.ball < 0 && Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(p.y - press.y)) onStep(dx < 0 ? 1 : -1)
     },
     onPointerCancel: () => {
       lasso.cancel()

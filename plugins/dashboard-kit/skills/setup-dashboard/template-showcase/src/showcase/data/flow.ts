@@ -39,8 +39,8 @@ export function hardest(scene: FlowScene, gates: readonly Gate[]): (Gate & { sha
   return most
 }
 
-/** The widest stream between two columns that stand side by side; Other is no name to give. */
-export function widest(scene: FlowScene): { from: Gate; to: Gate; value: number } {
+/** The widest stream between two columns that stand side by side; Other is no name to give, so it counts only with `anyName`. */
+export function widest(scene: FlowScene, anyName = false): { from: Gate; to: Gate; value: number } {
   const all = new Map<string, { from: Gate; to: Gate; value: number }>()
   for (const c of scene.cells)
     for (let j = 0; j + 1 < c.at.length; j++) {
@@ -51,7 +51,7 @@ export function widest(scene: FlowScene): { from: Gate; to: Gate; value: number 
   const other = (g: Gate) => scene.columns[g.column].nodes[g.node].id === OTHER
   const list = [...all.values()]
   const named = list.filter((l) => !other(l.from) && !other(l.to))
-  return (named.length ? named : list).reduce((a, b) => (b.value > a.value ? b : a))
+  return (named.length && !anyName ? named : list).reduce((a, b) => (b.value > a.value ? b : a))
 }
 
 /** How far the mix of the ends is from the mix of the whole, 0–1: at 0 every end is fed alike and the streams say little. */
@@ -67,24 +67,30 @@ export function uneven(scene: FlowScene): number {
   return sum(off)
 }
 
-/** A round amount for one grain, so that at most `most` of them stand for the total. */
-export function grainOf(total: number, most: number): number {
-  const least = total / most
+/** A round amount for one ball, so that at most `most` of them stand for `value`. */
+export function ballOf(value: number, most: number): number {
+  const least = value / most
   const ten = 10 ** Math.floor(Math.log10(least))
   return [1, 2, 5, 10].map((k) => k * ten).find((v) => v >= least * (1 - 1e-9))!
 }
 
-/** How many grains each way gets: together the total, the leftovers to those that lost the most. */
-export function grainsOf(cells: readonly FlowCell[], grain: number): number[] {
-  const exact = cells.map((c) => c.value / grain)
-  const out = exact.map(Math.floor)
-  let rest = Math.round(sum(exact)) - sum(out)
-  for (const i of exact.map((_, i) => i).sort((a, b) => exact[b] - out[b] - (exact[a] - out[a]) || a - b)) if (rest-- > 0) out[i]++
-  return out
+/**
+ * The balls of one stream, in the order they run: together exactly its amount, so the last one may be a `part` of a
+ * ball. `of`: whose each is, of the ways that share the stream, mixed evenly.
+ */
+export function ballsOf(values: readonly number[], ball: number): { of: number; part: number }[] {
+  const exact = sum([...values]) / ball
+  const count = Math.max(1, Math.ceil(exact - 1e-9))
+  const due = values.map((v) => (v / ball / exact) * count)
+  const given = values.map(() => 0)
+  return Array.from({ length: count }, (_, i) => {
+    // The one that is furthest behind its share by now.
+    const behind = due.map((d, k) => (d * (i + 1)) / count - given[k])
+    const of = behind.indexOf(Math.max(...behind))
+    given[of]++
+    return { of, part: i < count - 1 ? 1 : exact - (count - 1) }
+  })
 }
-
-/** What one ball in front of the river stands for: a round amount, so that the largest source has no more than `most` of them. */
-export const ballOf = (scene: FlowScene, most: number) => grainOf(Math.max(...scene.columns[0].nodes.map((n) => n.value)), most)
 
 /** Null without the split rows (another layout), or without a second field to run to. */
 export function flowData(model: ShowcaseModel): Flow | null {

@@ -55,7 +55,6 @@ export function DropletsChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Drops
@@ -65,7 +64,6 @@ export function DropletsChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const small = plot.width < 600 || plot.height < 330
@@ -328,8 +326,7 @@ export function DropletsChart({
       taken.current = e.find(p)
       fresh.current = []
       stroke.current = [p]
-      // Below the drops is the bar: a swipe there turns to the next scene.
-      return taken.current !== null || p.y < box.y + box.height
+      return true
     },
     onDrag: (p) => {
       const e = engine.current!
@@ -364,7 +361,6 @@ export function DropletsChart({
       const d = p && engine.current ? engine.current.find(p) : null
       setHot((h) => (d === null ? null : h?.set === d.set ? h : { set: d.set, spot: { x: d.x - d.radius, y: d.y - d.radius, width: 2 * d.radius, height: 2 * d.radius } }))
     },
-    onStep,
     onTouch,
   })
 

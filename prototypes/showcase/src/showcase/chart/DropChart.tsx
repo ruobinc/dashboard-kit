@@ -42,7 +42,6 @@ export function DropChart({
   plot,
   selection,
   onSelect,
-  onStep,
   onTouch,
 }: {
   drop: Drop
@@ -55,8 +54,6 @@ export function DropChart({
   selection: Selection | null
   /** A mouse click on a ball lights its group; a click beside the balls clears. */
   onSelect: (next: Selection | null) => void
-  /** A sideways swipe on the empty chart. */
-  onStep: (by: 1 | -1) => void
   /** Any press on the chart: playing stops there. */
   onTouch: () => void
 }) {
@@ -125,7 +122,6 @@ export function DropChart({
       // A tap shows the value; a mouse, which shows it on hover, lights the group.
       if (mouse) onSelect(ball < 0 ? null : { kind: "series", series: drop.roots[drop.balls[ball].root] })
     },
-    onStep,
     onTouch,
     lasso,
   })

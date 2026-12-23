@@ -227,7 +227,7 @@ export const LAYOUTS = [
     name: "flow",
     family: "through",
     title: "Flow",
-    summary: "The total as a river of grains from one field through the breakdown to another; close a bar and see what still runs and who loses most",
+    summary: "The total as a river of balls from one field through the breakdown to another; close a bar and see what still runs and who loses most",
     grains: ["daily", "monthly"],
     keywords: ["flow", "flows", "stream", "from where to where", "where does it go", "where it goes", "path", "sankey", "through which", "流れ", "どこから", "どこへ", "経路", "サンキー", "つながり"],
     related: ["made of", "composition", "share", "breakdown", "depend", "touch", "event", "exhibition", "内訳", "構成", "依存", "触", "展示会", "イベント"],

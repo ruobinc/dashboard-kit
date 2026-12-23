@@ -12,7 +12,8 @@ import { nameSize } from "./balanceEngine"
 import { disc, stroke, write, type CausesInk } from "./causesPaint"
 import { textWidth, type Rect } from "./layout"
 import { RowsTooltip } from "./RowsTooltip"
-import { TrailEngine, type TrailScale } from "./trailEngine"
+import { clamp } from "./spring"
+import { CLOSEST, TrailEngine, type TrailScale } from "./trailEngine"
 import { useCanvas } from "./useCanvas"
 import { usePress } from "./usePress"
 
@@ -36,6 +37,9 @@ const TURNS: Record<Turn, () => string> = {
 }
 const delta = (v: number) => formatDelta(v, { maximumFractionDigits: 1 }).text
 
+/** The first hand on this device is a finger. */
+const COARSE = window.matchMedia("(pointer: coarse)").matches
+
 export function TrailChart({
   data,
   scene,
@@ -43,7 +47,6 @@ export function TrailChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Trail
@@ -54,7 +57,6 @@ export function TrailChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { things } = scene
@@ -105,7 +107,7 @@ export function TrailChart({
       if (level) write(g, ink, k.trailZero.replace("{earlier}", ago), area.x + 4, zero + size, size, muted, { align: "left", weight: 500, halo: true })
       if (zero - words[0] > size * 1.6) write(g, ink, k.trailUp.replace("{earlier}", ago), plot.x + 6, words[0], size, ink.up, { align: "left" })
       if (words[1] - zero > size * 1.6) write(g, ink, k.trailDown.replace("{earlier}", ago), plot.x + 6, words[1], size, ink.down, { align: "left" })
-      if (e.zoom > 1.15) write(g, ink, k.trailNear, area.x + area.width, area.y + size, size, muted, { align: "right", weight: 500, halo: true })
+      if (e.zoom > 1.15) write(g, ink, COARSE ? k.trailNearTouch : k.trailNear, area.x + area.width, area.y + size, size, muted, { align: "right", weight: 500, halo: true })
       const foot = plot.y + plot.height - size * 0.8
       write(g, ink, more, area.x + area.width, foot, size, muted, { align: "right" })
       const [low, high] = scale.amounts
@@ -333,8 +335,9 @@ export function TrailChart({
     },
     onDrop: () => {
       engine.current?.drop()
-      // The view goes there once the hand has let go, never under the finger; a view moved by hand stays for the same circle.
-      if (!engine.current?.moved || fresh.current) engine.current?.focus(chosenRef.current)
+      // The view goes there once the hand has let go, never under the finger; a view moved by hand stays for the same
+      // circle, one a hand has brought nearer for any.
+      if (!engine.current?.moved || (fresh.current && !engine.current.zoomed)) engine.current?.focus(chosenRef.current)
       go()
     },
     onTap: () => {
@@ -357,22 +360,39 @@ export function TrailChart({
       else engine.current?.endPan()
       go()
     },
-    onStep,
+    onPinch: (by, to, from) => {
+      setHot(null)
+      engine.current?.zoomTo(by, to, from)
+      go()
+    },
     onTouch,
   })
-  // Two fingers on a trackpad, or the wheel, move it too (and never take the browser a page back).
+  // The wheel, or two fingers up and down on a trackpad, bring the view nearer to the pointer or back; sideways they move
+  // it (and never take the browser a page back). At the end of the zoom the scroll goes on to the page around, but
+  // not within the same gesture.
+  const gesture = React.useRef(0)
   React.useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const onWheel = (ev: WheelEvent) => {
-      if (ev.ctrlKey) return
-      ev.preventDefault()
+      const e = engine.current
+      if (!e) return
       const line = ev.deltaMode === 1 ? 16 : 1
-      const [dx, dy] = ev.shiftKey && ev.deltaX === 0 ? [ev.deltaY, 0] : [ev.deltaX, ev.deltaY]
+      const sideways = ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)
+      const going = ev.timeStamp - gesture.current < 250
+      if (!sideways && !going && !ev.ctrlKey && (ev.deltaY > 0 ? e.zoom <= 1.001 : e.zoom >= CLOSEST * 0.999)) return
+      ev.preventDefault()
+      gesture.current = ev.timeStamp
       setHot(null)
       onTouch()
-      engine.current?.pan(-dx * line, -dy * line)
-      engine.current?.endPan()
+      if (sideways) {
+        e.pan(-(ev.deltaX || ev.deltaY) * line, 0)
+        e.endPan()
+      } else {
+        const box = canvas.getBoundingClientRect()
+        // A pinch on a trackpad comes as a wheel with small steps and the control key.
+        e.zoomBy(Math.exp(-clamp(ev.deltaY * line, -120, 120) * (ev.ctrlKey ? 0.012 : 0.0022)), { x: ev.clientX - box.left, y: ev.clientY - box.top })
+      }
       go()
     }
     canvas.addEventListener("wheel", onWheel, { passive: false })

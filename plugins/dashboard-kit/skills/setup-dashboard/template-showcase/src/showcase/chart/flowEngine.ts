@@ -1,67 +1,98 @@
-import type { FlowCell, FlowScene, Gate } from "../data/flow"
+import { ballsOf, type FlowCell, type FlowScene, type Gate } from "../data/flow"
 import type { Rect } from "./layout"
 import { clamp, Clock, hash, lerp, smooth } from "./spring"
 import type { CanvasEngine, Point } from "./useCanvas"
 
-// How the grains of the flow move. Each grain stands for the same amount and runs from the left column to the
-// right one, always in its own place in the stream, so that the river at rest is as even as the one that runs.
-// A closed gate holds the grains that want through it; they pile up in front of it.
+// How the balls of the flow move. Every ball stands for the same amount, and every stream always holds as many of
+// them as its amount has: they run at one speed, one behind the other or in a few files, so a large stream is
+// crowded and a small one nearly empty. At the end of its stream a ball starts it again (the bar hides that).
+// A closed gate holds the balls that want through it; they pile up in front of it.
 
 export type FlowBox = Rect & { /** Its middle. */ cx: number }
-/** `side`: room for the names on both sides; `lead`: room for the balls that wait on the left. */
-export type FlowFrame = { area: Rect; bar: number; side: number; lead: number }
+/** `side`: room for the names on both sides. */
+export type FlowFrame = { area: Rect; bar: number; side: number }
 export type FlowLink = { from: Gate; to: Gate; value: number; cells: number[]; y0: number; y1: number; h0: number; h1: number }
-type Grain = { cell: number; lane: number; phase: number; /** Where it is on its way, 0 the first column. */ t: number; /** The gate that holds it and its place in the pile. */ held: { gate: number; place: number } | null; x: number; y: number }
+type Ball = {
+  cell: number
+  /** The column its own stream starts at, and its place on that stream. */
+  home: number
+  phase: number
+  /** How far it runs beside the middle of the stream. */
+  lane: number
+  /** Its radius; less for the rest of an amount that fills no whole ball. */
+  r: number
+  /** Where it is on its way, 0 the first column; -1 before it came in. */
+  t: number
+  /** Off its place in the stream: a gate stops it, or did. */
+  lost: boolean
+  /** Behind a closed gate, it ran out. */
+  gone: boolean
+  /** The gate that holds it and its place in the pile. */
+  held: { gate: number; place: number } | null
+  x: number
+  y: number
+}
 
+/** What a ball needs along its stream and beside it, in radii. */
+export const PITCH = 2.3
 /** Columns a second. */
-const SPEED = 0.42
+const SPEED = 0.32
 /** How long the river runs after a change, in s. */
 const RUN = { opening: 6.5, change: 4.2 }
-/** Every source lets its grains out through a mouth of the same height, so that more of them come out closer together; by this part of the way they have spread to the width of the stream. */
-const MOUTH = 0.3
-
 export class FlowEngine implements CanvasEngine {
   readonly boxes: FlowBox[][] = []
   readonly links: FlowLink[] = []
-  grains: Grain[] = []
+  balls: Ball[] = []
   gates: Gate[] = []
   /** How far the river has run, in columns; below 0 it is still on its way in. */
   private run: number
   private left = RUN.opening
   private speed = 1
-  /** How many grains run through each bar. */
-  private readonly passes: number[][]
   private piles = new Map<number, number>()
   private readonly clock = new Clock()
   private readonly length: number
 
   constructor(
     private readonly scene: FlowScene,
-    counts: readonly number[],
-    public radius: number,
+    /** What a ball stands for. */
+    private readonly ball: number,
+    private radius: number,
     private frame: FlowFrame
   ) {
     this.length = scene.columns.length - 1
     this.run = -this.length - 0.2
     this.left = (this.length + 0.2) / SPEED
-    this.passes = scene.columns.map((c, j) => c.nodes.map((_, n) => scene.cells.reduce((s, cell, k) => s + (cell.at[j] === n ? counts[k] : 0), 0)))
-    let i = 0
-    scene.cells.forEach((_, cell) => {
-      // Even gaps along the way, with a little unrest.
-      for (let k = 0; k < counts[cell]; k++, i++) this.grains.push({ cell, lane: hash(i) - 0.5, phase: ((i * 0.61803) % 1) * this.length, t: -1, held: null, x: -99, y: 0 })
-    })
     this.place()
+    this.fill()
+  }
+
+  /** Every stream gets its balls: evenly, in as many files as they need. */
+  private fill() {
+    const { cells } = this.scene
+    const { area, side, bar } = this.frame
+    const pitch = this.radius * PITCH
+    const file = Math.max(1, ((area.width - 2 * side) / this.length - bar) / pitch)
+    this.balls = this.links.flatMap((link, l) => {
+      const own = ballsOf(link.cells.map((c) => cells[c].value), this.ball)
+      const files = Math.max(1, Math.ceil((own.length * 1.1) / file))
+      return own.map(({ of, part }, i): Ball => ({ cell: link.cells[of], home: link.from.column, phase: (i / own.length + hash(l)) % 1, lane: ((i % files) - (files - 1) / 2) * pitch, r: this.radius * Math.max(0.35, Math.sqrt(part)), t: -1, lost: false, gone: false, held: null, x: -99, y: 0 }))
+    })
   }
 
   resize(frame: FlowFrame, radius: number) {
+    const { area } = this.frame
     this.frame = frame
-    this.radius = radius
     this.place()
-    this.hold()
+    if (radius === this.radius && area.width === frame.area.width) return this.hold()
+    // Another width takes other files; whatever stood in a pile goes back to it.
+    this.radius = radius
+    this.fill()
+    this.piles.clear()
+    this.settle()
   }
 
   private place() {
-    const { area, bar, side, lead } = this.frame
+    const { area, bar, side } = this.frame
     const { columns, cells } = this.scene
     const total = cells.reduce((s, c) => s + c.value, 0)
     this.boxes.length = 0
@@ -69,7 +100,7 @@ export class FlowEngine implements CanvasEngine {
     columns.forEach((c, j) => {
       const gap = Math.min(16, area.height * 0.035)
       const high = area.height - gap * (c.nodes.length - 1)
-      const cx = area.x + side + lead + ((area.width - 2 * side - lead) * j) / this.length
+      const cx = area.x + side + ((area.width - 2 * side) * j) / this.length
       let y = area.y
       this.boxes.push(
         c.nodes.map((n) => {
@@ -80,7 +111,6 @@ export class FlowEngine implements CanvasEngine {
         })
       )
     })
-    this.mouth = Math.max(this.radius * 6, Math.min(...this.boxes[0].map((b) => b.height)) * 0.6)
     for (let j = 0; j < this.length; j++) {
       const by = new Map<string, FlowLink>()
       cells.forEach((c, i) => {
@@ -109,19 +139,14 @@ export class FlowEngine implements CanvasEngine {
     this.byCell = cells.map((c) => c.at.slice(0, -1).map((a, j) => this.links.find((l) => l.from.column === j && l.from.node === a && l.to.node === c.at[j + 1])!))
   }
   private byCell: FlowLink[][] = []
-  private mouth = 0
 
-  /** Where a grain is in the stream, `t` columns along its way. */
-  at(cell: number, lane: number, t: number): Point {
-    const j = clamp(Math.floor(t), 0, this.length - 1)
-    const link = this.byCell[cell][j]
-    const [a, b] = [this.boxes[j][link.from.node], this.boxes[j + 1][link.to.node]]
-    const k = clamp(t - j, 0, 1)
-    const y = lerp(link.y0 + lane * link.h0 * 0.88, link.y1 + lane * link.h1 * 0.88, smooth(k))
-    if (j > 0 || k >= MOUTH) return { x: lerp(a.x + a.width, b.x, k), y }
-    const middle = a.y + a.height / 2
-    const mouth = middle + ((link.y0 + lane * link.h0 * 0.88 - middle) / a.height) * Math.min(a.height, this.mouth)
-    return { x: lerp(a.x + a.width, b.x, k), y: lerp(mouth, y, smooth(k / MOUTH)) }
+  /** Where a ball is, `t` columns along its way. */
+  private at(b: Ball): Point {
+    const j = clamp(Math.floor(b.t), 0, this.length - 1)
+    const link = this.byCell[b.cell][j]
+    const [from, to] = [this.boxes[j][link.from.node], this.boxes[j + 1][link.to.node]]
+    const k = clamp(b.t - j, 0, 1)
+    return { x: lerp(from.x + from.width, to.x, k), y: lerp(link.y0, link.y1, smooth(k)) + b.lane }
   }
 
   private gateOf(cell: FlowCell, from: number): number {
@@ -138,28 +163,31 @@ export class FlowEngine implements CanvasEngine {
     return { x: box.x - this.radius - 2 - Math.floor(place / rows) * Math.min(gap, room), y: box.y + (box.height - rows * gap) / 2 + ((place % rows) + 0.5) * gap }
   }
 
-  /** How many grains the pile of a gate can come to. */
+  /** How many balls the pile of a gate can come to: those of the streams before it. */
   private pileSize(gate: number, node: number): number {
-    return this.passes[gate][node]
+    return this.balls.filter((b) => b.home < gate && this.scene.cells[b.cell].at[gate] === node).length
   }
   setGates(gates: readonly Gate[]) {
     this.gates = [...gates]
-    const still = (g: Grain) => g.held && this.gates.some((o) => o.column === g.held!.gate && o.node === this.scene.cells[g.cell].at[g.held!.gate])
-    for (const g of this.grains) if (g.held && !still(g)) g.held = null
+    const still = (b: Ball) => b.held && this.gates.some((o) => o.column === b.held!.gate && o.node === this.scene.cells[b.cell].at[b.held!.gate])
+    for (const b of this.balls) if (b.held && !still(b)) b.held = null
     for (const key of [...this.piles.keys()]) if (!this.gates.some((o) => this.key(o) === key)) this.piles.delete(key)
     this.left = Math.max(this.left, RUN.change)
   }
   private key = (g: Gate) => g.column * 100 + g.node
-  private catch(g: Grain, gate: number) {
-    const key = this.key({ column: gate, node: this.scene.cells[g.cell].at[gate] })
+  private catch(b: Ball, gate: number) {
+    const key = this.key({ column: gate, node: this.scene.cells[b.cell].at[gate] })
     const place = this.piles.get(key) ?? 0
     this.piles.set(key, place + 1)
-    g.held = { gate, place }
-    g.t = gate
+    b.held = { gate, place }
+    b.lost = true
+    b.t = gate
   }
   private hold() {
-    for (const g of this.grains) if (g.held) Object.assign(g, this.pile(g.held.gate, this.scene.cells[g.cell].at[g.held.gate], g.held.place))
+    for (const b of this.balls) if (b.held) Object.assign(b, this.pile(b.held.gate, this.scene.cells[b.cell].at[b.held.gate], b.held.place))
   }
+  /** Its own place on its stream by now. */
+  private lap = (b: Ball) => (((this.run + b.phase) % 1) + 1) % 1
 
   step(now: number): boolean {
     const dt = this.clock.tick(now)
@@ -168,40 +196,43 @@ export class FlowEngine implements CanvasEngine {
     if (this.left === 0 && this.speed < 0.02) this.speed = 0
     this.run += SPEED * this.speed * dt
     let moving = this.speed > 0
-    for (const g of this.grains) {
-      const cell = this.scene.cells[g.cell]
-      if (g.held) {
-        const to = this.pile(g.held.gate, cell.at[g.held.gate], g.held.place)
+    // How far the first balls have come.
+    const front = this.run + this.length + 0.2
+    for (const b of this.balls) {
+      const cell = this.scene.cells[b.cell]
+      if (b.held) {
+        const to = this.pile(b.held.gate, cell.at[b.held.gate], b.held.place)
         const k = Math.min(1, dt * 9)
-        g.x += (to.x - g.x) * k
-        g.y += (to.y - g.y) * k
-        if (Math.hypot(to.x - g.x, to.y - g.y) > 0.4) moving = true
+        b.x += (to.x - b.x) * k
+        b.y += (to.y - b.y) * k
+        if (Math.hypot(to.x - b.x, to.y - b.y) > 0.4) moving = true
         continue
       }
-      const own = g.phase + this.run
-      if (own < 0) {
-        g.t = -1
-        continue
+      const lap = this.lap(b)
+      if (b.t < 0) {
+        if (lap > front - b.home) continue
+        b.t = b.home + lap
       }
-      const gate = this.gateOf(cell, Math.max(0, g.t))
-      const barred = this.gateOf(cell, 0) >= 0
-      const target = own % this.length
-      // Where it belongs, ahead of it; one that was held hurries after its place in the stream.
-      let ahead = target - g.t
-      if (g.t < 0) {
-        g.t = barred ? 0 : target
-        ahead = 0
-      }
-      if (ahead < -1e-6) ahead += this.length
-      let go = ahead > 0.03 ? Math.min(ahead, dt * (SPEED + 2.2 * ahead)) : ahead
-      if (barred) {
-        go = dt * SPEED * 2
+      if (this.gateOf(cell, 0) >= 0) {
+        // Its way is shut: on to the gate, or, behind it, out at the end.
+        if (b.gone) continue
+        moving = b.lost = true
+        const gate = this.gateOf(cell, b.t)
+        const next = b.t + dt * SPEED * 2
+        if (gate >= 0 && next >= gate) this.catch(b, gate)
+        else if (gate < 0 && next >= Math.floor(b.t) + 1) b.gone = true
+        else b.t = next
+      } else if (b.lost) {
         moving = true
-      } else if (ahead > 0.03) moving = true
-      const next = g.t + go
-      if (gate >= 0 && next >= gate) this.catch(g, gate)
-      else g.t = next >= this.length ? (barred ? 0 : next - this.length) : next
-      Object.assign(g, this.at(g.cell, g.lane, g.t))
+        if (b.gone) Object.assign(b, { gone: false, t: b.home })
+        // It hurries after its place; where it is past it, it runs out first and starts again.
+        const ahead = b.home + lap - b.t
+        const next = b.t + dt * SPEED * (ahead < 0 ? 2.2 : 1 + 6 * ahead)
+        if (ahead >= 0 && ahead < 0.03) b.lost = false
+        else b.t = ahead < 0 && next >= Math.floor(b.t) + 1 ? b.home : ahead < 0 ? next : Math.min(next, b.home + lap)
+      }
+      if (!b.lost) b.t = b.home + lap
+      if (!b.held) Object.assign(b, this.at(b))
     }
     return moving
   }
@@ -209,12 +240,17 @@ export class FlowEngine implements CanvasEngine {
     this.left = 0
     this.speed = 0
     this.run = Math.max(0, this.run)
-    for (const g of this.grains) {
-      const gate = this.gateOf(this.scene.cells[g.cell], 0)
-      if (gate >= 0 && !g.held) this.catch(g, gate)
-      if (g.held) continue
-      g.t = (g.phase + this.run) % this.length
-      Object.assign(g, this.at(g.cell, g.lane, g.t))
+    for (const b of this.balls) {
+      const cell = this.scene.cells[b.cell]
+      const shut = this.gateOf(cell, 0) >= 0
+      if (shut && !b.held) {
+        const gate = this.gateOf(cell, b.home + 0.5)
+        if (gate >= 0) this.catch(b, gate)
+        else Object.assign(b, { gone: true, lost: true })
+      }
+      if (shut) continue
+      Object.assign(b, { t: b.home + this.lap(b), lost: false, gone: false })
+      Object.assign(b, this.at(b))
     }
     this.hold()
   }
@@ -222,12 +258,8 @@ export class FlowEngine implements CanvasEngine {
   stir() {
     this.left = Math.max(this.left, RUN.change)
   }
-  /** How far the balls in front of the river have moved up, in places from 0 to 1. */
-  get queue() {
-    return (Math.max(0, this.run) * 2) % 1
-  }
-  /** Not to be drawn: not in yet, or kept back at the source. */
-  hidden = (g: Grain) => (g.held ? g.held.gate === 0 : g.t < 0)
+  /** Not to be drawn: not in yet, or run out behind a gate. */
+  hidden = (b: Ball) => b.gone || b.t < 0
 
   /** The bar under a point; a finger's width around a thin one. */
   node(p: Point): Gate | null {

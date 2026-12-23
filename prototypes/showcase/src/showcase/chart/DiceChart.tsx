@@ -42,7 +42,6 @@ export function DiceChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Dice
@@ -56,7 +55,6 @@ export function DiceChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { things, sides, pairs } = data
@@ -277,7 +275,6 @@ export function DiceChart({
       const i = p ? at(p) : null
       setHot((h) => (i === null ? null : h?.thing === i && h.on === on ? h : { thing: i, spot: spot(i), on }))
     },
-    onStep,
     onTouch,
   })
 

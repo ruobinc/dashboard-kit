@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
-import { ballOf, flowData, grainOf, grainsOf, hardest, passing, uneven, widest } from "./flow.ts"
+import { ballOf, ballsOf, flowData, hardest, passing, uneven, widest } from "./flow.ts"
 import { OTHER, ShowcaseModel } from "./model.ts"
 
 const recipe: Recipe = {
@@ -63,21 +63,22 @@ test("many values: the smallest go together, and the sums still hold", () => {
   assert.equal(last.reduce((a, n) => a + n.value, 0), many.reduce((a, r) => a + r.v, 0))
 })
 
-test("a grain is a round amount, and the grains are as many as the total holds", () => {
-  assert.equal(grainOf(1505763, 1600), 1000)
-  assert.equal(grainOf(900, 1600), 1)
-  assert.deepEqual(grainsOf([{ at: [0], value: 15 }, { at: [1], value: 15 }, { at: [2], value: 10 }], 10), [2, 1, 1])
+test("a ball is a round amount, and no stream has more of them than there is room for", () => {
+  assert.equal(ballOf(1505763, 1600), 1000)
+  assert.equal(ballOf(900, 1600), 1)
+  for (const most of [4, 7, 20]) assert.ok(80 / ballOf(80, most) <= most)
+})
+
+test("the balls of a stream are its amount to the last part, and even the smallest has one", () => {
+  const all = (values: number[], ball: number) => ballsOf(values, ball).reduce((s, b) => s + b.part * ball, 0)
+  for (const values of [[60], [60, 25], [3], [0.4, 0.2], [100, 33, 7.5]]) assert.ok(Math.abs(all(values, 10) - values.reduce((a, b) => a + b, 0)) < 1e-9)
+  assert.equal(ballsOf([3], 10).length, 1)
+  // Three quarters and one quarter: mixed, not one after the other.
+  assert.deepEqual(ballsOf([60, 20], 10).map((b) => b.of), [0, 0, 1, 0, 0, 0, 1, 0])
 })
 
 test("without a second field there is nowhere to run; two columns still say something", () => {
   assert.equal(make(rows.map((r) => ({ ...r, region: "n", store: "a" }))), null)
   assert.equal(make(rows.map((r) => ({ ...r, store: "a" })))!.scenes[0].columns.length, 2)
   assert.ok(uneven(make(rows)!.scenes[0]) > 0.15)
-})
-
-test("a ball in front of the river is a round amount, and the largest source has no more of them than there is room for", () => {
-  const [s] = make(rows)!.scenes
-  // 80 and 45: in a room for 10 a ball is 10, so 8 balls against 4 and a half.
-  assert.equal(ballOf(s, 10), 10)
-  for (const most of [4, 7, 20]) assert.ok(80 / ballOf(s, most) <= most)
 })

@@ -29,7 +29,7 @@ const magnetScene = (id: MagnetScene["id"]) => ({ growth: t.showcaseKit.sceneGro
 
 /**
  * The wide layouts' scenes and play. Playing shows one scene after another and starts over;
- * choosing a scene, an arrow key or a press on the chart stops it there.
+ * choosing a scene or a press on the chart stops it there. Only the deck's scenes also turn by a swipe or an arrow key.
  */
 export function SceneBar() {
   const { particles, mosaic, split, drop, magnets, guess, play, act, deck, scene, setScene, playing, setPlaying } = useShowcase()
@@ -39,7 +39,7 @@ export function SceneBar() {
   const own = drop ? t.showcaseKit.dropShake : magnets ? t.showcaseKit.magnetReset : guess ? t.showcaseKit.guessAgain : play ? playAct(play) : null
   const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : play?.layout === "strings" ? Music2 : play?.layout === "balloons" ? (recipe.data.measure.good === "down" ? ArrowDown : ArrowUp) : play?.layout === "knockout" ? Wind : play?.layout === "balance" ? Scale : play?.layout === "water" ? Waves : play?.layout === "jackbox" || play?.layout === "hops" ? SkipForward : play?.layout === "flow" ? ListFilter : play?.layout === "trail" ? History : play?.layout === "coil" ? MoveHorizontal : play?.layout === "dice" ? Dices : RotateCcw
   return (
-    <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
+    <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 portrait:w-full short:h-11 pointer-coarse:h-13 pointer-coarse:short:h-13">
       <ToggleGroup
         aria-label={t.showcase.viewsLabel}
         value={[String(scene)]}
@@ -52,9 +52,9 @@ export function SceneBar() {
           <Toggle
             key={s.id}
             value={String(i)}
-            className="h-10 min-w-0 cursor-pointer truncate rounded-full px-4 portrait:min-w-11 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 portrait:px-2 portrait:text-caption short:h-9"
+            className="flex h-10 min-w-0 cursor-pointer items-center justify-center rounded-full px-4 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 pointer-coarse:text-ink portrait:min-w-11 portrait:grow portrait:px-2 portrait:text-caption short:h-9 pointer-coarse:h-11 pointer-coarse:short:h-11"
           >
-            {s.name}
+            <span className="truncate portrait:line-clamp-2 portrait:leading-tight portrait:whitespace-normal">{s.name}</span>
           </Toggle>
         ))}
       </ToggleGroup>
@@ -64,7 +64,7 @@ export function SceneBar() {
           onClick={act}
           aria-label={own}
           title={own}
-          className="flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:h-9 short:min-w-9"
+          className="flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:h-9 short:min-w-9 pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:short:h-11"
         >
           <Icon aria-hidden="true" className="size-4" />
           {play && <span className="pr-2 text-body font-medium whitespace-nowrap max-lg:hidden">{own}</span>}
@@ -74,7 +74,7 @@ export function SceneBar() {
         type="button"
         onClick={() => setPlaying(!playing)}
         aria-label={playing ? t.showcaseKit.pause : t.showcaseKit.play}
-        className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:size-9"
+        className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent short:size-9 pointer-coarse:size-11 pointer-coarse:short:size-11"
       >
         {playing ? <Pause aria-hidden="true" className="size-4" /> : <Play aria-hidden="true" className="size-4" />}
       </button>
