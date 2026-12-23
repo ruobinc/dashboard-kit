@@ -27,7 +27,6 @@ export function ZipperChart({
   playing,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   pair: ZipperPair
@@ -38,7 +37,6 @@ export function ZipperChart({
   playing: boolean
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const small = plot.height < 330 || plot.width < 600
@@ -234,7 +232,6 @@ export function ZipperChart({
       go()
     },
     onHover: (p) => setHot(stepAt(p)),
-    onStep,
     onTouch,
   })
 

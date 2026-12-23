@@ -11,7 +11,6 @@ import { textWidth, type Rect } from "./layout"
 import { hides, layoutSplitMap, pushedOut, splitAt, splitMs, type Circle, type SplitMove } from "./splitMapLayout"
 import { Tooltip } from "./Tooltip"
 import { useLasso } from "./useLasso"
-import { useSwipe } from "./useSwipe"
 import { useZoom } from "./useZoom"
 
 // The split map layout's chart: size across, growth up. Every thing has one circle, written on
@@ -35,7 +34,6 @@ export function SplitMapChart({
   plot: room,
   motion,
   selection,
-  onStep,
   onTouch,
 }: {
   map: SplitMap
@@ -45,14 +43,12 @@ export function SplitMapChart({
   motion: LookMotion
   /** A lit group of the coloring level, as a series selection. */
   selection: Selection | null
-  /** A sideways swipe: the next (1) or previous (−1) level. */
-  onStep: (by: 1 | -1) => void
   /** Any press on the chart: playing stops there. */
   onTouch: () => void
 }) {
   const reduced = useReducedMotion()
   const [inside, setInside] = React.useState<Inside | null>(null)
-  // Another level, by the bar, a swipe or play, starts from outside.
+  // Another level, by the bar or play, starts from outside.
   const [scenes, setScenes] = React.useState(scene)
   if (scenes !== scene) {
     setScenes(scene)
@@ -92,7 +88,8 @@ export function SplitMapChart({
   const last = React.useRef<string | null>(null)
   /** When the entrance began; it goes on through a resize. Null once it has ended. */
   const entrance = React.useRef<number | null>(0)
-  const swiped = React.useRef(false)
+  /** The press was a rubber band or a zoom, so its end is no click. */
+  const dragged = React.useRef(false)
   /** A click brought a covered circle to the front. */
   const raised = React.useRef(false)
 
@@ -133,17 +130,6 @@ export function SplitMapChart({
     tick(performance.now())
     return () => cancelAnimationFrame(handle)
   }, [target, view, motion, reduced])
-
-  const swipe = useSwipe(
-    (by) => {
-      swiped.current = true
-      onStep(by)
-    },
-    () => {
-      swiped.current = false
-      onTouch()
-    }
-  )
 
   /** Whether a group of the shown level opens: it has several things in it. */
   const opens = (g: number) => shown.kind !== "whole" && shown.groups[g].now > 0 && childrenOf(map, level, g).length > 1
@@ -206,7 +192,7 @@ export function SplitMapChart({
     return [...groupOrder].reverse().filter((g) => Math.hypot(layout.circles[g].x - x, layout.circles[g].y - y) <= Math.max(layout.circles[g].r, 12))
   }
   const zoom = useZoom((by, x, y) => {
-    swiped.current = true
+    dragged.current = true
     drag.current = null
     lasso.cancel()
     if (by < 0) return leave()
@@ -256,7 +242,8 @@ export function SplitMapChart({
           lasso.cancel()
         }}
         onPointerDown={(e) => {
-          swipe.onPointerDown(e)
+          onTouch()
+          dragged.current = false
           zoom.onPointerDown(e)
           // A second finger is for the zoom.
           drag.current = e.isPrimary ? { ...spot(e), moved: false } : null
@@ -267,13 +254,11 @@ export function SplitMapChart({
           zoom.onPointerUp(e)
           const from = drag.current
           drag.current = null
-          if (from?.moved && lasso.end()) swiped.current = true
+          if (from?.moved && lasso.end()) dragged.current = true
           else lasso.cancel()
-          // The fingers of a zoom end apart: that is no swipe.
-          if (!swiped.current) swipe.onPointerUp(e)
         }}
         onClick={(e) => {
-          if (e.target !== e.currentTarget || swiped.current) return
+          if (e.target !== e.currentTarget || dragged.current) return
           lasso.tap(spot(e as unknown as React.PointerEvent), false)
           setPointed(null)
         }}
@@ -365,7 +350,7 @@ export function SplitMapChart({
             if (e.pointerType === "mouse") setPointed(null)
           }}
           onClick={(e) => {
-            if (swiped.current) return
+            if (dragged.current) return
             const here = under(e.clientX, e.clientY)
             const at = hovered === null ? -1 : here.indexOf(hovered)
             if (at === 0 && here.length === 1 && opens(here[0])) return enter(here[0])

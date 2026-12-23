@@ -33,7 +33,6 @@ export function StringsChart({
   playing,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Strings
@@ -43,7 +42,6 @@ export function StringsChart({
   playing: boolean
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { lines } = scene
@@ -376,7 +374,6 @@ export function StringsChart({
       const hit = p && p.x >= frame.x - 6 ? find(p) : null
       setHot((h) => (h?.wire === hit?.wire && h?.step === hit?.step ? h : hit))
     },
-    onStep,
     onTouch,
   })
 

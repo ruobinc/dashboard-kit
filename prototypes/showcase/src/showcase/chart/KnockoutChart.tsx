@@ -30,7 +30,6 @@ export function KnockoutChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Knockout
@@ -41,7 +40,6 @@ export function KnockoutChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { towers } = scene
@@ -241,7 +239,6 @@ export function KnockoutChart({
       const found = p && e ? e.at(p) : null
       setHot((h) => (!found ? null : h?.tower === found.tower && h.part === found.block.part ? h : { tower: found.tower, part: found.block.part, spot: spotOf(e!, found.tower, found.block) }))
     },
-    onStep,
     onTouch,
   })
 

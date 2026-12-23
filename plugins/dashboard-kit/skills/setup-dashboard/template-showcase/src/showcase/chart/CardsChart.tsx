@@ -36,7 +36,6 @@ export function CardsChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Cards
@@ -45,7 +44,6 @@ export function CardsChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const scene = data.scenes[index]
@@ -281,7 +279,6 @@ export function CardsChart({
       raise(i)
       setHot(i >= 0 && table.includes(i) ? rowAt(p) : null)
     },
-    onStep,
     onTouch,
   })
 

@@ -92,6 +92,45 @@ export const SCORES = {
     score: 0.2 + 0.45 * clamp((share - over / peaks) / 0.25),
     why: { en: `${over} of ${peaks} ${unit}s lie above the average and make ${percent(share)} of the total`, ja: ((n) => `${peaks}${n}のうち${over}${n}が平均を超え、全体の${percent(share)}を占める`)({ day: "日", month: "か月", thing: "件" }[unit]) },
   }),
+  jackbox: (facts) => causes(facts, 0.05),
+  hops: (facts) => causes(facts, 0),
+  flow: ({ columns, off, from, to }) => ({
+    score: 0.25 + (columns > 2 ? 0.1 : 0) + 0.45 * clamp(off / 0.25),
+    why: off < 0.03 ? { en: `${to.en} are fed by all parts alike`, ja: `${to.ja}ごとの中身がほとんど同じ` } : { en: `from ${from.en} to ${to.en}: ${Math.round(off * 100)}% runs otherwise than if all were alike`, ja: `${from.ja}から${to.ja}へ。どれも同じ中身だった場合と${Math.round(off * 100)}%違う` },
+  }),
+  trail: ({ things, turned, by }) => ({
+    score: 0.25 + 0.45 * clamp(turned / things / 0.5) + 0.05 * clamp((things - 3) / 5),
+    why: turned === 0 ? { en: "nothing went from growing to shrinking or back", ja: "増減の向きが変わったものがない" } : { en: `${by.en}: ${turned} of ${things} went from growing to shrinking or back`, ja: `${by.ja}では、${things}件のうち${turned}件が、途中で増減の向きを変えた` },
+  }),
+  coil: ({ length, line, unit }) => ({
+    score: 0.15 + 0.6 * clamp((line - 0.2) / 0.6),
+    why: line < 0.5 ? { en: `nothing clearly comes back (${percent(line)} in line at best)`, ja: `はっきりしたくり返しがない（そろい方は最大${percent(line)}）` } : { en: `the peaks come back every ${length} ${unit}s (${percent(Math.min(line, 0.99))} in line)`, ja: `${length}${{ day: "日", month: "か月" }[unit]}ごとに山がくり返す（そろい方${percent(Math.min(line, 0.99))}）` },
+  }),
+  dice: ({ things, sides, clear }) => ({
+    score: 0.2 + 0.4 * clamp(clear / 4) + 0.1 * clamp((things - 8) / 20),
+    why: { en: `${things} things with ${sides} numbers each; ${clear} pairs of them go together clearly`, ja: `${things}件に${sides}つずつの数字があり、はっきり関係のある組が${clear}つある` },
+  }),
+  // The same data for three: the plane tells whether changes are shared, the curtain who carries them, the cloth who left the rest.
+  town: ({ things, parts, shared, lone, by }) => ({
+    score: 0.3 + 0.35 * clamp((shared + lone) / parts) + 0.1 * clamp((things - 3) / 5),
+    why: { en: `${by.en}: of ${parts} parts, ${shared} moved the same way in nearly all ${things}, ${lone} by the work of one`, ja: `${by.ja}では、${parts}つの中身のうち、ほぼ全部で同じ向きに動いたものが${shared}つ、1件がほとんどを動かしたものが${lone}つ` },
+  }),
+  curtain: ({ things, most, by }) => ({
+    score: 0.3 + 0.4 * clamp((most - 1 / things) / 0.4),
+    why: { en: `${by.en}: one of ${things} alone makes ${percent(most)} of all the movement`, ja: `${by.ja}では、${things}件のうち1件だけで、動き全体の${percent(most)}を占める` },
+  }),
+  cloth: ({ things, own, by }) => ({
+    score: 0.25 + 0.5 * clamp(own / 0.8),
+    why: { en: `${by.en}: ${percent(own)} of the movement in ${things} is not common to all`, ja: `${by.ja}では、${things}件の動きのうち${percent(own)}が、全体に共通でない、それぞれだけの動き` },
+  }),
+}
+
+/** The same data for two layouts: when hardly anything has a part that pulls the other way or a clear largest one, there is little to take apart. */
+function causes({ things, split, against, by }, more) {
+  return {
+    score: 0.25 + more + 0.25 * clamp(split / things) + 0.25 * clamp(against / things / 0.6),
+    why: { en: `${by.en}: in ${against} of ${things}, some parts grew while others shrank`, ja: `${by.ja}では、${things}件のうち${against}件で、増えた中身と減った中身が混ざっている` },
+  }
 }
 
 /** The facts SCORES asks for, read from a model that was loaded for the layout. */
@@ -207,6 +246,48 @@ async function measure(layout, model, load) {
       return { over: over.length, peaks: s.peaks.length, share: sum(over.map((i) => s.peaks[i].value)) / water.total, unit: s.kind === "day" || s.kind === "month" ? s.kind : "thing" }
     })
     return facts.sort((a, b) => b.share - b.over / b.peaks - (a.share - a.over / a.peaks))[0]
+  }
+  if (layout === "jackbox" || layout === "hops") {
+    const { causesData, mainParts } = await load("src/showcase/data/causes.ts")
+    const scene = asked(causesData(model).scenes)
+    const { things } = scene
+    return { by: by(scene), things: things.length, split: things.filter((o) => o.parts.length > 1).length, against: things.filter((o) => o.parts.length > 1 && mainParts(o).against !== null).length }
+  }
+  if (layout === "flow") {
+    const { flowData, uneven } = await load("src/showcase/data/flow.ts")
+    const [scene] = flowData(model).scenes
+    return { columns: scene.columns.length, off: uneven(scene), from: by(scene.columns[0]), to: by(scene.columns.at(-1)) }
+  }
+  if (layout === "trail") {
+    const { growth, trailData } = await load("src/showcase/data/trail.ts")
+    const scene = asked(trailData(model).scenes)
+    const { things } = scene
+    // Clearly on one side at one moment and on the other at another.
+    const turned = things.filter((o) => {
+      const all = o.now.map((_, i) => growth(o, i))
+      return Math.min(...all) < -0.02 && Math.max(...all) > 0.02
+    }).length
+    return { by: by(scene), things: things.length, turned }
+  }
+  if (layout === "coil") {
+    const { unit, turns } = (await load("src/showcase/data/coil.ts")).coilData(model)
+    return { unit, length: turns[0].length, line: turns[0].aligned }
+  }
+  if (layout === "dice") {
+    const { diceData, sameWhole } = await load("src/showcase/data/dice.ts")
+    const { things, sides, pairs } = diceData(model)
+    const clear = sum(pairs.map((row, i) => row.filter((p, j) => j > i && p.clear && !sameWhole(sides[i], sides[j])).length))
+    return { things: things.length, sides: sides.length, clear }
+  }
+  if (layout === "town" || layout === "curtain" || layout === "cloth") {
+    const { apart, gridData, verdict } = await load("src/showcase/data/grid.ts")
+    const grid = gridData(model, layout)
+    const scene = asked(grid.scenes)
+    const { things, parts } = scene
+    const says = parts.map((_, i) => verdict(things, i).says)
+    const moved = things.map((o) => sum(o.cells.map((c) => Math.abs(c.change))))
+    const [own, shared] = ["own", "shared"].map((key) => sum(things.flatMap((_, i) => parts.map((_, j) => Math.abs(apart(grid, scene, i, j)[key])))))
+    return { by: by(scene), things: things.length, parts: parts.length, shared: says.filter((s) => s === "shared").length, lone: says.filter((s) => s === "one").length, most: Math.max(...moved) / sum(moved), own: own / (own + shared) }
   }
   return {}
 }

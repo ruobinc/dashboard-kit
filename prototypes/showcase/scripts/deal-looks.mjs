@@ -17,7 +17,7 @@
 //     this data loses one. Between equals the data decides, by the score; without a CSV, the order below.
 //   - The second and third answer another question than the ones before them (`family`), unless the
 //     user's words ask for them. The layouts that set two things side by side (Face-off, Zipper, Hand of
-//     cards, Balance) never meet in one deal. The Mosaic is never dealt.
+//     cards, Balance) never meet in one deal. What has `dealt: false` below (Mosaic, Jack-in-the-box, Stepping stones, Coil) is never dealt.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick
@@ -202,6 +202,92 @@ export const LAYOUTS = [
     keywords: ["above", "below", "exceed", "exceeded", "threshold", "at least", "good days", "peak days", "busy days", "how many days", "超えた", "超える", "上回", "以上の", "基準", "何日", "忙しい日", "多い日"],
     related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
   },
+  {
+    // Set aside with the stepping stones: the content is right, the way of showing it does not help to analyse (review/decisions.md, 2026-12-23).
+    name: "jackbox",
+    family: "causes",
+    dealt: false,
+    title: "Jack-in-the-box",
+    summary: "Open one thing: the parts of its change jump out on springs, up or down; push one back in to see the change without it",
+    grains: ["daily", "monthly"],
+    keywords: ["what made it grow", "what drove", "drivers", "why did", "behind the change", "contributed", "contribution", "何のせい", "なぜ増え", "なぜ減", "要因", "原因", "増減の内訳", "寄与", "理由"],
+    related: ["grew", "growth", "touch", "event", "exhibition", "伸び", "増減", "触", "展示会", "イベント"],
+  },
+  {
+    name: "hops",
+    family: "causes",
+    dealt: false,
+    title: "Stepping stones",
+    summary: "Open one thing: it hops from where it was to where it is, one hop for each part of its change; take a hop out to see where it would land",
+    grains: ["daily", "monthly"],
+    keywords: ["step by step", "bridge", "waterfall", "from before to now", "how it got", "ウォーターフォール", "積み上げ", "順にたど", "どうやって増え", "前から今"],
+    related: ["what drove", "drivers", "why did", "grew", "growth", "touch", "何のせい", "要因", "原因", "増減", "伸び", "触"],
+  },
+  {
+    name: "flow",
+    family: "through",
+    title: "Flow",
+    summary: "The total as a river of balls from one field through the breakdown to another; close a bar and see what still runs and who loses most",
+    grains: ["daily", "monthly"],
+    keywords: ["flow", "flows", "stream", "from where to where", "where does it go", "where it goes", "path", "sankey", "through which", "流れ", "どこから", "どこへ", "経路", "サンキー", "つながり"],
+    related: ["made of", "composition", "share", "breakdown", "depend", "touch", "event", "exhibition", "内訳", "構成", "依存", "触", "展示会", "イベント"],
+  },
+  {
+    name: "trail",
+    family: "time",
+    title: "Trails",
+    summary: "Every thing wanders by its amount and its growth; pull one along its way and time follows for all",
+    grains: ["daily", "monthly"],
+    keywords: ["how did it get", "came to where", "path over time", "trajectory", "momentum", "軌跡", "どうやってここまで", "道のり", "勢い", "動き方"],
+    related: ["over time", "trend", "growth", "grew", "changed", "touch", "推移", "伸び", "時間", "変化", "触"],
+  },
+  {
+    // Kept and checked, but never dealt: its meaning did not come across to the owner (review/decisions.md, 2026-12-23).
+    name: "coil",
+    family: "time",
+    dealt: false,
+    title: "Coil",
+    summary: "The days as one tape, rolled up: with the right number of days to a turn the peaks fall into line; pull it and it rolls out",
+    grains: ["daily", "monthly"],
+    keywords: ["repeat", "repeats", "cycle", "cycles", "weekly rhythm", "seasonal", "season", "every week", "periodic", "habit", "ぜんまい", "くり返し", "繰り返し", "周期", "曜日", "季節", "毎週"],
+    related: ["day", "weekday", "over time", "pattern", "touch", "event", "exhibition", "日", "推移", "パターン", "触", "展示会", "イベント"],
+  },
+  {
+    name: "dice",
+    family: "relation",
+    title: "Dice",
+    summary: "Every thing a dot in a box of its numbers; roll it and another number comes to the front, so two that go together show",
+    grains: ["daily", "monthly"],
+    keywords: ["related", "relation", "correlation", "correlate", "goes with", "go together", "depends on", "scatter", "サイコロ", "関係", "相関", "散布", "関連", "連動"],
+    related: ["compare", "alike", "what else", "touch", "event", "exhibition", "比べ", "似", "触", "展示会", "イベント"],
+  },
+  {
+    name: "town",
+    family: "causes",
+    title: "Turning town",
+    summary: "The changes of every thing by every part as pillars on a plane; turn it and they fall together by part, or by thing: common to all, or the work of one",
+    grains: ["daily", "monthly"],
+    keywords: ["common to all", "everywhere or", "only in one", "across all", "side by side in 3d", "回す街", "どこでも", "全体に共通", "共通", "一部だけ", "3D", "立体"],
+    related: ["what drove", "drivers", "why did", "grew", "growth", "compare", "touch", "event", "exhibition", "何のせい", "要因", "増減", "伸び", "比べ", "触", "展示会", "イベント"],
+  },
+  {
+    name: "curtain",
+    family: "causes",
+    title: "Bead curtain",
+    summary: "Every thing a string of beads across the parts, each bead where its change lies; pull one out and the totals say what is left without it",
+    grains: ["daily", "monthly"],
+    keywords: ["what each contributed", "contributed most", "without that one", "carried by", "driven by one", "玉すだれ", "だれのおかげ", "どこのおかげ", "けん引", "牽引", "頼って"],
+    related: ["what drove", "drivers", "why did", "grew", "growth", "touch", "event", "exhibition", "何のせい", "要因", "寄与", "増減", "伸び", "触", "展示会", "イベント"],
+  },
+  {
+    name: "cloth",
+    family: "causes",
+    title: "Tablecloth",
+    summary: "The change of every part of every thing under a cloth as high as what all have in common; pull it away and only what is its own stays",
+    grains: ["daily", "monthly"],
+    keywords: ["more than the others", "beyond the trend", "above the trend", "against the trend", "outperform", "underperform", "stands out", "テーブルクロス", "全体の伸びを除", "それだけの", "実力", "全体より", "平均より伸び"],
+    related: ["what drove", "drivers", "why did", "unusual", "grew", "growth", "touch", "event", "exhibition", "何のせい", "要因", "目立つ", "増減", "伸び", "触", "展示会", "イベント"],
+  },
 ]
 
 /**
@@ -209,11 +295,15 @@ export const LAYOUTS = [
  * sentence, because words alone miss ("what it would take" is not "what would it take").
  */
 export const ASKS = {
-  change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "guess", "stage"] },
+  change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "trail", "guess", "stage"] },
   parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
+  through: { means: "where it comes from and where it goes: which of one field run into which of another", layouts: ["flow", "cards", "faceoff"] },
+  repeats: { means: "whether something comes back, and how often: every week, every season", layouts: ["stage", "water", "strings"] },
+  relate: { means: "which two numbers of the items go together: whether the large ones also grow", layouts: ["dice", "magnets", "splitmap"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
-  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["stage", "deck", "timeline"] },
+  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["town", "curtain", "cloth", "stage"] },
+  common: { means: "whether a change is common to all items or the work of one, and who went against the rest", layouts: ["cloth", "town", "curtain"] },
   "what-if": { means: "what it would take: to pass someone, reach a target, bring something down", layouts: ["balloons", "timeline", "droplets"] },
   compare: { means: "how two of them compare", layouts: ["faceoff", "zipper", "cards"] },
   gap: { means: "when one caught up with or overtook another, how the gap moved", layouts: ["zipper", "faceoff", "timeline"] },

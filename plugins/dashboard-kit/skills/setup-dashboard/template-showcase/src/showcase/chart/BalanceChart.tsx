@@ -27,7 +27,6 @@ export function BalanceChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Balance
@@ -36,7 +35,6 @@ export function BalanceChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { things } = scene
@@ -245,7 +243,6 @@ export function BalanceChart({
         return { thing, spot: { x: w.x - w.radius, y: w.y - w.radius, width: 2 * w.radius, height: 2 * w.radius } }
       })
     },
-    onStep,
     onTouch,
   })
 

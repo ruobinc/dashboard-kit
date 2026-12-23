@@ -48,3 +48,18 @@ export function drawChips(g: CanvasRenderingContext2D, css: CSSStyleDeclaration,
 
 /** The chip under a point, a finger's width around it included. */
 export const chipAt = (chips: readonly Chip[], p: { x: number; y: number }) => chips.find((c) => p.x > c.x - 4 && p.x < c.x + c.width + 4 && Math.abs(p.y - c.y - c.height / 2) < Math.max(22, c.height / 2)) ?? null
+
+/** Chips to choose one of: the chosen one is filled. */
+export function drawChoice(g: CanvasRenderingContext2D, css: CSSStyleDeclaration, chips: readonly Chip[], chosen: number, size: number) {
+  const ink = css.getPropertyValue("--ink")
+  chips.forEach((c, i) => {
+    g.beginPath()
+    g.roundRect(c.x, c.y, c.width, c.height, c.height / 2)
+    g.fillStyle = g.strokeStyle = i === chosen ? ink : css.getPropertyValue("--ink-muted")
+    g.lineWidth = 1.2
+    if (i === chosen) g.fill()
+    else g.stroke()
+    g.fillStyle = i === chosen ? css.getPropertyValue("--stage") : ink
+    drawName(g, css, c.text, { x: c.x + c.width / 2, y: c.y + c.height / 2 + 0.5 }, c.width - size, size, 600)
+  })
+}

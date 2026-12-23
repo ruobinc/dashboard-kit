@@ -842,6 +842,57 @@ export async function dataFit(recipe, fields, shown = {}) {
     const { least, steps, peaks } = LIMITS.water
     if (!waterData(model)) errors.push(`layout "water" needs ${steps} or more days or months, or a field with ${least} to ${peaks} things`)
   }
+  if (recipe.layout === "jackbox" || recipe.layout === "hops") {
+    const { causesData, mainParts } = await load("src/showcase/data/causes.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const causes = causesData(model)
+    if (!causes) errors.push(`layout "${recipe.layout}" needs rows in the period before, and a field with ${LIMITS.jackbox.least} or more things whose change has several parts (values of the series)`)
+    else {
+      const cut = causes.scenes.find((s) => s.things.length < s.of)
+      if (cut) notes.push(`${recipe.layout}: ${cut.things.length} of ${cut.of} things stand there, those that changed most, and the screen says so; tell the user`)
+      if (causes.scenes[0].things.every((o) => o.parts.length < 2 || mainParts(o).against === null)) notes.push(`${recipe.layout}: in every thing all parts moved the same way; another series tells more`)
+    }
+  }
+  if (recipe.layout === "flow") {
+    const { flowData, uneven } = await load("src/showcase/data/flow.ts")
+    const flow = flowData(model)
+    if (!flow) errors.push('layout "flow" needs two or more series and another field (the filter or a view\'s) with two or more values')
+    else {
+      if (flow.scenes[0].columns.length < 3) notes.push("flow: the river has two columns; a filter and a { field } view that do not belong to one another (region and payment, not region and country) give it three")
+      if (flow.scenes.every((s) => uneven(s) < 0.03)) notes.push("flow: every end is fed by all parts alike, so closing one tells little; another series tells more")
+    }
+  }
+  if (recipe.layout === "trail") {
+    const { trailData } = await load("src/showcase/data/trail.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const trail = trailData(model)
+    if (!trail) errors.push(`layout "trail" needs a period of ${LIMITS.trail.days + LIMITS.trail.moments - 1} days or ${LIMITS.trail.months + LIMITS.trail.moments - 1} months or more, the period before it, and ${LIMITS.trail.least} or more things with an amount in every ${LIMITS.trail.days} days (or ${LIMITS.trail.months} months)`)
+    else for (const s of trail.scenes) if (s.things.length < s.of) notes.push(`trail: "${s.id}" shows ${s.things.length} of ${s.of} things, the largest of those that are there all the time, and the screen says so; tell the user`)
+  }
+  if (recipe.layout === "coil") {
+    const { coilData, LINED } = await load("src/showcase/data/coil.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const coil = coilData(model)
+    if (!coil) errors.push(`layout "coil" needs ${LIMITS.coil.days} days or ${LIMITS.coil.months} months in the period and the one before it together`)
+    else if (coil.turns[0].aligned < LINED) notes.push("coil: nothing comes back clearly at any length of a turn; the screen says so, tell the user, or choose another layout")
+  }
+  if (recipe.layout === "dice") {
+    const { diceData, sameWhole } = await load("src/showcase/data/dice.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const dice = diceData(model)
+    if (!dice) errors.push(`layout "dice" needs a field with ${LIMITS.dice.least} or more things that were there in both periods, and three or more properties in which they differ`)
+    else {
+      if (dice.things.length > LIMITS.magnets.things) errors.push(`layout "dice": ${dice.things.length} things are too many to tell apart (${LIMITS.magnets.things} at most); rank a coarser field, or use another layout`)
+      if (!dice.pairs.some((row, i) => row.some((p, j) => j > i && p.clear && !sameWhole(dice.sides[i], dice.sides[j])))) notes.push("dice: no two numbers go together clearly; the screen says so, tell the user, or add a ratio KPI (divide)")
+    }
+  }
+  if (recipe.layout === "town" || recipe.layout === "curtain" || recipe.layout === "cloth") {
+    const { gridData } = await load("src/showcase/data/grid.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const grid = gridData(model, recipe.layout)
+    if (!grid) errors.push(`layout "${recipe.layout}" needs rows in the period before, two or more series, and a field with ${LIMITS[recipe.layout].least} or more things`)
+    else for (const s of grid.scenes) if (s.things.length < s.of) notes.push(`${recipe.layout}: "${s.id}" shows ${s.things.length} of ${s.of} things, the largest, and the screen says so; tell the user`)
+  }
   // The numbers this layout draws, against the rows added up again (reconcile.mjs).
   if (errors.length === 0 && CLAIMS[recipe.layout ?? "stage"]) {
     const { compared, wrong } = await reconcile(recipe.layout ?? "stage", { model, records, fields })

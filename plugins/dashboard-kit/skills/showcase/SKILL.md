@@ -79,9 +79,13 @@ would take to bring it down"). Pass none when none fits:
 |---|---|
 | `change` | how the total or the ranking moved through the period |
 | `parts` | what the total is made of, where it comes from |
+| `through` | where it comes from and where it goes: which of one field run into which of another |
+| `repeats` | whether something comes back, and how often: every week, every season |
+| `relate` | which two numbers of the items go together: whether the large ones also grow |
 | `lead` | which items are the largest |
 | `grew` | which items grew and which shrank, what stands out |
 | `drove` | what made it grow or shrink: which parts added, which took away |
+| `common` | whether a change is common to all items or the work of one, and who went against the rest |
 | `what-if` | what it would take: to pass someone, reach a target, bring something down |
 | `compare` | how two of them compare |
 | `gap` | when one caught up with or overtook another, how the gap moved |

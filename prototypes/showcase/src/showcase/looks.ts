@@ -73,8 +73,14 @@ export const KNOCKOUT_MOTION = { wait: 2200, show: 4600 } as const
 export const BALANCE_MOTION = { wait: 900, each: 260 } as const
 /** The water layout: when the water comes up to the average, in ms. */
 export const WATER_MOTION = { wait: 1100 } as const
+/** The jack-in-the-box and the stepping stones: when the first thing opens by itself, in ms. */
+export const CAUSES_MOTION = { wait: 2400 } as const
+/** Town, bead curtain and tablecloth while they play: how long the picture stands before it is turned, pulled out or uncovered, in ms. */
+export const GRID_MOTION = { wait: 2300 } as const
 /** The same for the layouts that play with one thing (plays.ts). */
 export const PLAY_SCENE_MS = 7000
+/** The trails take their time: one run, then a few seconds to read what it came to. */
+export const TRAIL_SCENE_MS = 18000
 
 export const LOOK_MOTION: Record<LookName, LookMotion> = {
   // Settles quietly, like a page turning.

@@ -33,7 +33,6 @@ export function WaterChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Water
@@ -44,7 +43,6 @@ export function WaterChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { peaks, mean } = scene
@@ -294,9 +292,7 @@ export function WaterChart({
       const peak = p && e ? e.at(p) : null
       setHot((h) => (peak === null ? null : h?.peak === peak ? h : { peak, spot: spotOf(e!, peak) }))
     },
-    onStep,
     onTouch,
-    upright: true,
   })
 
   const over = hot && peaks[hot.peak]

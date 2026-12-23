@@ -37,7 +37,6 @@ export function BalloonsChart({
   acts,
   plot,
   onSay,
-  onStep,
   onTouch,
 }: {
   data: Balloons
@@ -46,7 +45,6 @@ export function BalloonsChart({
   acts: number
   plot: Rect
   onSay: (saying: Saying) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const { things } = scene
@@ -306,7 +304,6 @@ export function BalloonsChart({
       const thing = p && e ? e.at(p) : null
       setHot((h) => (thing === null ? null : h?.thing === thing ? h : { thing, spot: spotOf(e!, thing) }))
     },
-    onStep,
     onTouch,
   })
 

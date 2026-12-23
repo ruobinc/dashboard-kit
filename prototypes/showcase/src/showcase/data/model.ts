@@ -120,10 +120,10 @@ export class ShowcaseModel {
     const span = `${n} ${unit === "month" ? "months" : "days"}`
     if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${span}: the data needs twice the period`)
     errors.push(...this.dateProblems(unit, n, span))
-    const { base, split, versus, groups } = this.data.rows
+    const { base, split, previousSplit, versus, groups } = this.data.rows
     // The views' groups count only where the layout draws them.
     const drawn = ["stage", "deck", "particles", "mosaic"].includes(this.recipe.layout ?? "stage") ? Object.values(groups) : []
-    if ([base, split ?? [], versus ?? [], ...drawn].some((rows) => rows.some((r) => Number(r[data.measure.field] ?? 0) < 0))) {
+    if ([base, split ?? [], previousSplit ?? [], versus ?? [], ...drawn].some((rows) => rows.some((r) => Number(r[data.measure.field] ?? 0) < 0))) {
       const layout = this.recipe.layout ?? "stage"
       if (NEEDS_POSITIVE.includes(layout)) errors.push(`layout "${layout}": "${data.measure.field}" has totals below zero, which it would show as nothing; use layout "stage" or "timeline", or a measure without returns`)
       else notes.push(`"${data.measure.field}" has totals below zero; most charts show them as nothing, so say so to the user or use a measure without returns`)

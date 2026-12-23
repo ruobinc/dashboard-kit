@@ -110,7 +110,7 @@ test("the layouts to play with come by their own words, and only one of them set
 })
 
 test("a layout the data does not fit is never dealt, and one that would say little steps back", () => {
-  const all = Object.fromEntries(["particles", "faceoff", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water"].map((n) => [n, { error: "below zero" }]))
+  const all = Object.fromEntries(["particles", "faceoff", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail", "coil", "dice", "town", "curtain", "cloth"].map((n) => [n, { error: "below zero" }]))
   assert.deepEqual(deal(looks, { purpose: "guess", fits: all }).map((c) => c.layout), ["stage", "timeline", "deck"])
   // The user's own word still beats a weak score; the place alone does not.
   assert.equal(deal(looks, { purpose: "Workshop with a quiz", fits: { guess: { score: 0.1, why: "" } } })[0].layout, "guess")

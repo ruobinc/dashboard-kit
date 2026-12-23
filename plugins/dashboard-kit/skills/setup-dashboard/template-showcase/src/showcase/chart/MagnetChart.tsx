@@ -1,17 +1,16 @@
 import * as React from "react"
 
-import { formatDelta, formatPercent, t } from "@/i18n"
+import { t } from "@/i18n"
 
-import type { Magnets, Property } from "../data/magnets"
+import type { Magnets } from "../data/magnets"
 import { sum } from "../data/model"
-import { displayValue, formatKpi, measure, seriesName } from "../format"
-import { recipe } from "../recipe"
-import type { KpiKey } from "../recipe.types"
+import { displayValue } from "../format"
 import type { Selection } from "../select"
 import { Overlay } from "../stage/Overlay"
 import { bodyAt, nameOn } from "./balls"
 import { textWidth, type Rect } from "./layout"
 import { freePlace, MagnetEngine, magnetPlaces, magnetRadii, type Magnet } from "./magnetEngine"
+import { propertyName, propertyValue } from "./properties"
 import { RowsTooltip } from "./RowsTooltip"
 import { useBalls, type Point } from "./useBalls"
 import { useLasso } from "./useLasso"
@@ -29,21 +28,6 @@ const SHELF_ROW = 42
 const TAP = 5
 
 type Place = { x: number; y: number }
-
-function propertyName(p: Property) {
-  if (p.kind === "growth") return t.showcaseKit.sceneGrowth
-  if (p.kind === "size") return t.showcaseKit.magnetSize
-  return p.kind === "kpi" ? t.showcase.kpis[p.key as KpiKey] : seriesName(p.key)
-}
-
-function propertyValue(p: Property, i: number) {
-  const v = p.values[i]
-  if (v === null) return p.kind === "growth" ? t.showcaseKit.splitNew : "—"
-  if (p.kind === "growth") return formatDelta(v, { minimumFractionDigits: 1 }).text
-  if (p.kind === "size") return measure.figure(v)
-  if (p.kind === "series") return formatPercent(v, { maximumFractionDigits: 1 })
-  return formatKpi(v, recipe.kpis.find((k) => k.id === p.key)!)
-}
 
 /** Rows of pills, centered, from the top of the shelf down. */
 function shelfPlaces(widths: number[], plot: Rect): { places: Place[]; rows: number } {
@@ -75,7 +59,6 @@ export function MagnetChart({
   plot,
   selection,
   onSelect,
-  onStep,
   onTouch,
 }: {
   magnets: Magnets
@@ -87,7 +70,6 @@ export function MagnetChart({
   /** A lit group, as a series selection. */
   selection: Selection | null
   onSelect: (next: Selection | null) => void
-  onStep: (by: 1 | -1) => void
   onTouch: () => void
 }) {
   const shown = data.scenes[Math.min(scene, data.scenes.length - 1)]
@@ -226,7 +208,6 @@ export function MagnetChart({
       // A tap shows the values; a mouse, which shows them on hover, lights the group.
       if (mouse) onSelect(ball < 0 ? null : { kind: "series", series: data.roots[data.list[ball].root] })
     },
-    onStep,
     onTouch,
     lasso,
   })
@@ -259,7 +240,7 @@ export function MagnetChart({
   }
 
   const rows = hot
-    ? data.properties.filter((p) => p.kind === "size" || p.kind === "growth" || standing[p.id]).map((p) => ({ label: propertyName(p), value: propertyValue(p, hot.index) }))
+    ? data.properties.filter((p) => p.kind === "size" || p.kind === "growth" || standing[p.id]).map((p) => ({ label: propertyName(p), value: propertyValue(p, p.values[hot.index]) }))
     : []
   const group = (i: number) => displayValue(data.roots[data.list[i].root])
 
@@ -363,7 +344,7 @@ export function MagnetChart({
                 .map((_, i) => i)
                 .sort((a, b) => p.pull[b] - p.pull[a])
                 .slice(0, 5)
-                .map((i) => `${names[i]} ${propertyValue(p, i)}`)
+                .map((i) => `${names[i]} ${propertyValue(p, p.values[i])}`)
                 .join(", ")}
             </li>
           ))}

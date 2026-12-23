@@ -9,6 +9,14 @@ import { BalanceChart } from "./chart/BalanceChart"
 import { KnockoutChart } from "./chart/KnockoutChart"
 import { WaterChart } from "./chart/WaterChart"
 import { CardsChart } from "./chart/CardsChart"
+import { CausesChart } from "./chart/CausesChart"
+import { ClothChart } from "./chart/ClothChart"
+import { CoilChart } from "./chart/CoilChart"
+import { CurtainChart } from "./chart/CurtainChart"
+import { DiceChart } from "./chart/DiceChart"
+import { FlowChart } from "./chart/FlowChart"
+import { TownChart } from "./chart/TownChart"
+import { TrailChart } from "./chart/TrailChart"
 import { DropChart } from "./chart/DropChart"
 import { MagnetChart } from "./chart/MagnetChart"
 import { GuessChart } from "./chart/GuessChart"
@@ -19,6 +27,7 @@ import { ZipperChart } from "./chart/ZipperChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import { SplitMapChart } from "./chart/SplitMapChart"
+import { CONTROLS } from "./chart/usePress"
 import type { Scale } from "./chart/views"
 import { keepMover, sceneFact } from "./data/deck"
 import { OTHER, ShowcaseModel, sum, type Filter } from "./data/model"
@@ -32,7 +41,7 @@ import { openingPair, versusData } from "./data/versus"
 import type { Adjust } from "./data/timeline"
 import { loadShowcase, type ShowcaseData } from "./data/queries"
 import { displayValue } from "./format"
-import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, PLAY_SCENE_MS, SCENE_MS, type LookName } from "./looks"
+import { DROP_SCENE_MS, GUESS_SCENE_MS, LOOK_MOTION, LOOKS, PLAY_SCENE_MS, SCENE_MS, TRAIL_SCENE_MS, type LookName } from "./looks"
 import { hasFilter, hasSeriesSwitch, switchLayouts } from "./layoutFacts"
 import { LayoutSwitch } from "./parts/LayoutSwitch"
 import { playOf, playScenes } from "./plays"
@@ -317,20 +326,21 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     }
   }, [model, filter, spec, buckets, allBuckets, layout])
   React.useEffect(() => {
-    if (!sceneCount && !versus) return
-    // The arrow keys step through the scenes, or the opponents; on a control they keep their usual meaning.
+    // The arrow keys turn the deck's scenes and call the next opponent, as a swipe does; everywhere else only the scene
+    // bar changes the scene. On a control they keep their usual meaning.
+    if (layout !== "deck" && !versus) return
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button, input")) return
+      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.(CONTROLS)) return
       setPlaying(false)
       if (versus) return nextOpponent(e.key === "ArrowRight" ? 1 : -1)
       setScene((s) => (s + (e.key === "ArrowRight" ? 1 : sceneCount - 1)) % sceneCount)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [sceneCount, versus, nextOpponent])
+  }, [sceneCount, versus, nextOpponent, layout])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
-    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : layout === "trail" ? TRAIL_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
   }, [playing, sceneCount, versus, nextOpponent, play, layout])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
@@ -443,11 +453,8 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     },
   }
 
-  /** Swiping through the scenes (deck, mosaic, split map, drop, magnets, guess); any press stops playing. */
-  const sceneTouch = {
-    onStep: (by: 1 | -1) => setScene((s) => (s + by + sceneCount) % sceneCount),
-    onTouch: () => setPlaying(false),
-  }
+  /** Any press on the chart stops playing. */
+  const sceneTouch = { onTouch: () => setPlaying(false) }
 
   const slots = Object.fromEntries(
     (Object.entries(SLOT_PARTS[layout]) as [SlotName, PartName][]).map(([slot, name]) => {
@@ -514,6 +521,24 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
             play?.layout === "balance" && <BalanceChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "water" ? (
             play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "jackbox" || layout === "hops" ? (
+            (play?.layout === "jackbox" || play?.layout === "hops") && (
+              <CausesChart key={`${layout} ${play.data.scenes[scene].id}`} kind={layout} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            )
+          ) : layout === "flow" ? (
+            play?.layout === "flow" && <FlowChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "trail" ? (
+            play?.layout === "trail" && <TrailChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "coil" ? (
+            play?.layout === "coil" && <CoilChart data={play.data} turn={play.data.turns[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "town" ? (
+            play?.layout === "town" && <TownChart key={play.data.scenes[scene].id} scene={play.data.scenes[scene]} opens={!turned || playing} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "curtain" ? (
+            play?.layout === "curtain" && <CurtainChart key={play.data.scenes[scene].id} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "cloth" ? (
+            play?.layout === "cloth" && <ClothChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "dice" ? (
+            play?.layout === "dice" && <DiceChart data={play.data} scene={scene} opens={!turned} onScene={setScene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
@@ -547,7 +572,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
                 scale={scale}
                 spotlight={spotlight}
                 race={race}
-                deck={deck ? sceneTouch : undefined}
+                deck={deck ? { ...sceneTouch, onStep: (by) => setScene((s) => (s + by + sceneCount) % sceneCount) } : undefined}
               />
             )
           )

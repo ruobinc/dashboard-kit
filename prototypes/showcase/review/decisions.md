@@ -907,3 +907,85 @@ Gemini's code review of the pull request (27 points): 21 fixed, 5 not, 1 later; 
 - Magnets: beside the growth magnet, things that shrank carry a small ▼.
 - Balloons: the result is "→ Past Juices, to no. 5"; "if" stands only in the line above it.
 - `npm run shots` took the layout buttons for scenes and so shot scenes twice; it counts the scenes only.
+
+### What made this one grow (2026-12-22, prototype)
+
+The owner agreed to the order: first a movement that shows what one thing's change is made of, then flow, trails, spiral, dice. It is a new direction, so three playable ideas come before any build: stepping stones, tug of war, jack-in-the-box (`review/plan-why/`).
+
+The owner picked the jack-in-the-box and the stepping stones; the tug of war is not built. Built as `jackbox` and `hops` (`review/stop-ad-jackbox-hops/`). Decided on the way:
+
+- One data module and one chart for both, so their numbers cannot differ. "Other" is never named as the largest part.
+- Later: `check:showcase` should notice empty rows from stray line ends in a CSV.
+
+### Flow and trails in the kit (2026-12-23)
+
+Built as `flow` and `trail` (`review/stop-ae-flow-trail/`), in the owner's order; spiral and dice are next. Decided on the way:
+
+- A closed bar is arithmetic ("without it"), never a forecast; the real total always stands beside it. Playing may close a bar by itself, a screen at rest never does.
+- The rule against Sankey charts holds for views. `flow` is a layout of its own, because its streams answer the hand.
+- Trails compare a moment (7 days or 3 months) with the same moment one period earlier, and say so in days or months.
+- Later: the dates of the period on every layout; a warning when the last month of a file is not over yet.
+
+### Coil and dice in the kit (2026-12-23)
+
+Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the agreed order. Decided on the way:
+
+- A headline says what is so ("Every 7 days"), not how it was measured; the share in line stands in the note, and is never rounded up to 100%.
+- Two numbers "go together" from a rank correlation of 0.6; from 0.3 (more among few things) they do so "loosely". When it comes only from groups lying apart, the note says so.
+- The dice open on the size when anything goes with it clearly. A tab changes only what is across.
+- Every rolled-up bar of the coil is equally wide, so no turn looks like more than another.
+- Later: a filter by the color key on all layouts; how the turns grew from one to the next.
+
+### The owner touched flow, trails, coil and dice (2026-12-23)
+
+- Dice: "very good, comparing several things in 3D is easy to read". It stays as it is.
+- Coil: "I do not understand it". Set aside like the Mosaic: the code stays and is tested, no pick page shows it, no words bring it.
+- Flow: "what does region → product → country mean?". A field that belongs to another one never stands at the other end of the river: it gets a river of two columns. Every column carries its
+  name, the headline says the way and the widest stream.
+- Trails: "too fast, and I can not see what to read from it". One run takes 12 seconds instead of 5. The thing that turned most is lit and the others step back; the headline says what became of it
+  in words ("Growing faster", "Now shrinking"), the note from what to what, and a ring marks where it started.
+
+### Flow settled, trails once more, jack-in-the-box and stepping stones set aside (2026-12-23)
+
+- Flow: "it feels good now". It stays as it is.
+- Trails: "good now too, but the way is a little hard to see; it would be great if the change were easy to read". The view goes near to the chosen way when it is short (at most 3.2 times, a press
+  beside the circles shows all again), never while a finger holds a circle. The way lies on top, from thin and pale to thick and full, with a dated point every 7 days (or 3 months); the chosen
+  circle lets it show through. The words stand off the line.
+- Jack-in-the-box and stepping stones: "as ways of showing they are of little use for analysis, but the content is good". Both are set aside like the coil; `data/causes.ts` stays for what comes next.
+  The ask "what drove it" is answered by the stage's bridge, for the whole and not for one item.
+- Trails, later that day: "better now, but moving left and right switches to the next tab; it would be nice to move inside the same one". A drag beside the circles moves the view, the arrow keys
+  go through time, and only the tabs change the scene.
+- Flow, later that day: "it would be good to see the difference in volume from the balls that come out on the left, or their number". Balls wait in front of every source, each a round amount, so
+  their number is its amount; a part of a ball is drawn smaller. The grains leave through a mouth of the same height, so more of them come out closer together.
+- Flow, once more: "show by the number of balls how much runs from every region to coffee, and from coffee to every way to pay; the balls on the left are not needed then". Every stream holds
+  exactly as many balls as its amount has, in as many files as they need; the last one is smaller when it is part of a ball, so no stream is empty. One speed everywhere, because another speed would
+  change how many one seems to see. With many streams a ball stands for more (at most 800 in all, 450 on a phone).
+- Trails, once more: "good; how about scrolling to set the zoom". The wheel zooms around the pointer (up to 8 times), two fingers do on a phone, sideways it moves. At the end of the zoom the
+  scroll goes on to the page around, but not within the same gesture.
+- Only the scene bar changes the scene, in every layout but the deck and the face-off, where turning over is the point: whoever just missed an object was thrown into another scene. The arrow keys
+  follow the same rule. On a finger's screen the bar's buttons are 44 px high, on an upright phone the bar takes the whole width and long names two lines.
+- Three prototypes that set the parts of many things side by side (`plan-compare/`): the owner chose all three (turning town, bead curtain, tablecloth).
+- Flow and trails, after the balls per stream and the zoom: "oh, this feels good". Both stay as they are.
+
+### Changes side by side: turning town, bead curtain, tablecloth (2026-12-23)
+
+- All three stand on the same numbers (`data/grid.ts`: every thing of a scene by every value of the series, now and before). They differ in what they tell: the town whether a change is common or
+  the work of one, the curtain who carries it and what is left without them, the cloth who did better or worse than the trend.
+- The trend is the growth of the same part over **all** things, not of the whole screen: "sandwiches in Brazil" is held against sandwiches everywhere. The words on the screen name it ("the pace
+  of all sandwiches").
+- "Common" means three quarters of the things went the same way; "the work of one" means one made more than 40% of what went that way. Both are counts, and the count stands beside them.
+- Asks: `drove` ("what made it grow") now leads to these three, which answer it for every thing at once; new ask `common`.
+- Report: `stop-ah-change-side-by-side/`.
+- After the Sonnet trial and two first-time viewers: once the cloth is off, the headline says that it is a difference and names the change itself, because the bars read as real growth. Pillars of
+  what fell show through the floor as strongly as those of what grew. Up to 16 things stand in the town and under the cloth.
+- Water: the average is that of the days that have rows. With closed days in the data it was too low, and the layout was left out.
+- Later: on an upright phone the cloth's bars are hairlines with more than ten things; the counts of the bead curtain lie close to its beads there.
+
+### Gemini's review of pull request 9 (2026-12-23)
+
+- 32 findings, each tried first: 23 fixed, 8 declined, 1 later. The table is in `stop-ai-gemini-pr9/report.md`.
+- "Common" and "the work of one" once more: one that made more than half of a change is named, even when all went the same way. A change that the others took half back is not common. One is
+  named only when it is at least half as large again as the next.
+- A drag that the system or a second finger takes away never counts: everything goes back to where it was.
+- `reconcile.mjs` also works out the words and names of a headline from the rows, not only its numbers.
+- Later: play shows what the first tab does before it goes on to the next one.

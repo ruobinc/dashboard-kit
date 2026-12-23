@@ -37,8 +37,10 @@ export function waterData(model: ShowcaseModel): Water | null {
   const mean = (peaks: readonly Peak[]) => sum(peaks.map((p) => p.value)) / peaks.length
   const scenes: WaterScene[] = []
   if (steps.length >= LIMITS.water.steps) {
+    // A day without a row (closed on Sundays) does not pull the average down.
+    const open = new Set(model.data.rows.base.map((row) => String(row[model.recipe.data.date]).slice(0, unit === "day" ? 10 : 7))).size
     const peaks = steps.map((b) => ({ id: b.id, value: sum(b.values), color: unit === "day" && isWeekend(b.id) ? 1 : 0 }))
-    scenes.push({ id: unit, kind: unit, peaks, colors: unit === "day" ? ["weekday", "weekend"] : [], mean: mean(peaks) })
+    scenes.push({ id: unit, kind: unit, peaks, colors: unit === "day" ? ["weekday", "weekend"] : [], mean: sum(peaks.map((p) => p.value)) / open })
   }
   for (const s of [...all.scenes].sort((a, b) => b.things.length - a.things.length)) {
     if (s.things.length < least || s.things.length > most) continue

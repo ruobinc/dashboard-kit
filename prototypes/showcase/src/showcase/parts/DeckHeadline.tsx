@@ -1,14 +1,13 @@
 import { formatPercent, t } from "@/i18n"
 
 import type { DeckRest, SceneFact } from "../data/deck"
-import { dayLabel, displayValue, measure, monthLabel, weekdayLong, withPeriod } from "../format"
+import { dayLabel, displayValue, measure, monthLabel, signed, weekdayLong, withPeriod } from "../format"
 import { recipe } from "../recipe"
 import { useShowcase } from "../state"
 import { Delta } from "./internal"
 import { useRoll } from "./useRoll"
 
 const share = (v: number) => formatPercent(v, { maximumFractionDigits: 1 })
-const signed = (v: number, text: string) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${text}`
 const good = recipe.data.measure.good ?? "up"
 const tone = (change: number) => (change === 0 ? "" : change > 0 === (good === "up") ? "text-positive" : "text-negative")
 

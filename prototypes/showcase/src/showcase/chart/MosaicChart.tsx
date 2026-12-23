@@ -11,7 +11,6 @@ import type { Selection } from "../select"
 import { textWidth, type Rect } from "./layout"
 import { levelled, mosaicAt, mosaicCells, mosaicFrame, mosaicMs, type MosaicFrame, type MosaicMove } from "./mosaicLayout"
 import { Tooltip } from "./Tooltip"
-import { useSwipe } from "./useSwipe"
 
 // The mosaic layout's chart: the total as one surface. React draws the names and the hover
 // areas; the moving cells are written on refs, frame by frame (mosaicLayout.ts). Another
@@ -29,7 +28,6 @@ export function MosaicChart({
   plot,
   motion,
   selection,
-  onStep,
   onTouch,
 }: {
   scenes: MosaicScene[]
@@ -39,8 +37,6 @@ export function MosaicChart({
   plot: Rect
   motion: LookMotion
   selection: Selection | null
-  /** A sideways swipe: the next (1) or previous (−1) scene. */
-  onStep: (by: 1 | -1) => void
   /** Any press on the chart: playing stops there. */
   onTouch: () => void
 }) {
@@ -73,7 +69,6 @@ export function MosaicChart({
   const last = React.useRef<string | null>(null)
   /** When the first rise began; it goes on through a resize or a press. Null once it has ended. */
   const rise = React.useRef<number | null>(0)
-  const swiped = React.useRef(false)
 
   React.useLayoutEffect(() => {
     const draw = (f: MosaicFrame) => {
@@ -118,17 +113,6 @@ export function MosaicChart({
     return () => cancelAnimationFrame(handle)
   }, [frame, groups, lit, area, shown.id, series, columns, motion, reduced])
 
-  const swipe = useSwipe(
-    (by) => {
-      swiped.current = true
-      onStep(by)
-    },
-    () => {
-      swiped.current = false
-      onTouch()
-    }
-  )
-
   const total = sum(groups.flat())
   const columnName = (k: number) => bucketName(shown.view, shown.buckets[k])
   const detail = hovered && cells[hovered.group]?.[hovered.series] ? hovered : null
@@ -149,7 +133,7 @@ export function MosaicChart({
         role="img"
         aria-label={`${t.showcase.measureTitle}: ${t.showcaseKit.mosaicKey}`}
         data-mosaic={shown.id}
-        {...swipe}
+        onPointerDown={onTouch}
         onClick={(e) => {
           if (e.target !== e.currentTarget) return
           setHovered(null)
@@ -208,7 +192,6 @@ export function MosaicChart({
                       if (e.pointerType === "mouse") setHovered(null)
                     }}
                     onClick={() => {
-                      if (swiped.current) return
                       setHovered({ group: k, series: i })
                       setOpened((o) => (o === k ? -1 : k))
                     }}

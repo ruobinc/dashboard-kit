@@ -37,6 +37,9 @@ export const measure = {
   axis: (v: number, max: number = v) => axisFormat(max, ctx, money)(v),
 }
 
+/** A change with its sign: "+$12,300", "−$4,100", "±0". `text`: the amount without one. */
+export const signed = (v: number, text: string) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${text}`
+
 /** A KPI value in its format: totals without decimals, averages with the currency's own digits. */
 export function formatKpi(value: number | null, kpi: KpiSpec) {
   return kpiFormat(value, kpi.format, "sum" in kpi.formula, ctx)

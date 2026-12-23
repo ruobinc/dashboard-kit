@@ -34,6 +34,10 @@ export type ShowcaseRows = {
   versus?: Row[]
   /** The strings' rows: date × versus field × filter × series, both periods. */
   strings?: Row[]
+  /** The trails' rows: date × one field, both periods, keyed by that field. */
+  trails?: Record<string, Row[]>
+  /** The coil's rows: date, both periods. */
+  coil?: Row[]
   /** The face-off's other breakdowns: versus field × a view's field, current period, keyed by that field. */
   versusGroups?: Record<string, Row[]>
 }
@@ -159,12 +163,27 @@ export function buildQueries(recipe: Recipe, periods: Periods): Record<string, Q
       filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
     }
   }
-  const nested = ["splitmap", "balloons", "droplets", "knockout", "balance", "water"].includes(recipe.layout ?? "")
-  if (nested || recipe.layout === "drop" || recipe.layout === "magnets") {
+  if (recipe.layout === "coil")
+    queries.coil = {
+      name: "coil",
+      dimensions: [{ field: date, grain: "day" }],
+      measures: [{ field: recipe.data.measure.field, aggregation: "sum" }],
+      filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
+    }
+  if (recipe.layout === "trail")
+    for (const { field } of splitFields(recipe))
+      queries[`trail:${field}`] = {
+        name: `trail ${field}`,
+        dimensions: [{ field: date, grain: "day" }, { field }],
+        measures: [{ field: recipe.data.measure.field, aggregation: "sum" }],
+        filters: [{ field: date, from: periods.previous.from, to: periods.current.to }],
+      }
+  const nested = ["splitmap", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "town", "curtain", "cloth"].includes(recipe.layout ?? "")
+  if (nested || recipe.layout === "drop" || recipe.layout === "magnets" || recipe.layout === "dice") {
     const dimensions = (nested ? splitFields(recipe).map((c) => c.field) : thingFields(recipe)).map((field) => ({ field }))
     const only: Measure[] = [{ field: recipe.data.measure.field, aggregation: "sum" }]
-    // The magnets also pull by the ratio KPIs.
-    queries.split = { name: "split", dimensions, measures: recipe.layout === "magnets" ? measures : only, filters: current }
+    // The magnets and the dice also use the ratio KPIs.
+    queries.split = { name: "split", dimensions, measures: recipe.layout === "magnets" || recipe.layout === "dice" ? measures : only, filters: current }
     queries.previousSplit = { name: "previous split", dimensions, measures: only, filters: [{ field: date, ...periods.previous }] }
   }
   return queries
@@ -188,8 +207,10 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
     else if (k === "timeline") rows.timeline = results[i]
     else if (k === "split") rows.split = results[i]
     else if (k === "previousSplit") rows.previousSplit = results[i]
+    else if (k === "coil") rows.coil = results[i]
     else if (k === "strings") rows.strings = results[i]
     else if (k === "versus") rows.versus = results[i]
+    else if (k.startsWith("trail:")) (rows.trails ??= {})[k.slice("trail:".length)] = results[i]
     else if (k.startsWith("versus:")) (rows.versusGroups ??= {})[k.slice("versus:".length)] = results[i]
     else if (k === "previousDays") rows.previousDays = results[i]
     else if (k === "previous") rows.previous = results[i]
