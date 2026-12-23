@@ -522,7 +522,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
               <CausesChart key={`${layout} ${play.data.scenes[scene].id}`} kind={layout} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
             )
           ) : layout === "flow" ? (
-            play?.layout === "flow" && <FlowChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "flow" && <FlowChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "trail" ? (
             play?.layout === "trail" && <TrailChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (

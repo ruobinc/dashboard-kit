@@ -916,3 +916,12 @@ The owner picked the jack-in-the-box and the stepping stones; the tug of war is 
 
 - One data module and one chart for both, so their numbers cannot differ. "Other" is never named as the largest part.
 - Later: `check:showcase` should notice empty rows from stray line ends in a CSV.
+
+### Flow and trails in the kit (2026-12-23)
+
+Built as `flow` and `trail` (`review/stop-ae-flow-trail/`), in the owner's order; spiral and dice are next. Decided on the way:
+
+- A closed bar is arithmetic ("without it"), never a forecast; the real total always stands beside it. Playing may close a bar by itself, a screen at rest never does.
+- The rule against Sankey charts holds for views. `flow` is a layout of its own, because its streams answer the hand.
+- Trails compare a moment (7 days or 3 months) with the same moment one period earlier, and say so in days or months.
+- Later: the dates of the period on every layout; a warning when the last month of a file is not over yet.

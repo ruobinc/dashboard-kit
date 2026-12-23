@@ -239,7 +239,7 @@ export const LIMITS = {
   jackbox: CAUSES,
   hops: CAUSES,
   /** Flow: bars in a column (then Other), grains at most, on a small screen, and scenes. */
-  flow: { nodes: 8, grains: 1500, smallGrains: 900, scenes: 3 },
+  flow: { nodes: 12, grains: 1500, smallGrains: 900, scenes: 3 },
   /** Trails: how many things make a picture, how many stay apart (the largest), the days or months in one moment, moments, and scenes. */
   trail: { least: 3, things: 14, days: 7, months: 3, moments: 4, scenes: 4 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */

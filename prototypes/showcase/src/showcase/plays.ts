@@ -81,7 +81,7 @@ function span(play: Play, scene: number): string {
   if (play.layout === "trail") {
     const { span: count, unit, scenes } = play.data
     const each = (unit === "month" ? k.trailMonths : k.trailDays).replace("{count}", String(count))
-    return `${each} · ${withPeriod(t.showcase.period)}${some(scenes[scene].things.length, scenes[scene].of)}`
+    return `${each.replace("{earlier}", earlier(play.data))}${some(scenes[scene].things.length, scenes[scene].of)}`
   }
   if (play.layout === "jackbox" || play.layout === "hops") {
     const { things, of } = play.data.scenes[scene]
@@ -89,6 +89,12 @@ function span(play: Play, scene: number): string {
   }
   if (play.layout === "balance") return withPeriod(t.showcase.period) + some(play.data.scenes[scene].things.length, play.data.scenes[scene].of)
   return withPeriod(t.showcase.period)
+}
+
+/** How far back the trails look: as many days or months as the period has. */
+export function earlier({ unit, moments, span }: Trail): string {
+  const k = t.showcaseKit
+  return (unit === "month" ? k.trailBeforeMonths : k.trailBefore).replace("{count}", String(moments.length + span - 1))
 }
 
 /** What the scene bar's own button does. */

@@ -41,10 +41,10 @@ test("a closed gate takes out what runs through it, once, however many gates it 
 })
 
 test("many values: the smallest go together, and the sums still hold", () => {
-  const many = Array.from({ length: 12 }, (_, i) => [row("n", "x", `s${i}`, 10 + i), row("s", "y", `s${i}`, 5)]).flat()
+  const many = Array.from({ length: 16 }, (_, i) => [row("n", "x", `s${i}`, 10 + i), row("s", "y", `s${i}`, 5)]).flat()
   const [s] = make(many)!.scenes
   const last = s.columns[2].nodes
-  assert.equal(last.length, 8)
+  assert.equal(last.length, 12)
   assert.equal(last.at(-1)!.id, OTHER)
   assert.equal(last.reduce((a, n) => a + n.value, 0), many.reduce((a, r) => a + r.v, 0))
 })

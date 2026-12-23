@@ -121,7 +121,7 @@ matters.
 | Up to 12 categories (countries, teams, departments) | what grew and what shrank since the previous period | `dumbbell` | `{ field }`; previous total (outlined) and current total (filled), with a key above the rows (`dumbbellKey`), the line in good- or bad-news color (`measure.good`); past 12, the smallest fold into Other. Shows totals, so the series colors rest here |
 | Up to 8 categories, or the series themselves (products, channels, ticket types) | what drove the change: which parts added and which took away | `bridge` | `{ field }`; the only form that may group by the series field. Each row is one category's change from the previous period, a step that starts where the one above ended, largest rise first; the last row is the net change (a bar from zero). Steps are in good- or bad-news color (`measure.good`); past 8, the smallest *changes* fold into Other. The measure is summed, so a bridge is always additive; never use it for an average |
 
-Pie, donut, radar, gauge, 3D and Sankey charts are never used. A `calendar` is not a color heatmap: it keeps the
+Pie, donut, radar, gauge, 3D and Sankey charts are never used as a view (the `flow` layout is its own thing: its streams answer the hand). A `calendar` is not a color heatmap: it keeps the
 series colors and fills each day, so the bars of the day view fold into weeks when the user switches.
 
 Only `treemap` and `beeswarm` take a `detail`; on any other form it is an error.
@@ -270,7 +270,7 @@ and the screen says so. A part is a share of the change, **not proof of a cause*
 sandwiches". The two show the same numbers: the box compares the sizes of the parts, the stones add them up one after another. Side by side in a switcher they repeat each other, so offer both only when the user asks. Their tabs carry the names of the views: name a `{ field }` view after its field ("Route"), not after what it shows ("Growth").
 
 The flow needs no entry of its own, but it needs fields: the `filter` (else the field with the fewest values) stands on the left, the `series`
-in the middle, and each other field of a `{ field }` view is a tab on the right (eight bars at most, the rest is Other; an end that is mostly Other
+in the middle, and each other field of a `{ field }` view is a tab on the right (twelve bars at most, the rest is Other; an end that is mostly Other
 is left out). So for "where does it come from and where does it go" make the start the filter, what it passes through the series, and the end a view.
 What a closed bar says is arithmetic (everything else stays as it is), not a forecast.
 

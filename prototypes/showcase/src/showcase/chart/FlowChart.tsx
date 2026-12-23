@@ -3,6 +3,7 @@ import * as React from "react"
 import { formatPercent, t } from "@/i18n"
 
 import { grainOf, grainsOf, hardest, passing, sameGate, stopped, type Flow, type FlowScene, type Gate } from "../data/flow"
+import { OTHER } from "../data/model"
 import { displayValue, measure } from "../format"
 import { LIMITS } from "../recipe.types"
 import { Overlay } from "../stage/Overlay"
@@ -20,6 +21,8 @@ import { usePress } from "./usePress"
 
 /** A press held longer than this, in ms, closes only while it lasts. */
 const HOLD = 450
+/** How long the open river is seen before it closes while playing, in ms. */
+const SHOW = 2600
 const percent = (v: number) => formatPercent(v, { maximumFractionDigits: 1 })
 
 type Hot = { node: Gate } | { link: number; from: Gate; to: Gate; value: number }
@@ -27,6 +30,7 @@ type Hot = { node: Gate } | { link: number; from: Gate; to: Gate; value: number 
 export function FlowChart({
   data,
   scene,
+  playing,
   acts,
   plot,
   onSay,
@@ -35,6 +39,8 @@ export function FlowChart({
 }: {
   data: Flow
   scene: FlowScene
+  /** While the screen plays, the largest of the series closes once in every scene, and opens when it stops. */
+  playing: boolean
   /** Counts the presses of the scene bar's own button: the next bar of the series closes, and after the last one all are open. */
   acts: number
   plot: Rect
@@ -86,7 +92,12 @@ export function FlowChart({
         }
         const runs = l.cells.filter((c) => !stopped(scene.cells[c], gates)).reduce((s, c) => s + scene.cells[c].value, 0) / l.value
         band(1, 0.07)
-        if (runs > 0) band(runs, l.cells.some(lit) ? (hot ? 0.3 : 0.16) : 0.05)
+        if (runs > 0) band(runs, hot ? 0.05 : 0.16)
+        // Under the pointer only what belongs to it is lit: of a bar, its own part of a stream further on.
+        if (hot) {
+          const own = l.cells.filter((c) => lit(c) && !stopped(scene.cells[c], gates)).reduce((s, c) => s + scene.cells[c].value, 0) / l.value
+          if (own > 0) band(own, 0.3)
+        }
       }
       g.globalAlpha = 1
       const groups = new Map<string, Path2D>()
@@ -200,6 +211,13 @@ export function FlowChart({
     },
     [engine, close]
   )
+  const open = React.useCallback(
+    (g: Gate) => {
+      const now = engine.current?.gates ?? []
+      if (now.some((o) => sameGate(o, g))) close(now.filter((o) => !sameGate(o, g)))
+    },
+    [engine, close]
+  )
   const done = React.useRef(acts)
   React.useEffect(() => {
     if (done.current === acts) return
@@ -208,6 +226,19 @@ export function FlowChart({
     const at = now.length === 1 && now[0].column === scene.series ? now[0].node + 1 : 0
     close(at < scene.columns[scene.series].nodes.length ? [{ column: scene.series, node: at }] : [])
   }, [acts, engine, scene, close])
+
+  React.useEffect(() => {
+    if (!playing) return
+    const { nodes } = scene.columns[scene.series]
+    const largest = nodes.reduce((best, n, i) => (n.id !== OTHER && n.value > nodes[best].value ? i : best), 0)
+    const shown = { column: scene.series, node: largest }
+    const timer = window.setTimeout(() => close([shown]), SHOW)
+    return () => {
+      window.clearTimeout(timer)
+      // Only its own: the press that stopped the playing may have closed another one.
+      open(shown)
+    }
+  }, [playing, scene, close, open])
 
   React.useEffect(() => {
     const k = t.showcaseKit
@@ -274,7 +305,11 @@ export function FlowChart({
     onTouch,
   })
 
-  const card = hot && ("node" in hot ? { name: nameOf(hot.node), value: scene.columns[hot.node.column].nodes[hot.node.node].value } : { name: `${nameOf(hot.from)} → ${nameOf(hot.to)}`, value: hot.value })
+  const card =
+    hot &&
+    ("node" in hot
+      ? { name: nameOf(hot.node), value: scene.columns[hot.node.column].nodes[hot.node.node].value, runs: passing(scene, gates, hot.node) }
+      : { name: `${nameOf(hot.from)} → ${nameOf(hot.to)}`, value: hot.value, runs: passing({ ...scene, cells: scene.cells.filter((c) => c.at[hot.from.column] === hot.from.node && c.at[hot.to.column] === hot.to.node) }, gates) })
   return (
     <>
       <Overlay
@@ -284,6 +319,8 @@ export function FlowChart({
               <RowsTooltip
                 title={card.name}
                 rows={[
+                  // With a bar closed, what is left stands first: the figure beside the bar says the same.
+                  ...(card.runs < card.value * (1 - 1e-6) ? [{ label: t.showcaseKit.flowLeft, value: measure.full(card.runs) }] : []),
                   { label: t.showcase.measureTitle, value: measure.full(card.value) },
                   { label: t.showcaseKit.flowShare, value: percent(card.value / data.total) },
                 ]}

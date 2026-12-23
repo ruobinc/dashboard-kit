@@ -4,6 +4,7 @@ import { formatDelta, formatPercent, t } from "@/i18n"
 
 import { growth, wanderer, type Trail, type TrailScene } from "../data/trail"
 import { dayLabel, displayValue, measure, monthLabel, signed } from "../format"
+import { earlier } from "../plays"
 import { recipe } from "../recipe"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
@@ -56,7 +57,8 @@ export function TrailChart({
   const [chosen, setChosen] = React.useState(() => wanderer(things))
   const [moment, setMoment] = React.useState(opens ? 0 : last)
   const [hot, setHot] = React.useState<{ thing: number; spot: Rect } | null>(null)
-  const label = React.useCallback((step: string) => (data.unit === "month" ? monthLabel(step) : dayLabel(step)), [data])
+  /** A month always with its year: the ways may cross one. */
+  const dated = React.useCallback((step: string) => (data.unit === "month" ? monthLabel(step, true) : dayLabel(step)), [data])
 
   const paint = React.useCallback(
     (g: CanvasRenderingContext2D, e: TrailEngine, css: CSSStyleDeclaration) => {
@@ -68,7 +70,7 @@ export function TrailChart({
       const muted = color("--ink-muted")
       const size = small ? 10 : 13
       // The moment, large and quiet behind everything.
-      const stamp = label(data.moments[Math.round(e.t)].to)
+      const stamp = dated(data.moments[Math.round(e.t)].to)
       g.globalAlpha = 0.08
       write(g, ink, stamp, area.x + area.width / 2, area.y + area.height / 2, Math.min(area.height * 0.55, (area.width * 0.8) / textWidth(stamp, 1)), color("--ink"), { weight: 700 })
       g.globalAlpha = 1
@@ -114,8 +116,8 @@ export function TrailChart({
       // Where each came from lately; the chosen one's whole way, the part behind it stronger.
       things.forEach((_, i) => {
         if (i === chosen) return
-        g.globalAlpha = focus === i ? 0.8 : 0.28
-        stroke(g, [...e.ways[i].slice(focus === i ? 0 : Math.max(0, now - 4), now + 1), bodies[i]], tone(i), small ? 1.5 : 2.5)
+        g.globalAlpha = focus === i ? 0.8 : 0.45
+        stroke(g, [...e.ways[i].slice(focus === i ? 0 : Math.max(0, now - 7), now + 1), bodies[i]], tone(i), small ? 1.5 : 2.5)
       })
       const way = e.ways[chosen]
       const own = tone(chosen)
@@ -165,7 +167,7 @@ export function TrailChart({
         }
       }
     },
-    [things, names, data, label, chosen, hot, frame, plot, small]
+    [things, names, data, dated, chosen, hot, frame, plot, small]
   )
   const { canvasRef, engine, change: set, go } = useCanvas<TrailEngine>({ paint: React.useCallback((g: CanvasRenderingContext2D, e: TrailEngine, css: CSSStyleDeclaration) => {
     paint(g, e, css)
@@ -197,9 +199,9 @@ export function TrailChart({
     const thing = things[chosen]
     const { from, to } = data.moments[moment]
     const at = (i: number) => delta(growth(thing, i))
-    const note = [k.trailThan.replace("{change}", at(moment)), ...(moment === 0 ? [] : [k.trailStart.replace("{change}", at(0))]), k.trailKey]
-    onSay({ lead: k.trailLead.replace("{name}", names[chosen]).replace("{from}", label(from)).replace("{to}", label(to)), value: measure.full(thing.now[moment]), note: note.join(" · ") })
-  }, [things, names, chosen, moment, data, label, onSay])
+    const note = [k.trailThan.replace("{change}", at(moment)).replace("{earlier}", earlier(data)), ...(moment === 0 ? [] : [k.trailStart.replace("{change}", at(0)).replace("{from}", dated(data.moments[0].from)).replace("{to}", dated(data.moments[0].to))]), k.trailKey]
+    onSay({ lead: k.trailLead.replace("{name}", names[chosen]).replace("{from}", dated(from)).replace("{to}", dated(to)), value: measure.full(thing.now[moment]), note: note.join(" · ") })
+  }, [things, names, chosen, moment, data, dated, onSay])
 
   const choose = (i: number) => {
     setChosen(i)
@@ -254,7 +256,7 @@ export function TrailChart({
                 title={names[hot.thing]}
                 rows={[
                   { label: t.showcase.measureTitle, value: measure.full(things[hot.thing].now[moment]) },
-                  { label: t.showcaseKit.trailBefore, value: measure.full(things[hot.thing].was[moment]) },
+                  { label: earlier(data), value: measure.full(things[hot.thing].was[moment]) },
                   { label: t.showcaseKit.trailChange, value: delta(growth(things[hot.thing], moment)) },
                 ]}
                 box={hot.spot}

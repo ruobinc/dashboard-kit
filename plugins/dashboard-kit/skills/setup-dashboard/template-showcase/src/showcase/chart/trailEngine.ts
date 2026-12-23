@@ -12,7 +12,7 @@ export type TrailScale = { x: (v: number) => number; y: (g: number) => number; a
 
 /** Seconds from the first moment to the last. */
 const RUN = 4.6
-/** A way shorter than this, in px, is no handle: the hand's way sideways turns the clock then. */
+/** A way that gets no further than this, in px, is no handle: the hand's way sideways turns the clock then. */
 const SHORT = 150
 
 export class TrailEngine implements CanvasEngine {
@@ -50,7 +50,9 @@ export class TrailEngine implements CanvasEngine {
     const { area, small } = this.frame
     const amounts = this.things.flatMap((o) => o.now)
     const turns = this.things.flatMap((o) => o.now.map((v, i) => v / o.was[i]))
-    const [x0, x1] = [Math.sqrt(Math.min(...amounts)), Math.sqrt(Math.max(...amounts))]
+    const x1 = Math.sqrt(Math.max(...amounts))
+    // Things of about the same size stay together: the left end is never more than half of the right one.
+    const x0 = Math.min(Math.sqrt(Math.min(...amounts)), x1 * Math.SQRT1_2)
     // The line of "no change" is always there, with some room on either side.
     const [y0, y1] = [Math.min(Math.log(0.97), ...turns.map(Math.log)), Math.max(Math.log(1.03), ...turns.map(Math.log))]
     const most = clamp(Math.sqrt((area.width * area.height * 0.13) / this.things.length / Math.PI) * 1.5, small ? 10 : 16, Math.min(area.height * 0.13, area.width * 0.09, 58))
@@ -94,7 +96,9 @@ export class TrailEngine implements CanvasEngine {
   drag(p: Point) {
     if (this.held === null) return
     const way = this.ways[this.held]
-    const long = way.slice(1).reduce((s, b, i) => s + Math.hypot(b.x - way[i].x, b.y - way[i].y), 0)
+    // How far it gets, not how long it is: a way that turns round one spot is a knot, not a handle.
+    const [xs, ys] = [way.map((o) => o.x), way.map((o) => o.y)]
+    const long = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))
     if (long < SHORT) {
       this.to = clamp(this.from.t + ((p.x - this.from.x) / (this.frame.area.width * 0.4)) * this.last, 0, this.last)
       return
