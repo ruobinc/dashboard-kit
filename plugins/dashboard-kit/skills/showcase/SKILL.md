@@ -85,6 +85,7 @@ would take to bring it down"). Pass none when none fits:
 | `lead` | which items are the largest |
 | `grew` | which items grew and which shrank, what stands out |
 | `drove` | what made it grow or shrink: which parts added, which took away |
+| `common` | whether a change is common to all items or the work of one, and who went against the rest |
 | `what-if` | what it would take: to pass someone, reach a target, bring something down |
 | `compare` | how two of them compare |
 | `gap` | when one caught up with or overtook another, how the gap moved |

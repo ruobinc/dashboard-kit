@@ -965,3 +965,14 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - Only the scene bar changes the scene, in every layout but the deck and the face-off, where turning over is the point: whoever just missed an object was thrown into another scene. The arrow keys
   follow the same rule. On a finger's screen the bar's buttons are 44 px high, on an upright phone the bar takes the whole width and long names two lines.
 - Three prototypes that set the parts of many things side by side (`plan-compare/`): the owner chose all three (turning town, bead curtain, tablecloth).
+- Flow and trails, after the balls per stream and the zoom: "oh, this feels good". Both stay as they are.
+
+### Changes side by side: turning town, bead curtain, tablecloth (2026-12-23)
+
+- All three stand on the same numbers (`data/grid.ts`: every thing of a scene by every value of the series, now and before). They differ in what they tell: the town whether a change is common or
+  the work of one, the curtain who carries it and what is left without them, the cloth who did better or worse than the trend.
+- The trend is the growth of the same part over **all** things, not of the whole screen: "sandwiches in Brazil" is held against sandwiches everywhere. The words on the screen name it ("at the rate
+  of all sandwiches").
+- "Common" means three quarters of the things went the same way; "the work of one" means one made more than 40% of what went that way. Both are counts, and the count stands beside them.
+- Asks: `drove` ("what made it grow") now leads to these three, which answer it for every thing at once; new ask `common`.
+- Report: `stop-ah-change-side-by-side/`.

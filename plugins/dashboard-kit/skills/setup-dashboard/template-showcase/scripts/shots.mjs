@@ -60,9 +60,9 @@ const layout = values.layout ?? recipe.layout ?? "stage"
 const overrides = { ...(values.look && { look: values.look }), ...(values.layout && { layout: values.layout }) }
 
 /** Something is drawn: marks, the particles' canvas or the face-off's halves. */
-const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets], svg[data-guess], canvas[data-zipper], canvas[data-cards], canvas[data-strings], canvas[data-balloons], canvas[data-droplets], canvas[data-knockout], canvas[data-balance], canvas[data-water], canvas[data-jackbox], canvas[data-hops], canvas[data-flow], canvas[data-trail], canvas[data-coil], canvas[data-dice]"
+const READY = "svg rect[data-key], canvas[data-dots], svg[data-faceoff], svg[data-splitmap], canvas[data-drop], canvas[data-magnets], svg[data-guess], canvas[data-zipper], canvas[data-cards], canvas[data-strings], canvas[data-balloons], canvas[data-droplets], canvas[data-knockout], canvas[data-balance], canvas[data-water], canvas[data-jackbox], canvas[data-hops], canvas[data-flow], canvas[data-trail], canvas[data-coil], canvas[data-dice], canvas[data-town], canvas[data-curtain], canvas[data-cloth]"
 /** The layouts that play with one thing (plays.ts): each moves by itself when it opens. */
-const PLAYED = ["zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail", "coil", "dice"]
+const PLAYED = ["zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail", "coil", "dice", "town", "curtain", "cloth"]
 /** The layouts that also fit a phone. */
 const fitsPhone = ["particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", ...PLAYED].includes(layout)
 

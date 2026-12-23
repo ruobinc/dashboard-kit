@@ -507,7 +507,47 @@ function* bucketRunning(at, buckets, { field, until, where, hidden }, c) {
         yield [`${at}, ${b.id}, ${model.series[s]}, ${when}`, value, hidden.has(model.series[s]) ? 0 : both(c, [where, { [field]: b.id }, { [recipe.data.series]: one(model.series[s]) }], { when, until })]
 }
 
-const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water", "causes", "flow", "trail", "coil", "dice"]
+/** The three that set the changes of many things side by side: the same numbers, cut at different limits. */
+function* grid(layout, { model, recipe, csv, gridData, verdict, apart, LIMITS, OTHER }) {
+  const { series } = recipe.data
+  const g = gridData(model, layout)
+  const of = named(model.series, OTHER)
+  const change = (where) => csv.add(where) - csv.add(where, { when: "was" })
+  yield ["all of it", g.now, csv.add()]
+  yield ["all of it, was", g.was, csv.add({}, { when: "was" })]
+  yield ["all of it, change", g.change, change({})]
+  for (const s of g.scenes) {
+    const field = levelField(recipe, s)
+    const there = csv.values(field).filter((v) => csv.add({ [field]: v }) > 0 || csv.add({ [field]: v }, { when: "was" }) > 0)
+    yield [`${s.id}, how many`, s.of, there.length]
+    yield [`${s.id}, how many are shown`, s.things.length, Math.min(LIMITS[layout].things, there.length)]
+    const shown = { [field]: { in: s.things.map((o) => o.id) } }
+    for (const [j, p] of s.parts.entries()) {
+      const part = { [series]: of(p.id) }
+      const at = `${s.id}, ${p.id}`
+      yield [at, p.now, csv.add({ ...shown, ...part })]
+      const changes = s.things.map((o) => change({ [field]: o.id, ...part }))
+      yield [`${at}, change`, p.change, total(changes)]
+      const before = csv.add(part, { when: "was" })
+      const pace = before > 0 ? csv.add(part) / before - 1 : 0
+      const v = verdict(s.things, j)
+      yield [`${at}, how many went its way`, v.count, changes.filter((x) => x * v.way > 1e-6).length]
+      for (const [i, o] of s.things.entries()) {
+        const where = { [field]: o.id, ...part }
+        const was = csv.add(where, { when: "was" })
+        yield [`${s.id}, ${o.id}, ${p.id}`, o.cells[j].now, csv.add(where)]
+        yield [`${s.id}, ${o.id}, ${p.id}, was`, o.cells[j].was, was]
+        const a = apart(g, s, i, j)
+        yield [`${s.id}, ${o.id}, ${p.id}, common to all`, a.shared, was * pace]
+        yield [`${s.id}, ${o.id}, ${p.id}, its own`, a.own, changes[i] - was * pace]
+      }
+    }
+    for (const o of s.things) yield [`${s.id}, ${o.id}, change`, o.change, change({ [field]: o.id })]
+  }
+}
+for (const name of ["town", "curtain", "cloth"]) CLAIMS[name] = (c) => grid(name, c)
+
+const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water", "causes", "flow", "trail", "coil", "dice", "grid"]
 
 /**
  * Compares one layout with the rows. `model`: a ShowcaseModel that was loaded for the layout.

@@ -110,6 +110,19 @@ export const SCORES = {
     score: 0.2 + 0.4 * clamp(clear / 4) + 0.1 * clamp((things - 8) / 20),
     why: { en: `${things} things with ${sides} numbers each; ${clear} pairs of them go together clearly`, ja: `${things}件に${sides}つずつの数字があり、はっきり関係のある組が${clear}つある` },
   }),
+  // The same data for three: the plane tells whether changes are shared, the curtain who carries them, the cloth who left the rest.
+  town: ({ things, parts, shared, lone, by }) => ({
+    score: 0.3 + 0.35 * clamp((shared + lone) / parts) + 0.1 * clamp((things - 3) / 5),
+    why: { en: `${by.en}: of ${parts} parts, ${shared} moved the same way in nearly all ${things}, ${lone} by the work of one`, ja: `${by.ja}では、${parts}つの中身のうち、ほぼ全部で同じ向きに動いたものが${shared}つ、1件がほとんどを動かしたものが${lone}つ` },
+  }),
+  curtain: ({ things, most, by }) => ({
+    score: 0.3 + 0.4 * clamp((most - 1 / things) / 0.4),
+    why: { en: `${by.en}: one of ${things} alone makes ${percent(most)} of all the movement`, ja: `${by.ja}では、${things}件のうち1件だけで、動き全体の${percent(most)}を占める` },
+  }),
+  cloth: ({ things, own, by }) => ({
+    score: 0.25 + 0.5 * clamp(own / 0.8),
+    why: { en: `${by.en}: ${percent(own)} of the movement in ${things} is not common to all`, ja: `${by.ja}では、${things}件の動きのうち${percent(own)}が、全体に共通でない、それぞれだけの動き` },
+  }),
 }
 
 /** The same data for two layouts: when hardly anything has a part that pulls the other way or a clear largest one, there is little to take apart. */
@@ -265,6 +278,16 @@ async function measure(layout, model, load) {
     const { things, sides, pairs } = diceData(model)
     const clear = sum(pairs.map((row, i) => row.filter((p, j) => j > i && p.clear && !sameWhole(sides[i], sides[j])).length))
     return { things: things.length, sides: sides.length, clear }
+  }
+  if (layout === "town" || layout === "curtain" || layout === "cloth") {
+    const { apart, gridData, verdict } = await load("src/showcase/data/grid.ts")
+    const grid = gridData(model, layout)
+    const scene = asked(grid.scenes)
+    const { things, parts } = scene
+    const says = parts.map((_, i) => verdict(things, i).says)
+    const moved = things.map((o) => sum(o.cells.map((c) => Math.abs(c.change))))
+    const [own, shared] = ["own", "shared"].map((key) => sum(things.flatMap((_, i) => parts.map((_, j) => Math.abs(apart(grid, scene, i, j)[key])))))
+    return { by: by(scene), things: things.length, parts: parts.length, shared: says.filter((s) => s === "shared").length, lone: says.filter((s) => s === "one").length, most: Math.max(...moved) / sum(moved), own: own / (own + shared) }
   }
   return {}
 }

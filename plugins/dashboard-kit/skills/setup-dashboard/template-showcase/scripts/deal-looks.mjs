@@ -261,6 +261,33 @@ export const LAYOUTS = [
     keywords: ["related", "relation", "correlation", "correlate", "goes with", "go together", "depends on", "scatter", "サイコロ", "関係", "相関", "散布", "関連", "連動"],
     related: ["compare", "alike", "what else", "touch", "event", "exhibition", "比べ", "似", "触", "展示会", "イベント"],
   },
+  {
+    name: "town",
+    family: "causes",
+    title: "Turning town",
+    summary: "The changes of every thing by every part as pillars on a plane; turn it and they fall together by part, or by thing: common to all, or the work of one",
+    grains: ["daily", "monthly"],
+    keywords: ["common to all", "everywhere or", "only in one", "across all", "side by side in 3d", "回す街", "どこでも", "全体に共通", "共通", "一部だけ", "3D", "立体"],
+    related: ["what drove", "drivers", "why did", "grew", "growth", "compare", "touch", "event", "exhibition", "何のせい", "要因", "増減", "伸び", "比べ", "触", "展示会", "イベント"],
+  },
+  {
+    name: "curtain",
+    family: "causes",
+    title: "Bead curtain",
+    summary: "Every thing a string of beads across the parts, each bead where its change lies; pull one out and the totals say what is left without it",
+    grains: ["daily", "monthly"],
+    keywords: ["what each contributed", "contributed most", "without that one", "carried by", "driven by one", "玉すだれ", "だれのおかげ", "どこのおかげ", "けん引", "牽引", "頼って"],
+    related: ["what drove", "drivers", "why did", "grew", "growth", "touch", "event", "exhibition", "何のせい", "要因", "寄与", "増減", "伸び", "触", "展示会", "イベント"],
+  },
+  {
+    name: "cloth",
+    family: "causes",
+    title: "Tablecloth",
+    summary: "The change of every part of every thing under a cloth as high as what all have in common; pull it away and only what is its own stays",
+    grains: ["daily", "monthly"],
+    keywords: ["more than the others", "beyond the trend", "above the trend", "against the trend", "outperform", "underperform", "stands out", "テーブルクロス", "全体の伸びを除", "それだけの", "実力", "全体より", "平均より伸び"],
+    related: ["what drove", "drivers", "why did", "unusual", "grew", "growth", "touch", "event", "exhibition", "何のせい", "要因", "目立つ", "増減", "伸び", "触", "展示会", "イベント"],
+  },
 ]
 
 /**
@@ -275,7 +302,8 @@ export const ASKS = {
   relate: { means: "which two numbers of the items go together: whether the large ones also grow", layouts: ["dice", "magnets", "splitmap"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
-  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["stage", "splitmap", "timeline"] },
+  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["town", "curtain", "cloth", "stage"] },
+  common: { means: "whether a change is common to all items or the work of one, and who went against the rest", layouts: ["cloth", "town", "curtain"] },
   "what-if": { means: "what it would take: to pass someone, reach a target, bring something down", layouts: ["balloons", "timeline", "droplets"] },
   compare: { means: "how two of them compare", layouts: ["faceoff", "zipper", "cards"] },
   gap: { means: "when one caught up with or overtook another, how the gap moved", layouts: ["zipper", "faceoff", "timeline"] },

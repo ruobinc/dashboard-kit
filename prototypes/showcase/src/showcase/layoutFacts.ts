@@ -37,6 +37,9 @@ export const LACKS: Record<LayoutName, readonly Lack[]> = {
   trail: ["filter", "kpis"],
   coil: ["filter", "before", "kpis"],
   dice: ["filter", "time", "kpis"],
+  town: ["filter", "time", "kpis"],
+  curtain: ["filter", "time", "kpis"],
+  cloth: ["filter", "time", "kpis"],
 }
 
 /** Whether the viewer can narrow the whole screen: only then a filter set on another layout counts here. */

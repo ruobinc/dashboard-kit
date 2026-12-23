@@ -886,6 +886,13 @@ export async function dataFit(recipe, fields, shown = {}) {
       if (!dice.pairs.some((row, i) => row.some((p, j) => j > i && p.clear && !sameWhole(dice.sides[i], dice.sides[j])))) notes.push("dice: no two numbers go together clearly; the screen says so, tell the user, or add a ratio KPI (divide)")
     }
   }
+  if (recipe.layout === "town" || recipe.layout === "curtain" || recipe.layout === "cloth") {
+    const { gridData } = await load("src/showcase/data/grid.ts")
+    const { LIMITS } = await load("src/showcase/recipe.types.ts")
+    const grid = gridData(model, recipe.layout)
+    if (!grid) errors.push(`layout "${recipe.layout}" needs rows in the period before, two or more series, and a field with ${LIMITS[recipe.layout].least} or more things`)
+    else for (const s of grid.scenes) if (s.things.length < s.of) notes.push(`${recipe.layout}: "${s.id}" shows ${s.things.length} of ${s.of} things, the largest, and the screen says so; tell the user`)
+  }
   // The numbers this layout draws, against the rows added up again (reconcile.mjs).
   if (errors.length === 0 && CLAIMS[recipe.layout ?? "stage"]) {
     const { compared, wrong } = await reconcile(recipe.layout ?? "stage", { model, records, fields })

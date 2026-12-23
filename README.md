@@ -12,7 +12,7 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: twenty layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: twenty-three layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
 fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
 them, **Scene deck**, the views as full-screen
@@ -21,8 +21,9 @@ drawn to magnets for growth, size or a share, which the viewer moves, **Guess**,
 period and the real line answers, **Zipper**, two running totals that open as they drift apart, **Hand of cards**, mixes laid on one another until only
 the difference is left, **Strings**, lines that ring together when they move alike, **Balloons**, pulled up to see whom one would pass, **Droplets**, water that runs together into any sum, **Knock-out**, towers that lose one part at a time and change places, **Balance**, any things against
 any others on two pans, **Water**, a level the viewer moves to see what stays above it,
-**Flow**, the total as a river whose bars can be closed, **Trails**, things that wander by size and growth as time is pulled, and
-**Dice**, a box that rolls another number of every item to the front) and eight looks. `/dashboard-kit:showcase`
+**Flow**, the total as a river whose bars can be closed, **Trails**, things that wander by size and growth as time is pulled,
+**Dice**, a box that rolls another number of every item to the front, **Turning town**, changes as pillars that fall together by part or by thing,
+**Bead curtain**, strings to pull out to see what is left without one, and **Tablecloth**, pulled away to leave what is not common to all) and eight looks. `/dashboard-kit:showcase`
 opens a page with every layout that fits the data, the best three first, with the user's own numbers in them to touch and pick. These are sample images
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
@@ -145,6 +146,24 @@ Dice, in two of them (every look has one: `looks/<look>.dice.png`); it also fits
 | Aurora Night | Swiss Poster |
 |---|---|
 | ![Aurora Night dice](prototypes/showcase/looks/aurora-night.dice.png) | ![Swiss Poster dice](prototypes/showcase/looks/swiss-poster.dice.png) |
+
+Turning town, in two of them (every look has one: `looks/<look>.town.png`); it also fits a phone:
+
+| Aurora Night | Swiss Poster |
+|---|---|
+| ![Aurora Night turning town](prototypes/showcase/looks/aurora-night.town.png) | ![Swiss Poster turning town](prototypes/showcase/looks/swiss-poster.town.png) |
+
+Bead curtain, in two of them (every look has one: `looks/<look>.curtain.png`); it also fits a phone:
+
+| Precision Glass | Risograph |
+|---|---|
+| ![Precision Glass bead curtain](prototypes/showcase/looks/precision-glass.curtain.png) | ![Risograph bead curtain](prototypes/showcase/looks/risograph.curtain.png) |
+
+Tablecloth, in two of them (every look has one: `looks/<look>.cloth.png`); it also fits a phone:
+
+| Obsidian Stage | Tactile Pop |
+|---|---|
+| ![Obsidian Stage tablecloth](prototypes/showcase/looks/obsidian-stage.cloth.png) | ![Tactile Pop tablecloth](prototypes/showcase/looks/tactile-pop.cloth.png) |
 
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 

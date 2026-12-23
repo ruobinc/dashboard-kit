@@ -50,8 +50,8 @@ function lacksOf(layout: LayoutName, { goal, drove, columns }: Candidates["read"
     .filter((l) => (l !== "filter" || recipe.data.filter !== undefined) && (l !== "kpis" || missing.length > 0))
     .map((l) => fill(text.lacks[l], { filter: t.showcase.filterLabel, kpis }))
   if (goal && layout !== "timeline") lines.unshift(text.goalOnly)
-  // The jack-in-the-box and the stepping stones answer it for every single item.
-  if (drove && layout !== "jackbox" && layout !== "hops") {
+  // These answer it for every single item.
+  if (drove && !["jackbox", "hops", "town", "curtain", "cloth"].includes(layout)) {
     // Only a bridge by the series answers it, and only the layouts that show the views have one.
     const bridge = (layout === "stage" || layout === "deck") && recipe.views.some((v) => v.form === "bridge" && "field" in v.by && v.by.field === recipe.data.series)
     lines.unshift(fill(!bridge ? text.drove : recipe.data.filter ? text.droveEach : text.droveWhole, { series: columns.find((c) => c.role === "series")!.column }))

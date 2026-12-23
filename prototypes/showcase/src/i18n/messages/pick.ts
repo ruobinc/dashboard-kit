@@ -113,6 +113,9 @@ const en: PickText = {
     trail: { tells: "How each item came to where it is", touch: "Pull a circle along its way through time", needs: "needs {least} or more items and a period before" },
     coil: { tells: "Whether something comes back, and how often", touch: "Wind the days up and pull them out again", needs: "needs {days} days or {months} months of data" },
     dice: { tells: "Which two numbers of the items go together", touch: "Roll the box and another number comes to the front", needs: "needs {least} or more items with three numbers that differ" },
+    town: { tells: "Whether a change is common to all items or the work of one, part by part", touch: "Turn the floor and the pillars pile up by part or by item", needs: "needs {least} or more items, a breakdown and a period before" },
+    curtain: { tells: "Which items make a part grow or shrink, and what is left without them", touch: "Pull a string of beads out", needs: "needs {least} or more items, a breakdown and a period before" },
+    cloth: { tells: "What an item did by itself, beyond the growth all have in common", touch: "Pull the cloth from under the bars", needs: "needs {least} or more items, a breakdown and a period before" },
   },
 }
 
@@ -185,6 +188,9 @@ const ja: PickText = {
     trail: { tells: "それぞれが、どうやって今の位置まで来たか", touch: "丸を線に沿って引いて時間を動かす", needs: "{least}件以上の項目と、前の期間のデータが必要です" },
     coil: { tells: "何日ごとに同じ動きがくり返すか", touch: "日々の帯を巻いたり伸ばしたりする", needs: "{days}日分か{months}か月分以上のデータが必要です" },
     dice: { tells: "どの数字とどの数字がいっしょに動くか", touch: "箱を転がして別の数字の面を出す", needs: "{least}件以上の項目と、ばらつきのある数字が3つ必要です" },
+    town: { tells: "増減がみんなに共通か、1件の分なのかを、中身ごとに見る", touch: "街を回すと、柱が中身ごと・項目ごとに積み上がる", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
+    curtain: { tells: "どの項目が中身の増減を作っているか。抜いたら何が残るか", touch: "玉の並んだ糸を1本引き抜く", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
+    cloth: { tells: "みんなに共通の伸びを除いた、その項目だけの増減", touch: "棒にかかった布を引き抜く", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
   },
 }
 
