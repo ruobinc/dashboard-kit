@@ -85,7 +85,7 @@ export class TownEngine implements CanvasEngine {
       all: { x: Math.min(near * (upright ? 1 : small ? 2 : 1.3), (area.width * 0.8) / 17), z: near, up: (area.height * (upright ? 0.22 : 0.34)) / this.most, cx: middle, cy: area.y + area.height * 0.56 },
       parts: front(0),
       things: front(1),
-      top: { x: Math.min((area.width - names) / 12, small ? 60 : 92), z: (area.height - foot) / 12.2, up: (area.height * 0.2) / this.most, cx: middle + names / 2, cy: area.y + (area.height - foot) / 2 },
+      top: { x: Math.min((area.width - names - 12) / 12, small ? 60 : 92), z: (area.height - foot) / 12.2, up: (area.height * 0.2) / this.most, cx: middle + names / 2 - 4, cy: area.y + (area.height - foot) / 2 },
     }
   }
 

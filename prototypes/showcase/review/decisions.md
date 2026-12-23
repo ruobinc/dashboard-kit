@@ -971,8 +971,12 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 
 - All three stand on the same numbers (`data/grid.ts`: every thing of a scene by every value of the series, now and before). They differ in what they tell: the town whether a change is common or
   the work of one, the curtain who carries it and what is left without them, the cloth who did better or worse than the trend.
-- The trend is the growth of the same part over **all** things, not of the whole screen: "sandwiches in Brazil" is held against sandwiches everywhere. The words on the screen name it ("at the rate
+- The trend is the growth of the same part over **all** things, not of the whole screen: "sandwiches in Brazil" is held against sandwiches everywhere. The words on the screen name it ("the pace
   of all sandwiches").
 - "Common" means three quarters of the things went the same way; "the work of one" means one made more than 40% of what went that way. Both are counts, and the count stands beside them.
 - Asks: `drove` ("what made it grow") now leads to these three, which answer it for every thing at once; new ask `common`.
 - Report: `stop-ah-change-side-by-side/`.
+- After the Sonnet trial and two first-time viewers: once the cloth is off, the headline says that it is a difference and names the change itself, because the bars read as real growth. Pillars of
+  what fell show through the floor as strongly as those of what grew. Up to 16 things stand in the town and under the cloth.
+- Water: the average is that of the days that have rows. With closed days in the data it was too low, and the layout was left out.
+- Later: on an upright phone the cloth's bars are hairlines with more than ten things; the counts of the bead curtain lie close to its beads there.

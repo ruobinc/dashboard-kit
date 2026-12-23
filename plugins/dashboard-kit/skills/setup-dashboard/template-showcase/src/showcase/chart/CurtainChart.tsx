@@ -3,9 +3,9 @@ import * as React from "react"
 import { t } from "@/i18n"
 
 import { leading, type GridScene } from "../data/grid"
-import { OTHER } from "../data/model"
-import { displayValue } from "../format"
+import { displayValue, measure } from "../format"
 import { GRID_MOTION } from "../looks"
+import { levelName } from "../plays"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { chipAt, chipRow, drawChips } from "./canvasText"
@@ -156,9 +156,9 @@ export function CurtainChart({
         write(g, ink, names[s.thing], x, y, letters, color(`--on-series-${things[s.thing].root + 1}`), { weight: 700 })
       }
       if (chips.length > 0) drawChips(g, css, chips, small ? 11 : 14)
-      else write(g, ink, k.curtainAverage, strip.x + strip.width / 2, frame.chips.y + frame.chips.height / 2, small ? 11 : 13, muted, { weight: 500 })
+      else write(g, ink, k.curtainAverage.replace("{thing}", levelName(scene)).replace("{measure}", t.showcase.measureTitle), strip.x + strip.width / 2, frame.chips.y + frame.chips.height / 2, small ? 11 : 13, muted, { weight: 500 })
     },
-    [things, parts, left, names, partNames, frame, plot, small, upright, size, picked, hot, chips]
+    [scene, things, parts, left, names, partNames, frame, plot, small, upright, size, picked, hot, chips]
   )
   const { canvasRef, engine, change: set, go } = useCanvas<CurtainEngine>({ paint })
   React.useLayoutEffect(() => {
@@ -230,17 +230,15 @@ export function CurtainChart({
       const [a, b] = picked
       const part = leading(parts.map((p, i) => ({ id: p.id, change: things[a].cells[i].change - things[b].cells[i].change })))
       const [first, second] = [a, b].map((i) => change(things[i].cells[part].change))
-      return onSay({ lead: k.curtainDiffer.replace("{a}", names[a]).replace("{b}", names[b]).replace("{part}", partNames[part]), value: change(things[a].cells[part].change - things[b].cells[part].change), note: k.curtainPair.replace("{a}", names[a]).replace("{b}", names[b]).replace("{first}", first).replace("{second}", second) })
+      return onSay({ lead: k.curtainDiffer.replace("{a}", names[a]).replace("{b}", names[b]).replace("{part}", partNames[part]), value: measure.full(Math.abs(things[a].cells[part].change - things[b].cells[part].change)), note: k.curtainPair.replace("{a}", names[a]).replace("{b}", names[b]).replace("{first}", first).replace("{second}", second) })
     }
     if (picked.length === 1) {
       const o = things[picked[0]]
       const part = leading(o.cells.map((c, i) => ({ id: parts[i].id, change: c.change })))
       return onSay({ lead: leadText(names[picked[0]]), value: change(o.change), note: `${k.gridMost.replace("{name}", partNames[part]).replace("{value}", change(o.cells[part].change))} · ${k.gridPart.replace("{part}", partNames[part]).replace("{text}", verdictText(things, part))}` })
     }
-    const rose = (i: number) => things.filter((o) => o.cells[i].change > 0).length
-    const named = parts.map((_, i) => i).filter((i) => parts[i].id !== OTHER)
-    const most = (named.length ? named : [0]).sort((a, b) => rose(b) - rose(a) || parts[b].change - parts[a].change)[0]
-    onSay({ lead: k.curtainRose.replace("{name}", partNames[most]), value: change(parts[most].change), note: `${verdictText(things, most)} · ${k.curtainKey}` })
+    const most = leading(parts)
+    onSay({ lead: k.curtainMost.replace("{name}", partNames[most]), value: change(parts[most].change), note: `${verdictText(things, most)} · ${k.curtainKey}` })
   }, [things, parts, left, names, partNames, out, picked, onSay])
 
   const handlers = usePress({

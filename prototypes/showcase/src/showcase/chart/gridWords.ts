@@ -15,7 +15,7 @@ export function verdictText(things: GridScene["things"], part: number): string {
   const { way, count, of, top, says } = verdict(things, part)
   if (way === 0) return k.gridMixed
   const many = (way > 0 ? k.gridUp : k.gridDown).replace("{count}", String(count)).replace("{all}", String(of))
-  return `${many} · ${says === "shared" ? k.gridShared : says === "one" ? k.gridOne.replace("{name}", displayValue(things[top].id)) : k.gridMixed}`
+  return `${many} · ${count === of ? k.gridAll : says === "shared" ? k.gridShared : says === "one" ? k.gridOne.replace("{name}", displayValue(things[top].id)) : k.gridMixed}`
 }
 
 /** What the change of all the things on the screen is called: with too many, that they are the largest. */

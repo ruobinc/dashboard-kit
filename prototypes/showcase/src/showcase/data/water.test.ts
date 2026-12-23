@@ -28,5 +28,8 @@ test("the days come first, with weekends apart, and things stand by color, then 
   assert.deepEqual(scenes.map((s) => [s.id, s.peaks.length]), [["day", 7], ["stores", 8]])
   assert.deepEqual(scenes[0].peaks.map((p) => p.color), [0, 0, 0, 0, 0, 1, 1])
   assert.equal(scenes[0].mean, 13)
+  // Closed on one day: its peak is 0, but the average is that of the open days.
+  const closed = waterData(new ShowcaseModel({ ...data, rows: { ...data.rows, base: base.slice(1) } } as never, recipe))!
+  assert.deepEqual([closed.scenes[0].peaks.length, closed.scenes[0].mean], [7, 13.5])
   assert.deepEqual(scenes[1].peaks.map((p) => p.id), ["s7", "s5", "s3", "s1", "s6", "s4", "s2", "s0"])
 })

@@ -252,11 +252,11 @@ export const LIMITS = {
   /** Dice: how many things show whether two properties go together, and properties. The most things: as the magnets. */
   dice: { least: 8, sides: 5 },
   /** Town: how many things make a picture and keep their name (the largest), and scenes. */
-  town: { least: 3, things: 12, scenes: 3 },
+  town: { least: 3, things: 16, scenes: 3 },
   /** Bead curtain: how many strings tell what is common, how many stay apart (the largest), and scenes. */
-  curtain: { least: 4, things: 24, scenes: 3 },
+  curtain: { least: 3, things: 24, scenes: 3 },
   /** Tablecloth: how many things have something in common, how many bars stay wide enough (the largest things), and scenes. */
-  cloth: { least: 4, things: 12, scenes: 3 },
+  cloth: { least: 3, things: 16, scenes: 3 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */

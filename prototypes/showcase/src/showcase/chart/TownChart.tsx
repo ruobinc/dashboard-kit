@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { t } from "@/i18n"
 
-import { leading, type GridScene } from "../data/grid"
+import { leading, verdict, type GridScene } from "../data/grid"
 import { OTHER } from "../data/model"
 import { displayValue } from "../format"
 import { GRID_MOTION } from "../looks"
@@ -88,7 +88,7 @@ export function TownChart({
       const second = small ? 14 : 20
       const [n, m] = [things.length, parts.length]
       const [across, deep] = [(c.x * 12) / m, (c.x * 12) / n]
-      const main = small ? 10 : 13.5
+      const main = small ? 10 : n > 9 ? 11 : 13.5
       parts.forEach((p, part) => {
         const spot = { thing: null, part }
         const [front] = e.project(c, e.partAt(part), 0, 0)
@@ -97,10 +97,11 @@ export function TownChart({
         out.push({ ...spot, text: partNames[part], x: lerp(front, ex + 6, w.all), y: lerp(y, ey + 6, w.all), size: lerp(sized(partNames[part], across * 0.95, size), main, w.all), seen: 1 - w.things, align: w.all > 0.5 ? "left" : "center", tone: null })
         const sum = change(p.change)
         if (w.parts > 0.6) out.push({ ...spot, text: sum, x: front, y: y + second, size: sized(sum, across * 0.95, size), seen: smooth((w.parts - 0.6) / 0.4), align: "center", tone: p.change >= 0 ? "up" : "down" })
-        const rose = `${things.filter((o) => o.cells[part].change > 0).length}/${n}`
-        const long = t.showcaseKit.townOf.replace("{count}", rose)
+        const { way, count } = verdict(things, part)
+        const rose = `${count}/${n}`
+        const long = (way < 0 ? t.showcaseKit.townOfDown : t.showcaseKit.townOf).replace("{count}", rose)
         const text = textWidth(long, small ? 10 : 13) * 1.08 < across * 0.95 ? long : rose
-        if (w.top > 0.6) out.push({ ...spot, text, x: front, y: y + second, size: small ? 10 : 13, seen: smooth((w.top - 0.6) / 0.4), align: "center", tone: "muted" })
+        if (w.top > 0.6) out.push({ ...spot, text, x: front, y: y + second, size: small ? 10 : 13, seen: smooth((w.top - 0.6) / 0.4), align: "center", tone: way < 0 ? "down" : "up" })
       })
       things.forEach((o, thing) => {
         const spot = { thing, part: null }
@@ -112,7 +113,7 @@ export function TownChart({
         const all = w.all + w.top + w.things || 1
         const at = (town: number, top: number, side: number) => (w.all * town + w.top * top + w.things * side) / all
         const side = w.things > 0.5
-        out.push({ ...spot, text: names[thing], x: at(ex - 4, ex, front), y: at(ey + 5, ey, y), size: side ? sized(names[thing], deep * rows * 0.96, size) : main, seen: 1 - w.parts, align: side ? "center" : "right", tone: null })
+        out.push({ ...spot, text: names[thing], x: at(ex - 4, ex, front), y: at(ey + 5, ey, y), size: side ? sized(names[thing], deep * rows * 0.96, size) : lerp(main, Math.max(8, Math.min(main, (c.z * 11.5) / n)), w.top), seen: 1 - w.parts, align: side ? "center" : "right", tone: null })
         const sum = change(o.change)
         if (w.things > 0.6 && rows === 1) out.push({ ...spot, text: sum, x: front, y: y + second, size: sized(sum, deep * 0.96, size), seen: smooth((w.things - 0.6) / 0.4), align: "center", tone: o.change >= 0 ? "up" : "down" })
       })
@@ -130,7 +131,7 @@ export function TownChart({
       const focus = hot ?? chosen
       const taken: Rect[] = []
       const first = (o: Name) => Number(focus !== null && ((o.thing !== null && o.thing === focus.thing) || (o.part !== null && o.part === focus.part)))
-      for (const o of [...out].sort((a, b) => first(b) - first(a))) {
+      for (const o of [...out].sort((a, b) => first(b) - first(a) || Number(b.part !== null) - Number(a.part !== null))) {
         const width = textWidth(o.text, o.size) * 1.08
         const box = { x: o.align === "left" ? o.x : o.align === "right" ? o.x - width : o.x - width / 2, y: o.y - o.size * 0.5, width, height: o.size }
         if (taken.some((b) => box.x < b.x + b.width + 2 && b.x < box.x + box.width + 2 && box.y < b.y + b.height && b.y < box.y + box.height)) o.seen = 0
@@ -182,7 +183,8 @@ export function TownChart({
       }
       pillars(true)
       shape(e.floor(c))
-      g.globalAlpha = 0.62 * (1 - towers) * (1 - w.top * 0.6)
+      // What fell hangs below it and has to show as clearly as what grew.
+      g.globalAlpha = 0.25 * (1 - towers) * (1 - w.top * 0.6)
       g.fillStyle = color("--panel")
       g.fill()
       g.globalAlpha = 1 - towers
@@ -202,6 +204,12 @@ export function TownChart({
         }
         g.globalAlpha = smooth((towers - 0.7) / 0.3)
         write(g, ink, t.showcaseKit.townNet, plot.x + plot.width - 8, plot.y + (small ? 5 : 8), small ? 11 : 13, color("--ink-muted"), { align: "right", weight: 500 })
+      }
+      if (w.all > 0.5) {
+        g.globalAlpha = 2 * w.all - 1
+        const [right, line, letters] = [plot.x + plot.width - (small ? 12 : 24), plot.y + (small ? 6 : 10), small ? 11 : 14]
+        write(g, ink, t.showcaseKit.causesUp, right, line, letters, ink.up, { align: "right" })
+        write(g, ink, t.showcaseKit.causesDown, right - textWidth(t.showcaseKit.causesUp, letters) * 1.1 - 14, line, letters, ink.down, { align: "right" })
       }
       for (const o of written(e, c)) {
         if (o.seen < 0.02) continue
@@ -269,11 +277,13 @@ export function TownChart({
       return onSay({ lead: k.townPiled.replace("{by}", levelName(scene)).replace("{name}", names[most]), value: change(things[most].change), note: k.townEnd.replace("{name}", names[end]).replace("{value}", change(things[end].change)) })
     }
     if (stop === "top") {
-      const rose = (i: number) => things.filter((o) => o.cells[i].change > 0).length
-      const most = parts.map((_, i) => i).sort((a, b) => Number(parts[a].id === OTHER) - Number(parts[b].id === OTHER) || rose(b) - rose(a))[0]
-      return onSay({ lead: k.townRose.replace("{thing}", levelName(scene)).replace("{name}", partNames[most]), value: `${rose(most)} / ${things.length}`, note: k.townMap })
+      // The part most of them agree in, up or down.
+      const all = parts.map((_, i) => verdict(things, i))
+      const [most] = parts.map((_, i) => i).sort((a, b) => Number(parts[a].id === OTHER) - Number(parts[b].id === OTHER) || all[b].count - all[a].count || Math.abs(parts[b].change) - Math.abs(parts[a].change))
+      return onSay({ lead: (all[most].way < 0 ? k.townFell : k.townRose).replace("{thing}", levelName(scene)).replace("{name}", partNames[most]), value: `${all[most].count} / ${things.length}`, note: k.townMap })
     }
-    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.townKey.replace("{thing}", levelName(scene)).replace("{part}", t.showcase.seriesTitle) })
+    const most = leading(parts)
+    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.townKey.replace("{text}", k.gridPart.replace("{part}", partNames[most]).replace("{text}", verdictText(things, most))).replace("{thing}", levelName(scene)).replace("{part}", t.showcase.seriesTitle) })
   }, [scene, things, parts, names, partNames, chosen, stop, onSay])
 
   /** The name or the pillar under a point. */
