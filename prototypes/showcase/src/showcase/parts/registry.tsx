@@ -70,6 +70,8 @@ export const SLOT_PARTS: Record<LayoutName, Partial<Record<SlotName, PartName>>>
   jackbox: { headline: "headline", key: "playKey", bar: "sceneBar" },
   flow: { headline: "headline", key: "playKey", bar: "sceneBar" },
   trail: { headline: "headline", key: "playKey", bar: "sceneBar" },
+  coil: { headline: "headline", key: "playKey", bar: "sceneBar" },
+  dice: { headline: "headline", key: "playKey", bar: "sceneBar" },
   hops: { headline: "headline", key: "playKey", bar: "sceneBar" },
   balloons: { headline: "headline", key: "playKey", bar: "sceneBar" },
   strings: { headline: "headline", key: "playKey", bar: "sceneBar" },

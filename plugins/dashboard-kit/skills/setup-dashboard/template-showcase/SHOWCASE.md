@@ -196,6 +196,8 @@ line that says so, when it has none. A layout that needs a computer screen has n
 | `hops` | The same circles; press one and it hops from where it was to where it is now, **one hop for each part of its change**, over the line for more, the largest first, then back under it for less. Press an arch to take it out and the thing lands where it would be without it |
 | `flow` | The total as a river of grains, each the same amount, from one field through the `series` to another. Press a bar and it closes like a sluice: its grains pile up, the headline says what is left "without" it and which bar elsewhere loses the largest share. Press again, or the chip, and it runs on; a long press closes only while it lasts |
 | `trail` | Every thing is a circle, to the right by its amount, up by its change since one period earlier; a moment is 7 days (or 3 months) together. Time runs once and everyone wanders to where it is now; pull a circle back **along its own way** and time goes back for all of them |
+| `coil` | The days of this period and the one before as one tape of bars, rolled up. With the right number of days to a turn (5 to 9; with months 3, 4, 6 or 12) the peaks fall into line, and the headline says how well. Pull it **sideways** and it rolls out; press a bar and all of its place in the turn (every Saturday) are lit, with their average |
+| `dice` | Every thing is a dot in a box; one face shows two of its numbers (size, growth, the ratio KPIs, shares of the `series`). **Push the box** sideways or up and it rolls: another number comes to the front, and the headline says whether the two go together |
 
 The timeline has no view switcher: `views` are still required (the same 2–6, they keep the recipe valid for the
 stage), but the timeline screen does not show them. Clicking a bar picks that thing (its pin shows its rank at the
@@ -277,6 +279,12 @@ What a closed bar says is arithmetic (everything else stays as it is), not a for
 The trails need no entry either: the fields are the same as the balloons', the period must be 10 days or 6 months at least, and the period before must
 be there. The 14 largest things are shown, and only those that have an amount all the time; the screen says so when some are missing. The figure in the
 headline is one moment (7 days or 3 months), **not the total of the period**: say so when the user compares it with another screen.
+
+The coil needs no entry: 28 days or 24 months of data are enough, this period and the one before together. "In line" is the part of all ups and downs that the place in the
+turn explains, corrected for chance; under 50% the screen says that nothing comes back. That is a finding too: say it to the user before they show it.
+
+The dice need no entry either, but numbers to roll to: a ratio KPI (`divide`) adds a side. The things are the magnets' (the ranking field, 8 or more), without those that were not
+there before. "They go together" compares the order of the things, not a cause: never word it as one. Two shares of the same whole pull apart by themselves, and the screen says so.
 
 The face-off has one optional entry, `versus: { field }`: whose values meet (default: the ranking field). Name a field
 when people compare something other than the ranked things: the retail example ranks 45 stores but compares countries

@@ -3,6 +3,8 @@ import { t } from "@/i18n"
 import { balanceData, type Balance } from "./data/balance"
 import { balloonsData, type Balloons } from "./data/balloons"
 import { causesData, type Causes } from "./data/causes"
+import { coilData, type Coil } from "./data/coil"
+import { diceData, type Dice } from "./data/dice"
 import { cardsData, type Cards } from "./data/cards"
 import { dropletsData, type Drops } from "./data/droplets"
 import { flowData, type Flow } from "./data/flow"
@@ -12,14 +14,15 @@ import { stringsData, type Strings } from "./data/strings"
 import { trailData, type Trail } from "./data/trail"
 import { waterData, type Water } from "./data/water"
 import { zipperData, type Zipper } from "./data/zipper"
+import { propertyName } from "./chart/properties"
 import { displayValue, withPeriod } from "./format"
 import { recipe } from "./recipe"
 import { LIMITS, periodUnit, versusField, type LayoutName, type ViewKey } from "./recipe.types"
 
-// The layouts that play with one thing on a table (zipper, hand of cards, strings, balloons, droplets, knock-out, balance, water, jack-in-the-box, stepping stones, flow, trails): what the shared parts of
+// The layouts that play with one thing on a table (zipper, hand of cards, strings, balloons, droplets, knock-out, balance, water, jack-in-the-box, stepping stones, flow, trails, coil, dice): what the shared parts of
 // the screen (headline, key, scene bar) need to know of each.
 
-export type Play = { layout: "zipper"; data: Zipper } | { layout: "cards"; data: Cards } | { layout: "strings"; data: Strings } | { layout: "balloons"; data: Balloons } | { layout: "droplets"; data: Drops } | { layout: "knockout"; data: Knockout } | { layout: "balance"; data: Balance } | { layout: "water"; data: Water } | { layout: "jackbox" | "hops"; data: Causes } | { layout: "flow"; data: Flow } | { layout: "trail"; data: Trail }
+export type Play = { layout: "zipper"; data: Zipper } | { layout: "cards"; data: Cards } | { layout: "strings"; data: Strings } | { layout: "balloons"; data: Balloons } | { layout: "droplets"; data: Drops } | { layout: "knockout"; data: Knockout } | { layout: "balance"; data: Balance } | { layout: "water"; data: Water } | { layout: "jackbox" | "hops"; data: Causes } | { layout: "flow"; data: Flow } | { layout: "trail"; data: Trail } | { layout: "coil"; data: Coil } | { layout: "dice"; data: Dice }
 
 export function playOf(layout: LayoutName, model: ShowcaseModel): Play | null {
   const made = <L extends Play["layout"], D>(layout: L, data: D | null) => data && { layout, data }
@@ -34,6 +37,8 @@ export function playOf(layout: LayoutName, model: ShowcaseModel): Play | null {
   if (layout === "jackbox" || layout === "hops") return made(layout, causesData(model))
   if (layout === "flow") return made(layout, flowData(model))
   if (layout === "trail") return made(layout, trailData(model))
+  if (layout === "coil") return made(layout, coilData(model))
+  if (layout === "dice") return made(layout, diceData(model))
   return null
 }
 
@@ -50,6 +55,8 @@ export function playScenes(play: Play): { id: string; name: string }[] {
   if (play.layout === "droplets") return play.data.scenes.map(({ level }) => play.data.map.levels[level]).map((l) => ({ id: l.id, name: l.kind === "whole" ? t.showcaseKit.sceneWhole : l.kind === "series" ? t.showcaseKit.sceneSeries : l.kind === "filter" ? t.showcase.filterLabel : t.showcase.views[l.id as ViewKey] }))
   if (play.layout === "water") return play.data.scenes.map((s) => ({ id: s.id, name: s.kind === "day" ? t.showcaseKit.sceneDays : s.kind === "month" ? t.showcaseKit.sceneMonths : s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "filter" ? t.showcase.filterLabel : t.showcase.views[s.id as ViewKey] }))
   if (play.layout === "balloons" || play.layout === "balance" || play.layout === "knockout" || play.layout === "jackbox" || play.layout === "hops" || play.layout === "flow" || play.layout === "trail") return play.data.scenes.map((s) => ({ id: s.id, name: s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "filter" ? t.showcase.filterLabel : t.showcase.views[s.id as ViewKey] }))
+  if (play.layout === "coil") return play.data.turns.map((o) => ({ id: o.id, name: (play.data.unit === "month" ? t.showcaseKit.coilMonths : t.showcaseKit.coilDays).replace("{count}", o.id) }))
+  if (play.layout === "dice") return play.data.sides.map((s) => ({ id: s.id, name: propertyName(s) }))
   return play.data.scenes.map((s) => ({ id: s.id, name: s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "weekday" ? t.showcaseKit.weekday : t.showcase.views[s.id as ViewKey] }))
 }
 
@@ -61,6 +68,7 @@ export function playColors(play: Play, scene: number): string[] {
   if (play.layout === "droplets") return play.data.map.roots
   // Their parts are named where they stand.
   if (play.layout === "jackbox" || play.layout === "hops" || play.layout === "flow" || play.layout === "trail") return []
+  if (play.layout === "dice") return play.data.roots
   return play.layout === "zipper" ? play.data.pairs[scene].names : []
 }
 
@@ -78,6 +86,8 @@ function span(play: Play, scene: number): string {
   // These two compare nothing with the period before.
   if (play.layout === "water" || play.layout === "flow") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0)
   if (play.layout === "knockout") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0) + some(Math.min(LIMITS.knockout.towers, play.data.scenes[scene].towers.length), play.data.scenes[scene].towers.length)
+  if (play.layout === "coil") return last(play.data.steps.length)
+  if (play.layout === "dice") return withPeriod(t.showcase.period) + (play.data.things.length < play.data.of ? ` · ${k.diceOf.replace("{count}", String(play.data.things.length)).replace("{all}", String(play.data.of))}` : "")
   if (play.layout === "trail") {
     const { span: count, unit, scenes } = play.data
     const each = (unit === "month" ? k.trailMonths : k.trailDays).replace("{count}", String(count))
@@ -99,5 +109,5 @@ export function earlier({ unit, moments, span }: Trail): string {
 
 /** What the scene bar's own button does. */
 export function playAct(play: Play): string {
-  return { zipper: t.showcaseKit.zipperAct, cards: t.showcaseKit.cardsAct, strings: t.showcaseKit.stringsAct, balloons: recipe.data.measure.good === "down" ? t.showcaseKit.balloonsActUnder : t.showcaseKit.balloonsAct, droplets: t.showcaseKit.dropletsAct, knockout: t.showcaseKit.knockoutAct, balance: t.showcaseKit.balanceAct, water: t.showcaseKit.waterAct, jackbox: t.showcaseKit.causesAct, hops: t.showcaseKit.causesAct, flow: t.showcaseKit.flowAct, trail: t.showcaseKit.trailAct }[play.layout]
+  return { zipper: t.showcaseKit.zipperAct, cards: t.showcaseKit.cardsAct, strings: t.showcaseKit.stringsAct, balloons: recipe.data.measure.good === "down" ? t.showcaseKit.balloonsActUnder : t.showcaseKit.balloonsAct, droplets: t.showcaseKit.dropletsAct, knockout: t.showcaseKit.knockoutAct, balance: t.showcaseKit.balanceAct, water: t.showcaseKit.waterAct, jackbox: t.showcaseKit.causesAct, hops: t.showcaseKit.causesAct, flow: t.showcaseKit.flowAct, trail: t.showcaseKit.trailAct, coil: t.showcaseKit.coilAct, dice: t.showcaseKit.diceAct }[play.layout]
 }

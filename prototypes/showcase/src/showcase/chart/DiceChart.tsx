@@ -1,0 +1,295 @@
+import * as React from "react"
+
+import { t } from "@/i18n"
+
+import { partner, sameWhole, type Dice } from "../data/dice"
+import { displayValue } from "../format"
+import { Overlay } from "../stage/Overlay"
+import type { Saying } from "../state"
+import { disc, stroke, write, type CausesInk } from "./causesPaint"
+import { DiceEngine, placeIn, type Face } from "./diceEngine"
+import { fitText, textWidth, type Rect } from "./layout"
+import { propertyValue, sideName } from "./properties"
+import { RowsTooltip } from "./RowsTooltip"
+import { useCanvas } from "./useCanvas"
+import { usePress } from "./usePress"
+
+// The dice layout's chart: every thing a dot in a box. One face shows two of its properties; roll the box and
+// another one comes to the front, with every dot on its way there. The scene bar names the property across.
+
+/** The middle slope between all pairs of points: a far-out one does not turn the line. */
+function trend(x: readonly number[], y: readonly number[]): (v: number) => number {
+  const middle = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)]
+  const slopes = x.flatMap((a, i) => x.slice(i + 1).flatMap((b, j) => (a === b ? [] : [(y[i + 1 + j] - y[i]) / (b - a)])))
+  const slope = slopes.length ? middle(slopes) : 0
+  const base = middle(y.map((v, i) => v - slope * x[i]))
+  return (v) => base + slope * v
+}
+
+export function DiceChart({
+  data,
+  scene,
+  opens,
+  onScene,
+  acts,
+  plot,
+  onSay,
+  onStep,
+  onTouch,
+}: {
+  data: Dice
+  /** The side that is across. */
+  scene: number
+  /** Whether the box rolls onto its first face, when the screen opens. */
+  opens: boolean
+  /** The hand rolled another one across. */
+  onScene: (scene: number) => void
+  /** Counts the presses of the scene bar's own button: the box rolls upwards. */
+  acts: number
+  plot: Rect
+  onSay: (saying: Saying) => void
+  onStep: (by: 1 | -1) => void
+  onTouch: () => void
+}) {
+  const { things, sides, pairs } = data
+  const small = plot.width < 600 || plot.height < 330
+  const size = small ? 12 : 16
+  const frame = React.useMemo(() => {
+    const [left, foot, edge] = small ? [30, 26, 8] : [48, 44, 14]
+    const [width, height] = [plot.width - left - edge, plot.height - foot - 6]
+    // Not wider than a box may look.
+    const wide = Math.min(width, height * 2.3)
+    return { small, face: { x: plot.x + left + (width - wide) / 2, y: plot.y + 4, width: wide, height } }
+  }, [plot, small])
+  const places = React.useMemo(() => sides.map((s) => s.values.map((v) => placeIn(v, s.low, s.high))), [sides])
+  const names = React.useMemo(() => things.map((o) => displayValue(o.id)), [things])
+  const radii = React.useMemo(() => {
+    const most = Math.max(...things.map((o) => o.now))
+    const [low, more] = small ? [2.5, 6.5] : [4, Math.min(16, 90 / Math.sqrt(things.length))]
+    return things.map((o) => low + Math.sqrt(o.now / most) * more)
+  }, [things, small])
+  const [face, setFace] = React.useState<Face>(() => ({ x: scene, y: partner(data, scene) }))
+  const [chosen, setChosen] = React.useState<number | null>(null)
+  const [over, setHot] = React.useState<{ thing: number; spot: Rect; on: string } | null>(null)
+  /** A card belongs to the face it was opened on. */
+  const on = `${scene} ${acts} ${face.x} ${face.y}`
+  const hot = over?.on === on ? over : null
+
+  const paint = React.useCallback(
+    (g: CanvasRenderingContext2D, e: DiceEngine, css: CSSStyleDeclaration) => {
+      const color = (name: string) => css.getPropertyValue(name)
+      const ink: CausesInk = { css, color, up: "", down: "", change: () => "", small }
+      const { turn, seen } = e
+      const muted = color("--ink-muted")
+      for (const [a, b] of e.edges()) {
+        g.globalAlpha = turn ? 0.35 + 0.25 * ((a.depth + b.depth) / 2 + 1) : 0.45
+        stroke(g, [a, b], muted, a.depth + b.depth > 0 ? 1.8 : 1.1)
+      }
+      g.globalAlpha = 1
+      const pair = pairs[e.face.x][e.face.y]
+      if (!turn && pair.clear) {
+        const line = trend(places[e.face.x], places[e.face.y])
+        // Only as far as it stays on the face.
+        const points = Array.from({ length: 41 }, (_, i) => -1 + i / 20).filter((v) => Math.abs(line(v)) <= 1)
+        g.globalAlpha = 0.7
+        if (points.length > 1) stroke(g, [points[0], points.at(-1)!].map((v) => e.project(v * 0.9, line(v) * 0.9, 0)), color("--ink"), small ? 1.5 : 2.2, [2, 8])
+        g.globalAlpha = 1
+      }
+      const spots = things.map((_, i) => e.thing(i))
+      const order = things.map((_, i) => i).sort((a, b) => Number(a === chosen) - Number(b === chosen) || spots[a].depth - spots[b].depth || radii[b] - radii[a])
+      const focus = hot?.thing ?? chosen
+      for (const i of order) {
+        const p = spots[i]
+        const r = radii[i] * p.scale
+        disc(g, p.x, p.y, r + 1.2, color("--stage"))
+        g.globalAlpha = focus !== null && focus !== i ? 0.4 : 0.92 - (turn ? 0.3 * Math.max(0, -p.depth) : 0)
+        disc(g, p.x, p.y, r, color(`--series-${(data.roots.length ? things[i].root : 0) + 1}`))
+        g.globalAlpha = 1
+      }
+      if (chosen !== null) {
+        g.beginPath()
+        g.arc(spots[chosen].x, spots[chosen].y, radii[chosen] + 4, 0, 2 * Math.PI)
+        g.strokeStyle = color("--ink")
+        g.lineWidth = 2
+        g.stroke()
+      }
+      // The names of the ends, and of the chosen one all the way.
+      const ends = turn ? [] : [e.face.x, e.face.y].flatMap((s) => [places[s].indexOf(1), places[s].indexOf(-1)])
+      const letters = small ? 10 : 13
+      const { face: box } = e.frame
+      const taken: Rect[] = []
+      for (const i of [...new Set([...(chosen === null ? [] : [chosen]), ...ends])]) {
+        const p = spots[i]
+        const wide = textWidth(names[i], letters) * 1.08
+        const off = radii[i] + 6
+        for (const [x, y] of [[p.x + off, p.y], [p.x - off - wide, p.y], [p.x - wide / 2, p.y - off - letters / 2], [p.x - wide / 2, p.y + off + letters / 2]]) {
+          const at = { x, y: y - letters * 0.65, width: wide, height: letters * 1.3 }
+          const free = (o: Rect) => at.x > o.x + o.width || o.x > at.x + at.width || at.y > o.y + o.height || o.y > at.y + at.height
+          if (at.x < box.x + 2 || at.x + wide > box.x + box.width - 2 || at.y < box.y || at.y + at.height > box.y + box.height) continue
+          if (!taken.every(free) || (i !== chosen && !spots.every((o, j) => j === i || free({ x: o.x - radii[j], y: o.y - radii[j], width: 2 * radii[j], height: 2 * radii[j] })))) continue
+          taken.push(at)
+          write(g, ink, names[i], x, y, letters, color("--ink"), { align: "left", halo: true, weight: i === chosen ? 700 : 500 })
+          break
+        }
+      }
+      // What lies across and up; a new one fades in as it comes to the front.
+      const foot = box.y + box.height + size * (small ? 0.95 : 1.2)
+      const across = (side: number, alpha: number) => {
+        if (alpha <= 0) return
+        const s = sides[side]
+        g.globalAlpha = alpha
+        write(g, ink, `${sideName(s)} →`, box.x + box.width / 2, foot, size, color("--ink"))
+        const [low, high] = [s.low, s.high].map((v) => propertyValue(s, v))
+        write(g, ink, low, box.x, foot, small ? 10 : 13, muted, { align: "left", weight: 500 })
+        write(g, ink, high, box.x + box.width, foot, small ? 10 : 13, muted, { align: "right", weight: 500 })
+      }
+      const upward = (side: number, alpha: number) => {
+        if (alpha <= 0) return
+        const s = sides[side]
+        g.globalAlpha = alpha
+        g.save()
+        g.translate(box.x - size * (small ? 0.95 : 1.2), box.y + box.height / 2)
+        g.rotate(-Math.PI / 2)
+        const [low, high] = [s.low, s.high].map((v) => propertyValue(s, v))
+        const letters = small ? 10 : 13
+        const room = box.height - 2 * Math.max(textWidth(low, letters), textWidth(high, letters)) - 24
+        write(g, ink, fitText(`${sideName(s)} →`, room, size), 0, 0, size, color("--ink"))
+        write(g, ink, low, -box.height / 2, 0, letters, muted, { align: "left", weight: 500 })
+        write(g, ink, high, box.height / 2, 0, letters, muted, { align: "right", weight: 500 })
+        g.restore()
+      }
+      const [old, fresh] = [1 - 1.6 * seen, 1.6 * seen - 0.6]
+      across(e.face.x, turn?.axis === "x" ? old : 1)
+      upward(e.face.y, turn?.axis === "y" ? old : 1)
+      if (turn) (turn.axis === "x" ? across : upward)(turn.to, fresh)
+      g.globalAlpha = 1
+    },
+    [things, sides, pairs, places, names, radii, data, chosen, hot, size, small]
+  )
+  const { canvasRef, engine, change: set, go } = useCanvas<DiceEngine>({ paint })
+
+  // The engine lives longer than a render: it calls the newest one.
+  const stands = React.useRef<(face: Face) => void>(() => {})
+  React.useLayoutEffect(() => {
+    stands.current = (next) => {
+      setFace(next)
+      if (next.x !== scene) onScene(next.x)
+    }
+  })
+  // It opens a face away from the one it comes to rest on.
+  const [first] = React.useState(() => ({ rest: face, from: opens ? { ...face, x: partner(data, face.y, face.x) } : face }))
+  React.useLayoutEffect(() => {
+    set((e) => {
+      if (!e) {
+        const made = new DiceEngine(places, first.from, frame, (next) => stands.current(next))
+        made.show(first.rest)
+        return made
+      }
+      e.resize(frame)
+      return e
+    })
+  }, [set, places, first, frame])
+
+  const seen = React.useRef(scene)
+  React.useEffect(() => {
+    if (seen.current === scene) return
+    seen.current = scene
+    if (!engine.current || engine.current.face.x === scene) return
+    engine.current.show({ x: scene, y: partner(data, scene) })
+    go()
+  }, [scene, data, engine, go])
+
+  const done = React.useRef(acts)
+  React.useEffect(() => {
+    if (done.current === acts) return
+    done.current = acts
+    engine.current?.roll("y")
+    go()
+  }, [acts, engine, go])
+
+  React.useEffect(() => {
+    const k = t.showcaseKit
+    const [a, b] = [sides[face.x], sides[face.y]]
+    const { match, clear, upper, both } = pairs[face.x][face.y]
+    const [x, y] = [sideName(a), sideName(b)]
+    const fill = (text: string) => text.replaceAll("{x}", x).replaceAll("{y}", y)
+    const half = fill(k.diceHalf).replace("{count}", String(upper)).replace("{both}", String(both))
+    onSay({ lead: fill(k.diceLead), value: !clear ? k.diceNone : match > 0 ? k.diceWith : k.diceAgainst, note: [half, ...(clear ? [sameWhole(a, b) ? k.diceWhole : k.diceCause] : []), k.diceKey].join(" · ") })
+  }, [sides, pairs, face, onSay])
+
+  const at = (p: { x: number; y: number }) => {
+    const e = engine.current
+    if (!e || e.turn) return null
+    let best: { i: number; off: number } | null = null
+    things.forEach((_, i) => {
+      const o = e.thing(i)
+      const off = Math.hypot(p.x - o.x, p.y - o.y) - radii[i]
+      if (off < 9 && (!best || off < best.off)) best = { i, off }
+    })
+    return best === null ? null : (best as { i: number }).i
+  }
+  const spot = (i: number) => {
+    const o = engine.current!.thing(i)
+    return { x: o.x - radii[i], y: o.y - radii[i], width: 2 * radii[i], height: 2 * radii[i] }
+  }
+  const handlers = usePress({
+    take: () => true,
+    onDrag: (p) => {
+      const e = engine.current
+      if (!e) return
+      if (!e.held) {
+        e.grab()
+        setHot(null)
+      }
+      e.drag(p.x - p.from.x, p.y - p.from.y)
+      go()
+    },
+    onDrop: (p) => {
+      if (!p.moved) return
+      engine.current?.drop()
+      go()
+    },
+    onTap: (p) => {
+      const i = at(p)
+      setChosen(i === chosen ? null : i)
+      setHot(i === null || p.mouse ? null : { thing: i, spot: spot(i), on })
+    },
+    onHover: (p) => {
+      const i = p ? at(p) : null
+      setHot((h) => (i === null ? null : h?.thing === i && h.on === on ? h : { thing: i, spot: spot(i), on }))
+    },
+    onStep,
+    onTouch,
+  })
+
+  return (
+    <>
+      <Overlay
+        over={
+          <svg className="size-full">
+            {hot && <RowsTooltip title={names[hot.thing]} rows={sides.map((s) => ({ label: sideName(s), value: propertyValue(s, s.values[hot.thing]) }))} box={hot.spot} plot={plot} />}
+          </svg>
+        }
+      >
+        <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-dice={`${sides[face.x].id} ${sides[face.y].id}`} {...handlers} />
+      </Overlay>
+      {/* The things on this face, for the keyboard and a screen reader. */}
+      <ul className="sr-only">
+        {things.map((o, i) => (
+          <li key={o.id}>
+            <button
+              type="button"
+              aria-pressed={chosen === i}
+              onClick={() => {
+                onTouch()
+                setChosen(chosen === i ? null : i)
+              }}
+            >
+              {names[i]}: {[sides[face.x], sides[face.y]].map((s) => `${sideName(s)} ${propertyValue(s, s.values[i])}`).join(", ")}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

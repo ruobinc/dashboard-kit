@@ -407,6 +407,52 @@ export const CLAIMS = {
       yield [`${s.id}, how many are shown`, s.things.length, Math.min(LIMITS.trail.things, always.length)]
     }
   },
+  *coil(c) {
+    const { model, csv, coilData, placeOf, steps } = c
+    const { steps: tape, total: all, turns } = coilData(model)
+    const one = (when, i) => csv.add({}, { when, until: i }) - (i > 0 ? csv.add({}, { when, until: i - 1 }) : 0)
+    // The tape ends on the last step of this period and reaches back through the one before.
+    const truth = tape.map((_, i) => {
+      const back = tape.length - 1 - i
+      return back < steps.length ? one("now", steps.length - 1 - back) : one("was", 2 * steps.length - 1 - back)
+    })
+    for (const [i, s] of tape.entries()) yield [s.id, s.value, truth[i]]
+    yield ["the last step", Number(tape.at(-1).id.replaceAll("-", "")), Number(steps.at(-1).replaceAll("-", ""))]
+    yield ["all of it", all, total(truth)]
+    for (const o of turns)
+      for (const [place, mean] of o.means.entries()) {
+        const own = truth.filter((_, i) => placeOf(i, truth.length, o.length) === place)
+        yield [`a turn of ${o.length}, place ${place}`, mean, total(own) / own.length]
+      }
+  },
+  *dice(c) {
+    const { model, recipe, csv, diceData } = c
+    const { things, sides, pairs, of } = diceData(model)
+    const field = fieldOf(things.map((x) => x.id), c)
+    const amounts = csv.values(field).map((v) => ({ [field]: v })).filter((w) => csv.add(w) > 0)
+    yield ["how many", of, amounts.length]
+    // Only what every side can say something about is a dot.
+    const divided = recipe.kpis.filter((k) => sides.some((s) => s.kind === "kpi" && s.key === k.id))
+    yield ["how many are shown", things.length, amounts.filter((w) => csv.add(w, { when: "was" }) > 0 && divided.every((k) => csv.add(w, { field: k.formula.divide[1] }) !== 0)).length]
+    const truth = sides.map((s) =>
+      things.map((x) => {
+        const where = { [field]: x.id }
+        const now = csv.add(where)
+        if (s.kind === "size") return now
+        if (s.kind === "growth") return now / csv.add(where, { when: "was" }) - 1
+        if (s.kind === "series") return ratio(both(c, [where, { [recipe.data.series]: s.key }]), now)
+        return ratio(...recipe.kpis.find((k) => k.id === s.key).formula.divide.map((f) => csv.add(where, { field: f })))
+      })
+    )
+    for (const [j, s] of sides.entries()) for (const [i, x] of things.entries()) yield [`${x.id}, ${s.id}`, s.values[i], truth[j][i]]
+    // The upper half: more others lie below than above.
+    const upper = truth.map((v) => v.map((a) => v.filter((b) => b < a).length > v.filter((b) => b > a).length))
+    for (const [i, a] of sides.entries())
+      for (const [j, b] of sides.entries()) {
+        yield [`${a.id} by ${b.id}, upper half`, pairs[i][j].upper, upper[i].filter(Boolean).length]
+        yield [`${a.id} by ${b.id}, in both`, pairs[i][j].both, upper[i].filter((u, k) => u && upper[j][k]).length]
+      }
+  },
 }
 
 /** What a change is made of: every thing now and before, and every part of it. */
@@ -456,7 +502,7 @@ function* bucketRunning(at, buckets, { field, until, where, hidden }, c) {
         yield [`${at}, ${b.id}, ${model.series[s]}, ${when}`, value, hidden.has(model.series[s]) ? 0 : both(c, [where, { [field]: b.id }, { [recipe.data.series]: one(model.series[s]) }], { when, until })]
 }
 
-const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water", "causes", "flow", "trail"]
+const MODULES = ["model", "deck", "particles", "versus", "cards", "zipper", "guess", "splitMap", "drop", "magnets", "strings", "balloons", "droplets", "knockout", "balance", "water", "causes", "flow", "trail", "coil", "dice"]
 
 /**
  * Compares one layout with the rows. `model`: a ShowcaseModel that was loaded for the layout.

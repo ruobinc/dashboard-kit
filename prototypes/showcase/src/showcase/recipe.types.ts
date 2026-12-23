@@ -27,10 +27,12 @@ import type { LookName } from "./looks.ts"
  * "hops": the same as hops from where the thing was to where it is now.
  * "flow": the total as a river of grains from one field through the series to another; a bar can be closed like a sluice.
  * "trail": every thing wanders by its amount and its growth; pull one along its way and time follows.
+ * "coil": the days as one tape, rolled up; with the right number of days to a turn the peaks fall into line.
+ * "dice": every thing a dot in a box of properties; roll it and another property comes to the front.
  * "mosaic": the total as one surface, cut into columns along one field after another.
  */
-export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings" | "balloons" | "droplets" | "knockout" | "balance" | "water" | "jackbox" | "hops" | "flow" | "trail"
-export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail"]
+export type LayoutName = "stage" | "timeline" | "particles" | "faceoff" | "deck" | "mosaic" | "splitmap" | "drop" | "magnets" | "guess" | "zipper" | "cards" | "strings" | "balloons" | "droplets" | "knockout" | "balance" | "water" | "jackbox" | "hops" | "flow" | "trail" | "coil" | "dice"
+export const LAYOUTS: readonly LayoutName[] = ["stage", "timeline", "particles", "faceoff", "deck", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail", "coil", "dice"]
 
 // The shape of a showcase recipe: what one data set shows, in a few declarative
 // choices. Placement and sizes are fixed by the skeleton; colors, surface and
@@ -178,7 +180,7 @@ export type Recipe<F extends string = string, V extends string = string, K exten
 export type ShowcaseRecipe = Recipe<ShowcaseField, ViewKey, KpiKey>
 
 /** Layouts that draw amounts as areas, or as bars from zero, only: an amount below zero has no picture there. */
-export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail"]
+export const NEEDS_POSITIVE: readonly string[] = ["particles", "faceoff", "mosaic", "splitmap", "drop", "magnets", "guess", "zipper", "cards", "strings", "balloons", "droplets", "knockout", "balance", "water", "jackbox", "hops", "flow", "trail", "coil", "dice"]
 
 /** The two layouts that say what a change is made of share their data and its limits. */
 const CAUSES = { least: 3, things: 60, parts: 6, scenes: 4 } as const
@@ -242,6 +244,10 @@ export const LIMITS = {
   flow: { nodes: 12, grains: 1500, smallGrains: 900, scenes: 3 },
   /** Trails: how many things make a picture, how many stay apart (the largest), the days or months in one moment, moments, and scenes. */
   trail: { least: 3, things: 14, days: 7, months: 3, moments: 4, scenes: 4 },
+  /** Coil: the days or months of both periods it takes to see something come back, and how many of them make a turn, each a scene. */
+  coil: { days: 28, months: 24, dayTurns: [5, 6, 7, 8, 9], monthTurns: [3, 4, 6, 12] },
+  /** Dice: how many things show whether two properties go together, and properties. The most things: as the magnets. */
+  dice: { least: 8, sides: 5 },
   /** Mosaic: cuts in the scene bar, and columns per cut (then Other). */
   mosaic: { scenes: 5, columns: 14 },
   /** Deck: named rows (dumbbell, bridge) on a phone held sideways; the rest is Other. */

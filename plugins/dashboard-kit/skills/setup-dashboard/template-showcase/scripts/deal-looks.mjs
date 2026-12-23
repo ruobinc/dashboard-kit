@@ -238,6 +238,24 @@ export const LAYOUTS = [
     keywords: ["how did it get", "came to where", "path over time", "trajectory", "momentum", "軌跡", "どうやってここまで", "道のり", "勢い", "動き方"],
     related: ["over time", "trend", "growth", "grew", "changed", "touch", "推移", "伸び", "時間", "変化", "触"],
   },
+  {
+    name: "coil",
+    family: "time",
+    title: "Coil",
+    summary: "The days as one tape, rolled up: with the right number of days to a turn the peaks fall into line; pull it and it rolls out",
+    grains: ["daily", "monthly"],
+    keywords: ["repeat", "repeats", "cycle", "cycles", "weekly rhythm", "seasonal", "season", "every week", "periodic", "habit", "ぜんまい", "くり返し", "繰り返し", "周期", "曜日", "季節", "毎週"],
+    related: ["day", "weekday", "over time", "pattern", "touch", "event", "exhibition", "日", "推移", "パターン", "触", "展示会", "イベント"],
+  },
+  {
+    name: "dice",
+    family: "relation",
+    title: "Dice",
+    summary: "Every thing a dot in a box of its numbers; roll it and another number comes to the front, so two that go together show",
+    grains: ["daily", "monthly"],
+    keywords: ["related", "relation", "correlation", "correlate", "goes with", "go together", "depends on", "scatter", "サイコロ", "関係", "相関", "散布", "関連", "連動"],
+    related: ["compare", "alike", "what else", "touch", "event", "exhibition", "比べ", "似", "触", "展示会", "イベント"],
+  },
 ]
 
 /**
@@ -248,6 +266,8 @@ export const ASKS = {
   change: { means: "how the total or the ranking moved through the period", layouts: ["timeline", "trail", "guess", "stage"] },
   parts: { means: "what the total is made of, where it comes from", layouts: ["particles", "droplets", "splitmap"] },
   through: { means: "where it comes from and where it goes: which of one field run into which of another", layouts: ["flow", "cards", "faceoff"] },
+  repeats: { means: "whether something comes back, and how often: every week, every season", layouts: ["coil", "stage", "water"] },
+  relate: { means: "which two numbers of the items go together: whether the large ones also grow", layouts: ["dice", "magnets", "splitmap"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
   drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["jackbox", "hops", "stage"] },

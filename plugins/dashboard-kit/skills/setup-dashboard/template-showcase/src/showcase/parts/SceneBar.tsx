@@ -1,6 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle"
 import { ToggleGroup } from "@base-ui/react/toggle-group"
-import { ArrowDown, ArrowUp, Layers2, MoveHorizontal, Music2, Pause, Play, RotateCcw, Scale, Shuffle, SkipForward, History, ListFilter, Waves, Wind } from "lucide-react"
+import { ArrowDown, ArrowUp, Layers2, Music2, Pause, Play, RotateCcw, Scale, Shuffle, SkipForward, Dices, History, ListFilter, Waves, Wind, MoveHorizontal } from "lucide-react"
 
 import { t } from "@/i18n"
 
@@ -37,7 +37,7 @@ export function SceneBar() {
   const scenes = play ? playScenes(play) : cuts ? cuts.map((s) => ({ id: s.id, name: "kind" in s ? sceneName(s) : magnetScene(s.id) })) : guess ? guess.data.scenes.map((s) => ({ id: s.id, name: s.kind === "whole" ? t.showcaseKit.sceneWhole : displayValue(s.id) })) : deck ? recipe.views.map((v) => ({ id: v.id, name: t.showcase.views[v.id] })) : null
   if (!scenes) return null
   const own = drop ? t.showcaseKit.dropShake : magnets ? t.showcaseKit.magnetReset : guess ? t.showcaseKit.guessAgain : play ? playAct(play) : null
-  const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : play?.layout === "strings" ? Music2 : play?.layout === "balloons" ? (recipe.data.measure.good === "down" ? ArrowDown : ArrowUp) : play?.layout === "knockout" ? Wind : play?.layout === "balance" ? Scale : play?.layout === "water" ? Waves : play?.layout === "jackbox" || play?.layout === "hops" ? SkipForward : play?.layout === "flow" ? ListFilter : play?.layout === "trail" ? History : RotateCcw
+  const Icon = drop ? Shuffle : play?.layout === "zipper" ? MoveHorizontal : play?.layout === "cards" ? Layers2 : play?.layout === "strings" ? Music2 : play?.layout === "balloons" ? (recipe.data.measure.good === "down" ? ArrowDown : ArrowUp) : play?.layout === "knockout" ? Wind : play?.layout === "balance" ? Scale : play?.layout === "water" ? Waves : play?.layout === "jackbox" || play?.layout === "hops" ? SkipForward : play?.layout === "flow" ? ListFilter : play?.layout === "trail" ? History : play?.layout === "coil" ? MoveHorizontal : play?.layout === "dice" ? Dices : RotateCcw
   return (
     <div className="look-panel flex h-12 max-w-full items-center gap-1 border border-panel-border p-1 short:h-11">
       <ToggleGroup
@@ -52,7 +52,7 @@ export function SceneBar() {
           <Toggle
             key={s.id}
             value={String(i)}
-            className="h-10 min-w-0 cursor-pointer truncate rounded-full px-4 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 portrait:px-2 portrait:text-caption short:h-9"
+            className="h-10 min-w-0 cursor-pointer truncate rounded-full px-4 portrait:min-w-11 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 portrait:px-2 portrait:text-caption short:h-9"
           >
             {s.name}
           </Toggle>

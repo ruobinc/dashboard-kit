@@ -111,6 +111,8 @@ const en: PickText = {
     hops: { tells: "What made one item grow or shrink, one step after another", touch: "Take a step out", needs: "needs {least} or more items, a breakdown and a period before" },
     flow: { tells: "Where the total comes from and where it goes", touch: "Close a bar and see what still runs", needs: "needs colors and another field to run to" },
     trail: { tells: "How each item came to where it is", touch: "Pull a circle along its way through time", needs: "needs {least} or more items and a period before" },
+    coil: { tells: "Whether something comes back, and how often", touch: "Wind the days up and pull them out again", needs: "needs {days} days or {months} months of data" },
+    dice: { tells: "Which two numbers of the items go together", touch: "Roll the box and another number comes to the front", needs: "needs {least} or more items with three numbers that differ" },
   },
 }
 
@@ -181,6 +183,8 @@ const ja: PickText = {
     hops: { tells: "1件の増減は何のせいか。前から今まで1歩ずつたどる", touch: "山を抜く", needs: "{least}件以上の項目と、色分け、前の期間のデータが必要です" },
     flow: { tells: "全体がどこから来て、どこへ行くか", touch: "棒を押して流れをせき止める", needs: "色分けと、流れる先になる別の項目が必要です" },
     trail: { tells: "それぞれが、どうやって今の位置まで来たか", touch: "丸を線に沿って引いて時間を動かす", needs: "{least}件以上の項目と、前の期間のデータが必要です" },
+    coil: { tells: "何日ごとに同じ動きがくり返すか", touch: "日々の帯を巻いたり伸ばしたりする", needs: "{days}日分か{months}か月分以上のデータが必要です" },
+    dice: { tells: "どの数字とどの数字がいっしょに動くか", touch: "箱を転がして別の数字の面を出す", needs: "{least}件以上の項目と、ばらつきのある数字が3つ必要です" },
   },
 }
 

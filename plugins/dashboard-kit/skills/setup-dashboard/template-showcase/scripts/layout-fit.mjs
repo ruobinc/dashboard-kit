@@ -102,6 +102,14 @@ export const SCORES = {
     score: 0.25 + 0.45 * clamp(turned / things / 0.5) + 0.05 * clamp((things - 3) / 5),
     why: turned === 0 ? { en: "nothing went from growing to shrinking or back", ja: "増減の向きが変わったものがない" } : { en: `${by.en}: ${turned} of ${things} went from growing to shrinking or back`, ja: `${by.ja}では、${things}件のうち${turned}件が、途中で増減の向きを変えた` },
   }),
+  coil: ({ length, line, unit }) => ({
+    score: 0.15 + 0.6 * clamp((line - 0.2) / 0.6),
+    why: line < 0.5 ? { en: `nothing clearly comes back (${percent(line)} in line at best)`, ja: `はっきりしたくり返しがない（そろい方は最大${percent(line)}）` } : { en: `the peaks come back every ${length} ${unit}s (${percent(line)} in line)`, ja: `${length}${{ day: "日", month: "か月" }[unit]}ごとに山がくり返す（そろい方${percent(line)}）` },
+  }),
+  dice: ({ things, sides, clear }) => ({
+    score: 0.2 + 0.4 * clamp(clear / 4) + 0.1 * clamp((things - 8) / 20),
+    why: { en: `${things} things with ${sides} numbers each; ${clear} pairs of them go together clearly`, ja: `${things}件に${sides}つずつの数字があり、はっきり関係のある組が${clear}つある` },
+  }),
 }
 
 /** The same data for two layouts: when hardly anything has a part that pulls the other way or a clear largest one, there is little to take apart. */
@@ -247,6 +255,16 @@ async function measure(layout, model, load) {
       return Math.min(...all) < -0.02 && Math.max(...all) > 0.02
     }).length
     return { by: by(scene), things: things.length, turned }
+  }
+  if (layout === "coil") {
+    const { unit, turns } = (await load("src/showcase/data/coil.ts")).coilData(model)
+    return { unit, length: turns[0].length, line: turns[0].aligned }
+  }
+  if (layout === "dice") {
+    const { diceData, sameWhole } = await load("src/showcase/data/dice.ts")
+    const { things, sides, pairs } = diceData(model)
+    const clear = sum(pairs.map((row, i) => row.filter((p, j) => j > i && p.clear && !sameWhole(sides[i], sides[j])).length))
+    return { things: things.length, sides: sides.length, clear }
   }
   return {}
 }

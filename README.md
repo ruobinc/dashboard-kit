@@ -12,7 +12,7 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 ## Showcase templates
 
-A showcase template is a layout × a look: twenty-one layouts (**Stage**, one chart that morphs between views,
+A showcase template is a layout × a look: twenty-three layouts (**Stage**, one chart that morphs between views,
 **Timeline**, the ranking racing through the period with a time scrubber, **Particles**, the total as dots that
 fly into new groups, **Face-off**, two things side by side on two halves, **Split map**, circles by size and growth that split into the ones below
 them, **Scene deck**, the views as full-screen
@@ -21,7 +21,8 @@ drawn to magnets for growth, size or a share, which the viewer moves, **Guess**,
 period and the real line answers, **Zipper**, two running totals that open as they drift apart, **Hand of cards**, mixes laid on one another until only
 the difference is left, **Strings**, lines that ring together when they move alike, **Balloons**, pulled up to see whom one would pass, **Droplets**, water that runs together into any sum, **Knock-out**, towers that lose one part at a time and change places, **Balance**, any things against
 any others on two pans, **Water**, a level the viewer moves to see what stays above it, **Jack-in-the-box**, one thing's change whose parts jump out on springs,
-**Stepping stones**, the same change as hops from before to now, **Flow**, the total as a river whose bars can be closed, and **Trails**, things that wander by size and growth as time is pulled) and eight looks. `/dashboard-kit:showcase`
+**Stepping stones**, the same change as hops from before to now, **Flow**, the total as a river whose bars can be closed, **Trails**, things that wander by size and growth as time is pulled, **Coil**, the days rolled up until their peaks
+fall into line, and **Dice**, a box that rolls another number of every item to the front) and eight looks. `/dashboard-kit:showcase`
 opens a page with every layout that fits the data, the best three first, with the user's own numbers in them to touch and pick. These are sample images
 (`prototypes/showcase/looks/`, retaken with `npm run look-images` whenever a look or layout changes).
 
@@ -150,6 +151,18 @@ Trails, in two of them (every look has one: `looks/<look>.trail.png`); it also f
 | Blueprint | Editorial Paper |
 |---|---|
 | ![Blueprint trail](prototypes/showcase/looks/blueprint.trail.png) | ![Editorial Paper trail](prototypes/showcase/looks/editorial-paper.trail.png) |
+
+Coil, in two of them (every look has one: `looks/<look>.coil.png`); it also fits a phone:
+
+| Obsidian Stage | Risograph |
+|---|---|
+| ![Obsidian Stage coil](prototypes/showcase/looks/obsidian-stage.coil.png) | ![Risograph coil](prototypes/showcase/looks/risograph.coil.png) |
+
+Dice, in two of them (every look has one: `looks/<look>.dice.png`); it also fits a phone:
+
+| Aurora Night | Swiss Poster |
+|---|---|
+| ![Aurora Night dice](prototypes/showcase/looks/aurora-night.dice.png) | ![Swiss Poster dice](prototypes/showcase/looks/swiss-poster.dice.png) |
 
 Scene deck, in two of them (every look has one: `looks/<look>.deck.png`); it also fits a phone:
 

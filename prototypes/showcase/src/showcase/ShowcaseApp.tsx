@@ -10,6 +10,8 @@ import { KnockoutChart } from "./chart/KnockoutChart"
 import { WaterChart } from "./chart/WaterChart"
 import { CardsChart } from "./chart/CardsChart"
 import { CausesChart } from "./chart/CausesChart"
+import { CoilChart } from "./chart/CoilChart"
+import { DiceChart } from "./chart/DiceChart"
 import { FlowChart } from "./chart/FlowChart"
 import { TrailChart } from "./chart/TrailChart"
 import { DropChart } from "./chart/DropChart"
@@ -525,6 +527,10 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
             play?.layout === "flow" && <FlowChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "trail" ? (
             play?.layout === "trail" && <TrailChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "coil" ? (
+            play?.layout === "coil" && <CoilChart data={play.data} turn={play.data.turns[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+          ) : layout === "dice" ? (
+            play?.layout === "dice" && <DiceChart data={play.data} scene={scene} opens={!turned} onScene={setScene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (
             mosaic && mosaic.scenes.length > 0 && (
               <MosaicChart scenes={mosaic.scenes} scene={scene} series={model?.series ?? []} plot={plot} motion={LOOK_MOTION[look]} selection={selection} {...sceneTouch} />
