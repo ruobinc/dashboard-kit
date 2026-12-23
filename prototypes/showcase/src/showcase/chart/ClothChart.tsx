@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { t } from "@/i18n"
 
-import { apart, standouts, type Grid, type GridScene } from "../data/grid"
+import { apart, leading, standouts, type Grid, type GridScene } from "../data/grid"
 import { displayValue } from "../format"
 import { GRID_MOTION } from "../looks"
 import { levelName } from "../plays"
@@ -219,8 +219,8 @@ export function ClothChart({
       const c = { change: things[o.thing].cells[o.part].change, shared: apart(data, scene, o.thing, o.part).shared }
       return onSay({ lead: k.clothOut.replace("{name}", names[o.thing]).replaceAll("{part}", partNames[o.part]), value: figures(c).own, note: k.clothOwn.replace("{all}", figures(c).all) })
     }
-    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.clothKey })
-  }, [data, scene, things, names, partNames, chosen, off, most, onSay])
+    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.clothKey.replaceAll("{part}", partNames[leading(parts)]) })
+  }, [data, scene, things, parts, names, partNames, chosen, off, most, onSay])
 
   const handlers = usePress({
     take: (p) => {

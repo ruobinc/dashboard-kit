@@ -15,7 +15,7 @@ import { RowsTooltip } from "./RowsTooltip"
 import { clamp } from "./spring"
 import { CLOSEST, TrailEngine, type TrailScale } from "./trailEngine"
 import { useCanvas } from "./useCanvas"
-import { usePress } from "./usePress"
+import { CONTROLS, usePress } from "./usePress"
 
 // The trails layout's chart: every thing a circle, to the right by its amount and up by its growth. All of them
 // wander from the start of the period to now; pull one along its way and time follows the hand.
@@ -317,6 +317,7 @@ export function TrailChart({
   const taken = React.useRef(false)
   /** Whether the circle in the hand was not the chosen one before. */
   const fresh = React.useRef(false)
+  const before = React.useRef(chosen)
   const handlers = usePress({
     take: (p) => {
       const e = engine.current
@@ -324,6 +325,7 @@ export function TrailChart({
       taken.current = hit !== null
       if (!e || hit === null) return false
       fresh.current = hit !== chosen
+      before.current = chosen
       choose(hit)
       e.grab(hit, p)
       go()
@@ -333,8 +335,13 @@ export function TrailChart({
       engine.current?.drag(p)
       go()
     },
-    onDrop: () => {
-      engine.current?.drop()
+    onDrop: (_, cancelled) => {
+      engine.current?.drop(cancelled)
+      if (cancelled) {
+        // A second finger, or the system: as if it had not been taken.
+        choose(before.current)
+        return go()
+      }
       // The view goes there once the hand has let go, never under the finger; a view moved by hand stays for the same
       // circle, one a hand has brought nearer for any.
       if (!engine.current?.moved || (fresh.current && !engine.current.zoomed)) engine.current?.focus(chosenRef.current)
@@ -412,7 +419,7 @@ export function TrailChart({
   React.useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       const by = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]
-      if (!by || (ev.target as Element).closest?.("button, input")) return
+      if (!by || (ev.target as Element).closest?.(CONTROLS)) return
       ev.preventDefault()
       moveRef.current(by)
     }

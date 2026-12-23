@@ -30,7 +30,10 @@ export type GridScene = {
 }
 export type Grid = Sums & {
   scenes: GridScene[]
-  /** How much each part grew over all things there are, as a share of what it was: what "like all the others" means. */
+  /**
+   * How much each part grew over all things there are, the ones not shown included, as a share of what it was: what
+   * "like all the others" means. A part that was not there before has none: all of it is a thing's own.
+   */
   pace: Map<string, number>
 }
 export type GridLayout = "town" | "curtain" | "cloth"
@@ -111,16 +114,24 @@ export type Verdict = {
   top: number
   says: "shared" | "one" | "mixed"
 }
-/** From this share of the things on, a change is common to them; above that share of what went the same way, it is the work of one. */
+/** From this share of the things on, a change is common to them, unless what the others did takes half of it back. */
 const SHARED = 0.75
+/** Above this share of what went the same way it is the work of one; where most went that way, only above the second. */
 const ONE = 0.4
+const ALONE = 0.5
+/** And that one is well ahead of the next: of two alike neither is named. */
+const AHEAD = 1.5
 export function verdict(things: readonly Pick<GridThing, "cells">[], part: number): Verdict {
   const changes = things.map((o) => o.cells[part].change)
   const total = sum(changes)
   const way = Math.abs(total) < 1e-9 ? 0 : total > 0 ? 1 : -1
   const same = changes.filter((v) => v * way > 0)
+  const went = Math.abs(sum(same))
   const top = changes.reduce((best, v, i) => (v * way > changes[best] * way ? i : best), 0)
-  const says = way === 0 ? "mixed" : same.length >= things.length * SHARED ? "shared" : changes[top] * way > ONE * Math.abs(sum(same)) ? "one" : "mixed"
+  const next = Math.max(0, ...changes.filter((_, i) => i !== top).map((v) => v * way))
+  const shared = same.length >= things.length * SHARED && went - Math.abs(total) < went / 2
+  const one = changes[top] * way > (shared ? ALONE : ONE) * went && changes[top] * way >= AHEAD * next
+  const says = way === 0 ? "mixed" : one ? "one" : shared ? "shared" : "mixed"
   return { way, count: same.length, of: things.length, top, says }
 }
 

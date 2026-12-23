@@ -87,9 +87,10 @@ export class DiceEngine implements CanvasEngine {
     this.turn.v = lerp(this.turn.v, (at - this.turn.at) * 60, 0.4)
     this.turn.at = at
   }
-  drop() {
+  /** Let go: on to the next face, or back when it was not pushed far or the push was `cancelled`. */
+  drop(cancelled = false) {
     this.held = false
-    if (this.turn) this.turn.on = this.turn.at + this.turn.v * 0.12 > 0.5
+    if (this.turn) this.turn.on = !cancelled && this.turn.at + this.turn.v * 0.12 > 0.5
   }
 
   step(now: number): boolean {

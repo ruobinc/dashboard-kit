@@ -249,11 +249,15 @@ export function FlowChart({
     const { nodes } = scene.columns[scene.series]
     const largest = nodes.reduce((best, n, i) => (n.id !== OTHER && n.value > nodes[best].value ? i : best), 0)
     const shown = { column: scene.series, node: largest }
-    const timer = window.setTimeout(() => close([shown]), SHOW)
+    let closed = false
+    const timer = window.setTimeout(() => {
+      closed = true
+      close([shown])
+    }, SHOW)
     return () => {
       window.clearTimeout(timer)
-      // Only its own: the press that stopped the playing may have closed another one.
-      open(shown)
+      // Only what it closed itself: the press that stopped the playing may have closed the same one, or another.
+      if (closed) open(shown)
     }
   }, [playing, scene, close, open])
 

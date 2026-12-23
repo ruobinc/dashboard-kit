@@ -183,8 +183,8 @@ export class TrailEngine implements CanvasEngine {
     this.radius = (v) => Math.max(small ? 5 : 7, (Math.sqrt(v) / x1) * most)
     const x = (v: number) => area.x + most + ((Math.sqrt(v) - x0) / Math.max(1e-9, x1 - x0)) * (area.width - 2 * most)
     const y = (g: number) => area.y + area.height - most - ((Math.log(1 + g) - y0) / (y1 - y0)) * (area.height - 2 * most)
-    const ax = (at: number) => clamp(x0 + ((at - area.x - most) / (area.width - 2 * most)) * (x1 - x0), x0, x1) ** 2
-    const ay = (at: number) => Math.exp(y0 + ((area.y + area.height - most - at) / (area.height - 2 * most)) * (y1 - y0)) - 1
+    const ax = (at: number) => clamp(x0 + ((at - area.x - most) / Math.max(1, area.width - 2 * most)) * (x1 - x0), x0, x1) ** 2
+    const ay = (at: number) => Math.exp(y0 + ((area.y + area.height - most - at) / Math.max(1, area.height - 2 * most)) * (y1 - y0)) - 1
     this.flat = { x, y, ax, ay }
     this.whole = this.things.map((o) => o.now.map((v, i) => ({ x: x(v), y: y(v / o.was[i] - 1) })))
   }
@@ -252,10 +252,10 @@ export class TrailEngine implements CanvasEngine {
       }
     }
   }
-  /** Let go: the clock comes to the nearest moment. */
-  drop() {
+  /** Let go: the clock comes to the nearest moment, or, `cancelled`, goes back to where the hand took hold. */
+  drop(cancelled = false) {
     this.held = null
-    this.to = Math.round(this.t)
+    this.to = Math.round(cancelled ? this.from.t : this.t)
   }
 
   step(now: number): boolean {

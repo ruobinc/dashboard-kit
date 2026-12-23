@@ -352,20 +352,24 @@ export const CLAIMS = {
     }
   },
   *water(c) {
-    const { model, recipe, csv, waterData } = c
+    const { model, recipe, csv, waterData, above } = c
     const { total: all, scenes } = waterData(model)
     yield ["the total", all, csv.add()]
     for (const s of scenes) {
       const dated = s.kind === "day" || s.kind === "month"
       for (const p of s.peaks) yield [`${s.id}, ${p.id}`, p.value, dated ? csv.add({}, { step: c.steps.indexOf(p.id) }) : csv.add({ [levelField(recipe, s)]: p.id })]
       if (!dated) yield* wholeClaims(s.id, s.peaks.map((p) => p.value), levelField(recipe, s), csv)
-      yield [`${s.id}, the average`, s.mean, csv.add() / (dated ? csv.dated : csv.amounts(levelField(recipe, s)).length)]
+      const mean = csv.add() / (dated ? csv.dated : csv.amounts(levelField(recipe, s)).length)
+      yield [`${s.id}, the average`, s.mean, mean]
+      const truth = s.peaks.map((p) => (dated ? csv.add({}, { step: c.steps.indexOf(p.id) }) : csv.add({ [levelField(recipe, s)]: p.id })))
+      yield [`${s.id}, how many above the average`, above(s, mean).length, truth.filter((v) => v > mean).length]
+      if (s.kind === "day") yield [`${s.id}, how many weekend days`, s.peaks.filter((p) => s.colors[p.color] === "weekend").length, c.steps.filter((d) => /^S/.test(new Date(`${d}T00:00:00Z`).toUTCString())).length]
     }
   },
   jackbox: causeClaims,
   hops: causeClaims,
   *flow(c) {
-    const { model, recipe, csv, flowData, passing, widest, OTHER } = c
+    const { model, recipe, csv, flowData, passing, widest, hardest, OTHER } = c
     const { total: all, scenes } = flowData(model)
     yield ["the total", all, csv.add()]
     for (const s of scenes) {
@@ -385,16 +389,26 @@ export const CLAIMS = {
       if (streams.length) yield [`${s.id}, none is wider`, wide.value, Math.max(...streams)]
       for (const cell of s.cells) yield [`${s.id}, ${cell.at.map((n, j) => s.columns[j].nodes[n].id).join(" > ")}`, cell.value, both(c, cell.at.map((n, j) => where(j, n)))]
       for (const [i, n] of s.columns[s.series].nodes.entries()) yield [`${s.id}, without ${n.id}`, passing(s, [{ column: s.series, node: i }]), csv.add() - csv.add(where(s.series, i))]
+      // With one bar closed the headline names the bar elsewhere that loses the largest share of its own.
+      const side = s.series === 0 ? 1 : 0
+      for (const [i, n] of s.columns[s.series].nodes.entries()) {
+        const losses = s.columns.flatMap((column, j) => (j === s.series ? [] : column.nodes.flatMap((o, k) => (o.id === OTHER ? [] : [both(c, [where(j, k), where(s.series, i)]) / csv.add(where(j, k))])))).filter((v) => v > 1e-9 && v < 1 - 1e-9)
+        const hit = hardest(s, [{ column: s.series, node: i }])
+        yield [`${s.id}, without ${n.id}, the largest loss`, hit?.share ?? 0, Math.max(0, ...losses)]
+        if (hit) yield [`${s.id}, without ${n.id}, whose`, hit.share, both(c, [where(hit.column, hit.node), where(s.series, i)]) / csv.add(where(hit.column, hit.node))]
+        yield [`${s.id}, without ${n.id} and ${s.columns[side].nodes[0].id}`, passing(s, [{ column: s.series, node: i }, { column: side, node: 0 }]), csv.add() - csv.add(where(s.series, i)) - csv.add(where(side, 0)) + both(c, [where(side, 0), where(s.series, i)])]
+      }
     }
   },
   *trail(c) {
-    const { model, recipe, csv, trailData, LIMITS, OTHER } = c
+    const { model, recipe, csv, trailData, growth, wanderer, turnOf, LIMITS, OTHER } = c
     const { span, moments, now, was, scenes } = trailData(model)
     const window = (where, when, i) => csv.add(where, { when, until: i + span - 1 }) - (i > 0 ? csv.add(where, { when, until: i - 1 }) : 0)
     for (const [i, m] of moments.entries()) {
       yield [`${m.to}, all`, now[i], window({}, "now", i)]
       yield [`${m.to}, all, was`, was[i], window({}, "was", i)]
       yield [`moment ${i + 1} ends on ${m.to}`, Number(m.to.replaceAll("-", "")), Number(c.steps[i + span - 1].replaceAll("-", ""))]
+      yield [`moment ${i + 1} starts on ${m.from}`, Number(m.from.replaceAll("-", "")), Number(c.steps[i].replaceAll("-", ""))]
     }
     for (const s of scenes) {
       const field = levelField(recipe, s)
@@ -404,6 +418,17 @@ export const CLAIMS = {
           yield [`${s.id}, ${o.id}, ${moments[i].to}`, o.now[i], window({ [field]: of(o.id) }, "now", i)]
           yield [`${s.id}, ${o.id}, ${moments[i].to}, was`, o.was[i], window({ [field]: of(o.id) }, "was", i)]
         }
+      // The headline: whose growth turned most, and what became of it in one word.
+      const ends = s.things.map((o) => [0, moments.length - 1].map((i) => window({ [field]: of(o.id) }, "now", i) / window({ [field]: of(o.id) }, "was", i)))
+      for (const [i, o] of s.things.entries()) {
+        const [from, to] = ends[i].map((v) => v - 1)
+        yield [`${s.id}, ${o.id}, its growth at the end`, growth(o, moments.length - 1), to]
+        const word = Math.abs(to - from) < 0.01 ? "same" : from < 0 && to > 0 ? "toGrowth" : from > 0 && to < 0 ? "toLoss" : from + to > 0 ? (to > from ? "faster" : "slower") : to < from ? "worse" : "better"
+        // At the very edge of a word the last digit decides.
+        if (Math.min(Math.abs(Math.abs(to - from) - 0.01), Math.abs(from), Math.abs(to)) > 1e-9) yield [`${s.id}, ${o.id}, "${word}"`, Number(turnOf(o) === word), 1]
+      }
+      const turned = ends.map(([from, to]) => Math.abs(Math.log(to / from)))
+      yield [`${s.id}, the one that turned most`, turned[wanderer(s.things)], Math.max(...turned)]
       const ids = (s.kind === "series" ? model.series : csv.values(field)).map((v) => ({ [field]: of(v) }))
       const there = ids.filter((w) => csv.add(w) + csv.add(w, { when: "was" }) > 0)
       yield [`${s.id}, how many`, s.of, there.length]
@@ -431,8 +456,8 @@ export const CLAIMS = {
       }
   },
   *dice(c) {
-    const { model, recipe, csv, diceData } = c
-    const { things, sides, pairs, of } = diceData(model)
+    const { model, recipe, csv, diceData, partner } = c
+    const { things, sides, pairs, of, roots } = diceData(model)
     const field = fieldOf(things.map((x) => x.id), c)
     const amounts = csv.values(field).map((v) => ({ [field]: v })).filter((w) => csv.add(w) > 0)
     yield ["how many", of, amounts.length]
@@ -457,6 +482,31 @@ export const CLAIMS = {
         yield [`${a.id} by ${b.id}, upper half`, pairs[i][j].upper, upper[i].filter(Boolean).length]
         yield [`${a.id} by ${b.id}, in both`, pairs[i][j].both, upper[i].filter((u, k) => u && upper[j][k]).length]
       }
+    // Whether two go together, by the order of the things: how far each stands above or below the others.
+    const place = truth.map((v) => v.map((a) => (v.filter((b) => b < a).length - v.filter((b) => b > a).length) / 2))
+    const alike = (a, b) => {
+      const all = Math.sqrt(total(a.map((v) => v * v)) * total(b.map((v) => v * v)))
+      return all > 1e-9 ? total(a.map((v, k) => v * b[k])) / all : 0
+    }
+    // The same with the middle of every color at one place.
+    const own = place.map((v) => v.map((a, i) => {
+      const group = v.filter((_, k) => things[k].root === things[i].root)
+      return a - (roots.length ? total(group) / group.length : 0)
+    }))
+    const clear = Math.max(0.3, 2 / Math.sqrt(things.length))
+    const strength = sides.map((a, i) => sides.map((b, j) => Math.abs(alike(place[i], place[j])) - (a.kind === "series" && b.kind === "series" ? 2 : 0)))
+    for (const [i, a] of sides.entries()) {
+      yield [`${a.id}, the low end`, a.low, Math.min(...truth[i])]
+      yield [`${a.id}, the high end`, a.high, Math.max(...truth[i])]
+      yield [`${a.id}, what goes with it best`, strength[i][partner({ sides, pairs }, i)], Math.max(...strength[i].filter((_, j) => j !== i))]
+      for (const [j, b] of sides.entries()) {
+        const at = `${a.id} by ${b.id}`
+        const match = alike(place[i], place[j])
+        yield [`${at}, how alike the orders are`, pairs[i][j].match, match]
+        yield [`${at}, whether that is clear`, Number(pairs[i][j].clear), Number(Math.abs(match) >= clear)]
+        yield [`${at}, whether within one color too`, Number(pairs[i][j].within), Number(alike(own[i], own[j]) * Math.sign(match) >= clear)]
+      }
+    }
   },
 }
 
@@ -508,7 +558,7 @@ function* bucketRunning(at, buckets, { field, until, where, hidden }, c) {
 }
 
 /** The three that set the changes of many things side by side: the same numbers, cut at different limits. */
-function* grid(layout, { model, recipe, csv, gridData, verdict, apart, LIMITS, OTHER }) {
+function* grid(layout, { model, recipe, csv, gridData, verdict, leading, standouts, apart, LIMITS, OTHER }) {
   const { series } = recipe.data
   const g = gridData(model, layout)
   const of = named(model.series, OTHER)
@@ -522,27 +572,52 @@ function* grid(layout, { model, recipe, csv, gridData, verdict, apart, LIMITS, O
     yield [`${s.id}, how many`, s.of, there.length]
     yield [`${s.id}, how many are shown`, s.things.length, Math.min(LIMITS[layout].things, there.length)]
     const shown = { [field]: { in: s.things.map((o) => o.id) } }
+    const [moves, own] = [[], []]
     for (const [j, p] of s.parts.entries()) {
       const part = { [series]: of(p.id) }
       const at = `${s.id}, ${p.id}`
       yield [at, p.now, csv.add({ ...shown, ...part })]
+      yield [`${at}, was`, p.was, csv.add({ ...shown, ...part }, { when: "was" })]
       const changes = s.things.map((o) => change({ [field]: o.id, ...part }))
-      yield [`${at}, change`, p.change, total(changes)]
+      const all = total(changes)
+      yield [`${at}, change`, p.change, all]
+      moves.push(p.id === OTHER ? -1 : Math.abs(all))
       const before = csv.add(part, { when: "was" })
       const pace = before > 0 ? csv.add(part) / before - 1 : 0
+      yield [`${at}, its pace everywhere`, g.pace.get(p.id), pace]
+      // The words, worked out again from the rows: which way, how many, who most, and whether that is common.
       const v = verdict(s.things, j)
-      yield [`${at}, how many went its way`, v.count, changes.filter((x) => x * v.way > 1e-6).length]
+      const way = Math.abs(all) < 1e-6 ? 0 : Math.sign(all)
+      const along = changes.map((x) => x * way).filter((x) => x > 1e-6).sort((x, y) => y - x)
+      const [went, first, second] = [total(along), along[0] ?? 0, along[1] ?? 0]
+      const common = along.length >= 0.75 * changes.length && went - Math.abs(all) < went / 2
+      const says = way === 0 ? "mixed" : first > (common ? 0.5 : 0.4) * went && first >= 1.5 * second ? "one" : common ? "shared" : "mixed"
+      yield [`${at}, which way it went`, v.way, way]
+      yield [`${at}, how many went its way`, v.count, along.length]
+      if (way !== 0) yield [`${at}, the one that went furthest`, changes[v.top] * way, first]
+      yield [`${at}, "${says}"`, Number(v.says === says), 1]
       for (const [i, o] of s.things.entries()) {
         const where = { [field]: o.id, ...part }
         const was = csv.add(where, { when: "was" })
         yield [`${s.id}, ${o.id}, ${p.id}`, o.cells[j].now, csv.add(where)]
         yield [`${s.id}, ${o.id}, ${p.id}, was`, o.cells[j].was, was]
+        yield [`${s.id}, ${o.id}, ${p.id}, change`, o.cells[j].change, changes[i]]
         const a = apart(g, s, i, j)
         yield [`${s.id}, ${o.id}, ${p.id}, common to all`, a.shared, was * pace]
         yield [`${s.id}, ${o.id}, ${p.id}, its own`, a.own, changes[i] - was * pace]
+        if (p.id !== OTHER) own.push(Math.abs(changes[i] - was * pace))
       }
     }
-    for (const o of s.things) yield [`${s.id}, ${o.id}, change`, o.change, change({ [field]: o.id })]
+    yield [`${s.id}, the part that moved most`, moves[leading(s.parts)], Math.max(...moves)]
+    // The three that are named beside the cloth.
+    const far = own.sort((x, y) => y - x)
+    for (const [i, o] of standouts(g, s, 3).entries()) yield [`${s.id}, stands out as number ${i + 1}`, Math.abs(o.own), far[i]]
+    for (const o of s.things) {
+      const where = { [field]: o.id }
+      yield [`${s.id}, ${o.id}`, o.now, csv.add(where)]
+      yield [`${s.id}, ${o.id}, was`, o.was, csv.add(where, { when: "was" })]
+      yield [`${s.id}, ${o.id}, change`, o.change, change(where)]
+    }
   }
 }
 for (const name of ["town", "curtain", "cloth"]) CLAIMS[name] = (c) => grid(name, c)

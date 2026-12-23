@@ -76,10 +76,11 @@ export function CurtainChart({
       const { strip } = frame
       const bottom = strip.y + strip.height
       const edge = plot.x + plot.width - (small ? 12 : 24)
+      const sums = parts.map((_, part) => left.reduce((s, o) => s + o.cells[part].change, 0))
       parts.forEach((_, part) => {
         const y = e.laneAt(part)
         stroke(g, [{ x: strip.x, y }, { x: strip.x + strip.width, y }], color("--panel-border"), 1.2)
-        const sum = left.reduce((s, o) => s + o.cells[part].change, 0)
+        const sum = sums[part]
         const tone = sum >= 0 ? ink.up : ink.down
         const text = verdictText(left, part).split(" · ")[0]
         if (upright) {
@@ -92,7 +93,7 @@ export function CurtainChart({
           // Low lanes have the two side by side.
           const low = e.lane < 36
           write(g, ink, change(sum), edge, low ? y : y - (small ? 7 : 10), size + (small ? 1 : 3), tone, { align: "right", weight: 700 })
-          write(g, ink, text, low ? edge - Math.max(...parts.map((p) => textWidth(change(p.change), size + 3))) * 1.08 - 12 : edge, low ? y : y + (small ? 8 : 12), small ? 10.5 : 13, muted, { align: "right", weight: 500 })
+          write(g, ink, text, low ? edge - Math.max(...sums.map((v) => textWidth(change(v), size + 3))) * 1.08 - 12 : edge, low ? y : y + (small ? 8 : 12), small ? 10.5 : 13, muted, { align: "right", weight: 500 })
         }
       })
       const head = plot.y + (small ? 6 : 10)
@@ -224,7 +225,7 @@ export function CurtainChart({
       // The part that they moved most.
       const part = leading(parts.map((p, i) => ({ id: p.id, change: over(out, i) })))
       const whom = out.length > 2 ? k.curtainMany.replace("{count}", String(out.length)) : out.map((i) => names[i]).join(k.knockoutAnd)
-      return onSay({ lead: k.curtainOut.replace("{names}", whom).replace("{part}", partNames[part]), value: change(left.reduce((s, o) => s + o.cells[part].change, 0)), note: `${k.curtainWas.replace("{value}", change(parts[part].change))} · ${verdictText(left, part)}` })
+      return onSay({ lead: k.curtainOut.replace("{names}", whom).replace("{part}", partNames[part]), value: change(left.reduce((s, o) => s + o.cells[part].change, 0)), note: `${k.curtainWas.replace("{value}", change(parts[part].change)).replace("{names}", whom).replace("{own}", change(Math.round(parts[part].change) - Math.round(left.reduce((s, o) => s + o.cells[part].change, 0))))} · ${verdictText(left, part)} · ${k.curtainBack}` })
     }
     if (picked.length === 2) {
       const [a, b] = picked

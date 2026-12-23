@@ -17,7 +17,7 @@
 //     this data loses one. Between equals the data decides, by the score; without a CSV, the order below.
 //   - The second and third answer another question than the ones before them (`family`), unless the
 //     user's words ask for them. The layouts that set two things side by side (Face-off, Zipper, Hand of
-//     cards, Balance) never meet in one deal. The Mosaic and the Coil are never dealt.
+//     cards, Balance) never meet in one deal. What has `dealt: false` below (Mosaic, Jack-in-the-box, Stepping stones, Coil) is never dealt.
 //   - When the recipe has a goal (only the timeline shows it), the timeline comes first, and
 //     the table is followed by a note that only the timeline shows the goal and the What-if.
 //   - Three different looks, and always exactly one dark look, so the user can also pick

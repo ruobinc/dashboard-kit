@@ -122,7 +122,7 @@ export function DiceChart({
       }
       if (chosen !== null) {
         g.beginPath()
-        g.arc(spots[chosen].x, spots[chosen].y, radii[chosen] + 4, 0, 2 * Math.PI)
+        g.arc(spots[chosen].x, spots[chosen].y, radii[chosen] * spots[chosen].scale + 4, 0, 2 * Math.PI)
         g.strokeStyle = color("--ink")
         g.lineWidth = 2
         g.stroke()
@@ -261,9 +261,9 @@ export function DiceChart({
       e.drag(p.x - p.from.x, p.y - p.from.y)
       go()
     },
-    onDrop: (p) => {
+    onDrop: (p, cancelled) => {
       if (!p.moved) return
-      engine.current?.drop()
+      engine.current?.drop(cancelled)
       go()
     },
     onTap: (p) => {

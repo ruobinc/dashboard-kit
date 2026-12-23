@@ -34,6 +34,13 @@ test("a store that belongs to one region never stands at the other end: it gets 
   for (const s of scenes) assert.equal(s.cells.reduce((a, c) => a + c.value, 0), 120)
 })
 
+test("on a screen too narrow for a stream one ball still stands for something", () => {
+  for (const most of [0, -20, 0.5]) {
+    assert.equal(ballOf(1000, most), 1000)
+    assert.equal(ballsOf([500, 500], ballOf(1000, most)).length, 1)
+  }
+})
+
 test("the widest stream is named by its two ends", () => {
   const [s] = make(rows)!.scenes
   const { from, to, value } = widest(s)

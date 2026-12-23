@@ -9,6 +9,9 @@ import type { Point } from "./useCanvas"
 /** A press that moves further than this, in px, is a drag; less is a tap. */
 const TAP = 5
 
+/** What keeps the arrow keys for itself while it has the focus. */
+export const CONTROLS = "button, input, select, textarea, [contenteditable], [role=tab], [role=slider], [role=listbox], [role=menu]"
+
 export type Press = Point & { /** Where it started. */ from: Point; moved: boolean; mouse: boolean }
 
 export function usePress({

@@ -44,6 +44,13 @@ test("a thing that was not there all the time is left out, and counted", () => {
   assert.equal(make(["a", "b"], () => 10), null)
 })
 
+test("the whole comes from any field that has rows", () => {
+  const day = (i: number) => shiftDays("2026-01-01", i)
+  const rows = ["a", "b", "c"].flatMap((store) => Array.from({ length: 28 }, (_, i) => ({ day: day(i), store, kind: "k", v: 10 })))
+  const trail = trailData(new ShowcaseModel({ asOf: "2026-01-28", periods: { current: { from: "2026-01-15", to: "2026-01-28" }, previous: { from: "2026-01-01", to: "2026-01-14" } }, rows: { base: [], previous: [], groups: {}, previousGroups: {}, trails: { store: rows, kind: [] } } } as never, recipe))!
+  assert.equal(trail.now[0], 210)
+})
+
 test("what became of the growth is one word", () => {
   const turn = (from: number, to: number) => turnOf({ now: [100 + from, 100 + to], was: [100, 100] })
   assert.deepEqual([turn(5, 11), turn(11, 5), turn(-5, 5), turn(5, -5), turn(-5, -11), turn(-11, -5), turn(5, 5.5)], ["faster", "slower", "toGrowth", "toLoss", "worse", "better", "same"])

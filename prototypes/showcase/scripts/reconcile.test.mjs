@@ -71,3 +71,52 @@ test("a thing the screen leaves out is noticed, and an average over too few", as
     assert.ok(wrong.some((w) => w.includes("all that are shown")), layout)
   }
 })
+
+test("a word or a name that does not follow from the rows is noticed", async () => {
+  const data = await example("retail")
+  // Each breaks one thing the headline says, and leaves the amounts as they are.
+  const breaks = [
+    ["flow", "the largest loss", (kit) => ({ hardest: (...a) => ({ ...kit.hardest(...a), share: 0.5 }) })],
+    ["trail", "the one that turned most", (kit) => ({ wanderer: (things) => (kit.wanderer(things) + 1) % things.length })],
+    ["trail", '"', () => ({ turnOf: () => "nothing" })],
+    ["dice", "how alike", (kit) => ({ diceData: (m) => ({ ...kit.diceData(m), pairs: kit.diceData(m).pairs.map((row) => row.map((p) => ({ ...p, match: -p.match }))) }) })],
+    ["dice", "goes with it best", (kit) => ({ partner: (dice, i) => dice.sides.map((_, j) => j).filter((j) => j !== i && j !== kit.partner(dice, i))[0] })],
+    ...["town", "curtain", "cloth"].flatMap((layout) => [
+      [layout, '"', (kit) => ({ verdict: (...a) => ({ ...kit.verdict(...a), says: "nothing" }) })],
+      [layout, "which way it went", (kit) => ({ verdict: (...a) => ({ ...kit.verdict(...a), way: -kit.verdict(...a).way }) })],
+      [layout, "moved most", () => ({ leading: (parts) => parts.length - 1 })],
+      [layout, "stands out", (kit) => ({ standouts: (g, s, n) => kit.standouts(g, s, n + 1).slice(1) })],
+      [layout, "its pace", (kit) => ({ gridData: (...a) => ({ ...kit.gridData(...a), pace: new Map([...kit.gridData(...a).pace].map(([k, v]) => [k, v + 0.01])) }) })],
+    ]),
+  ]
+  for (const [layout, says, broken] of breaks) {
+    const { wrong } = await reconcile(layout, { ...data, model: await modelFor(layout, data) }, root, (kit) => ({ ...kit, ...broken(kit) }))
+    assert.ok(wrong.some((w) => w.includes(says)), `${layout}: ${says}`)
+  }
+})
+
+test("closed days, things that are new or gone, amounts of 0 and more things than fit", async () => {
+  const at = (i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)
+  const stores = Array.from({ length: 30 }, (_, i) => `s${i}`)
+  const records = Array.from({ length: 56 }, (_, d) => d).flatMap((d) =>
+    new Date(`${at(d)}T00:00:00Z`).getUTCDay() === 0
+      ? []
+      : stores.flatMap((store, i) =>
+          (i === 3 && d < 28) || (i === 4 && d >= 28)
+            ? []
+            : ["x", "y", "z"].map((kind, k) => ({ day: at(d), store, region: `r${i % 3}`, kind, v: i === 5 && kind === "x" ? 0 : ((i * 7 + d * (k + 2) + k * 13) % 41) / 4 + i, n: 1 + ((i + d) % 4) }))
+        )
+  )
+  const fields = Object.fromEntries(["day", "store", "region", "kind", "v", "n"].map((f) => [f, f]))
+  const recipe = {
+    look: "aurora-night",
+    data: { date: "day", periodDays: 28, measure: { field: "v", format: "count" }, series: "kind", filter: "region", ranking: { field: "store" } },
+    views: [{ id: "stores", form: "bars", by: { field: "store" } }],
+    kpis: [{ id: "each", formula: { divide: ["v", "n"] }, format: "decimal" }],
+  }
+  for (const layout of ["water", "flow", "trail", "dice", "town", "curtain", "cloth"]) {
+    const { compared, wrong } = await reconcile(layout, { records, fields, model: await modelFor(layout, { recipe, fields, records }) })
+    assert.deepEqual(wrong.slice(0, 5), [], layout)
+    assert.ok(compared >= 50, layout)
+  }
+})

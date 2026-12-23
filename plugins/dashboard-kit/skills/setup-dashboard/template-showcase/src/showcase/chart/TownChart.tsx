@@ -311,10 +311,10 @@ export function TownChart({
       setHot(null)
       go()
     },
-    onDrop: (p) => {
+    onDrop: (p, cancelled) => {
       const e = engine.current
       if (!p.moved || !e) return
-      e.drop()
+      e.drop(cancelled)
       setStop(e.stop)
       go()
     },

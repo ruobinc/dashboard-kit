@@ -157,8 +157,12 @@ export class TownEngine implements CanvasEngine {
     this.yaw.v = this.pitch.v = 0
     this.lately = { x: this.lately.x * 0.5 + dx * each, y: this.lately.y * 0.5 + dy * each }
   }
-  /** Let go: on to the stop it was turned towards. */
-  drop() {
+  /** Let go: on to the stop it was turned towards; back to the one it came from when `cancelled`. */
+  drop(cancelled = false) {
+    if (cancelled) {
+      this.lately = { x: 0, y: 0 }
+      return this.turn(this.stop)
+    }
     const [yaw, pitch] = [this.yaw.at - this.lately.x * 2.2, this.pitch.at + this.lately.y * 2.2]
     this.lately = { x: 0, y: 0 }
     this.turn(pitch > 60 ? "top" : yaw < 24 ? "parts" : yaw > 66 ? "things" : "all")

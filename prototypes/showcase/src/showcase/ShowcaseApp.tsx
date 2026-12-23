@@ -27,6 +27,7 @@ import { ZipperChart } from "./chart/ZipperChart"
 import { MosaicChart } from "./chart/MosaicChart"
 import { ParticleChart } from "./chart/ParticleChart"
 import { SplitMapChart } from "./chart/SplitMapChart"
+import { CONTROLS } from "./chart/usePress"
 import type { Scale } from "./chart/views"
 import { keepMover, sceneFact } from "./data/deck"
 import { OTHER, ShowcaseModel, sum, type Filter } from "./data/model"
@@ -329,7 +330,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     // bar changes the scene. On a control they keep their usual meaning.
     if (layout !== "deck" && !versus) return
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.("button, input")) return
+      if ((e.key !== "ArrowRight" && e.key !== "ArrowLeft") || (e.target as Element).closest?.(CONTROLS)) return
       setPlaying(false)
       if (versus) return nextOpponent(e.key === "ArrowRight" ? 1 : -1)
       setScene((s) => (s + (e.key === "ArrowRight" ? 1 : sceneCount - 1)) % sceneCount)

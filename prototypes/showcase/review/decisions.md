@@ -980,3 +980,12 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
   what fell show through the floor as strongly as those of what grew. Up to 16 things stand in the town and under the cloth.
 - Water: the average is that of the days that have rows. With closed days in the data it was too low, and the layout was left out.
 - Later: on an upright phone the cloth's bars are hairlines with more than ten things; the counts of the bead curtain lie close to its beads there.
+
+### Gemini's review of pull request 9 (2026-12-23)
+
+- 32 findings, each tried first: 23 fixed, 8 declined, 1 later. The table is in `stop-ai-gemini-pr9/report.md`.
+- "Common" and "the work of one" once more: one that made more than half of a change is named, even when all went the same way. A change that the others took half back is not common. One is
+  named only when it is at least half as large again as the next.
+- A drag that the system or a second finger takes away never counts: everything goes back to where it was.
+- `reconcile.mjs` also works out the words and names of a headline from the rows, not only its numbers.
+- Later: play shows what the first tab does before it goes on to the next one.

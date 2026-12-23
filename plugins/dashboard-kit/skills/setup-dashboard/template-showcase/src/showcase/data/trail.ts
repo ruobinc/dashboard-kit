@@ -102,7 +102,8 @@ export function trailData(model: ShowcaseModel): Trail | null {
     .filter((s) => s.things.length >= least)
     .sort((a, b) => first(b) - first(a))
   if (scenes.length === 0) return null
-  const whole = [...lines(fields[0].field, () => "").values()][0]
+  // Every field has the same total: any one with rows will do.
+  const whole = [...lines(fields.find((f) => (rows[f.field] ?? []).length > 0)!.field, () => "").values()][0]
   return {
     unit,
     span,

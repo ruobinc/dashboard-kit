@@ -67,9 +67,9 @@ export function uneven(scene: FlowScene): number {
   return sum(off)
 }
 
-/** A round amount for one ball, so that at most `most` of them stand for `value`. */
+/** A round amount for one ball, so that at most `most` of them stand for `value`; one at least, however narrow the screen. */
 export function ballOf(value: number, most: number): number {
-  const least = value / most
+  const least = value / Math.max(1, most)
   const ten = 10 ** Math.floor(Math.log10(least))
   return [1, 2, 5, 10].map((k) => k * ten).find((v) => v >= least * (1 - 1e-9))!
 }
