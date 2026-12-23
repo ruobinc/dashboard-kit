@@ -417,6 +417,7 @@ export const ja: Messages = {
     trailZero: "{earlier}と同じ",
     trailThan: "{earlier}と比べた増減 · {measure} {value}",
     trailKey: "丸をつまんで線に沿って動かすと、時間が動きます",
+    trailNear: "近づいて表示中・空いた所を押すと全体に戻ります",
     trailBefore: "{count}日前",
     trailBeforeMonths: "{count}か月前",
     trailChange: "増減",

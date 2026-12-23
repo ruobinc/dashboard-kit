@@ -12,8 +12,7 @@ import { nameSize } from "./balanceEngine"
 import { disc, stroke, write, type CausesInk } from "./causesPaint"
 import { textWidth, type Rect } from "./layout"
 import { RowsTooltip } from "./RowsTooltip"
-import { TrailEngine } from "./trailEngine"
-import { clamp } from "./spring"
+import { TrailEngine, type TrailScale } from "./trailEngine"
 import { useCanvas } from "./useCanvas"
 import { usePress } from "./usePress"
 
@@ -24,6 +23,8 @@ import { usePress } from "./usePress"
 const MARKS = [-0.9, -0.75, -0.5, -0.3, -0.2, -0.1, -0.05, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2, 4, 9]
 /** Less than this is no change: the color stays quiet. */
 const STILL = 0.005
+/** Parts of a way drawn between two moments. */
+const FINE = 5
 const TURNS: Record<Turn, () => string> = {
   faster: () => t.showcaseKit.trailFaster,
   slower: () => t.showcaseKit.trailSlower,
@@ -86,12 +87,13 @@ export function TrailChart({
       g.globalAlpha = 1
       // The line of no change, and a few marks without lines.
       const zero = scale.y(0)
-      stroke(g, [{ x: area.x, y: zero }, { x: area.x + area.width, y: zero }], muted, 1.2, [3, 6])
+      if (zero > area.y && zero < area.y + area.height) stroke(g, [{ x: area.x, y: zero }, { x: area.x + area.width, y: zero }], muted, 1.2, [3, 6])
       const used = [zero]
       const mark = (v: number, y: number) => write(g, ink, v === 0 ? "0%" : signed(v, formatPercent(Math.abs(v), { maximumFractionDigits: 0 })), area.x - 6, y, size, muted, { weight: 500, align: "right" })
-      mark(0, zero)
+      const level = zero > area.y && zero < area.y + area.height
+      if (level) mark(0, zero)
       const words = [area.y + size, area.y + area.height - size]
-      for (const v of [...MARKS].sort((a, b) => Math.abs(a) - Math.abs(b))) {
+      for (const v of (e.zoom > 1.05 ? steps(scale, size * 3.4) : [...MARKS]).sort((a, b) => Math.abs(a) - Math.abs(b))) {
         const y = scale.y(v)
         if (y < area.y + size * 2.4 || y > area.y + area.height - size * 2.4 || used.some((u) => Math.abs(u - y) < size * 3.4)) continue
         used.push(y)
@@ -100,9 +102,10 @@ export function TrailChart({
       const k = t.showcaseKit
       const ago = earlier(data)
       const more = k.trailMore.replace("{measure}", t.showcase.measureTitle)
-      write(g, ink, k.trailZero.replace("{earlier}", ago), area.x + 4, zero + size, size, muted, { align: "left", weight: 500, halo: true })
+      if (level) write(g, ink, k.trailZero.replace("{earlier}", ago), area.x + 4, zero + size, size, muted, { align: "left", weight: 500, halo: true })
       if (zero - words[0] > size * 1.6) write(g, ink, k.trailUp.replace("{earlier}", ago), plot.x + 6, words[0], size, ink.up, { align: "left" })
       if (words[1] - zero > size * 1.6) write(g, ink, k.trailDown.replace("{earlier}", ago), plot.x + 6, words[1], size, ink.down, { align: "left" })
+      if (e.zoom > 1.15) write(g, ink, k.trailNear, area.x + area.width, area.y + size, size, muted, { align: "right", weight: 500, halo: true })
       const foot = plot.y + plot.height - size * 0.8
       write(g, ink, more, area.x + area.width, foot, size, muted, { align: "right" })
       const [low, high] = scale.amounts
@@ -126,75 +129,124 @@ export function TrailChart({
       const on = (i: number) => (things[i].color === null ? color("--stage") : color(`--on-series-${things[i].color! + 1}`))
       const now = Math.floor(e.t)
       const focus = hot?.thing ?? null
+      g.save()
+      g.beginPath()
+      g.rect(area.x, area.y + e.head, area.width, area.height - e.head)
+      g.clip()
       // Where each came from lately; the chosen one's whole way, the part behind it stronger.
       things.forEach((_, i) => {
         if (i === chosen) return
         if (focus !== i && now === e.last) return
-        g.globalAlpha = focus === i ? 0.8 : 0.3
+        g.globalAlpha = e.inSight(bodies[i]) * (focus === i ? 0.8 : 0.3)
         stroke(g, [...e.ways[i].slice(focus === i ? 0 : Math.max(0, now - 7), now + 1), bodies[i]], tone(i), small ? 1.5 : 2.5)
       })
+      g.restore()
       const way = e.ways[chosen]
       const own = tone(chosen)
-      g.globalAlpha = 0.4
-      stroke(g, way, own, small ? 2 : 3)
-      g.globalAlpha = 1
-      stroke(g, [...way.slice(0, now + 1), bodies[chosen]], own, small ? 3 : 4.5)
-      // Where it started: a ring with its date and its growth, so that the way reads from there to here.
-      const start = way[0]
-      const thing = things[chosen]
-      const r0 = e.radius(thing.now[0])
-      if (e.t > 0.5) {
-        g.setLineDash([4, 4])
-        g.beginPath()
-        g.arc(start.x, start.y, r0, 0, 2 * Math.PI)
-        g.strokeStyle = growth(thing, 0) < 0 ? ink.down : ink.up
-        g.lineWidth = 2
-        g.stroke()
-        g.setLineDash([])
-      }
 
       const order = things.map((_, i) => i).sort((a, b) => Number(a === chosen) - Number(b === chosen) || bodies[b].r - bodies[a].r)
       const beside: number[] = []
       for (const i of order) {
         const b = bodies[i]
-        disc(g, b.x, b.y, b.r + 1.5, color("--stage"))
-        g.globalAlpha = focus === i || i === chosen ? 1 : 0.38
+        const seen = e.inSight(b)
+        if (i === chosen || seen === 0) continue
+        if (seen === 1) disc(g, b.x, b.y, b.r + 1.5, color("--stage"))
+        g.globalAlpha = seen * (focus === i ? 1 : 0.34)
         disc(g, b.x, b.y, b.r, tone(i))
-        g.globalAlpha = 1
+        if (seen < 0.6) {
+          g.globalAlpha = 1
+          continue
+        }
+        g.globalAlpha = seen
         const fit = Math.min(small ? 12 : 16, nameSize(b.r, textWidth(names[i], 1)))
         const covered = order.slice(order.indexOf(i) + 1).some((j) => Math.hypot(bodies[j].x - b.x, bodies[j].y - b.y) < bodies[j].r + b.r * 0.45)
-        if (fit >= 9 && !covered) write(g, ink, names[i], b.x, b.y, fit, i === chosen || focus === i ? on(i) : color("--ink"))
+        if (fit >= 9 && !covered) write(g, ink, names[i], b.x, b.y, fit, focus === i ? on(i) : color("--ink"))
         else beside.push(i)
+        g.globalAlpha = 1
       }
+      // The chosen circle lets its way show through; the way lies on top of everything, from thin and pale to thick and full.
       const c = bodies[chosen]
+      const stage = color("--stage")
+      g.globalAlpha = 0.28
+      disc(g, c.x, c.y, c.r, own)
+      g.globalAlpha = 1
       g.beginPath()
-      g.arc(c.x, c.y, c.r + 4, 0, 2 * Math.PI)
-      g.strokeStyle = color("--ink")
-      g.lineWidth = 2
+      g.arc(c.x, c.y, c.r, 0, 2 * Math.PI)
+      g.strokeStyle = own
+      g.lineWidth = small ? 2 : 2.5
       g.stroke()
-      if (e.t > 0.5) {
-        const letters = small ? 11 : 13
-        const text = `${dated(data.moments[0].to)} ${delta(growth(thing, 0))}`
-        const half = (textWidth(text, letters) * 1.1) / 2
-        // Away from where it went.
-        const under = start.y >= c.y
-        const y = clamp(start.y + (under ? 1 : -1) * (r0 + letters), area.y + letters, area.y + area.height - letters)
-        if (Math.hypot(start.x - c.x, start.y - c.y) > c.r * 0.6) write(g, ink, text, clamp(start.x, area.x + half, area.x + area.width - half), y, letters, color("--ink"), { halo: true, weight: 600 })
+      const line = Array.from({ length: e.last * FINE + 1 }, (_, i) => e.place(chosen, i / FINE))
+      const done = [...line.slice(0, Math.floor(e.t * FINE) + 1), { x: c.x, y: c.y }]
+      const thick = (f: number) => (small ? 1.5 + 4.5 * f : 2 + 7 * f)
+      // What is still to come, while time is pulled back.
+      if (e.t < e.last && !e.playing) {
+        g.globalAlpha = 0.5
+        stroke(g, line.slice(done.length - 1), own, small ? 1.5 : 2, [1, 6])
+        g.globalAlpha = 1
       }
+      stroke(g, done, stage, thick(1) + 3)
+      done.slice(1).forEach((p, i) => {
+        const f = (i + 1) / (e.last * FINE)
+        stroke(g, [done[i], p], `color-mix(in oklab, ${own} ${Math.round(42 + 58 * f)}%, ${stage})`, thick(f))
+      })
+      // A point for each week or quarter: far apart where it moved fast.
+      const stops = Array.from({ length: Math.floor((e.last - 1) / data.span) + 1 }, (_, i) => i * data.span).filter((i) => i <= e.t)
+      for (const i of stops) {
+        disc(g, way[i].x, way[i].y, small ? 3.5 : 5, color("--ink"))
+        disc(g, way[i].x, way[i].y, small ? 2 : 3, stage)
+      }
+      disc(g, c.x, c.y, small ? 5.5 : 8, color("--ink"))
+      disc(g, c.x, c.y, small ? 3.5 : 5.5, own)
+
       // Names that do not fit in their circle stand beside it where there is room, the chosen one's first.
       const taken: { x: number; right: number; y: number; bottom: number }[] = []
-      for (const i of beside.sort((a, b) => Number(b === chosen) - Number(a === chosen) || bodies[b].r - bodies[a].r)) {
+      // The words of the chosen way stand off the line and off the circle: its name, where it started, then the days between.
+      const spots = done.filter((_, i) => i % 2 === 0)
+      const room = (text: string, at: { x: number; y: number }, away: number, letters: number, weight: number, tint: string, must: boolean) => {
+        const [half, high] = [(textWidth(text, letters) * 1.1) / 2, letters * 0.7]
+        const fits: { x: number; y: number; bad: number }[] = []
+        for (const far of [away, away + letters * 1.4, away + letters * 3])
+          for (let q = 0; q < 12; q++) {
+            const [dx, dy] = [Math.cos((q * Math.PI) / 6), Math.sin((q * Math.PI) / 6)]
+            const x = at.x + dx * (far + half)
+            const y = at.y + dy * (far + high)
+            const box = { x: x - half, right: x + half, y: y - high, bottom: y + high }
+            if (box.x < area.x || box.right > area.x + area.width || box.y < area.y || box.bottom > area.y + area.height) continue
+            if (taken.some((u) => box.x < u.right + 4 && u.x < box.right + 4 && box.y < u.bottom && u.y < box.bottom)) continue
+            const near = (p: { x: number; y: number }, r: number) => Math.hypot(Math.max(box.x - p.x, 0, p.x - box.right), Math.max(box.y - p.y, 0, p.y - box.bottom)) < r
+            const over = spots.filter((p) => near(p, small ? 6 : 9)).length
+            const round = near(c, c.r + 2) ? 4 : 0
+            const elsewhere = stops.filter((i) => way[i] !== at && near(way[i], small ? 9 : 14)).length
+            const others = bodies.filter((o, j) => j !== chosen && e.inSight(o) > 0.5 && near(o, o.r)).length
+            fits.push({ x, y, bad: over * 6 + round * 4 + elsewhere * 3 + others * 1.5 + (far - away) / letters })
+          }
+        const best = fits.sort((a, b) => a.bad - b.bad)[0]
+        if (!best || (!must && best.bad > 4)) return
+        taken.push({ x: best.x - half, right: best.x + half, y: best.y - high, bottom: best.y + high })
+        // A thin line where the words stand at some distance.
+        const edge = { x: Math.max(best.x - half, Math.min(best.x + half, at.x)), y: Math.max(best.y - high, Math.min(best.y + high, at.y)) }
+        if (at !== c && Math.hypot(edge.x - at.x, edge.y - at.y) > away * 1.5) stroke(g, [at, edge], muted, 1)
+        write(g, ink, text, best.x, best.y, letters, tint, { halo: true, weight })
+      }
+      const letters = small ? 11 : 14
+      room(names[chosen], c, c.r + 5, letters + (small ? 1 : 3), 700, color("--ink"), true)
+      if (e.t > 0.5) {
+        const say = (i: number) => dated(data.moments[i].to)
+        room(`${say(0)} ${delta(growth(things[chosen], 0))}`, way[0], small ? 7 : 10, letters, 600, color("--ink"), true)
+        for (const i of stops.slice(1)) room(say(i), way[i], small ? 6 : 9, small ? 10 : 12, 500, muted, false)
+      }
+      for (const i of beside.sort((a, b) => bodies[b].r - bodies[a].r)) {
         const b = bodies[i]
         const letters = small ? 11 : 13
         const half = (textWidth(names[i], letters) * 1.08) / 2
-        const off = b.r + letters * 0.8 + (i === chosen ? 5 : 0)
+        const off = b.r + letters * 0.8
         for (const [x, y] of [[b.x, b.y - off], [b.x, b.y + off], [b.x + b.r + half + 8, b.y], [b.x - b.r - half - 8, b.y]]) {
           const box = { x: x - half, right: x + half, y: y - letters * 0.6, bottom: y + letters * 0.6 }
           if (box.x < area.x || box.right > plot.x + plot.width || box.y < plot.y || box.bottom > area.y + area.height) continue
           if (taken.some((u) => box.x < u.right + 3 && u.x < box.right + 3 && box.y < u.bottom && u.y < box.bottom)) continue
           if (bodies.some((o, j) => j !== i && Math.hypot(Math.max(box.x - o.x, 0, o.x - box.right), Math.max(box.y - o.y, 0, o.y - box.bottom)) < o.r)) continue
           taken.push(box)
-          write(g, ink, names[i], x, y, letters, color("--ink"), { halo: true })
+          write(g, ink, names[i], x, y, letters, color("--ink"), { halo: true, weight: 500 })
           break
         }
       }
@@ -214,15 +266,19 @@ export function TrailChart({
         e.resize(frame)
         return e
       }
-      return new TrailEngine(things, frame, starts ? "run" : "end")
+      return new TrailEngine(things, frame, starts ? "run" : "end", wanderer(things))
     })
   }, [set, things, frame, starts])
 
   const done = React.useRef(acts)
+  const chosenRef = React.useRef(chosen)
+  React.useEffect(() => {
+    chosenRef.current = chosen
+  }, [chosen])
   React.useEffect(() => {
     if (done.current === acts) return
     done.current = acts
-    engine.current?.play()
+    engine.current?.play(chosenRef.current)
     go()
   }, [acts, engine, go])
 
@@ -266,10 +322,16 @@ export function TrailChart({
     },
     onDrop: () => {
       engine.current?.drop()
+      // The view goes there once the hand has let go, never under the finger.
+      engine.current?.focus(chosenRef.current)
       go()
     },
     onTap: () => {
-      if (!taken.current) setHot(null)
+      if (taken.current) return
+      // Beside the circles: all of them again.
+      setHot(null)
+      engine.current?.focus(null)
+      go()
     },
     onHover: (p) => {
       const e = engine.current
@@ -313,7 +375,11 @@ export function TrailChart({
       <ul className="sr-only">
         {things.map((o, i) => (
           <li key={o.id}>
-            <button type="button" aria-pressed={i === chosen} onClick={() => choose(i)}>
+            <button type="button" aria-pressed={i === chosen} onClick={() => {
+                choose(i)
+                engine.current?.focus(i)
+                go()
+              }}>
               {names[i]}: {measure.full(o.now[moment])}, {delta(growth(o, moment))}
             </button>
           </li>
@@ -331,6 +397,14 @@ export function TrailChart({
       </ul>
     </>
   )
+}
+
+/** Even marks of growth in sight, so far apart that their words have room. */
+function steps(scale: TrailScale, room: number): number[] {
+  const [low, high] = scale.growth
+  const middle = (low + high) / 2
+  const by = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5].find((s) => scale.y(middle) - scale.y(middle + s) >= room) ?? 10
+  return Array.from({ length: Math.max(0, Math.floor(high / by) - Math.ceil(low / by) + 1) }, (_, i) => (Math.ceil(low / by) + i) * by).filter((v) => Math.abs(v) > 1e-9)
 }
 
 /** Round amounts between two, about four of them. */

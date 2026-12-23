@@ -944,3 +944,13 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
   name, the headline says the way and the widest stream.
 - Trails: "too fast, and I can not see what to read from it". One run takes 12 seconds instead of 5. The thing that turned most is lit and the others step back; the headline says what became of it
   in words ("Growing faster", "Now shrinking"), the note from what to what, and a ring marks where it started.
+
+### Flow settled, trails once more, jack-in-the-box and stepping stones set aside (2026-12-23)
+
+- Flow: "it feels good now". It stays as it is.
+- Trails: "good now too, but the way is a little hard to see; it would be great if the change were easy to read". The view goes near to the chosen way when it is short (at most 3.2 times, a press
+  beside the circles shows all again), never while a finger holds a circle. The way lies on top, from thin and pale to thick and full, with a dated point every 7 days (or 3 months); the chosen
+  circle lets it show through. The words stand off the line.
+- Jack-in-the-box and stepping stones: "as ways of showing they are of little use for analysis, but the content is good". Both are set aside like the coil; `data/causes.ts` stays for what comes next.
+  The ask "what drove it" is answered by the stage's bridge, for the whole and not for one item.
+- Next: three prototypes that set the parts of many things side by side (`plan-compare/`). Nothing goes into the kit before the owner picks.

@@ -435,6 +435,7 @@ export const en = {
     trailZero: "same as {earlier}",
     trailThan: "against {earlier} · {measure} {value}",
     trailKey: "pull a circle along its way",
+    trailNear: "Closer view · press an empty spot to see all",
     trailBefore: "{count} days earlier",
     trailBeforeMonths: "{count} months earlier",
     trailChange: "Change",

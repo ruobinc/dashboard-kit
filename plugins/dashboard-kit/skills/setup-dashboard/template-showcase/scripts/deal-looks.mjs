@@ -203,8 +203,10 @@ export const LAYOUTS = [
     related: ["touch", "event", "exhibition", "触", "展示会", "イベント"],
   },
   {
+    // Set aside with the stepping stones: the content is right, the way of showing it does not help to analyse (review/decisions.md, 2026-12-23).
     name: "jackbox",
     family: "causes",
+    dealt: false,
     title: "Jack-in-the-box",
     summary: "Open one thing: the parts of its change jump out on springs, up or down; push one back in to see the change without it",
     grains: ["daily", "monthly"],
@@ -214,6 +216,7 @@ export const LAYOUTS = [
   {
     name: "hops",
     family: "causes",
+    dealt: false,
     title: "Stepping stones",
     summary: "Open one thing: it hops from where it was to where it is, one hop for each part of its change; take a hop out to see where it would land",
     grains: ["daily", "monthly"],
@@ -272,7 +275,7 @@ export const ASKS = {
   relate: { means: "which two numbers of the items go together: whether the large ones also grow", layouts: ["dice", "magnets", "splitmap"] },
   lead: { means: "which items are the largest", layouts: ["stage", "balloons", "timeline"] },
   grew: { means: "which items grew and which shrank, what stands out", layouts: ["splitmap", "timeline", "drop"] },
-  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["jackbox", "hops", "stage"] },
+  drove: { means: "what made it grow or shrink: which parts added, which took away", layouts: ["stage", "splitmap", "timeline"] },
   "what-if": { means: "what it would take: to pass someone, reach a target, bring something down", layouts: ["balloons", "timeline", "droplets"] },
   compare: { means: "how two of them compare", layouts: ["faceoff", "zipper", "cards"] },
   gap: { means: "when one caught up with or overtook another, how the gap moved", layouts: ["zipper", "faceoff", "timeline"] },
