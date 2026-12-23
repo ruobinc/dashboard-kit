@@ -2,7 +2,7 @@
 
 The owner on the dice (2026-12-23): "very good, comparing several things in 3D is easy to read". These three take that further. An idea was kept only if one sentence says what the third dimension lets one read, and if it answers a question no layout of the kit answers yet.
 
-Playable: `prototype/index.html` (one file). Pictures: `images/desktop.png`, `images/phone.png`. Nothing in the kit changed. The owner picks before anything is built.
+Playable: `prototype/index.html` (one file). Pictures: `images/desktop.png`, `images/phone.png`. Nothing in the kit changed. **Rejected by the owner on 2026-12-23: the meaning does not come across.** Nothing was built.
 
 | Idea | What the hand does | Question | Why 3D | How nothing hides |
 |---|---|---|---|---|

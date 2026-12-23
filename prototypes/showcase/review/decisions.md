@@ -993,3 +993,5 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 ### Comparing several things in 3D (2026-12-23, prototype)
 
 The owner chose this as the next batch. Three playable ideas: the slice, the pull-out box, the tilting disc (`review/plan-3d/`). An idea counts only when one sentence says what the third dimension lets one read. Folding time and squeezing a distribution fell out by that rule; the tilt became the disc. Nothing is built before the owner picks.
+
+**Rejected (2026-12-23).** The owner: "the meaning does not come across in either, so rejected" (「どちらも意味が伝わっていないので却下」). "Either" is read as all three. Nothing goes into the kit; the prototypes stay here as a record. They had not been shown to a first-time viewer before the owner saw them.
