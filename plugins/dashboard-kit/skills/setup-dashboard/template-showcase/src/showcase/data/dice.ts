@@ -12,6 +12,8 @@ export type Pair = {
   match: number
   /** Whether that is more than chance would give so many things. */
   clear: boolean
+  /** Whether it is as clear among the things of one color alone: groups that lie apart can make it up. */
+  within: boolean
   /** How many things are in the upper half of the first side, and how many of them also in that of the second. */
   upper: number
   both: number
@@ -40,6 +42,22 @@ export function orderMatch(a: readonly number[], b: readonly number[]): number {
   const all = Math.sqrt(cross(x, x) * cross(y, y))
   return all > 0 ? cross(x, y) / all : 0
 }
+/** The same with every group moved onto the others: what is left when their distance does not count. */
+export function matchWithin(a: readonly number[], b: readonly number[], groups: readonly number[]): number {
+  const level = (values: readonly number[]) => {
+    const order = ranks(values)
+    return order.map((v, i) => {
+      const own = order.filter((_, k) => groups[k] === groups[i])
+      return v - own.reduce((s, o) => s + o, 0) / own.length
+    })
+  }
+  const [x, y] = [level(a), level(b)]
+  const cross = (p: number[], q: number[]) => p.reduce((s, v, i) => s + v * q[i], 0)
+  const all = Math.sqrt(cross(x, x) * cross(y, y))
+  return all > 1e-9 ? cross(x, y) / all : 0
+}
+/** From here on the match is a strong one. */
+export const STRONG = 0.6
 /** Weaker than this says nothing, and among few things chance reaches further. */
 export const clearFrom = (things: number) => Math.max(0.3, 2 / Math.sqrt(things))
 
@@ -71,20 +89,24 @@ export function diceData(model: ShowcaseModel): Dice | null {
     const middle = (full.length - 1) / 2
     return ranks(s.values).map((r) => r > middle)
   })
+  const groups = full.map((i) => (colors === "field" ? list[i].root : 0))
+  const least = clearFrom(full.length)
   const pairs = sides.map((a, i) =>
     sides.map((b, j): Pair => {
       const match = orderMatch(a.values, b.values)
-      return { match, clear: Math.abs(match) >= clearFrom(full.length), upper: halves[i].filter(Boolean).length, both: halves[i].filter((h, k) => h && halves[j][k]).length }
+      return { match, clear: Math.abs(match) >= least, within: matchWithin(a.values, b.values, groups) * Math.sign(match) >= least, upper: halves[i].filter(Boolean).length, both: halves[i].filter((h, k) => h && halves[j][k]).length }
     })
   )
   const dice: Dice = { things: full.map((i) => list[i]), roots: colors === "field" ? roots : [], of: list.length, sides, pairs }
-  // The side with the clearest partner opens the screen.
+  // The size opens the screen when anything goes with it clearly: it is the number the screen is about. Else the
+  // side with the clearest partner.
   const reach = (i: number) => {
     const j = partner(dice, i)
     return sameWhole(sides[i], sides[j]) ? 0 : Math.abs(pairs[i][j].match)
   }
   const order = sides.map((_, i) => i)
-  const first = [...order].sort((a, b) => reach(b) - reach(a) || a - b)[0]
+  const size = sides.findIndex((s) => s.kind === "size")
+  const first = size >= 0 && reach(size) >= least ? size : [...order].sort((a, b) => reach(b) - reach(a) || a - b)[0]
   const next = [first, ...order.filter((i) => i !== first)]
   return { ...dice, sides: next.map((i) => sides[i]), pairs: next.map((i) => next.map((j) => pairs[i][j])) }
 }

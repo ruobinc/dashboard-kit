@@ -40,6 +40,13 @@ export function placeMeans(values: readonly number[], length: number): number[] 
   })
 }
 
+/** The places whose mean is as good as the highest: within a tenth of the way down to the lowest. In the order of time. */
+export function topPlaces(means: readonly number[]): number[] {
+  const most = Math.max(...means)
+  const near = most - (most - Math.min(...means)) / 10
+  return means.flatMap((v, place) => (v >= near ? [place] : [])).reverse()
+}
+
 /** Lined up from here on: the turn explains more than half of the ups and downs. */
 export const LINED = 0.5
 

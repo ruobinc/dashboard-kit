@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
-import { aligned, coilData, LINED, placeOf } from "./coil.ts"
+import { aligned, coilData, LINED, placeOf, topPlaces } from "./coil.ts"
 import { ShowcaseModel } from "./model.ts"
 import { shiftDays } from "./queries.ts"
 
@@ -23,6 +23,11 @@ test("a weekly habit falls into line at seven, and opens the screen", () => {
   assert.ok(coil.turns[0].aligned > 0.9)
   assert.ok(coil.turns.slice(1).every((t) => t.aligned < 0.2))
   assert.equal(coil.total, coil.steps.reduce((s, o) => s + o.value, 0))
+})
+
+test("places that are as good as the highest are named together, in the order of time", () => {
+  assert.deepEqual(topPlaces([4, 3, 100, 99, 98, 5, 4]), [4, 3, 2])
+  assert.deepEqual(topPlaces([4, 100, 60]), [1])
 })
 
 test("noise falls into line nowhere, however many places a turn has", () => {

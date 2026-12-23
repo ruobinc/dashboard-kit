@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import type { Recipe } from "../recipe.types.ts"
-import { clearFrom, diceData, orderMatch, partner, ranks } from "./dice.ts"
+import { clearFrom, diceData, matchWithin, orderMatch, partner, ranks } from "./dice.ts"
 import { ShowcaseModel } from "./model.ts"
 
 const recipe: Recipe = { layout: "dice", look: "aurora-night", data: { date: "day", periodDays: 28, measure: { field: "v", format: "count" }, series: "kind", ranking: { field: "store" } }, views: [], kpis: [] }
@@ -19,6 +19,13 @@ test("the order counts, not the amounts; equal values share their place", () => 
   assert.equal(orderMatch([1, 2, 3, 1000], [1, 2, 3, 4]), 1)
   assert.equal(orderMatch([1, 2, 3], [3, 2, 1]), -1)
   assert.equal(orderMatch([1, 1, 1], [3, 2, 1]), 0)
+})
+
+test("a match that only comes from groups lying apart is gone within them", () => {
+  const [a, b, groups] = [[1, 2, 3, 11, 12, 13], [2, 1, 2.5, 12, 14, 11], [0, 0, 0, 1, 1, 1]]
+  assert.ok(orderMatch(a, b) > 0.7)
+  assert.ok(Math.abs(matchWithin(a, b, groups)) < 0.3)
+  assert.equal(matchWithin([1, 2, 3], [1, 2, 3], [0, 0, 0]), 1)
 })
 
 test("few things need a clearer match", () => {

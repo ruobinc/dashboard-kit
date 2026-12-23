@@ -1,8 +1,8 @@
 import * as React from "react"
 
-import { t } from "@/i18n"
+import { formatPercent, t } from "@/i18n"
 
-import { partner, sameWhole, type Dice } from "../data/dice"
+import { partner, sameWhole, STRONG, type Dice, type Side } from "../data/dice"
 import { displayValue } from "../format"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
@@ -24,6 +24,14 @@ function trend(x: readonly number[], y: readonly number[]): (v: number) => numbe
   const slope = slopes.length ? middle(slopes) : 0
   const base = middle(y.map((v, i) => v - slope * x[i]))
   return (v) => base + slope * v
+}
+
+/** The name on an axis; when its ends lie close it says how close, as the dots fill the face all the same. */
+function axisName(s: Side, room: number, size: number) {
+  const name = sideName(s)
+  const apart = s.kind === "growth" || s.low <= 0 ? 1 : s.high / s.low - 1
+  const full = t.showcaseKit.diceNear.replace("{name}", name).replace("{share}", formatPercent(apart, { maximumFractionDigits: 0 }))
+  return fitText(`${apart < 0.1 && textWidth(full, size) * 1.1 < room ? full : name} →`, room, size)
 }
 
 export function DiceChart({
@@ -56,10 +64,11 @@ export function DiceChart({
   const size = small ? 12 : 16
   const frame = React.useMemo(() => {
     const [left, foot, edge] = small ? [30, 26, 8] : [48, 44, 14]
-    const [width, height] = [plot.width - left - edge, plot.height - foot - 6]
+    const deep = small ? 6 : 12
+    const [width, height] = [plot.width - left - edge - deep, plot.height - foot - 6 - deep]
     // Not wider than a box may look.
     const wide = Math.min(width, height * 2.3)
-    return { small, face: { x: plot.x + left + (width - wide) / 2, y: plot.y + 4, width: wide, height } }
+    return { small, face: { x: plot.x + left + (width - wide) / 2, y: plot.y + 4 + deep, width: wide, height }, deep }
   }, [plot, small])
   const places = React.useMemo(() => sides.map((s) => s.values.map((v) => placeIn(v, s.low, s.high))), [sides])
   const names = React.useMemo(() => things.map((o) => displayValue(o.id)), [things])
@@ -85,6 +94,13 @@ export function DiceChart({
         g.globalAlpha = turn ? 0.35 + 0.25 * ((a.depth + b.depth) / 2 + 1) : 0.45
         stroke(g, [a, b], muted, a.depth + b.depth > 0 ? 1.8 : 1.1)
       }
+      // At rest the box still shows a little of its top and side: something that can be rolled.
+      const { x: left, y: top, width: across0, height: down } = e.frame.face
+      const { deep } = e.frame
+      g.globalAlpha = 0.4 * Math.max(0, 1 - 5 * seen)
+      const right = left + across0
+      stroke(g, [{ x: left, y: top }, { x: left + deep, y: top - deep }, { x: right + deep, y: top - deep }, { x: right + deep, y: top + down - deep }, { x: right, y: top + down }], muted, 1.1)
+      stroke(g, [{ x: right, y: top }, { x: right + deep, y: top - deep }], muted, 1.1)
       g.globalAlpha = 1
       const pair = pairs[e.face.x][e.face.y]
       if (!turn && pair.clear) {
@@ -138,8 +154,9 @@ export function DiceChart({
         if (alpha <= 0) return
         const s = sides[side]
         g.globalAlpha = alpha
-        write(g, ink, `${sideName(s)} →`, box.x + box.width / 2, foot, size, color("--ink"))
         const [low, high] = [s.low, s.high].map((v) => propertyValue(s, v))
+        const letters = small ? 10 : 13
+        write(g, ink, axisName(s, box.width - 2 * Math.max(textWidth(low, letters), textWidth(high, letters)) - 24, size), box.x + box.width / 2, foot, size, color("--ink"))
         write(g, ink, low, box.x, foot, small ? 10 : 13, muted, { align: "left", weight: 500 })
         write(g, ink, high, box.x + box.width, foot, small ? 10 : 13, muted, { align: "right", weight: 500 })
       }
@@ -153,7 +170,7 @@ export function DiceChart({
         const [low, high] = [s.low, s.high].map((v) => propertyValue(s, v))
         const letters = small ? 10 : 13
         const room = box.height - 2 * Math.max(textWidth(low, letters), textWidth(high, letters)) - 24
-        write(g, ink, fitText(`${sideName(s)} →`, room, size), 0, 0, size, color("--ink"))
+        write(g, ink, axisName(s, room, size), 0, 0, size, color("--ink"))
         write(g, ink, low, -box.height / 2, 0, letters, muted, { align: "left", weight: 500 })
         write(g, ink, high, box.height / 2, 0, letters, muted, { align: "right", weight: 500 })
         g.restore()
@@ -195,7 +212,9 @@ export function DiceChart({
     if (seen.current === scene) return
     seen.current = scene
     if (!engine.current || engine.current.face.x === scene) return
-    engine.current.show({ x: scene, y: partner(data, scene) })
+    // The height stays as it is; when it is what comes across, the two change places.
+    const { x, y } = engine.current.face
+    engine.current.show({ x: scene, y: y === scene ? x : y })
     go()
   }, [scene, data, engine, go])
 
@@ -210,11 +229,11 @@ export function DiceChart({
   React.useEffect(() => {
     const k = t.showcaseKit
     const [a, b] = [sides[face.x], sides[face.y]]
-    const { match, clear, upper, both } = pairs[face.x][face.y]
+    const { match, clear, within, upper, both } = pairs[face.x][face.y]
     const [x, y] = [sideName(a), sideName(b)]
     const fill = (text: string) => text.replaceAll("{x}", x).replaceAll("{y}", y)
     const half = fill(k.diceHalf).replace("{count}", String(upper)).replace("{both}", String(both))
-    onSay({ lead: fill(k.diceLead), value: !clear ? k.diceNone : match > 0 ? k.diceWith : k.diceAgainst, note: [half, ...(clear ? [sameWhole(a, b) ? k.diceWhole : k.diceCause] : []), k.diceKey].join(" · ") })
+    onSay({ lead: fill(k.diceLead), value: !clear ? k.diceNone : Math.abs(match) < STRONG ? (match > 0 ? k.diceWithLoose : k.diceAgainstLoose) : match > 0 ? k.diceWith : k.diceAgainst, note: [half, ...(clear ? [sameWhole(a, b) ? k.diceWhole : within ? k.diceCause : k.diceColors] : []), k.diceKey].join(" · ") })
   }, [sides, pairs, face, onSay])
 
   const at = (p: { x: number; y: number }) => {
@@ -252,7 +271,7 @@ export function DiceChart({
     onTap: (p) => {
       const i = at(p)
       setChosen(i === chosen ? null : i)
-      setHot(i === null || p.mouse ? null : { thing: i, spot: spot(i), on })
+      setHot(i === null ? null : { thing: i, spot: spot(i), on })
     },
     onHover: (p) => {
       const i = p ? at(p) : null

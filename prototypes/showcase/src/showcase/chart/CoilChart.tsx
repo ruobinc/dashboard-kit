@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { formatPercent, t } from "@/i18n"
 
-import { LINED, placeOf, type Coil, type CoilTurn } from "../data/coil"
+import { LINED, placeOf, topPlaces, type Coil, type CoilTurn } from "../data/coil"
 import { dayLabel, measure, monthLabel, signed, stepLabel, weekdayLabel, weekdayLong } from "../format"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
@@ -16,6 +16,8 @@ import { usePress } from "./usePress"
 // The coil layout's chart: the days as one tape of bars, rolled up. With the right number of days to a turn the
 // peaks fall into line. Pull it sideways and it rolls out; press a bar and all of its place in the turn are lit.
 
+/** Not "100%" while anything is out of line. */
+const inLine = (v: number) => percent(v < 1 ? Math.min(v, 0.99) : v)
 const percent = (v: number) => formatPercent(v, { maximumFractionDigits: 0 })
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
 
@@ -95,9 +97,20 @@ export function CoilChart({
           g.fillStyle = color(place === chosen ? "--ink" : "--ink-muted")
           if (name) {
             g.font = `${place === chosen ? 700 : 500} ${size}px ${css.fontFamily}`
-            g.fillText(name, p.x, p.y)
+            // A long name grows away from the bar.
+            const wide = g.measureText(name).width
+            g.fillText(name, p.x + Math.sin(p.turn) * Math.max(0, wide / 2 - size * 0.5), p.y)
           } else if (place === chosen) disc(g, p.x, p.y, 4, color("--ink"))
         }
+        // Which end is the newest: its date in the middle, the oldest one's beside the start of the tape.
+        g.font = `500 ${small ? 9 : 12}px ${css.fontFamily}`
+        g.fillStyle = color("--ink-muted")
+        const newest = stepLabel(steps.at(-1)!.id)
+        if (g.measureText(newest).width < 1.7 * e.center.radius) g.fillText(newest, e.center.x, e.center.y)
+        const start = e.at(0)
+        g.textAlign = "right"
+        g.fillText(`${stepLabel(steps[0].id)} →`, start.x - e.bars(most)[0].width / 2 - (small ? 5 : 8), start.y - (small ? 5 : 8))
+        g.textAlign = "center"
       }
       if (e.open > 0.98) {
         g.font = `500 ${small ? 10 : 13}px ${css.fontFamily}`
@@ -168,13 +181,20 @@ export function CoilChart({
       })
     }
     if (out) return onSay({ lead: `${t.showcase.measureTitle} · ${all}`, value: measure.full(data.total), note: k.coilOut })
-    const top = turn.means.indexOf(Math.max(...turn.means))
-    const name = nameOf(steps.length - 1 - top, true)
-    const text = turn.aligned < LINED ? (unit === "month" ? k.coilLooseMonths : k.coilLooseDays) : name ? k.coilTop.replace("{name}", name).replace("{change}", off(turn.means[top])) : unit === "month" ? k.coilLinedMonths : k.coilLinedDays
+    const lined = turn.aligned >= LINED
+    const tops = topPlaces(turn.means)
+    const names = tops.map((place) => nameOf(steps.length - 1 - place, tops.length === 1)).filter((name) => name !== null)
+    const high = tops.reduce((s, place) => s + turn.means[place], 0) / tops.length
+    const text = [
+      ...(lined ? [] : [unit === "month" ? k.coilLooseMonths : k.coilLooseDays]),
+      ...(lined && names.length ? [k.coilTop.replace("{name}", names.join(k.coilAnd)).replace("{change}", off(high))] : []),
+      k.coilAligned.replace("{share}", inLine(turn.aligned)),
+      k.coilKey,
+    ]
     onSay({
       lead: `${(unit === "month" ? k.coilTurnMonths : k.coilTurnDays).replace("{count}", count)} · ${all}`,
-      value: k.coilAligned.replace("{share}", percent(turn.aligned)),
-      note: `${text.replace("{count}", count)} · ${k.coilKey}`,
+      value: (!lined ? k.coilNothing : unit === "month" ? k.coilBackMonths : k.coilBackDays).replace("{count}", count),
+      note: text.join(" · ").replace("{count}", count),
     })
   }, [data, steps, values, unit, length, turn, chosen, out, nameOf, onSay])
 

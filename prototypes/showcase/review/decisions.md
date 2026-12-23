@@ -925,3 +925,13 @@ Built as `flow` and `trail` (`review/stop-ae-flow-trail/`), in the owner's order
 - The rule against Sankey charts holds for views. `flow` is a layout of its own, because its streams answer the hand.
 - Trails compare a moment (7 days or 3 months) with the same moment one period earlier, and say so in days or months.
 - Later: the dates of the period on every layout; a warning when the last month of a file is not over yet.
+
+### Coil and dice in the kit (2026-12-23)
+
+Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the agreed order. Decided on the way:
+
+- A headline says what is so ("Every 7 days"), not how it was measured; the share in line stands in the note, and is never rounded up to 100%.
+- Two numbers "go together" from a rank correlation of 0.6; from 0.3 (more among few things) they do so "loosely". When it comes only from groups lying apart, the note says so.
+- The dice open on the size when anything goes with it clearly. A tab changes only what is across.
+- Every rolled-up bar of the coil is equally wide, so no turn looks like more than another.
+- Later: a filter by the color key on all layouts; how the turns grew from one to the next.

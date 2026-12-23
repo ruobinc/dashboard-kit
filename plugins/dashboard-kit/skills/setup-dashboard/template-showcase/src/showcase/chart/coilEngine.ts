@@ -78,18 +78,25 @@ export class CoilEngine implements CanvasEngine {
   }
   bars(most: number): CoilBar[] {
     const g = this.geometry()
+    // Every rolled-up bar is as wide as the innermost has room for: a wider one further out would look like more.
+    const round = Math.min(g.wide * 0.7, (g.radius(this.last) * WIND * 0.82) / this.per.at)
+    const even = lerp(round, g.wide * 0.7, clamp(g.u * 6, 0, 1))
     return this.values.map((v, i) => {
       const p = this.at(i, g)
-      const round = i > this.flat.at ? (g.radius(i) * WIND * 0.82) / this.per.at : Infinity
-      return { ...p, width: Math.max(1.5, Math.min(g.wide * 0.7, round)), height: Math.max(1, (v / most) * lerp(g.high, g.gap * 0.92, clamp((i - this.flat.at) / 3, 0, 1))) }
+      return { ...p, width: Math.max(1.5, lerp(even, round, clamp((i - this.flat.at) / 3, 0, 1))), height: Math.max(1, (v / most) * lerp(g.high, g.gap * 0.92, clamp((i - this.flat.at) / 3, 0, 1))) }
     })
   }
+  /** The middle of the coil, where the newest step lies closest. */
+  get center(): Point & { radius: number } {
+    const g = this.geometry()
+    return { x: g.x, y: g.middle, radius: g.radius(this.last) }
+  }
   /** Around the rim, over the place of a step in the first turn. */
-  rim(i: number): Point {
+  rim(i: number): Point & { turn: number } {
     const g = this.geometry()
     const { turn } = this.at(i, g)
     const r = g.radius(i) + g.gap * 0.95 + (this.frame.small ? 7 : 12)
-    return { x: g.x + Math.sin(turn) * r, y: g.middle - Math.cos(turn) * r }
+    return { x: g.x + Math.sin(turn) * r, y: g.middle - Math.cos(turn) * r, turn }
   }
 
   grab() {

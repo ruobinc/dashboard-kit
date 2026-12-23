@@ -5,7 +5,7 @@ import type { CanvasEngine, Point } from "./useCanvas"
 // How the dice roll. Every thing has a place in a box, one side of the box for each property. At rest one looks
 // straight at a face, a flat picture of two properties; a push brings the next one up from behind.
 
-export type DiceFrame = { /** The face at rest. */ face: Rect; small: boolean }
+export type DiceFrame = { /** The face at rest. */ face: Rect; /** How much of the box is seen behind it, in px. */ deep: number; small: boolean }
 export type Face = { x: number; y: number }
 export type Axis = keyof Face
 type Turn = { axis: Axis; to: number; way: 1 | -1; /** 0 to a quarter turn. */ at: number; v: number; /** Whether it goes on by itself. */ on: boolean }

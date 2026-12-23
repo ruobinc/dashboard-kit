@@ -104,7 +104,7 @@ export const SCORES = {
   }),
   coil: ({ length, line, unit }) => ({
     score: 0.15 + 0.6 * clamp((line - 0.2) / 0.6),
-    why: line < 0.5 ? { en: `nothing clearly comes back (${percent(line)} in line at best)`, ja: `はっきりしたくり返しがない（そろい方は最大${percent(line)}）` } : { en: `the peaks come back every ${length} ${unit}s (${percent(line)} in line)`, ja: `${length}${{ day: "日", month: "か月" }[unit]}ごとに山がくり返す（そろい方${percent(line)}）` },
+    why: line < 0.5 ? { en: `nothing clearly comes back (${percent(line)} in line at best)`, ja: `はっきりしたくり返しがない（そろい方は最大${percent(line)}）` } : { en: `the peaks come back every ${length} ${unit}s (${percent(Math.min(line, 0.99))} in line)`, ja: `${length}${{ day: "日", month: "か月" }[unit]}ごとに山がくり返す（そろい方${percent(Math.min(line, 0.99))}）` },
   }),
   dice: ({ things, sides, clear }) => ({
     score: 0.2 + 0.4 * clamp(clear / 4) + 0.1 * clamp((things - 8) / 20),
