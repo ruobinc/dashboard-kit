@@ -39,3 +39,8 @@ The fixes after the trials were checked by hand and with the tests, not with ano
 
 A real iPhone, Safari and Windows: only the owner can. The page for it opens all layouts, notes errors and frames per second, and makes a text to
 paste (`device-page-phone.png`). In Chromium, on the sizes of an iPhone 13 and of a 1366 × 768 screen, 23 of 23 came up without errors.
+
+Owner's iPhone (iOS 18.7, upright), 2026-12-24: in Safari 23 of 23 came up and moved, no errors, nothing marked as odd, the slowest at 27 frames per
+second (the page did not say which one). An earlier run inside the Claude app showed drop, magnets, knockout and balance at 1 to 11. In WebKitGTK the
+same four ran at 49 to 60, and dropped to 0 when the test was scrolled out of view, so the page now keeps the test in front and measures a slow one
+again. Windows is still open.
