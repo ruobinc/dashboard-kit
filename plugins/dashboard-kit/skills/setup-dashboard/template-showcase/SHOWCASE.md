@@ -196,7 +196,7 @@ choice** (`npm run pick -- --apply` names them), and no others. Before the choic
 | `knockout` | What is left without one part | A series with 3 or more values that every thing holds several of |
 | `balance` | Which of them weigh as much as another | 4 or more things |
 | `water` | How many days or things lie above a level | 6 or more days or months, or 8–60 things |
-| `flow` | What runs where, from one field to another | A `filter` (else the field with the fewest values), and a `{ field }` view of a field that does not belong to it |
+| `flow` | What runs where, from one field to another | Three columns, `filter` → `series` → a `{ field }` view: so where it starts is the `filter` (else the field with the fewest values), and where it ends has a view and does not belong to the start |
 | `trail` | How each thing came to where it is, whose growth turned | 3 or more things present all the time; 10 days or 6 months |
 | `dice` | Which two numbers go together | 8 or more things; each ratio KPI is a side |
 | `town` | Whether a change is common or the work of one | 3 or more things, two or more series, the period before |
@@ -248,7 +248,7 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 | `kpis.<id>` | About 14 / 7 characters (longer names are cut with "…") | "Avg. ticket" / "平均客単価"; with a unit, "Resolve (min)" / "解決（分）" |
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters; `seriesTitle` shares its row with a switch: about 11 / 6. It is also put into sentences ("pile up by …", 「…で積む」), so a plain noun: "Genre", 「分野」, never "By genre", 「分野別」 | "Sales", "Product mix", "Top stores" |
 | `tooltipPrevious`, `waffleUnit`, `dumbbellKey` | Chart text of the dumbbell and waffle forms: the previous total in the hover details (`{days}` or `{months}`, and `{value}`), the waffle key (`{value}` is one square), the dumbbell key. Keep them in every data set, also without those forms | "Previous {days} days: {value}", "■ = {value}", "○ Previous   ● Current" / "前{days}日間：{value}", "○ 前の期間　● 今の期間" |
-| `filterLabel`, `allFilter` | The tabs' label and the first tab. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
+| `filterLabel`, `allFilter` | The tabs' label and the first tab. The label is also the name of a scene in most layouts: about 9 / 5 characters. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
 | `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). When the CSV values are English, translate them in `ja`, but leave proper names (stores, people, page titles) as they are. When they are Japanese, give **every** value the screen shows an `en` name in `en.values`, proper names too, romanized (渋谷店 → "Shibuya", 大阪市 → "Osaka"), and leave `ja.values` out for them, so the English screen has no Japanese in it. `check:showcase` notes Japanese values without an English name. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too. In the `deck` layout a name can be the headline: about 42 / 23 characters | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
 
 No numbers, claims or explanations in the text: the screen shows shape and color first, and exact numbers on hover.

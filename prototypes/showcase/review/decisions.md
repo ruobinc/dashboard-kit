@@ -1001,5 +1001,10 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - The change requests in everyday words are not part of v0.2.0.
 - The owner asked to put all the skills in order before the pull request (2026-12-24). Nine skills became three: `showcase`, `build-dashboard`, `setup-dashboard`. The six that came from other projects
   answered to the same requests as these, and the showcase used none of them (decision of 2026-12-20: keep only what the new flow uses). The parts that the standard flow does read are now
-  reference files of `build-dashboard` (`references/bundled/`). `starter/` is unchanged. Not yet run by Sonnet: the standard flow with these files.
+  reference files of `build-dashboard` (`references/bundled/`). `starter/` is unchanged.
 - The spec template of the showcase (`docs/dashboard-spec.md`) is gone: no step has filled it in since the flow became two stops.
+- What the six skills were picked for, and where their originals are, is kept in `docs/reference-skills.md` (the owner: they were picked with care, keep them as documentation).
+- Gemini's review of pull request 10: 13 findings, all taken up (one of them in part). Sonnet then went through `build-dashboard` once on data it had not seen: finished, all checks pass; what it found
+  unclear is fixed. Both tables are in `stop-aj-v0.2.0/report.md`.
+- Open, because `starter/` stays as it is in this stage: the demo mode's count-up can show a number below zero in its first frame (one line in `starter/src/hooks/use-count-up.ts`).
+- Later: `check:showcase` cannot tell when `kit-files.json` was deleted.

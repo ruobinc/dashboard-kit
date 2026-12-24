@@ -52,6 +52,12 @@ test("a changed, missing or added file of the kit fails, a loosened check and sc
   assert.ok(found.some((p) => /Mine\.tsx.*new file/.test(p)))
 })
 
+test("a package.json that is no JSON any more is reported, not thrown", (t) => {
+  const { root, put } = project(t)
+  put("package.json", "{ oops")
+  assert.match(kitFileProblems(root).join(), /package\.json: rule 11/)
+})
+
 test("without the list (the kit's own repository, older projects) there is nothing to compare", (t) => {
   const { root } = project(t)
   rmSync(join(root, LIST))

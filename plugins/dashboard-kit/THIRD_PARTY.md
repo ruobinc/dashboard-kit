@@ -16,3 +16,4 @@ To update a file: take it from a newer commit, review the changes, make the chan
 
 Until v0.1.0 these projects, `shadcn` ([shadcn-ui/ui](https://github.com/shadcn-ui/ui)) and `emil-design-eng` came as whole skills. They
 answered to the same requests as this kit's own skills, and only these parts were used.
+What each was picked for: [docs/reference-skills.md](https://github.com/ruobinc/dashboard-kit/blob/master/docs/reference-skills.md).

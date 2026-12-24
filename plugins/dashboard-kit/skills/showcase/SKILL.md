@@ -6,8 +6,8 @@ argument-hint: "[path to a CSV file] [what the demo is for]"
 
 # Showcase: data in, demo screen out
 
-One command, **two stops**: when the user picks on the pick page, and when the screen is finished. Ask nothing else unless
-this file says so. Talk in the user's language; write every file in English.
+One command, **two stops**: when the user picks on the pick page, and when the screen is finished. Before them there is at most one
+question: step 1, only when the purpose or what to show is missing. Ask nothing else. Talk in the user's language; write every file in English.
 
 Paths below: `PLUGIN` is `${CLAUDE_PLUGIN_ROOT}`; `PROJECT` is the showcase project folder.
 
@@ -125,8 +125,8 @@ with an error when that one is taken; then start it with `npm run dev -- --port 
    the page answers it, and that both can be kept with buttons. When none answers it, say that.
 
 Then **stop** and ask with AskUserQuestion: "Which one?" with "I decided on the page (Recommended)" first and then the
-recommended layouts by name, for someone who would rather answer here. Add the currency question to the same call when step 1 left it
-open. Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
+recommended layouts by name, for someone who would rather answer here. Two questions go into the same
+call when they are open: the **currency** (step 1), and whether to leave out a **last month that looks cut off** (step 3). Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
 
 If the user cannot open the address (a cloud session, a phone), take a screenshot of the pick page (the cards get their pictures one after another: wait about 12 seconds) with `?locale=` set to their
 language, show it, and let them answer by name.
@@ -137,7 +137,8 @@ Write the answer into the recipe:
 - Answered by name: `npm run pick -- --layout <layout> --look <look>`; without a look named, the first one of the "Looks" line.
 
 Read the pages that the command names: `layouts/<name>.md` of the chosen layout and of every one behind a button (what it takes from the
-recipe, how it is touched, what to tell the user), and the chosen look's `looks/<name>.md`. When it advises against the user's purpose, say so in one line and go on. Run `npm run check:showcase` again: it compares the numbers of the chosen layout,
+recipe, how it is touched, what to tell the user), and the chosen look's `looks/<name>.md`. Where the four files do not yet do what a page asks (the length of a name, a title without the
+total, the order of a field), change them now. When it advises against the user's purpose, say so in one line and go on. Run `npm run check:showcase` again: it compares the numbers of the chosen layout,
 and of every one behind a button, with the CSV. When the Timeline is among them, also decide `whatIf` (`layouts/timeline.md`): add it with the
 fields that move with the measure when an assumption makes sense for the data, or leave it out.
 

@@ -1,6 +1,6 @@
 ---
 name: setup-dashboard
-description: Sets up a new dashboard-kit project by copying a template (the standard starter, or the showcase screen) into a folder, installing it and running its checks. Use when the user asks to start, create or set up a new dashboard project or a Tableau Data App dashboard with dashboard-kit. For a demo screen made from the user's data, use the showcase skill, which sets up its own project.
+description: Sets up a new dashboard-kit project by copying a template (the standard starter, or the showcase screen) into a folder, installing it and running its checks. Use when the user asks to start, create or set up a new dashboard project or a Tableau Data App dashboard with dashboard-kit. For a finished demo screen, with the user's data or without, use the showcase skill, which sets up its own project.
 ---
 
 # Set up a dashboard project
@@ -25,8 +25,8 @@ If the request does not already say, ask with AskUserQuestion:
 | Standard (Recommended for everyday use) | A dashboard for daily work: KPI cards, charts and tables built from a spec, light and dark, phone to wide screens. |
 | Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. You pick a layout and a look by touching them with your data, which goes into a short recipe. 1280 px and wider; daily or monthly data. |
 
-Recommend Showcase when the request is about a demo, a presentation, or impressing customers. When the user also has the data for it,
-use the `dashboard-kit:showcase` skill instead: it does this setup itself and goes on to the finished screen. Pass
+When the user wants a finished demo screen, with data or without, stop here and use the `dashboard-kit:showcase` skill: it does this
+setup itself. The Showcase template here is for someone who asks only for the empty project. Pass
 `--template=showcase` for it in every command below (the default is standard).
 
 ## 3. Plan

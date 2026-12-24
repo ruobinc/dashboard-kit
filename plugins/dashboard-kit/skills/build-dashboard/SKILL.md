@@ -10,7 +10,8 @@ this skill is only the procedure. `REF` below is `${CLAUDE_PLUGIN_ROOT}/skills/b
 project's. DESIGN.md wins over everything in it, above all in `REF/bundled/`, which comes from other projects: no color value from there.
 
 **A demo screen?** If the project has `SHOWCASE.md` at its root, or the user wants a screen to impress customers with, use the
-`dashboard-kit:showcase` skill instead of this one (it sets up a project of its own).
+`dashboard-kit:showcase` skill instead of this one (it sets up a project of its own). A dashboard of this project that is also shown to
+customers stays here, with `mode: "demo"`: the same screen plus one showpiece.
 
 **Stop and wait for the user three times**: after the interview, when the spec is written, and at the
 completion report. Do not go past a stop without their answer.
@@ -35,13 +36,19 @@ Build what the approved spec says, nothing more. Stay inside DESIGN.md.
 
 - Components: look in `src/components/ui/` first; most are there. Add a missing one with `npx shadcn@latest add <name>` and check its
   diff: it must keep to the existing tokens (`npm run check:theme`). Never run `shadcn init`, `apply` or a `--preset`. When
-  ui.shadcn.com cannot be reached, say so and compose from what is there. Use a component's variants before classes of your own,
+  ui.shadcn.com cannot be reached, say so and compose from what is there. The components
+  stand on Base UI (`render`, not `asChild`), the icons are lucide's. Use a component's variants before classes of your own,
   and `className` for layout only.
 - Set `locale`, `currency` and `mode` in `src/dashboard.config.ts` from the spec.
 - Start from the closest sample: the Overview screen (`src/views/overview.tsx`) and the chart samples
   (`src/samples/`). Copy and adapt; never build a general-purpose chart component.
 - Data: fields in `src/lib/data/fields.ts`, KPIs in `src/lib/data/metrics.ts`, events in
   `src/lib/data/events.ts`, loading in `src/lib/data/dashboard.ts`.
+  **Data of another shape than the sales sample** (the usual case): put the user's file in `data/`, and give it a field map in `fields.ts`,
+  a loader, metrics and tests of its own next to the sample's (`src/lib/data/<topic>.ts`), then point `source-sample.ts` and
+  `source-tableau.ts` at it. The sample's own files stay as they are: `samples.html` and the tests read them, so let
+  `use-dashboard.ts` go on loading `data/sample.csv`.
+- Screens: list only the ones in the spec in `src/views/index.tsx`. Take the starter's empty ones (Reports, Customers, Settings) out.
 - Headlines are computed from the data; annotations use `ChartAnnotations`.
 - Every section has its loading, empty and error states.
 - Add every new display string to both `src/i18n/messages/en.ts` and `ja.ts`, whichever language is shown;
@@ -58,13 +65,13 @@ entirely, and do not read that file.
 Run them in the order given in [references/quality-checks.md](references/quality-checks.md):
 
 1. Machine checks: every command in the Checks table of `CLAUDE.md`. All must pass.
-2. Code review against `REF/bundled/web-interface-guidelines.md`, then the screen on worst-case data
+2. Code review against `REF/bundled/web-interface-guidelines.md`, and worst-case data for the screen
    (`REF/bundled/worst-case-data.md`). Fix what they find.
 3. **Demo mode only: motion review.** Review the showpiece against `REF/bundled/animation-standards.md` before scoring; the
    completion report lists what you found.
-4. Screenshots (built-in browser → agent-browser → Playwright → ask the user to look).
+4. Screenshots, the worst case too (built-in browser → agent-browser → Playwright → ask the user to look).
 5. **Open the gallery images** the spec names, from `REF/gallery/`,
-   and look at each next to your screenshot. Then score with [references/rubric.md](references/rubric.md).
+   and look at each next to your screenshot. Go through `REF/bundled/smells.md` on your screenshots. Then score with [references/rubric.md](references/rubric.md).
    Pass: every item 4 or higher. Otherwise fix and score again, **at most two rounds**. A score whose "Compared
    with" cell names no gallery image you opened does not count.
 

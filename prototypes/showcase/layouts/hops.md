@@ -2,11 +2,11 @@
 
 ## What it shows
 
-(Not dealt; only when the user asks for it by name.) The same circles; press one and it hops from where it was to where it is now, **one hop for each part of its change**, over the line for more, the largest first, then back under it for less. Press an arch to take it out and the thing lands where it would be without it.
+(Not dealt; only when the user asks for it by name.) Every thing is a circle on a line by how much it changed since the period before; press one and it hops from where it was to where it is now, **one hop for each part of its change**, over the line for more, the largest first, then back under it for less. Press an arch to take it out and the thing lands where it would be without it.
 
 ## Fits when
 
-The same question as the jack-in-the-box, with the parts one after the other. Needs the same.
+The question is what made one thing grow or shrink, one at a time, its parts added up one after another. Needs **3 or more** things and rows in the period before.
 
 ## In the recipe, and what to tell the user
 

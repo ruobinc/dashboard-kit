@@ -43,7 +43,7 @@ import { join, relative } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { isMain } from "./is-main.mjs"
-import { kitFileProblems } from "./kit-files.mjs"
+import { kitFileProblems, LIST } from "./kit-files.mjs"
 import { CLAIMS, reconcile } from "./reconcile.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -375,7 +375,8 @@ async function main() {
     process.exit(1)
   }
   const rule10 = existsSync(join(root, "data/showcase.csv")) ? "rules 1–3 and 5–10" : "rules 1–3 and 5–9 (rule 10 skipped: no data/showcase.csv)"
-  console.log(`check:showcase OK — ${rule10}; ${names.length} looks (${names.join(", ")}), recipe.ts valid.`)
+  const rule11 = existsSync(join(root, LIST)) ? ", and 11" : ""
+  console.log(`check:showcase OK — ${rule10}${rule11}; ${names.length} looks (${names.join(", ")}), recipe.ts valid.`)
 }
 
 /** Front matter of a look file: `key: value` lines; `keywords` is a comma-separated list. */

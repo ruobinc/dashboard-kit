@@ -348,7 +348,8 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
   }, [sceneCount, versus, nextOpponent, layout])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
-    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : layout === "trail" ? TRAIL_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
+    // With one scene only, playing ends once it has played.
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : sceneCount === 1 ? setPlaying(false) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : layout === "trail" ? TRAIL_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
   }, [playing, sceneCount, versus, nextOpponent, play, layout])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
@@ -509,6 +510,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
                 motion={LOOK_MOTION[look]}
                 onAnswer={(answer) => answerGuess(guessScene.id, answer)}
                 onOpen={(id) => setAnswers((all) => (all[id] && !all[id].open ? { ...all, [id]: { ...all[id], open: true } } : all))}
+                onRun={(id) => setAnswers((all) => (all[id]?.open ? { ...all, [id]: { ...all[id], open: false } } : all))}
                 {...sceneTouch}
               />
             )
@@ -529,7 +531,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
           ) : layout === "balance" ? (
             play?.layout === "balance" && <BalanceChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "water" ? (
-            play?.layout === "water" && <WaterChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "jackbox" || layout === "hops" ? (
             (play?.layout === "jackbox" || play?.layout === "hops") && (
               <CausesChart key={`${layout} ${play.data.scenes[scene].id} ${round}`} kind={layout} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />

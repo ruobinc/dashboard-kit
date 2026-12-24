@@ -9,6 +9,7 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 - `plugins/dashboard-kit/` — the Claude Code plugin: three skills. `showcase` goes from a CSV file to a finished demo screen in one command, `build-dashboard` builds a dashboard for daily work, and `setup-dashboard` copies the starter or the showcase template into a new project (third-party material in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
 - `.claude-plugin/marketplace.json` — makes this repository a plugin marketplace, so the plugin installs from it.
 - `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
+- `docs/reference-skills.md` — the six skills from other projects that the kit used to carry: where they are, what they were picked for, what is left of them.
 
 ## Showcase templates
 

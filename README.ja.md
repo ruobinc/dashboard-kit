@@ -9,6 +9,7 @@ English: [README.md](README.md)
 - `plugins/dashboard-kit/` … Claude Code プラグイン。スキルは3つ。`showcase` は CSV からデモ用の画面を1回のコマンドで仕上げ、`build-dashboard` は日々の業務で使うダッシュボードを作り、`setup-dashboard` はスターターかショーケースのテンプレートを新しいプロジェクトにコピーします（第三者の素材は [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
 - `.claude-plugin/marketplace.json` … このリポジトリをプラグインのマーケットプレイスにする設定。ここからプラグインをインストールします。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
+- `docs/reference-skills.md` … 以前同梱していた、ほかのプロジェクトの6つのスキルの一覧。出典、選んだ役割、今どこに残っているか（英語）。
 
 ## ショーケースの見た目
 

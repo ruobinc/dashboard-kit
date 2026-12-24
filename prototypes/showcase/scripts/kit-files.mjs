@@ -27,13 +27,17 @@ export const isKitFile = (path) => !OWN.includes(path) && !path.startsWith(".cla
 
 /** The print of a file. Windows line ends count as the same; a project's name in package.json is its own. */
 export function printOf(path, bytes) {
-  let text = bytes.toString("latin1").replaceAll("\r\n", "\n")
+  let content = Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1")
   if (path === "package.json") {
-    const json = JSON.parse(bytes.toString())
-    delete json.name
-    text = JSON.stringify(json)
+    try {
+      const json = JSON.parse(bytes.toString())
+      delete json.name
+      content = Buffer.from(JSON.stringify(json))
+    } catch {
+      // Not JSON any more: its bytes differ from the kit's, and it is reported as changed.
+    }
   }
-  return createHash("sha256").update(text, "latin1").digest("hex").slice(0, 16)
+  return createHash("sha256").update(content).digest("hex").slice(0, 16)
 }
 
 /** The content of kit-files.json for these files. */
@@ -49,7 +53,7 @@ const filesIn = (root, dir) =>
 export function kitFileProblems(root) {
   if (!existsSync(join(root, LIST))) return []
   const list = JSON.parse(readFileSync(join(root, LIST), "utf8"))
-  const back = "put the kit's file back (the showcase skill says how) and change the four files instead"
+  const back = `put the kit's file back (the showcase skill says how) and change the four files instead; never edit or delete ${LIST}`
   const problems = []
   for (const [path, print] of Object.entries(list)) {
     if (!existsSync(join(root, path))) problems.push(`${path}: rule 11: a file of the kit is missing; ${back}`)
