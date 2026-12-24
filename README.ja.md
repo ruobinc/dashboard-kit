@@ -6,7 +6,7 @@ English: [README.md](README.md)
 
 - `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。第三者の素材は [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md)。
 - `prototypes/showcase/` … ショーケースのテンプレート。大きなチャートが形を変えて切り替わり、パネルが浮かび、数値はマウスを乗せたときに出る、デモ向けの1画面です。見た目は8種類（明るい5つと暗い3つ）から利用者が選び、どのデータをどこに出すかを短いレシピで決めます。詳しくは [prototypes/showcase/README.md](prototypes/showcase/README.md) と [SHOWCASE.md](prototypes/showcase/SHOWCASE.md)（英語）。
-- `plugins/dashboard-kit/` … Claude Code プラグイン。スターターまたはショーケースのテンプレートを新しいプロジェクトにコピーするスキル `setup-dashboard`、作業手順のスキル `build-dashboard`、それが使う同梱スキル（ライセンスは [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
+- `plugins/dashboard-kit/` … Claude Code プラグイン。スキルは3つ。`showcase` は CSV からデモ用の画面を1回のコマンドで仕上げ、`build-dashboard` は日々の業務で使うダッシュボードを作り、`setup-dashboard` はスターターかショーケースのテンプレートを新しいプロジェクトにコピーします（第三者の素材は [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
 - `.claude-plugin/marketplace.json` … このリポジトリをプラグインのマーケットプレイスにする設定。ここからプラグインをインストールします。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
 
@@ -14,7 +14,7 @@ English: [README.md](README.md)
 
 ショーケースの見た目は8種類あります。`/dashboard-kit:showcase` は、利用者のデータを入れた「触って選ぶページ」を開き、利用者がそこで配置と見た目を選びます。下の画像は見本です（`prototypes/showcase/looks/`。見た目を変えたら `npm run look-images` で撮り直します）。
 
-画面は「配置 × 見た目」の組み合わせです。配置は22種類あり、データに合うものがすべて候補に出ます（おすすめの3つが先頭）。おもなもの：Stage（大きなチャートが形を変える）、Timeline（順位が期間を追って動く）、Particles（合計が粒になって集まり直す）、Face-off（2つを左右で比べる）、Scene deck（1画面1メッセージで進める）、Split map（規模と伸びの円が分裂する）、Drop（玉が箱に落ち、つかんで投げられる）、Magnets（磁石を動かして似たものを探す）、Guess（続きを予想して描き、答え合わせをする）。画像は [README.md](README.md) にあります。
+画面は「配置 × 見た目」の組み合わせです。配置は23種類あり、データに合うものがすべて候補に出ます（おすすめの3つが先頭）。おもなもの：Stage（大きなチャートが形を変える）、Timeline（順位が期間を追って動く）、Particles（合計が粒になって集まり直す）、Face-off（2つを左右で比べる）、Scene deck（1画面1メッセージで進める）、Split map（規模と伸びの円が分裂する）、Drop（玉が箱に落ち、つかんで投げられる）、Magnets（磁石を動かして似たものを探す）、Guess（続きを予想して描き、答え合わせをする）。画像は [README.md](README.md) にあります。
 
 | Editorial Paper | Tactile Pop |
 |---|---|
@@ -33,7 +33,7 @@ Claude Code では **Sonnet 5.5、Effort は high** を使ってください。�
 ## 前提条件
 
 - Node.js 22.18 以上（テストで Node 標準の TypeScript 実行を使うため）
-- ui.shadcn.com への接続が必要（`shadcn init` / `shadcn add` が使います）
+- ui.shadcn.com への接続（スターターにない部品を `shadcn add` で足すときだけ）
 - Claude Code v2.1.281 以上（`.claude/settings.json` で `"attribution": false` を使っているため）
 - Tableau に公開するには:
   - Tableau Cloud 2026.3.1 以上。サイトで Data App（拡張機能パッケージ）が許可されていること、公開する権限があること

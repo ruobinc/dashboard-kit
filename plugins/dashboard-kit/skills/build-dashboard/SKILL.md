@@ -1,16 +1,16 @@
 ---
 name: build-dashboard
-description: The workflow for building a dashboard screen in a dashboard-kit project, from interview to spec, build, quality checks with a scored self-review, and handover for publishing as a Tableau Data App. Also puts a new data set on a showcase project. Use when the user asks to make, add, redesign or finish a dashboard or a dashboard screen, or to show their data on the showcase, in a project that has DESIGN.md and docs/dashboard-spec.md (a showcase project also has SHOWCASE.md).
+description: The workflow for building a dashboard for daily work in a standard dashboard-kit project, from interview to spec, build, quality checks with a scored self-review, and handover for publishing as a Tableau Data App. Use when the user asks to make, add, redesign, review or finish a dashboard or a dashboard screen in a project that has DESIGN.md and docs/dashboard-spec.md. Not for a demo or showcase screen, or a project that has SHOWCASE.md: that is the showcase skill.
 ---
 
 # Build a dashboard
 
 Follow these steps in order. The project's rules (design, language, checks) are in `CLAUDE.md` and `DESIGN.md`;
-this skill is only the procedure. The skills named below are bundled in the dashboard-kit plugin; their full names
-start with `dashboard-kit:` (for example `dashboard-kit:shadcn`).
+this skill is only the procedure. `REF` below is `${CLAUDE_PLUGIN_ROOT}/skills/build-dashboard/references`, in the plugin's folder, not the
+project's. DESIGN.md wins over everything in it, above all in `REF/bundled/`, which comes from other projects: no color value from there.
 
-**Showcase project?** If the project has `SHOWCASE.md` at its root, use the `dashboard-kit:showcase` skill
-instead of this one ([references/showcase.md](references/showcase.md)).
+**A demo screen?** If the project has `SHOWCASE.md` at its root, or the user wants a screen to impress customers with, use the
+`dashboard-kit:showcase` skill instead of this one (it sets up a project of its own).
 
 **Stop and wait for the user three times**: after the interview, when the spec is written, and at the
 completion report. Do not go past a stop without their answer.
@@ -24,16 +24,19 @@ ja). Then summarize the answers in a short table and **stop**: ask whether to wr
 ## 2. Information design → stop
 
 Write `docs/dashboard-spec.md` from its template, following
-[references/information-design.md](references/information-design.md). It uses the `dashboard-design` skill
-(load it with the Skill tool as `dashboard-kit:dashboard-design`; its playbooks are at
-`${CLAUDE_PLUGIN_ROOT}/skills/dashboard-design/references/playbooks.md`), DESIGN.md (Chart Selection, Headlines and Annotations, Linking, Motion) and the gallery
+[references/information-design.md](references/information-design.md). It uses the playbooks and layouts in `REF/bundled/`,
+DESIGN.md (Chart Selection, Headlines and Annotations, Linking, Motion) and the gallery
 ([references/gallery/gallery.md](references/gallery/gallery.md)). Show the user a short summary of the spec and
 **stop** for approval. Change the spec until they approve it.
 
 ## 3. Build
 
-Build what the approved spec says, nothing more. Use the `shadcn` skill for components. Stay inside DESIGN.md.
+Build what the approved spec says, nothing more. Stay inside DESIGN.md.
 
+- Components: look in `src/components/ui/` first; most are there. Add a missing one with `npx shadcn@latest add <name>` and check its
+  diff: it must keep to the existing tokens (`npm run check:theme`). Never run `shadcn init`, `apply` or a `--preset`. When
+  ui.shadcn.com cannot be reached, say so and compose from what is there. Use a component's variants before classes of your own,
+  and `className` for layout only.
 - Set `locale`, `currency` and `mode` in `src/dashboard.config.ts` from the spec.
 - Start from the closest sample: the Overview screen (`src/views/overview.tsx`) and the chart samples
   (`src/samples/`). Copy and adapt; never build a general-purpose chart component.
@@ -47,21 +50,20 @@ Build what the approved spec says, nothing more. Use the `shadcn` skill for comp
 ## 4. Showpiece (demo mode only)
 
 Only when `mode` is `"demo"`: add the one showpiece per screen that the spec names, through `useMotion()`. Start
-from `src/samples/motion.tsx`. For its easing, timing and polish, read this file (it does not load on its own):
-`${CLAUDE_PLUGIN_ROOT}/skills/emil-design-eng/SKILL.md`. DESIGN.md wins where they differ. In standard mode skip this step entirely, and do not read that skill.
+from `src/samples/motion.tsx`. For its easing and timing, read `REF/bundled/animation-standards.md`. In standard mode skip this step
+entirely, and do not read that file.
 
 ## 5. Quality checks and self-review
 
 Run them in the order given in [references/quality-checks.md](references/quality-checks.md):
 
 1. Machine checks: every command in the Checks table of `CLAUDE.md`. All must pass.
-2. The `web-design-guidelines` skill, then the `break-ui` skill. Fix what they find.
-3. **Demo mode only: motion review.** Read both files (that skill does not run on its own) and review the
-   showpiece with them before scoring; the completion report lists what they found:
-   `${CLAUDE_PLUGIN_ROOT}/skills/review-animations/SKILL.md` and
-   `${CLAUDE_PLUGIN_ROOT}/skills/review-animations/STANDARDS.md`.
+2. Code review against `REF/bundled/web-interface-guidelines.md`, then the screen on worst-case data
+   (`REF/bundled/worst-case-data.md`). Fix what they find.
+3. **Demo mode only: motion review.** Review the showpiece against `REF/bundled/animation-standards.md` before scoring; the
+   completion report lists what you found.
 4. Screenshots (built-in browser → agent-browser → Playwright → ask the user to look).
-5. **Open the gallery images** the spec names, from `${CLAUDE_PLUGIN_ROOT}/skills/build-dashboard/references/gallery/`,
+5. **Open the gallery images** the spec names, from `REF/gallery/`,
    and look at each next to your screenshot. Then score with [references/rubric.md](references/rubric.md).
    Pass: every item 4 or higher. Otherwise fix and score again, **at most two rounds**. A score whose "Compared
    with" cell names no gallery image you opened does not count.

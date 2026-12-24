@@ -14,7 +14,7 @@ language; keep their meaning.
 | Language | Which display language? | English (`en`) · Japanese (`ja`) |
 
 Put "(Recommended)" on the Mode option that fits the purpose you can infer from the request: Demo for presenting,
-Standard otherwise. If the request already answers a question, leave that question out and fill it in yourself.
+Standard otherwise. When the whole point is to impress customers, say in one line that `/dashboard-kit:showcase` makes a screen for that. If the request already answers a question, leave that question out and fill it in yourself.
 
 ## Round 2 (one call, two questions)
 

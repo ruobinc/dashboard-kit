@@ -8,9 +8,9 @@ The scale for every item: **5** as good as the gallery example · **4** right, w
 **3** one clear problem a viewer would notice · **2** several problems, or one that misleads · **1** the rule is
 not followed.
 
-Find problems in this order, as the `dashboard-design` skill's critique does: honesty (numbers that disagree,
-misleading changes) → salience (where the eye lands) → hierarchy → text → component smells (its
-`references/qa.md` smell list) → polish. A score of 4 or 5 is not possible on an item with an honesty problem.
+Find problems in this order: honesty (numbers that disagree,
+misleading changes) → salience (where the eye lands) → hierarchy → text → component smells
+([bundled/smells.md](bundled/smells.md)) → polish. A score of 4 or 5 is not possible on an item with an honesty problem.
 
 ## Items
 

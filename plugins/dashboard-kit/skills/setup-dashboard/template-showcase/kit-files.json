@@ -307,7 +307,7 @@
  "scripts/draw-guess.mjs": "545a016ba60c43c8",
  "scripts/examples.test.mjs": "c1625341b22960ab",
  "scripts/is-main.mjs": "5fea50a8f32b4738",
- "scripts/kit-files.mjs": "96dbfe2a5764100b",
+ "scripts/kit-files.mjs": "914daab927a60093",
  "scripts/kit-files.test.mjs": "5058b88dd224a01c",
  "scripts/layout-fit.mjs": "b18887979cf78699",
  "scripts/look-images.mjs": "88e0928a20d2b0c4",

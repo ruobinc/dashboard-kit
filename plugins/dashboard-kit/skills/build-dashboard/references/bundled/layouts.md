@@ -1,8 +1,7 @@
 # Layout ideas: eight named pages
 
-Before building a new dashboard, propose **two** of these by name with one line each on why they fit the screen's
-question, and let the user pick. Never default to the same strip-chart-lists page for every brief. Widths, grids and
-phones for whichever you pick: [layout.md](layout.md). Live examples: [inspiration.md](inspiration.md).
+Before writing the spec of a new screen, pick the one that fits the screen's question (the table at the end). Never default to the same
+strip-chart-lists page for every brief. DESIGN.md decides widths, grids and phones.
 
 Each layout names its question, its wireframe (desktop, 12 columns), when it wins and when it does not.
 
@@ -60,7 +59,7 @@ the bad days.
 [ bullet graphs: budget or goal per row          ]
 ```
 
-Wins: many similar entities checked daily (classes, clients, stores, servers); the school case study and the README's ads test use it. Loses: one entity; use Classic strip.
+Wins: many similar entities checked daily (classes, clients, stores, servers). Loses: one entity; use Classic strip.
 
 ## 5. Leaderboard
 

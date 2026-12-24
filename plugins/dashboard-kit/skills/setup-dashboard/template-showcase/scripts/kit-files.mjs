@@ -14,7 +14,6 @@ const OWN = [
   "src/showcase/recipe.ts",
   "src/i18n/messages/showcase.ts",
   "src/dashboard.config.ts",
-  "docs/dashboard-spec.md",
   "README.md",
   "CLAUDE.md",
   ".gitignore",

@@ -999,3 +999,7 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - In a user's project only the data set changes; `check:showcase` fails otherwise.
 - Later: an end date in the recipe, so that the Tableau build leaves out an unfinished month too.
 - The change requests in everyday words are not part of v0.2.0.
+- The owner asked to put all the skills in order before the pull request (2026-12-24). Nine skills became three: `showcase`, `build-dashboard`, `setup-dashboard`. The six that came from other projects
+  answered to the same requests as these, and the showcase used none of them (decision of 2026-12-20: keep only what the new flow uses). The parts that the standard flow does read are now
+  reference files of `build-dashboard` (`references/bundled/`). `starter/` is unchanged. Not yet run by Sonnet: the standard flow with these files.
+- The spec template of the showcase (`docs/dashboard-spec.md`) is gone: no step has filled it in since the flow became two stops.
