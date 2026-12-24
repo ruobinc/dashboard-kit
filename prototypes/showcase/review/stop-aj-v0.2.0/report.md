@@ -43,4 +43,11 @@ paste (`device-page-phone.png`). In Chromium, on the sizes of an iPhone 13 and o
 Owner's iPhone (iOS 18.7, upright), 2026-12-24: in Safari 23 of 23 came up and moved, no errors, nothing marked as odd, the slowest at 27 frames per
 second (the page did not say which one). An earlier run inside the Claude app showed drop, magnets, knockout and balance at 1 to 11. In WebKitGTK the
 same four ran at 49 to 60, and dropped to 0 when the test was scrolled out of view, so the page now keeps the test in front and measures a slow one
-again. Windows is still open.
+again.
+
+Owner's Mac (Safari 27.3, 939 × 651), 2026-12-24: 23 of 23 came up and moved, no errors, nothing marked as odd; the slowest were drop 24, trail 26 and
+dice 28. The likely reason is the page around them: Safari holds a frame from another site at 30 frames per second until someone touches it. In WebKitGTK
+no layout went past 31 inside such a frame, while without it 13 of 23 did (faceoff 60, drop 40, dice 41). The kit's own work for one frame of these three
+is about 1 ms (median, Chromium). Nothing was changed. How fast they are on that Mac without the limit was not measured.
+
+Windows is still open.
