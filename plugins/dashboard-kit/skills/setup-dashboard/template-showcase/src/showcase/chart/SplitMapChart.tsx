@@ -275,7 +275,14 @@ export function SplitMapChart({
           {!small &&
             layout.sized &&
             layout.middle !== null &&
-            corners.filter((c) => !layout.circles.some((o) => Math.abs(o.x - c.x) < o.r + 90 && Math.abs(o.y - c.y) < o.r + 8)).map((c) => (
+            corners
+              .filter((c) => !layout.circles.some((o) => Math.abs(o.x - c.x) < o.r + 90 && Math.abs(o.y - c.y) < o.r + 8))
+              // A thing's name goes before the name of a corner.
+              .filter((c) => {
+                const middle = c.x + ((c.anchor === "start" ? 1 : -1) * textWidth(c.text, 12)) / 2
+                return !layout.labels.some((l) => Math.abs(l.y - c.y) < 16 && Math.abs(l.x - middle) < (textWidth(names[l.group], 14) + textWidth(c.text, 12)) / 2 + 6)
+              })
+              .map((c) => (
               <text key={c.text} x={c.x} y={c.y} textAnchor={c.anchor} className="fill-ink-muted text-caption">
                 {c.text}
               </text>

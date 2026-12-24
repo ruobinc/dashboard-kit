@@ -139,7 +139,7 @@ async function main() {
   if (read.drove) console.log(`Note: ${recipe.views.some((v) => v.form === "bridge" && "field" in v.by && v.by.field === recipe.data.series) ? "what made every single item grow or shrink stands in the Turning town, the Bead curtain and the Tablecloth; the Stage and the Scene deck show it for the whole and each tab only (the bridge view)." : "what made every single item grow or shrink stands in the Turning town, the Bead curtain and the Tablecloth; no view shows it for the whole: add a bridge by the series field to the views, then run this again."}`)
   if (goal) console.log("Note: only the Timeline shows the goal and the What-if.")
   console.log(`\nLooks, best match first: ${found.looks.map((l) => l.name).join(", ")}`)
-  console.log("Pick page (with npm run dev running): http://localhost:3000/pick/")
+  console.log("Pick page: /pick/ at the address that npm run dev printed (http://localhost:3000/pick/ unless it was started with another port)")
 }
 
 if (isMain(import.meta.url)) await main()

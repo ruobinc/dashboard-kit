@@ -54,7 +54,7 @@ secrets anywhere in the app**.
 | `npm run build` | Tableau build in `dist/` |
 | `npm run build:sample` | The same screen on synthetic data, to preview `dist/` with `npm run preview` (not for publishing) |
 | `npm run check:package` | Checks the Tableau build: classic scripts from files only, relative paths, no fetch of own files, no external URLs, no synthetic data or secrets, only the Geist font; prints file sizes |
-| `npm run check:showcase` | The showcase rules: no inline styles, arbitrary Tailwind values or odd type sizes; positioning only in the Stage; look tokens only; SVG geometry only in the chart; look quality and look files; a valid `recipe.ts`, which also runs on `data/showcase.csv` when present: every number of the chosen layouts is compared with the file |
+| `npm run check:showcase` | The showcase rules: no inline styles, arbitrary Tailwind values or odd type sizes; positioning only in the Stage; look tokens only; SVG geometry only in the chart; look quality and look files; a valid `recipe.ts`, which also runs on `data/showcase.csv` when present: every number of the chosen layouts is compared with the file; in a project made from the template, no file of the kit was changed |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 | `npm run lint:design` | DESIGN.md against the design.md spec |

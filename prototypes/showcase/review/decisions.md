@@ -989,3 +989,13 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - A drag that the system or a second finger takes away never counts: everything goes back to where it was.
 - `reconcile.mjs` also works out the words and names of a headline from the rows, not only its numbers.
 - Later: play shows what the first tab does before it goes on to the next one.
+
+### Stage 1 of the roadmap: safe to show, v0.2.0 (2026-12-24)
+
+- The owner chose the order: close the gaps, then hand-over and Excel, then new layouts, then colors and logo. Report: `stop-aj-v0.2.0/`.
+- Play starts with the scene that stands there on every layout that shows something in each scene. This replaces "Later" of the review of pull request 9. Nothing inside a scene changed.
+- The keyboard's place is shown the same way on every canvas layout, above the bottom bar, not on the canvas: one solution, and no layout's picture changes.
+- What a layout needs and tells stands in `layouts/<name>.md`; a new layout needs one.
+- In a user's project only the data set changes; `check:showcase` fails otherwise.
+- Later: an end date in the recipe, so that the Tableau build leaves out an unfinished month too.
+- The change requests in everyday words are not part of v0.2.0.

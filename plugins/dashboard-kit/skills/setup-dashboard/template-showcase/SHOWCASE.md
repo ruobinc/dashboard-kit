@@ -87,8 +87,8 @@ again. Never estimate. Tell the user which columns you added: the Tableau source
 Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; a weekday view only with
 `periodDays` 7, 14, 21 or 28; `filter` and `series` differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
 a detail must have one value per bucket, the data must cover the whole previous period, and the dates must fit the
-period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`; with one date a month the file does not say so, and a note asks when it looks cut off or is
-still running).
+period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`; with one date a month the file does not say so, and a note says when it is
+still running, so its rows must go, or looks cut off, so the user must be asked).
 Folds into Other are printed as notes.
 
 In the layouts with a ranking panel (`stage`, `timeline`) the ranking should stay full under every tab: if a tab leaves fewer than 8 values to rank (a region with only 3
@@ -196,7 +196,7 @@ choice** (`npm run pick -- --apply` names them), and no others. Before the choic
 | `knockout` | What is left without one part | A series with 3 or more values that every thing holds several of |
 | `balance` | Which of them weigh as much as another | 4 or more things |
 | `water` | How many days or things lie above a level | 6 or more days or months, or 8–60 things |
-| `flow` | What runs where, from one field to another | A `filter`, and a `{ field }` view of a field that does not belong to it |
+| `flow` | What runs where, from one field to another | A `filter` (else the field with the fewest values), and a `{ field }` view of a field that does not belong to it |
 | `trail` | How each thing came to where it is, whose growth turned | 3 or more things present all the time; 10 days or 6 months |
 | `dice` | Which two numbers go together | 8 or more things; each ratio KPI is a side |
 | `town` | Whether a change is common or the work of one | 3 or more things, two or more series, the period before |

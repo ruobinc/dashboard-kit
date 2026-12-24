@@ -728,7 +728,7 @@ export function lastMonthNote(records, dateColumn, measureColumn, today = new Da
   if (!name || months.get(name).dates.size > 1) return null
   const ask = "Ask the user whether it is whole; if not, take its rows out of data/showcase.csv and say so"
   const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`
-  if (name >= now) return `the last month, ${name}, is not over yet, and would be compared with whole months. ${ask}`
+  if (name >= now) return `the last month, ${name}, is not over yet, and would be compared with whole months. Take its rows out of data/showcase.csv before the pick page, and say so`
   const before = names.slice(-13, -1).map((m) => months.get(m))
   const last = months.get(name)
   const low = (key) => before.every((m) => m[key] > 0) && last[key] < CUT_OFF * Math.min(...before.map((m) => m[key]))

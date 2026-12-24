@@ -52,8 +52,11 @@ function plain(value: number, ctx: NumberContext, money: boolean, options: Intl.
   return new Intl.NumberFormat(locale, money ? { style: "currency", currency: ctx.currency, ...options } : options).format(value)
 }
 
-/** Decimals for values in `unit` when the largest is `max`: one, or none from 100 units ("￥1,268万", "$127M"). */
-const digitsFor = (max: number, unit: Unit) => (Math.abs(max / unit.div) >= 100 ? 0 : 1)
+/**
+ * Decimals for values in `unit` when the largest is `max`: one, or none from 100 units ("￥1,268万", "$127M"). Below 10億 it
+ * is two: 億 is ten thousand times the unit before it, and with one decimal 1.13億 and 1.07億 would read the same.
+ */
+const digitsFor = (max: number, unit: Unit) => (Math.abs(max / unit.div) >= 100 ? 0 : (unit.suffix === "億" || unit.suffix === "兆") && Math.abs(max / unit.div) < 10 ? 2 : 1)
 
 /**
  * A value in a unit, with `digits` decimals ("1.2万", "$12.7M", "￥1,268万"); "<0.1万" (or
@@ -73,7 +76,7 @@ export function inUnit(value: number, unit: Unit | null, ctx: NumberContext, mon
 
 /**
  * A column formatter: every value in the unit of the column's largest value, with the
- * same decimals (one, or none from 100 units), so a column reads "￥1,268万", "￥430万".
+ * same decimals (digitsFor), so a column reads "￥1,268万", "￥430万".
  */
 export function columnFormat(max: number, ctx: NumberContext, money: boolean) {
   const unit = unitFor(max, ctx, money)

@@ -64,8 +64,9 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    unless the user's data and words ask for them (SHOWCASE.md section 6).
    Keep the `look` that `recipe.ts` came with and name no `layout` and no `switcher` for now: one recipe serves every layout.
 3. Run `npm run check:showcase` and fix the four files until it passes. When it says that a file of the kit was changed (rule 11), copy that
-   file back from `PLUGIN/skills/setup-dashboard/template-showcase/` and solve it in the four files; when it says that the last month may
-   not be over, ask with the question of stop 1.
+   file back from `PLUGIN/skills/setup-dashboard/template-showcase/` and solve it in the four files; when it says that the last month
+   is not over yet, take that month's rows out of `data/showcase.csv` now and say so at stop 1; when that month only looks cut off, ask
+   with the question of stop 1. Rows that change after `npm run pick` need `npm run pick` again: the order may change with them.
 
 ## 4. The pick page → stop 1
 
@@ -127,7 +128,7 @@ Then **stop** and ask with AskUserQuestion: "Which one?" with "I decided on the 
 recommended layouts by name, for someone who would rather answer here. Add the currency question to the same call when step 1 left it
 open. Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
 
-If the user cannot open the address (a cloud session, a phone), take a screenshot of the pick page with `?locale=` set to their
+If the user cannot open the address (a cloud session, a phone), take a screenshot of the pick page (the cards get their pictures one after another: wait about 12 seconds) with `?locale=` set to their
 language, show it, and let them answer by name.
 
 Write the answer into the recipe:
@@ -154,7 +155,7 @@ fields that move with the measure when an assumption makes sense for the data, o
 
 ## 6. Completion report → stop 2
 
-In the user's language: the live link (the address of the dev server), the screenshots (attach them), what each view
+In the user's language: the live link (the address of the dev server), the screenshots (attach them), what each scene of the chosen layouts
 shows in one line, the check results, the score table with evidence, the notes from `check:showcase`, and
 anything under 4 after two rounds as a remaining issue. Say which dates of the file the screen leaves out, when it does. When the screen has no buttons to switch layouts, suggest **one**
 second layout in one sentence: the first of the pick page's list that answers what the chosen one cannot (`LACKS` in
@@ -172,7 +173,7 @@ the change, run the checks again, and show the new screenshots. Layouts, looks a
 | "Show me the others again" | `npm run pick` with the words of step 4 again, and the link to the pick page |
 
 A new layout has a page of its own to read first (`layouts/<name>.md`; the command names it).
-Take the new screenshots into a folder of their own, so the earlier ones stay, and score again only what the change touches. When a change leaves a layout, say what leaves the screen with it: the goal and the What-if are only in the Timeline, and a filter tab
+Take the new screenshots into a folder of their own, so the earlier ones stay, and score again only what the change touches. When a change leaves a layout, say what leaves the screen with it, above all when no layout that stays answers what the user first asked for (then offer to keep both with buttons): the goal and the What-if are only in the Timeline, and a filter tab
 comes off where a layout has none (the screen says so too). Keep them in the recipe, for a way back.
 
 Publishing as a Tableau Data App is optional: when the user asks, hand over to the `tableau-data-app-authoring`
