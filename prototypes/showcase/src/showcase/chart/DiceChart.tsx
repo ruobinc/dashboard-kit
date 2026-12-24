@@ -4,6 +4,7 @@ import { formatPercent, t } from "@/i18n"
 
 import { partner, sameWhole, STRONG, type Dice, type Side } from "../data/dice"
 import { displayValue } from "../format"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { disc, stroke, write, type CausesInk } from "./causesPaint"
@@ -290,7 +291,7 @@ export function DiceChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-dice={`${sides[face.x].id} ${sides[face.y].id}`} {...handlers} />
       </Overlay>
       {/* The things on this face, for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {things.map((o, i) => (
           <li key={o.id}>
             <button
@@ -305,7 +306,7 @@ export function DiceChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

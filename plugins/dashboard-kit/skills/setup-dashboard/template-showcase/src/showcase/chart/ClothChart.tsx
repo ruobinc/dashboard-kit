@@ -6,6 +6,7 @@ import { apart, leading, standouts, type Grid, type GridScene } from "../data/gr
 import { displayValue } from "../format"
 import { GRID_MOTION } from "../looks"
 import { levelName } from "../plays"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { chipAt, chipRow, drawChoice } from "./canvasText"
@@ -282,7 +283,7 @@ export function ClothChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-cloth={scene.id} {...handlers} />
       </Overlay>
       {/* The cloth, the groups and the bars, for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         <li>
           <button type="button" aria-pressed={off} onClick={press(() => lay(off ? 0 : 1))}>
             {t.showcaseKit.clothAct}
@@ -306,7 +307,7 @@ export function ClothChart({
               .join(", ")}
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

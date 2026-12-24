@@ -6,6 +6,7 @@ import { closest, closestUnder, outcome, type Balloons, type BalloonScene } from
 import { displayValue, measure, withPeriod } from "../format"
 import { BALLOONS_MOTION } from "../looks"
 import { recipe } from "../recipe"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { BalloonsEngine, balloonsFrame } from "./balloonsEngine"
@@ -332,7 +333,7 @@ export function BalloonsChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-balloons={scene.id} {...handlers} />
       </Overlay>
       {/* The balloons for the keyboard and a screen reader: a press passes the next one. */}
-      <ul className="sr-only">
+      <KeyList>
         {things.slice(0, shown).map((o, i) => (
           <li key={o.id}>
             <button
@@ -347,7 +348,7 @@ export function BalloonsChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

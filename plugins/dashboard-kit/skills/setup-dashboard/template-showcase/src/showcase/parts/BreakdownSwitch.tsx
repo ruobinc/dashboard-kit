@@ -27,7 +27,7 @@ export function BreakdownSwitch() {
         <Toggle
           key={b.id}
           value={String(i)}
-          className="h-9 cursor-pointer rounded-full px-4 text-body font-medium whitespace-nowrap text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-3 short:h-8 short:px-3"
+          className="h-9 cursor-pointer rounded-full px-4 text-body font-medium whitespace-nowrap text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-pressed:bg-accent data-pressed:text-on-accent max-md:px-3 short:h-8 short:px-3"
         >
           {breakdownName(b)}
         </Toggle>

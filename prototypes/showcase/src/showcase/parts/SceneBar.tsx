@@ -52,7 +52,7 @@ export function SceneBar() {
           <Toggle
             key={s.id}
             value={String(i)}
-            className="flex h-10 min-w-0 cursor-pointer items-center justify-center rounded-full px-4 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 pointer-coarse:text-ink portrait:min-w-11 portrait:grow portrait:px-2 portrait:text-caption short:h-9 pointer-coarse:h-11 pointer-coarse:short:h-11"
+            className="flex h-10 min-w-0 cursor-pointer items-center justify-center rounded-full px-4 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-pressed:bg-accent data-pressed:text-on-accent max-md:px-2.5 pointer-coarse:text-ink portrait:min-w-11 portrait:grow portrait:px-2 portrait:text-caption short:h-9 pointer-coarse:h-11 pointer-coarse:short:h-11"
           >
             <span className="truncate portrait:line-clamp-2 portrait:leading-tight portrait:whitespace-normal">{s.name}</span>
           </Toggle>

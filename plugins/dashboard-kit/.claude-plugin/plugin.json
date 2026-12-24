@@ -1,6 +1,6 @@
 {
   "name": "dashboard-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Build high-quality dashboards and publish them as Tableau Data Apps: project setup, an interview-to-checks workflow, and bundled design and UI review skills.",
   "author": {
     "name": "dashboard-kit maintainers"

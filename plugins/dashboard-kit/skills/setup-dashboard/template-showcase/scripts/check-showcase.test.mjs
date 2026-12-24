@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { cssColorProblems, lookFileProblems, paletteProblems, parseLooks, sourceProblems } from "./check-showcase.mjs"
+import { cssColorProblems, lastMonthNote, layoutPageProblems, lookFileProblems, paletteProblems, parseLooks, sourceProblems } from "./check-showcase.mjs"
 
 const rules = (rel, text) => sourceProblems(rel, text).map((p) => Number(p.match(/rule (\d)/)[1]))
 const PART = "src/showcase/parts/Example.tsx"
@@ -205,4 +205,29 @@ test("rule 7: every look has a small description with front matter and a sample 
   assert.match(lookFileProblems(["day", "night"], looks, read, () => false).join(), /sample image/)
   files["looks/day.md"] += "x".repeat(9000)
   assert.match(lookFileProblems(["day", "night"], looks, read, exists).join(), /at most 8192/)
+})
+
+test("rule 7: every layout has a page of its own, not too long", () => {
+  const pages = { "layouts/a.md": "# A", "layouts/b.md": "x".repeat(9000) }
+  assert.deepEqual(layoutPageProblems(["a"], (p) => pages[p] ?? null), [])
+  assert.deepEqual(layoutPageProblems(["a", "b", "c"], (p) => pages[p] ?? null).map((x) => x.slice(0, 12)), ["layouts/b.md", "layouts/c.md"])
+  assert.deepEqual(layoutPageProblems(), [])
+})
+
+// --- the last month of monthly data ---
+const monthly = (totals, day = "") => totals.map((total, i) => ({ date: `2026-${String(i + 1).padStart(2, "0")}${day}`, amount: String(total) }))
+const june = new Date(2026, 5, 20)
+
+test("a last month that is still running or cut off gets a note; whole months and daily dates do not", () => {
+  for (const day of ["", "-01"]) {
+    assert.match(lastMonthNote(monthly([10, 11, 9, 10, 10, 9], day), "date", "amount", june), /2026-06, is not over yet/)
+    assert.equal(lastMonthNote(monthly([10, 11, 9, 10, 9], day), "date", "amount", june), null)
+    assert.match(lastMonthNote(monthly([10, 11, 9, 10, 4], day), "date", "amount", june), /2026-05, is far below/)
+  }
+  // A slow fall is a fall, and two months tell nothing.
+  assert.equal(lastMonthNote(monthly([10, 8, 6, 5, 4]), "date", "amount", june), null)
+  assert.equal(lastMonthNote(monthly([10, 4]), "date", "amount", june), null)
+  const daily = [...monthly([10, 11, 9, 10], "-01"), { date: "2026-05-01", amount: "1" }, { date: "2026-05-02", amount: "1" }]
+  assert.equal(lastMonthNote(daily, "date", "amount", june), null)
+  assert.equal(lastMonthNote([], "date", "amount", june), null)
 })

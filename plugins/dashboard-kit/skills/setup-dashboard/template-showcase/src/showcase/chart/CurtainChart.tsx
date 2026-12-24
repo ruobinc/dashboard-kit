@@ -6,6 +6,7 @@ import { leading, type GridScene } from "../data/grid"
 import { displayValue, measure } from "../format"
 import { GRID_MOTION } from "../looks"
 import { levelName } from "../plays"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { chipAt, chipRow, drawChips } from "./canvasText"
@@ -286,7 +287,7 @@ export function CurtainChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-curtain={scene.id} {...handlers} />
       </Overlay>
       {/* The strings, for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {things.map((o, i) => (
           <li key={o.id}>
             <button
@@ -304,7 +305,7 @@ export function CurtainChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

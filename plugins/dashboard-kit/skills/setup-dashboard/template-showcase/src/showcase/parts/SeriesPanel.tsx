@@ -119,7 +119,7 @@ function ScaleSwitch({
         <Toggle
           key={id}
           value={id}
-          className="h-6 cursor-pointer rounded-full px-2.5 text-caption font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-disabled:cursor-default data-pressed:bg-accent data-pressed:text-on-accent"
+          className="h-6 cursor-pointer rounded-full px-2.5 text-caption font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-disabled:cursor-default data-pressed:bg-accent data-pressed:text-on-accent"
         >
           {t.showcaseKit[id]}
         </Toggle>

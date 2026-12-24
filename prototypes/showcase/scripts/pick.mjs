@@ -14,7 +14,7 @@ import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 
-import { projectRecords } from "./check-showcase.mjs"
+import { lastMonthNote, projectRecords } from "./check-showcase.mjs"
 import { candidates, hasGoal, LAYOUTS, readLooks, timelineFits } from "./deal-looks.mjs"
 import { layoutFits } from "./layout-fit.mjs"
 import { isMain } from "./is-main.mjs"
@@ -47,6 +47,7 @@ async function columnsRead() {
     rows: records.length,
     sample: !existsSync(join(root, "data/showcase.csv")),
     goal: data.goal != null,
+    running: data.periodMonths ? lastMonthNote(records, fields[data.date], fields[data.measure.field]) : null,
   }
 }
 
@@ -82,7 +83,9 @@ async function write(choice) {
   if (choice.look !== undefined && !looks.includes(choice.look)) throw new Error(`no look "${choice.look}"; known: ${looks.join(", ")}`)
   writeFileSync(RECIPE, withChoice(readFileSync(RECIPE, "utf8"), choice))
   console.log(`recipe.ts: layout ${choice.layout ?? "as it was"}, look ${choice.look ?? "as it was"}, buttons ${choice.switcher === undefined ? "as they were" : (choice.switcher?.join(", ") ?? "none")}.`)
-  console.log("Now run npm run check:showcase: it compares the numbers of every layout named here with the CSV.")
+  const chosen = [...new Set([choice.layout, ...(choice.switcher ?? [])])].filter(Boolean)
+  console.log(`Now read ${[...chosen.map((l) => `layouts/${l}.md`), ...(choice.look ? [`looks/${choice.look}.md`] : [])].join(", ")}: what each needs, and what to tell the user.`)
+  console.log("Then run npm run check:showcase: it compares the numbers of every layout named here with the CSV.")
 }
 
 async function main() {
@@ -131,6 +134,7 @@ async function main() {
     for (const c of list) console.log(`| ${c.recommended ? "recommended" : group} | ${names[c.layout]} (${c.layout}) | ${c.score.toFixed(2)} | ${c.why?.en ?? ""} | ${c.why?.ja ?? ""} |`)
   for (const o of found.out) console.log(`Left out: ${names[o.layout]}: ${o.error}`)
   for (const m of [...found.weak, ...found.out]) if (m.missed) console.log(`Note: the ${names[m.layout]} would answer the user's question, but this data gives it little to show. The page says so; say it too.`)
+  if (read.running) console.log(`Note: ${read.running}.`)
   const { recipe } = await load("src/showcase/recipe.ts")
   if (read.drove) console.log(`Note: ${recipe.views.some((v) => v.form === "bridge" && "field" in v.by && v.by.field === recipe.data.series) ? "what made every single item grow or shrink stands in the Turning town, the Bead curtain and the Tablecloth; the Stage and the Scene deck show it for the whole and each tab only (the bridge view)." : "what made every single item grow or shrink stands in the Turning town, the Bead curtain and the Tablecloth; no view shows it for the whole: add a bridge by the series field to the views, then run this again."}`)
   if (goal) console.log("Note: only the Timeline shows the goal and the What-if.")

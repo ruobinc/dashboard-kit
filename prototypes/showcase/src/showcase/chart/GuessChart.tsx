@@ -85,7 +85,7 @@ export function GuessChart({
   /** How far the kit's own line is drawn while playing. */
   const [kit, setKit] = React.useState<{ id: string; share: number } | null>(null)
   /** How far the real line has run. An answered scene stands complete when it comes back; playing runs it again. */
-  const [run, setRun] = React.useState({ id: scene.id, answer, share: answer ? 1 : 0 })
+  const [run, setRun] = React.useState({ id: scene.id, answer, share: answer && !playing ? 1 : 0 })
   if (run.id !== scene.id || run.answer !== answer) setRun({ id: scene.id, answer, share: answer && run.id !== scene.id && !playing ? 1 : 0 })
   const share = answer && run.answer === answer ? run.share : 0
   const open = share === 1

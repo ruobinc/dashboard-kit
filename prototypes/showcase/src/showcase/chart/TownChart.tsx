@@ -7,6 +7,7 @@ import { OTHER } from "../data/model"
 import { displayValue } from "../format"
 import { GRID_MOTION } from "../looks"
 import { levelName } from "../plays"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { chipAt, chipRow, drawChoice } from "./canvasText"
@@ -350,7 +351,7 @@ export function TownChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-town={scene.id} {...handlers} />
       </Overlay>
       {/* The things, with their parts, for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {things.map((o, thing) => (
           <li key={o.id}>
             <button type="button" aria-pressed={same(chosen, { thing, part: null })} onClick={press(() => setChosen({ thing, part: null }))}>
@@ -372,7 +373,7 @@ export function TownChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

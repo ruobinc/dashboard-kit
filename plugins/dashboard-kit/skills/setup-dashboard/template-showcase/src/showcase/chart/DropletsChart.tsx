@@ -5,6 +5,7 @@ import { formatDelta, formatPercent, t } from "@/i18n"
 import { amountOf, partsOf, type Drops } from "../data/droplets"
 import { displayValue, measure, withPeriod } from "../format"
 import { DROPLETS_MOTION } from "../looks"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { Droplet, DropletsEngine, type Point } from "./dropletsEngine"
@@ -386,7 +387,7 @@ export function DropletsChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-droplets={data.scenes[scene].level} {...handlers} />
       </Overlay>
       {/* For the keyboard and a screen reader: a press adds a group of this level to the sum, or takes it out. */}
-      <ul className="sr-only">
+      <KeyList>
         {data.scenes[scene].sets.map((set) => {
           const inside = told?.kind === "drop" && set.every((i) => told.set.includes(i))
           return (
@@ -409,7 +410,7 @@ export function DropletsChart({
             </li>
           )
         })}
-      </ul>
+      </KeyList>
     </>
   )
 }

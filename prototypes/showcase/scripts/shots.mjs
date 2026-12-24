@@ -21,8 +21,10 @@
 //                              pulled back by a third)
 //   play-frames-1440.png       timeline layout instead of morph frames: the race played from the start of the
 //                              period, nine frames 500 ms apart (needs page.clock)
-// Views come from the switcher's buttons, so the script fits any recipe.
+// Views come from the switcher's buttons, so the script fits any recipe. When the recipe has buttons to switch layouts,
+// the other layouts get the same images, each in a folder of its own (<out>/<layout>/).
 
+import { spawnSync } from "node:child_process"
 import { mkdirSync } from "node:fs"
 import { createRequire } from "node:module"
 import { join, resolve } from "node:path"
@@ -329,3 +331,10 @@ if (layout !== "timeline") {
 await browser.close()
 console.log(`shots: ${saved.length} images in ${out}`)
 for (const name of saved) console.log(`  ${name}`)
+
+// The other layouts that the finished screen can switch to.
+if (!values.layout)
+  for (const other of (recipe.switcher ?? []).filter((l) => l !== layout)) {
+    const args = [import.meta.filename, "--out", join(out, other), "--url", base, "--layout", other, ...(values.look ? ["--look", values.look] : [])]
+    if (spawnSync(process.execPath, args, { stdio: "inherit" }).status !== 0) process.exit(1)
+  }
