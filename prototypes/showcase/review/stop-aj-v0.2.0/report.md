@@ -47,7 +47,7 @@ again.
 
 Owner's Mac (Safari 27.3, 939 × 651), 2026-12-24: 23 of 23 came up and moved, no errors, nothing marked as odd; the slowest were drop 24, trail 26 and
 dice 28. The likely reason is the page around them: Safari holds a frame from another site at 30 frames per second until someone touches it. In WebKitGTK
-no layout went past 31 inside such a frame, while without it 13 of 23 did (faceoff 60, drop 40, dice 41). The kit's own work for one frame of these three
+no layout went past 31 inside such a frame, while without it 14 of 23 did (faceoff 60, drop 40, dice 41). The kit's own work for one frame of these three
 is about 1 ms (median, Chromium). Nothing was changed. How fast they are on that Mac without the limit was not measured.
 
 Windows is still open.
