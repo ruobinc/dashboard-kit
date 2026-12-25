@@ -61,6 +61,6 @@ the frame is filled as in the imitation, which shows the same picture at the sam
 
 | Finding | Decision |
 | --- | --- |
-| Turning town, at an angle: a name lay on a pillar that hangs below the floor ("オンライン") | Fixed: the name steps aside. Checked on 9 screens of five data sets |
+| Turning town, at an angle: a name lay on a pillar that hangs below the floor ("オンライン") | Fixed: the name steps aside, or back a little when it only touches the pillar. Checked on 9 screens of five data sets; the 8 sample images of the layout are new |
 | Turning town, piled up: the note on the thick line stood 8 px from the edge, the key of the other view 24 px. In the picture it is cut, but only by the crop | Fixed: both 24 px |
 | Split map: "≤ −19.9%" close to the left edge | Leave: it stands 11 px inside; the picture is cropped by about as much |
