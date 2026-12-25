@@ -1,6 +1,6 @@
 import type { GridScene } from "../data/grid"
 import type { Rect } from "./layout"
-import { clamp, Clock, lerp, pull, smooth, type Sprung } from "./spring"
+import { clamp, Clock, lerp, pull, smooth, type Sprung } from "./spring.ts"
 import type { CanvasEngine, Point } from "./useCanvas"
 
 // How the town turns. Its floor has a row for every part (across) and one for every thing (into the depth), and
@@ -45,12 +45,17 @@ export class TownEngine implements CanvasEngine {
   private lately = { x: 0, y: 0 }
   private readonly clock = new Clock()
 
+  private readonly scene: GridScene
+  private frame: TownFrame
+
   constructor(
-    private readonly scene: GridScene,
-    private frame: TownFrame,
+    scene: GridScene,
+    frame: TownFrame,
     /** Whether it turns in when it opens. */
     opens: boolean
   ) {
+    this.scene = scene
+    this.frame = frame
     this.yaw = { at: opens ? 96 : AT.all[0], v: 0 }
     const [n, m] = [scene.things.length, scene.parts.length]
     this.most = Math.max(...scene.things.flatMap((o) => o.cells.map((c) => Math.abs(c.change))))
@@ -145,6 +150,13 @@ export class TownEngine implements CanvasEngine {
     const [x, y] = [Math.min(...xs), Math.min(...ys)]
     return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
   }
+  /** From where to where the pillars that hang below the floor show between two heights of the screen, one by one. */
+  hanging(c: Camera, top: number, bottom: number): [number, number][] {
+    return this.inOrder(c, true).flatMap((p) => {
+      const xs = this.faces(c, p).flatMap((f) => between(f.corners, top, bottom))
+      return xs.length ? [[Math.min(...xs), Math.max(...xs)] as [number, number]] : []
+    })
+  }
 
   turn(stop: TownStop) {
     this.stop = stop
@@ -190,6 +202,15 @@ export class TownEngine implements CanvasEngine {
     ;[this.yaw.at, this.pitch.at] = AT[this.stop]
     this.yaw.v = this.pitch.v = 0
   }
+}
+
+/** Where the outline of a shape runs between two heights. */
+function between(corners: readonly [number, number][], top: number, bottom: number): number[] {
+  return corners.flatMap(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % corners.length]
+    const cuts = [top, bottom].filter((y) => ay > y !== by > y).map((y) => ax + ((bx - ax) * (y - ay)) / (by - ay))
+    return ay >= top && ay <= bottom ? [ax, ...cuts] : cuts
+  })
 }
 
 function inside({ x, y }: Point, corners: readonly [number, number][]): boolean {

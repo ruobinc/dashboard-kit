@@ -50,6 +50,17 @@ source agree with the rows the screens were built on, before and after (`publish
 
 ## Not checked
 
-- The screens inside the real Tableau: from here only a sign-in page can be fetched. The owner has to look.
+- The screens inside the real Tableau in the first round; see the last section.
 - No Sonnet run this time: the screens were built with the kit's commands by the thread itself.
-- The first workbook, "RuobinConnect Revenue Showcase", is still on v0.2.0.
+- The first workbook, "RuobinConnect Revenue Showcase", was brought up to date later the same day.
+
+## Seen in the real Tableau (second round, 2026-12-25)
+
+The owner sent four pictures of "RuobinConnect Revenue Showcase" (timeline, turning town twice, split map; about 1670 × 846). The fonts load and
+the frame is filled as in the imitation, which shows the same picture at the same size.
+
+| Finding | Decision |
+| --- | --- |
+| Turning town, at an angle: a name lay on a pillar that hangs below the floor ("オンライン") | Fixed: the name steps aside. Checked on 9 screens of five data sets |
+| Turning town, piled up: the note on the thick line stood 8 px from the edge, the key of the other view 24 px. In the picture it is cut, but only by the crop | Fixed: both 24 px |
+| Split map: "≤ −19.9%" close to the left edge | Leave: it stands 11 px inside; the picture is cropped by about as much |

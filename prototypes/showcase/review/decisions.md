@@ -1029,3 +1029,4 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - The owner saw the three and chose to go on with the other 20 (2026-12-25). Report: `stop-am-design-polish-all/`. 12 changed, 8 stay as they were.
 - Bars and beads keep an even scale even when a value is far out: their lengths and averages are compared.
 - New sample images in `looks/` (2026-12-25), and the plugin's copy of the kit in step again, which pull request 12 had left behind. Report: `stop-an-sample-images/`.
+- Four pictures from the real Tableau confirm the fonts and the frame. In the turning town a name now steps aside from a pillar that hangs below the floor.
