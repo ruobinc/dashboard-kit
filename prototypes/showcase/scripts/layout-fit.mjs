@@ -15,6 +15,9 @@ const root = fileURLToPath(new URL("..", import.meta.url))
 /** A layout under this score steps back in the deal. */
 export const WEAK = 0.25
 
+/** "3つある", "10個ある", "ない": 0 and 10 or more have no つ. */
+const tsu = (n) => (n > 9 ? `${n}個` : `${n}つ`)
+const none = (n) => (n === 0 ? "なし" : tsu(n))
 const clamp = (v) => Math.min(1, Math.max(0, v))
 const percent = (v) => `${Math.round(v * 100)}%`
 /** The value at a share of the way through a sorted list. */
@@ -34,11 +37,11 @@ export const SCORES = {
     why:
       told === 0
         ? { en: "most of the total would stand under Other", ja: "ほとんどが「その他」に入ってしまう" }
-        : { en: `${told} ${told === 1 ? "way" : "ways"} to group the total with a named group in front`, ja: `全体を分ける切り口が${told}つある` },
+        : { en: `${told} ${told === 1 ? "way" : "ways"} to group the total with a named group in front`, ja: `全体を分ける切り口が${tsu(told)}ある` },
   }),
   faceoff: ({ breakdowns, contest }) => ({
     score: 0.3 + 0.35 * clamp((breakdowns - 1) / 2) + 0.35 * clamp((contest - 0.3) / 0.5) - (breakdowns < 2 ? 0.3 : 0),
-    why: { en: `the second has ${percent(contest)} of the first; ${breakdowns} ways to compare them`, ja: `2位は1位の${percent(contest)}で、比べる切り口が${breakdowns}つある` },
+    why: { en: `the second has ${percent(contest)} of the first; ${breakdowns} ways to compare them`, ja: `2位は1位の${percent(contest)}で、比べる切り口が${tsu(breakdowns)}ある` },
   }),
   deck: ({ forms }) => ({ score: forms < 3 ? 0.2 : 0.3 + 0.08 * forms, why: { en: `${forms} kinds of charts in the views`, ja: `${forms}種類のグラフで順に話せる` } }),
   splitmap: ({ middle, whole, sizes, nested }) => {
@@ -108,12 +111,12 @@ export const SCORES = {
   }),
   dice: ({ things, sides, clear }) => ({
     score: 0.2 + 0.4 * clamp(clear / 4) + 0.1 * clamp((things - 8) / 20),
-    why: { en: `${things} things with ${sides} numbers each; ${clear} pairs of them go together clearly`, ja: `${things}件に${sides}つずつの数字があり、はっきり関係のある組が${clear}つある` },
+    why: { en: `${things} things with ${sides} numbers each; ${clear} pairs of them go together clearly`, ja: `${things}件に${sides}つずつの数字があり、はっきり関係のある組${clear === 0 ? "はない" : `が${tsu(clear)}ある`}` },
   }),
   // The same data for three: the plane tells whether changes are shared, the curtain who carries them, the cloth who left the rest.
   town: ({ things, parts, shared, lone, by }) => ({
     score: 0.3 + 0.35 * clamp((shared + lone) / parts) + 0.1 * clamp((things - 3) / 5),
-    why: { en: `${by.en}: of ${parts} parts, ${shared} moved the same way in nearly all ${things}, ${lone} by the work of one`, ja: `${by.ja}では、${parts}つの中身のうち、ほぼ全部で同じ向きに動いたものが${shared}つ、1件がほとんどを動かしたものが${lone}つ` },
+    why: { en: `${by.en}: of ${parts} parts, ${shared} moved the same way in nearly all ${things}, ${lone} by the work of one`, ja: `${by.ja}では、${tsu(parts)}の中身のうち、ほぼ全部で同じ向きに動いたものは${none(shared)}、1件がほとんどを動かしたものは${none(lone)}` },
   }),
   curtain: ({ things, most, by }) => ({
     score: 0.3 + 0.4 * clamp((most - 1 / things) / 0.4),

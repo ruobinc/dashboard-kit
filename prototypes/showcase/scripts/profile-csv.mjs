@@ -26,7 +26,12 @@ console.log(`${file}: ${rows.length} rows\n`)
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}/.test(v)
 const isNumber = (v) => v.trim() !== "" && Number.isFinite(Number(v))
 for (const col of Object.keys(rows[0])) {
-  const values = rows.map((r) => r[col] ?? "")
+  const all = rows.map((r) => r[col] ?? "")
+  // Blanks do not turn a column of numbers or dates into text; they are counted beside it.
+  const filled = all.filter((v) => v.trim() !== "")
+  const typed = filled.length > 0 && (filled.every(isDate) || filled.every((v) => /^\d{4}-\d{2}$/.test(v)) || filled.every(isNumber))
+  const values = typed ? filled : all
+  const blanks = all.length === values.length ? "" : `; ${all.length - values.length} blank`
   const counts = new Map()
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
   const distinct = counts.size
@@ -36,10 +41,10 @@ for (const col of Object.keys(rows[0])) {
     const months = new Set(days.map((d) => d.slice(0, 7))).size
     // The grain decides the period (SHOWCASE.md section 3): daily → periodDays; monthly → periodMonths.
     const grain = dates <= months ? `monthly (one date per month, ${months} months): use periodMonths` : `${dates} dates over ${months} months: daily, use periodDays (or periodMonths for whole months)`
-    console.log(`${col}: date, ${days[0]} to ${days.at(-1)}, ${grain}`)
+    console.log(`${col}: date, ${days[0]} to ${days.at(-1)}, ${grain}${blanks}`)
   } else if (values.every((v) => /^\d{4}-\d{2}$/.test(v))) {
     const months = [...counts.keys()].sort()
-    console.log(`${col}: date, ${months[0]} to ${months.at(-1)}, monthly (${months.length} months): use periodMonths`)
+    console.log(`${col}: date, ${months[0]} to ${months.at(-1)}, monthly (${months.length} months): use periodMonths${blanks}`)
   } else if (values.every(isNumber)) {
     const nums = values.map(Number)
     const whole = nums.every(Number.isInteger)
@@ -47,7 +52,7 @@ for (const col of Object.keys(rows[0])) {
     const max = Math.max(...nums)
     const sum = nums.reduce((a, b) => a + b, 0)
     const hint = whole && distinct >= 12 && distinct <= 24 && min >= 0 && max >= 20 && max <= 23 ? " (could be hours 0–23)" : ""
-    console.log(`${col}: number${whole ? " (whole)" : ""}, ${distinct} distinct, ${min} to ${max}, sum ${Math.round(sum * 100) / 100}${hint}`)
+    console.log(`${col}: number${whole ? " (whole)" : ""}, ${distinct} distinct, ${min} to ${max}, sum ${Math.round(sum * 100) / 100}${hint}${blanks}`)
   } else {
     const shown = distinct <= 30 ? distinct : 8
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, shown)

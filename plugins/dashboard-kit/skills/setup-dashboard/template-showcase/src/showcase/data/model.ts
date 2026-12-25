@@ -3,6 +3,10 @@ import { LIMITS, NEEDS_POSITIVE, periodLength, periodUnit, summedFields, versusF
 import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
 import { Timeline } from "./timeline.ts"
 
+/** The longest run of days without rows at the start or the end of the data that still counts as whole. */
+const QUIET_DAYS = 3
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
+
 // Turns the query rows into what the screen shows, for one filter state, following
 // the recipe. Filter tabs and series checkboxes are applied by summing rows, so
 // linking is instant. Ratios are always sum / sum of the filtered rows.
@@ -119,7 +123,9 @@ export class ShowcaseModel {
     const n = periodLength(this.recipe)
     const span = `${n} ${unit === "month" ? "months" : "days"}`
     if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${span}: the data needs twice the period`)
-    errors.push(...this.dateProblems(unit, n, span))
+    const dates = this.dateProblems(unit, n, span)
+    errors.push(...dates.errors)
+    notes.push(...dates.notes)
     const { base, split, previousSplit, versus, groups } = this.data.rows
     // The views' groups count only where the layout draws them.
     const drawn = ["stage", "deck", "particles", "mosaic"].includes(this.recipe.layout ?? "stage") ? Object.values(groups) : []
@@ -161,8 +167,9 @@ export class ShowcaseModel {
    * periodMonths, and a last month that is whole. (A weekday view needs periodDays in whole
    * weeks; recipeProblems checks that.)
    */
-  private dateProblems(unit: "day" | "month", n: number, span: string): string[] {
+  private dateProblems(unit: "day" | "month", n: number, span: string): { errors: string[]; notes: string[] } {
     const errors: string[] = []
+    const notes: string[] = []
     const dates = new Set(this.data.rows.base.map((r) => str(r[this.recipe.data.date]).slice(0, 10)))
     const months = new Set([...dates].map((d) => d.slice(0, 7)))
     if (unit === "day" && dates.size < Math.ceil(n / 2))
@@ -171,8 +178,14 @@ export class ShowcaseModel {
       )
     const { since } = this.data
     const { previous } = this.data.periods
+    // Days without rows at an edge of the data are quiet days, not missing ones, when the data
+    // has gaps as long as that inside too (a shop closed on New Year's Day).
+    const sorted = [...dates].sort()
+    const gap = Math.min(QUIET_DAYS, Math.max(0, ...sorted.slice(1).map((d, i) => daysBetween(sorted[i], d) - 1)))
+    const quiet = (from: string, to: string) => daysBetween(from, to) <= gap
     if (since && since > previous.from && this.data.rows.previous.length > 0)
-      errors.push(
+      if (quiet(previous.from, since)) notes.push(`the data starts on ${since}, not on ${previous.from}: read as days without rows, because the data has such gaps inside too`)
+      else errors.push(
         `the data starts on ${since}, inside the previous ${span} (${previous.from} to ${previous.to}): the change would compare a whole period with a part. Shorten the period or add earlier data`
       )
     if (unit === "month") {
@@ -180,9 +193,10 @@ export class ShowcaseModel {
       const asOf = this.data.asOf
       const lastMonthDates = asOf ? [...dates].filter((d) => d.slice(0, 7) === asOf.slice(0, 7)).length : 0
       if (asOf && lastMonthDates > 1 && asOf !== monthEnd(asOf))
-        errors.push(`the data ends on ${asOf}, inside its month: the last month is partial and would be compared with whole months`)
+        if (quiet(asOf, monthEnd(asOf))) notes.push(`the data ends on ${asOf}, not on ${monthEnd(asOf)}: read as days without rows, because the data has such gaps inside too`)
+        else errors.push(`the data ends on ${asOf}, inside its month: the last month is partial and would be compared with whole months`)
     }
-    return errors
+    return { errors, notes }
   }
 
   /**
@@ -272,7 +286,6 @@ export class ShowcaseModel {
     if (unit === "day") for (let d = current.from; d <= current.to; d = shiftDays(d, 1)) steps.push(d)
     else for (let d = current.from; d <= current.to; d = monthStart(d, 1)) steps.push(d.slice(0, 7))
     const monthsBetween = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7))
-    const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
     const stepOf = (day: string, from: string) => (unit === "day" ? daysBetween(from, day) : monthsBetween(from, day))
     const field = this.recipe.data.ranking.field
     const fields = summedFields(this.recipe)

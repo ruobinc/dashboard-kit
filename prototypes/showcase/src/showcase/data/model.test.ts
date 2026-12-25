@@ -502,6 +502,23 @@ test("a previous period that the data covers only in part fails rule 10", async 
   assert.match(new ShowcaseModel(d!, monthly).dataProblems().errors.join("\n"), /starts on 2025-07-01, inside the previous 12 months/)
 })
 
+test("days without rows at the edges are fine when the data has such gaps inside, and are noted", async () => {
+  // Every day of two years but the New Year's Days, Mondays (closed) and the last two days: the data runs from 2024-01-02 to 2025-12-29.
+  const days = Array.from({ length: 731 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)))
+  const open = days.filter((d) => d.getUTCDay() !== 1 && d.toISOString().slice(5, 10) !== "01-01").map((d) => d.toISOString().slice(0, 10))
+  const rows = (dates: string[]) => dates.flatMap((date) => monthlyRecords.filter((r) => r.date === "2026-06-01").map((r) => ({ ...r, date })))
+  const problems = async (dates: string[]) => {
+    const d = await loadShowcase({ query: async (q) => runQuery(rows(dates), q, MONTHLY_FIELDS) }, monthly)
+    return new ShowcaseModel(d!, monthly).dataProblems()
+  }
+  const closed = await problems(open.filter((d) => d < "2025-12-31"))
+  assert.doesNotMatch(closed.errors.join("\n"), /starts on|ends on/)
+  assert.match(closed.notes.join("\n"), /starts on 2024-01-02, not on 2024-01-01/)
+  assert.match(closed.notes.join("\n"), /ends on 2025-12-30, not on 2025-12-31/)
+  // Longer than the gaps inside: still a part of a month.
+  assert.match((await problems(open.filter((d) => d < "2025-12-28"))).errors.join("\n"), /ends on 2025-12-27, inside its month/)
+})
+
 test("periods and date groupings must match", () => {
   const f = Object.keys(MONTHLY_FIELDS)
   const both: Recipe = { ...monthly, data: { ...monthly.data, periodDays: 30 } }

@@ -20,7 +20,7 @@ export function FloatingPanel({
   return (
     <section
       aria-label={title}
-      className="look-panel flex size-full flex-col gap-3 overflow-hidden border border-panel-border p-4"
+      className="look-panel flex size-full flex-col gap-3 overflow-hidden border border-panel-border p-4 low:gap-2 low:overflow-y-auto low:p-3"
     >
       <div className="flex h-7 shrink-0 items-center gap-2">
         {heading ?? <h2 className="look-heading min-w-0 flex-1 truncate text-title font-semibold">{title}</h2>}

@@ -9,8 +9,8 @@ import type { Format } from "./recipe.types.ts"
 // - Money is never shown with cents in a total: a sum has no decimals, and a currency's
 //   minor digits (2 for USD, 0 for JPY) appear only in per-thing averages.
 // - KPI values of a million or more, and headline totals of 100 million (1億) or more in
-//   every language, are shortened to three figures ("¥12.7M", "¥125M", "￥1.25億",
-//   "￥1,268万"), so they fit their panel and a change in the third figure still shows.
+//   every language, are shortened to three figures ("¥12.7M", "¥125M", "¥1.25億",
+//   "¥1,268万"), so they fit their panel and a change in the third figure still shows.
 
 export type NumberContext = {
   /** A locale code: "en" or "ja". */
@@ -49,17 +49,19 @@ export function unitFor(max: number, ctx: NumberContext, money: boolean): Unit |
 
 function plain(value: number, ctx: NumberContext, money: boolean, options: Intl.NumberFormatOptions = {}) {
   const locale = unitLocale(ctx, money)
-  return new Intl.NumberFormat(locale, money ? { style: "currency", currency: ctx.currency, ...options } : options).format(value)
+  const text = new Intl.NumberFormat(locale, money ? { style: "currency", currency: ctx.currency, ...options } : options).format(value)
+  // Japanese writes the full-width sign, which comes from another font than the digits and leaves a hole before a large figure.
+  return text.replace("￥", "¥")
 }
 
 /**
- * Decimals for values in `unit` when the largest is `max`: one, or none from 100 units ("￥1,268万", "$127M"). Below 10億 it
+ * Decimals for values in `unit` when the largest is `max`: one, or none from 100 units ("¥1,268万", "$127M"). Below 10億 it
  * is two: 億 is ten thousand times the unit before it, and with one decimal 1.13億 and 1.07億 would read the same.
  */
 const digitsFor = (max: number, unit: Unit) => (Math.abs(max / unit.div) >= 100 ? 0 : (unit.suffix === "億" || unit.suffix === "兆") && Math.abs(max / unit.div) < 10 ? 2 : 1)
 
 /**
- * A value in a unit, with `digits` decimals ("1.2万", "$12.7M", "￥1,268万"); "<0.1万" (or
+ * A value in a unit, with `digits` decimals ("1.2万", "$12.7M", "¥1,268万"); "<0.1万" (or
  * ">−0.1万") for a value that would round to zero. Without a unit, the whole number with
  * grouping ("9,913", "$812").
  */
@@ -76,7 +78,7 @@ export function inUnit(value: number, unit: Unit | null, ctx: NumberContext, mon
 
 /**
  * A column formatter: every value in the unit of the column's largest value, with the
- * same decimals (digitsFor), so a column reads "￥1,268万", "￥430万".
+ * same decimals (digitsFor), so a column reads "¥1,268万", "¥430万".
  */
 export function columnFormat(max: number, ctx: NumberContext, money: boolean) {
   const unit = unitFor(max, ctx, money)
@@ -97,8 +99,8 @@ export function axisFormat(max: number, ctx: NumberContext, money: boolean) {
 }
 
 /**
- * A total in three figures: "$1.27M", "$12.7M", "$127M", "￥1.25億"; four in a ja 万 total
- * ("￥1,268万"), which has no decimals from 100 units.
+ * A total in three figures: "$1.27M", "$12.7M", "$127M", "¥1.25億"; four in a ja 万 total
+ * ("¥1,268万"), which has no decimals from 100 units.
  */
 function short(value: number, ctx: NumberContext, money: boolean) {
   const unit = unitFor(value, ctx, money)!
@@ -110,9 +112,9 @@ function short(value: number, ctx: NumberContext, money: boolean) {
 const HEADLINE_SHORT = 1e8
 
 /**
- * The headline total: the whole number, no decimals ("$1,234,567", "￥12,684,064"). From
+ * The headline total: the whole number, no decimals ("$1,234,567", "¥12,684,064"). From
  * 100 million (1億) it is shortened to three figures in every language ("$125M",
- * "￥1.25億", "$1.27B"), so it always fits its panel and en and ja read alike.
+ * "¥1.25億", "$1.27B"), so it always fits its panel and en and ja read alike.
  */
 export function fullFormat(value: number, ctx: NumberContext, money: boolean) {
   if (Math.abs(value) >= HEADLINE_SHORT) return short(value, ctx, money)

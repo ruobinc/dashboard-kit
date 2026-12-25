@@ -14,7 +14,7 @@ import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 
-import { lastMonthNote, projectRecords } from "./check-showcase.mjs"
+import { dataFit, lastMonthNote, projectRecords } from "./check-showcase.mjs"
 import { candidates, hasGoal, LAYOUTS, readLooks, timelineFits } from "./deal-looks.mjs"
 import { layoutFits } from "./layout-fit.mjs"
 import { isMain } from "./is-main.mjs"
@@ -116,6 +116,15 @@ async function main() {
     // Buttons that were there stay with a new layout, as long as they have room for it.
     const others = (named ?? []).filter((l) => l !== layout).slice(0, 2)
     return write({ layout, look: values.look, switcher: named === undefined ? undefined : buttons(layout, others) })
+  }
+
+  // Scores of data that does not fit the recipe would say nothing: say what is wrong first.
+  const { recipe: written } = await load("src/showcase/recipe.ts")
+  const { showcaseCsvFields } = await load("src/lib/data/fields.ts")
+  const { errors } = await dataFit({ ...written, layout: "stage" }, showcaseCsvFields)
+  if (errors.length > 0) {
+    console.error(`The data does not fit the recipe yet, so no layout can be scored:\n${errors.map((e) => `- ${e}`).join("\n")}`)
+    process.exit(1)
   }
 
   const timeline = await timelineFits()
