@@ -16,16 +16,19 @@ const monthOf = (day) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) 
 /**
  * The rows of both periods, and `add(where, { when, step, until, weekday, field })`: the sum of `field` (the measure)
  * over the rows whose fields are as `where` says (a value, `{ not: [...] }` or `{ in: [...] }`). `when`: "now" or
- * "was"; `step`: that day or month of the period, from 0; `until`: all steps up to that one.
+ * "was"; `step`: that day, week, month or quarter of the period, from 0; `until`: all steps up to that one.
  */
 export function csvSums(records, recipe, fields) {
-  const { date, periodDays, periodMonths, measure } = recipe.data
+  const { date, periodDays, periodWeeks, periodMonths, periodQuarters, measure } = recipe.data
   const days = records.map((r) => String(r[fields[date]] ?? "").slice(0, 10))
   const last = days.reduce((a, b) => (b > a ? b : a), "")
-  const length = periodDays ?? periodMonths
+  const length = periodDays ?? periodWeeks ?? periodMonths ?? periodQuarters
+  // Weeks are seven days each, back from the last date; months and quarters are the calendar's.
+  const inDays = periodDays ? 1 : periodWeeks ? 7 : 0
+  const inMonths = periodQuarters ? 3 : 1
   const rows = records.flatMap((r, i) => {
     if (!days[i]) return []
-    const back = periodDays ? Math.round((Date.parse(last) - Date.parse(days[i])) / DAY) : monthOf(last) - monthOf(days[i])
+    const back = inDays ? Math.floor(Math.round((Date.parse(last) - Date.parse(days[i])) / DAY) / inDays) : Math.floor(monthOf(last) / inMonths) - Math.floor(monthOf(days[i]) / inMonths)
     if (back < 0 || back >= 2 * length) return []
     const when = back < length ? "now" : "was"
     return [{ r, when, step: length - 1 - (back % length), weekday: new Date(`${days[i]}T00:00:00Z`).getUTCDay() }]
@@ -48,10 +51,10 @@ export function csvSums(records, recipe, fields) {
     }
     return total
   }
-  /** The name of a step as the screen writes it: "2026-12-01" or "2026-12". */
+  /** The name of a step as the screen writes it: "2026-12-01" (a week by its last day) or "2026-12" (a quarter by its first month). */
   const stepName = (step) => {
-    if (periodDays) return iso(Date.parse(last) - (length - 1 - step) * DAY)
-    const m = monthOf(last) - (length - 1 - step)
+    if (inDays) return iso(Date.parse(last) - (length - 1 - step) * inDays * DAY)
+    const m = (Math.floor(monthOf(last) / inMonths) - (length - 1 - step)) * inMonths
     return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`
   }
   /** Every value a field has in the file. */
@@ -59,7 +62,7 @@ export function csvSums(records, recipe, fields) {
   const values = (field) => known.get(field) ?? known.set(field, [...new Set(records.map((r) => r[fields[field]]))]).get(field)
   /** What the things of a field add up to in the period, largest first; the ones without an amount are not shown. */
   const amounts = (field) => values(field).map((v) => add({ [field]: v })).filter((v) => v > 0).sort((a, b) => b - a)
-  /** How many days or months of the period have rows. */
+  /** How many steps of the period have rows. */
   const dated = new Set(rows.filter((x) => x.when === "now").map((x) => x.step)).size
   return { add, length, stepName, values, amounts, dated }
 }
@@ -356,7 +359,7 @@ export const CLAIMS = {
     const { total: all, scenes } = waterData(model)
     yield ["the total", all, csv.add()]
     for (const s of scenes) {
-      const dated = s.kind === "day" || s.kind === "month"
+      const dated = ["day", "week", "month", "quarter"].includes(s.kind)
       for (const p of s.peaks) yield [`${s.id}, ${p.id}`, p.value, dated ? csv.add({}, { step: c.steps.indexOf(p.id) }) : csv.add({ [levelField(recipe, s)]: p.id })]
       if (!dated) yield* wholeClaims(s.id, s.peaks.map((p) => p.value), levelField(recipe, s), csv)
       const mean = csv.add() / (dated ? csv.dated : csv.amounts(levelField(recipe, s)).length)

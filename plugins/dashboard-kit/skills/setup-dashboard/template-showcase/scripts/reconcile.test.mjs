@@ -47,6 +47,37 @@ for (const name of readdirSync(join(root, "examples"))) {
   })
 }
 
+/** The monthly example told in other steps: its months become the dates `dateOf(0)`, `dateOf(1)` … up to `count`, over again when it has fewer. */
+async function retold(count, dateOf, period) {
+  const data = await example("hr-monthly")
+  const column = data.fields.date
+  const months = Object.values(Object.groupBy(data.records, (r) => r[column].slice(0, 7)))
+  const records = Array.from({ length: count }, (_, i) => months[i % months.length].map((r) => ({ ...r, [column]: dateOf(i) }))).flat()
+  const { periodMonths: _, ...rest } = data.recipe.data
+  const [unit] = Object.keys(period)
+  const views = data.recipe.views.map((v) => (v.by.date ? { ...v, by: { date: { periodWeeks: "week", periodQuarters: "quarter" }[unit] } } : v))
+  return { ...data, records, recipe: { ...data.recipe, data: { ...rest, ...period }, views } }
+}
+const day = (ms) => new Date(ms).toISOString().slice(0, 10)
+const others = {
+  "weeks, dated by their Mondays": [26, (i) => day(Date.UTC(2025, 5, 30) + i * 7 * 86400000), { periodWeeks: 13 }],
+  "weeks, dated by their Sundays": [30, (i) => day(Date.UTC(2025, 5, 29) + i * 7 * 86400000), { periodWeeks: 13 }],
+  "quarters, dated by their first day": [16, (i) => day(Date.UTC(2022, 3 * i, 1)), { periodQuarters: 8 }],
+  "quarters, dated by their last day": [17, (i) => day(Date.UTC(2022, 3 * i + 3, 0)), { periodQuarters: 8 }],
+  "quarters of monthly rows": [48, (i) => day(Date.UTC(2022, i, 1)), { periodQuarters: 7 }],
+}
+for (const [name, given] of Object.entries(others))
+  test(`${name}: every layout draws what the rows add up to`, async () => {
+    const data = await retold(...given)
+    for (const layout of dealt) {
+      const model = await modelFor(layout, data)
+      assert.deepEqual(model.dataProblems().errors, [], layout)
+      const { compared, wrong } = await reconcile(layout, { ...data, model })
+      assert.deepEqual(wrong.slice(0, 5), [], layout)
+      assert.ok(compared >= 10, `${layout}: only ${compared} numbers compared`)
+    }
+  })
+
 test("a row the kit would lose is noticed on every layout", async () => {
   const data = await example("support-desk")
   const last = data.records.reduce((a, r) => (r[data.fields.date] > a ? r[data.fields.date] : a), "")

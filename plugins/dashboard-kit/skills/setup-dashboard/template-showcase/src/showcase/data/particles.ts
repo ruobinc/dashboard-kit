@@ -1,4 +1,4 @@
-import { LIMITS, periodUnit, type BucketBy, type ViewSpec } from "../recipe.types.ts"
+import { LIMITS, periodUnit, type BucketBy, type PeriodUnit, type ViewSpec } from "../recipe.types.ts"
 import { OTHER, sum, type Bucket, type Filter, type ShowcaseModel } from "./model.ts"
 
 // The particles layout's data (review/plan-layouts, section 2C): the period's total as dots
@@ -60,13 +60,13 @@ export function fieldScenes(model: ShowcaseModel, count: number, groups: number 
   return scenes
 }
 
-/** The scene of the period's days, months or weekdays, in order. */
-export function dateScene(model: ShowcaseModel, date: "day" | "month" | "weekday"): ParticleScene {
+/** The scene of the period's steps or weekdays, in order. */
+export function dateScene(model: ShowcaseModel, date: PeriodUnit | "weekday"): ParticleScene {
   const view: ViewSpec = { id: "particles", form: "bars", by: { date } }
   return { id: "date", kind: "date", view, buckets: model.buckets(view, everything(model)).map(amounts) }
 }
 
-/** The scenes of this data: the whole, the filter, the series, up to two field views, the days or months. */
+/** The scenes of this data: the whole, the filter, the series, up to two field views, the steps of the period. */
 export function particleScenes(model: ShowcaseModel): ParticleScene[] {
   const { recipe, series } = model
   const totals = model.seriesItems(everything(model)).map((s) => Math.max(0, s.value))

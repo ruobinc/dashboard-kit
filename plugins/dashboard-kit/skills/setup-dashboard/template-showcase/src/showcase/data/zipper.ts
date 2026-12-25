@@ -1,4 +1,4 @@
-import { LIMITS, periodUnit } from "../recipe.types.ts"
+import { LIMITS, periodUnit, type PeriodUnit } from "../recipe.types.ts"
 import { OTHER, sum, type Filter, type ShowcaseModel } from "./model.ts"
 import { versusData } from "./versus.ts"
 
@@ -17,7 +17,7 @@ export type ZipperPair = {
   gap: number[]
 }
 export type Zipper = {
-  unit: "day" | "month"
+  unit: PeriodUnit
   steps: string[]
   pairs: ZipperPair[]
 }

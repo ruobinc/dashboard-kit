@@ -29,7 +29,7 @@ test("the same input always deals the same cards", () => {
 })
 
 test("data no layout fits is refused", () => {
-  assert.throws(() => deal(looks, { grain: "weekly" }), /no layout fits/)
+  assert.throws(() => deal(looks, { grain: "yearly" }), /no layout fits/)
 })
 
 test("a deal needs a dark look", () => {

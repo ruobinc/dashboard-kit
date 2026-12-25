@@ -1,4 +1,4 @@
-import type { ViewSpec } from "../recipe.types.ts"
+import type { PeriodUnit, ViewSpec } from "../recipe.types.ts"
 import { NET, OTHER, sum, type Bucket } from "./model.ts"
 
 // The deck's one statement per scene. Which figure a view leads with is fixed here by its
@@ -8,8 +8,8 @@ import { NET, OTHER, sum, type Bucket } from "./model.ts"
 export type SceneFact =
   /** The first scene: the total and its change. */
   | { kind: "total"; now: number; was: number }
-  /** The largest weekday, day, month or thing: its amount and share, and how many there are. */
-  | { kind: "top"; of: "weekday" | "day" | "month" | "thing"; id: string; value: number; share: number; count: number }
+  /** The largest weekday, step of the period or thing: its amount and share, and how many there are. */
+  | { kind: "top"; of: "weekday" | PeriodUnit | "thing"; id: string; value: number; share: number; count: number }
   /** A beeswarm shows the spread: the middle thing's amount, and the smallest and largest. */
   | { kind: "middle"; value: number; low: number; high: number; count: number }
   /** A dumbbell: the thing whose amount moved most, up or down. */

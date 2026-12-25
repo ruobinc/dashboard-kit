@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prepares the pick page (pick/, http://localhost:3000/pick/) and writes what was picked into recipe.ts.
 //
-//   npm run pick -- --purpose "<what the screen is for>" [--ask <id>] [--show "<what to show most>"] [--grain daily|monthly]
+//   npm run pick -- --purpose "<what the screen is for>" [--ask <id>] [--show "<what to show most>"] [--grain daily|weekly|monthly|quarterly]
 //        Works out the candidates (deal-looks.mjs) and prints them with the columns that were read. The user
 //        picks on the page; the dev server keeps the choice in .pick/choice.json.
 //   npm run pick -- --apply
@@ -14,7 +14,7 @@ import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 
-import { dataFit, lastMonthNote, projectRecords } from "./check-showcase.mjs"
+import { dataFit, lastStepNote, projectRecords } from "./check-showcase.mjs"
 import { candidates, hasGoal, LAYOUTS, readLooks, timelineFits } from "./deal-looks.mjs"
 import { layoutFits } from "./layout-fit.mjs"
 import { isMain } from "./is-main.mjs"
@@ -47,7 +47,7 @@ async function columnsRead() {
     rows: records.length,
     sample: !existsSync(join(root, "data/showcase.csv")),
     goal: data.goal != null,
-    running: data.periodMonths ? lastMonthNote(records, fields[data.date], fields[data.measure.field]) : null,
+    running: lastStepNote(records, fields[data.date], fields[data.measure.field], periodUnit(recipe)),
   }
 }
 

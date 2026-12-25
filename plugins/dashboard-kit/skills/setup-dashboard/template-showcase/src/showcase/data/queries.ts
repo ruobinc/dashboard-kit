@@ -1,7 +1,7 @@
 import type { DataSource, Dimension, Measure, Query, Row } from "../../lib/data/types.ts"
 import { splitFields } from "./splitMap.ts"
 import { thingFields } from "./things.ts"
-import { periodLength, periodUnit, summedFields, versusField, type Recipe } from "../recipe.types.ts"
+import { periodLength, periodUnit, summedFields, versusField, type PeriodUnit, type Recipe } from "../recipe.types.ts"
 
 // The showcase's queries, built from the recipe. Every query sums the measure and
 // the KPI fields; ratios are computed later from the sums.
@@ -78,6 +78,19 @@ export function monthPeriodsFrom(asOf: string, months: number): Periods {
     current: { from: monthStart(asOf, -(months - 1)), to: monthEnd(asOf) },
     previous: { from: monthStart(asOf, -(2 * months - 1)), to: shiftDays(monthStart(asOf, -(months - 1)), -1) },
   }
+}
+
+/** The first day of `day`'s calendar quarter. */
+export const quarterStart = (day: string) => monthStart(day, -((Number(day.slice(5, 7)) - 1) % 3))
+
+/** Current = the last `quarters` calendar quarters, up to the quarter of `asOf`; previous = the same number before. */
+export const quarterPeriodsFrom = (asOf: string, quarters: number): Periods => monthPeriodsFrom(monthStart(quarterStart(asOf), 2), 3 * quarters)
+
+/** The two periods of a recipe. Weeks are seven days each, counted back from `asOf`. */
+export function periodsOf(asOf: string, unit: PeriodUnit, length: number): Periods {
+  if (unit === "month") return monthPeriodsFrom(asOf, length)
+  if (unit === "quarter") return quarterPeriodsFrom(asOf, length)
+  return periodsFrom(asOf, unit === "week" ? 7 * length : length)
 }
 
 export const groupKey = (field: string, detail?: string) => (detail ? `${field}|${detail}` : field)
@@ -197,7 +210,7 @@ export async function loadShowcase(source: DataSource, recipe: Recipe): Promise<
   const asOf = String(last[date]).slice(0, 10)
   const [first] = await source.query({ name: "since", measures: [{ field: date, aggregation: "min" }] })
   const since = first?.[date] == null ? undefined : String(first[date]).slice(0, 10)
-  const periods = periodUnit(recipe) === "month" ? monthPeriodsFrom(asOf, periodLength(recipe)) : periodsFrom(asOf, periodLength(recipe))
+  const periods = periodsOf(asOf, periodUnit(recipe), periodLength(recipe))
   const queries = buildQueries(recipe, periods)
   const keys = Object.keys(queries)
   const results = await Promise.all(keys.map((k) => source.query(queries[k])))

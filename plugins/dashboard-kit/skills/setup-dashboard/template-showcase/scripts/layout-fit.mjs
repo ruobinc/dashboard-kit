@@ -24,6 +24,9 @@ const percent = (v) => `${Math.round(v * 100)}%`
 const at = (sorted, q) => sorted[Math.round(q * (sorted.length - 1))] ?? 0
 const ascending = (list) => [...list].sort((a, b) => a - b)
 
+/** The steps of the period, as Japanese counts them. */
+const STEPS = { day: "日", week: "週", month: "か月", quarter: "四半期" }
+
 /** The scores, from plain facts about the data: `measure` below reads them from the model. `why` in both languages, in plain words. */
 export const SCORES = {
   // The safe choice: it always works and never surprises.
@@ -93,7 +96,7 @@ export const SCORES = {
   }),
   water: ({ over, peaks, share, unit }) => ({
     score: 0.2 + 0.45 * clamp((share - over / peaks) / 0.25),
-    why: { en: `${over} of ${peaks} ${unit}s lie above the average and make ${percent(share)} of the total`, ja: ((n) => `${peaks}${n}のうち${over}${n}が平均を超え、全体の${percent(share)}を占める`)({ day: "日", month: "か月", thing: "件" }[unit]) },
+    why: { en: `${over} of ${peaks} ${unit}s lie above the average and make ${percent(share)} of the total`, ja: ((n) => `${peaks}${n}のうち${over}${n}が平均を超え、全体の${percent(share)}を占める`)({ ...STEPS, thing: "件" }[unit]) },
   }),
   jackbox: (facts) => causes(facts, 0.05),
   hops: (facts) => causes(facts, 0),
@@ -107,7 +110,7 @@ export const SCORES = {
   }),
   coil: ({ length, line, unit }) => ({
     score: 0.15 + 0.6 * clamp((line - 0.2) / 0.6),
-    why: line < 0.5 ? { en: `nothing clearly comes back (${percent(line)} in line at best)`, ja: `はっきりしたくり返しがない（そろい方は最大${percent(line)}）` } : { en: `the peaks come back every ${length} ${unit}s (${percent(Math.min(line, 0.99))} in line)`, ja: `${length}${{ day: "日", month: "か月" }[unit]}ごとに山がくり返す（そろい方${percent(Math.min(line, 0.99))}）` },
+    why: line < 0.5 ? { en: `nothing clearly comes back (${percent(line)} in line at best)`, ja: `はっきりしたくり返しがない（そろい方は最大${percent(line)}）` } : { en: `the peaks come back every ${length} ${unit}s (${percent(Math.min(line, 0.99))} in line)`, ja: `${length}${STEPS[unit]}ごとに山がくり返す（そろい方${percent(Math.min(line, 0.99))}）` },
   }),
   dice: ({ things, sides, clear }) => ({
     score: 0.2 + 0.4 * clamp(clear / 4) + 0.1 * clamp((things - 8) / 20),
@@ -242,11 +245,11 @@ async function measure(layout, model, load) {
     return { by: by(scene), things: things.length, against: right.length, off: heavier(amount(left), amount(right)) }
   }
   if (layout === "water") {
-    const { above, waterData } = await load("src/showcase/data/water.ts")
+    const { above, isDated, waterData } = await load("src/showcase/data/water.ts")
     const water = waterData(model)
     const facts = water.scenes.map((s) => {
       const over = above(s, s.mean)
-      return { over: over.length, peaks: s.peaks.length, share: sum(over.map((i) => s.peaks[i].value)) / water.total, unit: s.kind === "day" || s.kind === "month" ? s.kind : "thing" }
+      return { over: over.length, peaks: s.peaks.length, share: sum(over.map((i) => s.peaks[i].value)) / water.total, unit: isDated(s) ? s.kind : "thing" }
     })
     return facts.sort((a, b) => b.share - b.over / b.peaks - (a.share - a.over / a.peaks))[0]
   }

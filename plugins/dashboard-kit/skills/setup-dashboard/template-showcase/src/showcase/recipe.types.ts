@@ -57,8 +57,12 @@ export type KpiKey = keyof Messages["showcase"]["kpis"]
 export type BucketBy<F extends string = string> =
   /** Every day of the current period, in order (a `periodDays` recipe). */
   | { date: "day" }
+  /** Every week of the current period, in order (a `periodWeeks` recipe). */
+  | { date: "week" }
   /** Every month of the current period, in order (a `periodMonths` recipe). */
   | { date: "month" }
+  /** Every quarter of the current period, in order (a `periodQuarters` recipe). */
+  | { date: "quarter" }
   /**
    * Monday to Sunday: daily data with `periodDays` 7, 14, 21 or 28 only, so every weekday
    * is counted the same number of times (30 days hold five Fridays and four Mondays).
@@ -118,13 +122,17 @@ export type Recipe<F extends string = string, V extends string = string, K exten
     /** The date field. */
     date: F
     /**
-     * The period: exactly one of the two. `periodDays` compares the last n days with the n
+     * The period: exactly one of the four. `periodDays` compares the last n days with the n
      * days before (daily data). `periodMonths` compares the last n calendar months with the n
      * months before (monthly data, or daily data that ends on a month's last day); a month
      * is always counted whole, so months of 28 and 31 days never mix two dates into one.
+     * `periodWeeks` is for data with one date a week, on any weekday; `periodQuarters` for data with one
+     * date a quarter, or finer data that ends with a calendar quarter.
      */
     periodDays?: number
+    periodWeeks?: number
     periodMonths?: number
+    periodQuarters?: number
     /**
      * The main number: summed, shown in the headline KPI, the chart, the series and the ranking.
      * `good`: which direction is good news (default "up"); decides the headline delta's color.
@@ -205,11 +213,13 @@ export const LIMITS = {
   /** Layouts the finished screen can switch between, its own among them. */
   switcher: [2, 3],
   periodDays: [7, 31],
+  periodWeeks: [4, 26],
   periodMonths: [3, 12],
+  periodQuarters: [4, 8],
   series: 6,
   filterValues: 4,
   buckets: { bars: 31, calendar: 31, treemap: 60, beeswarm: 200, bubbles: 8, waffle: 8, dumbbell: 12, bridge: 8, race: 10 },
-  /** The timeline needs this many things in the ranking field to race, and this many steps (days or months). */
+  /** The timeline needs this many things in the ranking field to race, and this many steps (days, weeks, months or quarters). */
   timeline: { things: 6, steps: 6 },
   /**
    * Particles: at most this many dots (60 frames a second without a graphics card; 3,000 was 48),
@@ -222,14 +232,14 @@ export const LIMITS = {
   drop: { least: 6, things: 80, bins: 12, phoneBins: 8, narrowBins: 4, scenes: 4 },
   /** Magnets: how many things tell something and stay apart; ratio KPIs and series that become magnets. */
   magnets: { least: 8, things: 150, ratios: 2, series: 4 },
-  /** Guess: the days or months it takes to see a part and draw the rest, and scenes. */
+  /** Guess: the steps it takes to see a part and draw the rest, and scenes. */
   guess: { steps: 6, scenes: 5 },
-  /** Zipper: the days or months it takes, how many of the largest things may meet, and pairs in the scene bar. */
+  /** Zipper: the steps it takes, how many of the largest things may meet, and pairs in the scene bar. */
   zipper: { steps: 6, among: 8, pairs: 3 },
   /** Hand of cards: how many things make a hand, and how many cards fit in it (the largest). */
   cards: { least: 3, things: 12 },
   /** Strings: how many lines are worth comparing and stay apart, and the steps (both periods) it takes to tell a match from chance. */
-  strings: { least: 3, lines: 9, days: 28, months: 12 },
+  strings: { least: 3, lines: 9, steps: { day: 28, week: 16, month: 12, quarter: 12 } },
   /** Balloons: how many things make a race, about how many are easy to take in, and scenes. */
   balloons: { least: 3, good: 8, scenes: 4 },
   /** Droplets: how many things are worth adding up and stay apart, and about how many are easy to take in. */
@@ -238,17 +248,17 @@ export const LIMITS = {
   knockout: { parts: 3, least: 3, towers: 12, good: 8, scenes: 4 },
   /** Balance: how many things are worth weighing, and how many (the largest) fit on the pans and the shelf. */
   balance: { least: 4, things: 14, scenes: 4 },
-  /** Water: how many things and how many days or months make a landscape, how many peaks stay apart, and scenes. */
+  /** Water: how many things and how many steps make a landscape, how many peaks stay apart, and scenes. */
   water: { least: 8, steps: 6, peaks: 60, scenes: 4 },
   /** Jack-in-the-box and stepping stones (one set of data): how many things are worth asking about, how many stay apart (those that changed most), parts of a change (then Other), and scenes. */
   jackbox: CAUSES,
   hops: CAUSES,
   /** Flow: bars in a column (then Other) and scenes. */
   flow: { nodes: 12, scenes: 3 },
-  /** Trails: how many things make a picture, how many stay apart (the largest), the days or months in one moment, moments, and scenes. */
-  trail: { least: 3, things: 14, days: 7, months: 3, moments: 4, scenes: 4 },
-  /** Coil: the days or months of both periods it takes to see something come back, and how many of them make a turn, each a scene. */
-  coil: { days: 28, months: 24, dayTurns: [5, 6, 7, 8, 9], monthTurns: [3, 4, 6, 12] },
+  /** Trails: how many things make a picture, how many stay apart (the largest), the steps in one moment, moments, and scenes. */
+  trail: { least: 3, things: 14, span: { day: 7, week: 4, month: 3, quarter: 1 }, moments: 4, scenes: 4 },
+  /** Coil: the steps of both periods it takes to see something come back, and how many of them make a turn, each a scene. */
+  coil: { steps: { day: 28, week: 26, month: 24, quarter: 12 }, turns: { day: [5, 6, 7, 8, 9], week: [4, 5, 6, 13], month: [3, 4, 6, 12], quarter: [2, 3, 4] } },
   /** Dice: how many things show whether two properties go together, and properties. The most things: as the magnets. */
   dice: { least: 8, sides: 5 },
   /** Town: how many things make a picture and keep their name (the largest), and scenes. */
@@ -283,12 +293,10 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
   known(data.ranking.detail, "data.ranking.detail")
   const unit = periodUnit(recipe)
   const inRange = (n: number | undefined, [min, max]: readonly [number, number]) => Number.isInteger(n) && n! >= min && n! <= max
-  if ((data.periodDays === undefined) === (data.periodMonths === undefined))
-    problems.push("data: give exactly one of periodDays and periodMonths")
-  else if (unit === "day" && !inRange(data.periodDays, LIMITS.periodDays))
-    problems.push(`data.periodDays must be a whole number from ${LIMITS.periodDays[0]} to ${LIMITS.periodDays[1]}`)
-  else if (unit === "month" && !inRange(data.periodMonths, LIMITS.periodMonths))
-    problems.push(`data.periodMonths must be a whole number from ${LIMITS.periodMonths[0]} to ${LIMITS.periodMonths[1]}`)
+  const key = PERIOD_KEYS[unit]
+  if (Object.values(PERIOD_KEYS).filter((k) => data[k] !== undefined).length !== 1)
+    problems.push(`data: give exactly one of ${Object.values(PERIOD_KEYS).join(", ")}`)
+  else if (!inRange(data[key], LIMITS[key])) problems.push(`data.${key} must be a whole number from ${LIMITS[key][0]} to ${LIMITS[key][1]}`)
   if (data.filter !== undefined && data.filter === data.series) problems.push("data.filter and data.series must be different fields")
   if (data.ranking.field === data.series) problems.push("data.ranking must not be the series field")
   if (data.filterOrder !== undefined && data.filter === undefined) problems.push("data.filterOrder needs data.filter")
@@ -321,7 +329,7 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     }
   }
   if (recipe.layout === "timeline" && periodLength(recipe) < LIMITS.timeline.steps)
-    problems.push(`layout "timeline" needs a period of at least ${LIMITS.timeline.steps} ${unit === "month" ? "months" : "days"} to play through`)
+    problems.push(`layout "timeline" needs a period of at least ${LIMITS.timeline.steps} ${unit}s to play through`)
 
   const [minViews, maxViews] = LIMITS.views
   if (views.length < minViews || views.length > maxViews) problems.push(`views: ${minViews} to ${maxViews} views, found ${views.length}`)
@@ -333,10 +341,9 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
     if ("date" in v.by) {
       if (v.form !== "bars" && v.form !== "calendar") problems.push(`${where}: a date grouping needs form "bars" or "calendar"`)
       if (v.form === "calendar" && v.by.date !== "day") problems.push(`${where}: form "calendar" needs { date: "day" }`)
-      if (v.by.date === "day" && unit === "month") problems.push(`${where}: { date: "day" } needs periodDays (use { date: "month" })`)
-      if (v.by.date === "month" && unit === "day") problems.push(`${where}: { date: "month" } needs periodMonths (use { date: "day" })`)
-      if (v.by.date === "weekday" && unit === "month")
-        problems.push(`${where}: { date: "weekday" } needs periodDays: months hold different numbers of each weekday`)
+      if (v.by.date !== "weekday" && v.by.date !== unit) problems.push(`${where}: { date: "${v.by.date}" } needs ${PERIOD_KEYS[v.by.date]} (use { date: "${unit}" })`)
+      if (v.by.date === "weekday" && unit !== "day")
+        problems.push(`${where}: { date: "weekday" } needs periodDays: ${unit}s ${unit === "week" ? "have one date each" : "hold different numbers of each weekday"}`)
       if (v.by.date === "weekday" && unit === "day" && data.periodDays! % 7 !== 0)
         problems.push(
           `${where}: { date: "weekday" } needs periodDays 7, 14, 21 or 28: in ${data.periodDays} days some weekdays come one more time than others and look larger`
@@ -370,14 +377,18 @@ export function recipeProblems(recipe: Recipe, fields: readonly string[]): strin
 /** The face-off's field: `versus`, or the ranking field. */
 export const versusField = (recipe: Recipe) => recipe.versus?.field ?? recipe.data.ranking.field
 
-/** The period's unit: "month" for a periodMonths recipe, else "day". */
-export function periodUnit(recipe: Recipe): "day" | "month" {
-  return recipe.data.periodMonths !== undefined ? "month" : "day"
+/** The recipe key of each period unit. */
+export const PERIOD_KEYS = { day: "periodDays", week: "periodWeeks", month: "periodMonths", quarter: "periodQuarters" } as const
+export type PeriodUnit = keyof typeof PERIOD_KEYS
+
+/** The period's unit: of the one key the recipe gives; "day" without any. */
+export function periodUnit(recipe: Recipe): PeriodUnit {
+  return (Object.keys(PERIOD_KEYS) as PeriodUnit[]).find((unit) => recipe.data[PERIOD_KEYS[unit]] !== undefined) ?? "day"
 }
 
 /** The period's length in its unit. */
 export function periodLength(recipe: Recipe): number {
-  return recipe.data.periodMonths ?? recipe.data.periodDays ?? 0
+  return recipe.data[PERIOD_KEYS[periodUnit(recipe)]] ?? 0
 }
 
 /**

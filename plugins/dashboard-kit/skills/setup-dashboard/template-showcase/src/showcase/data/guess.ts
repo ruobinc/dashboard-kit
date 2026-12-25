@@ -1,7 +1,7 @@
-import { LIMITS, periodUnit } from "../recipe.types.ts"
+import { LIMITS, periodUnit, type PeriodUnit } from "../recipe.types.ts"
 import { OTHER, sum, type Filter, type ShowcaseModel } from "./model.ts"
 
-// The guess layout's data: the period day by day (or month by month), cut in two. The viewer sees the
+// The guess layout's data: the period step by step, cut in two. The viewer sees the
 // first part and draws the second; the real line then runs over the drawing. The recipe adds
 // nothing: the scenes are the whole and its filter tabs (its series, when it has no filter).
 
@@ -14,8 +14,8 @@ export type GuessScene = {
   values: number[]
 }
 export type Guess = {
-  unit: "day" | "month"
-  /** Days ("2026-12-01") or months ("2026-12"), in order. */
+  unit: PeriodUnit
+  /** In order (steps.ts). */
   steps: string[]
   /** How many steps are shown; the rest is to be guessed. */
   known: number

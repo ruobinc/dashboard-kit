@@ -3,7 +3,7 @@ import * as React from "react"
 import { formatDelta, formatPercent, t } from "@/i18n"
 
 import { growth, turnOf, wanderer, type Trail, type TrailScene, type Turn } from "../data/trail"
-import { dayLabel, displayValue, measure, monthLabel, signed } from "../format"
+import { displayValue, measure, signed, stepAxis } from "../format"
 import { earlier } from "../plays"
 import { recipe } from "../recipe"
 import { KeyList } from "../stage/KeyList"
@@ -71,8 +71,6 @@ export function TrailChart({
   const [chosen, setChosen] = React.useState(() => wanderer(things))
   const [moment, setMoment] = React.useState(opens ? 0 : last)
   const [hot, setHot] = React.useState<{ thing: number; spot: Rect } | null>(null)
-  /** A month always with its year: the ways may cross one. */
-  const dated = React.useCallback((step: string) => (data.unit === "month" ? monthLabel(step, true) : dayLabel(step)), [data])
 
   const paint = React.useCallback(
     (g: CanvasRenderingContext2D, e: TrailEngine, css: CSSStyleDeclaration) => {
@@ -84,7 +82,7 @@ export function TrailChart({
       const muted = color("--ink-muted")
       const size = small ? 10 : 13
       // The moment, large and quiet behind everything.
-      const stamp = dated(data.moments[Math.round(e.t)].to)
+      const stamp = stepAxis(data.moments[Math.round(e.t)].to)
       g.globalAlpha = 0.08
       write(g, ink, stamp, area.x + area.width / 2, area.y + area.height / 2, Math.min(area.height * 0.55, (area.width * 0.8) / textWidth(stamp, 1)), color("--ink"), { weight: 700 })
       g.globalAlpha = 1
@@ -254,7 +252,7 @@ export function TrailChart({
       const letters = small ? 11 : 14
       room(names[chosen], c, c.r + 5, letters + (small ? 1 : 3), 700, color("--ink"), true)
       if (e.t > 0.5) {
-        const say = (i: number) => dated(data.moments[i].to)
+        const say = (i: number) => stepAxis(data.moments[i].to)
         room(`${say(0)} ${delta(growth(things[chosen], 0))}`, way[0], small ? 7 : 10, letters, 600, color("--ink"), true)
         for (const i of stops.slice(1)) room(say(i), way[i], small ? 6 : 9, small ? 10 : 12, 500, muted, false)
       }
@@ -274,7 +272,7 @@ export function TrailChart({
         }
       }
     },
-    [things, names, data, dated, chosen, hot, frame, plot, small]
+    [things, names, data, chosen, hot, frame, plot, small]
   )
   const { canvasRef, engine, change: set, go } = useCanvas<TrailEngine>({ paint: React.useCallback((g: CanvasRenderingContext2D, e: TrailEngine, css: CSSStyleDeclaration) => {
     paint(g, e, css)
@@ -318,11 +316,11 @@ export function TrailChart({
         more: [`${t.showcase.measureTitle} ${measure.full(thing.now[last])}`, k.trailKey],
       })
     onSay({
-      lead: k.trailLead.replace("{name}", names[chosen]).replace("{from}", dated(from)).replace("{to}", dated(to)),
+      lead: (from === to ? k.trailLeadOne : k.trailLead).replace("{name}", names[chosen]).replace("{step}", stepAxis(to)).replace("{from}", stepAxis(from)).replace("{to}", stepAxis(to)),
       value: delta(growth(thing, moment)),
       note: k.trailThan.replace("{earlier}", ago).replace("{measure}", t.showcase.measureTitle).replace("{value}", measure.full(thing.now[moment])),
     })
-  }, [things, names, chosen, moment, last, data, dated, onSay])
+  }, [things, names, chosen, moment, last, data, onSay])
 
   const choose = (i: number) => {
     setChosen(i)

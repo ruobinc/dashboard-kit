@@ -522,13 +522,18 @@ test("days without rows at the edges are fine when the data has such gaps inside
 test("periods and date groupings must match", () => {
   const f = Object.keys(MONTHLY_FIELDS)
   const both: Recipe = { ...monthly, data: { ...monthly.data, periodDays: 30 } }
-  assert.match(recipeProblems(both, f).join("\n"), /exactly one of periodDays and periodMonths/)
+  assert.match(recipeProblems(both, f).join("\n"), /exactly one of periodDays, periodWeeks, periodMonths, periodQuarters/)
   const long: Recipe = { ...monthly, data: { ...monthly.data, periodMonths: 24 } }
   assert.match(recipeProblems(long, f).join("\n"), /periodMonths must be a whole number from 3 to 12/)
   const day: Recipe = { ...monthly, views: [{ id: "day", form: "bars", by: { date: "day" } }, monthly.views[1]] }
   assert.match(recipeProblems(day, f).join("\n"), /needs periodDays/)
   const month: Recipe = { ...recipe, views: [{ id: "month", form: "bars", by: { date: "month" } }, ...recipe.views.slice(1)] }
   assert.match(recipeProblems(month, fields).join("\n"), /needs periodMonths/)
+  const rest = { ...monthly.data, periodMonths: undefined }
+  const quarters: Recipe = { ...monthly, data: { ...rest, periodQuarters: 4 }, views: [{ id: "q", form: "bars", by: { date: "quarter" } }, monthly.views[1]] }
+  assert.deepEqual(recipeProblems(quarters, f), [])
+  assert.match(recipeProblems({ ...quarters, data: { ...rest, periodWeeks: 13 } }, f).join("\n"), /\{ date: "quarter" \} needs periodQuarters \(use \{ date: "week" \}\)/)
+  assert.match(recipeProblems({ ...quarters, data: { ...rest, periodQuarters: 2 } }, f).join("\n"), /periodQuarters must be a whole number from 4 to 8/)
 })
 
 test("summing notes catch averages and stock counts, not a stock as a denominator", () => {

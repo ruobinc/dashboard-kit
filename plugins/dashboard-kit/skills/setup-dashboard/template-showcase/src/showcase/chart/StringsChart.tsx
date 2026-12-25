@@ -3,7 +3,7 @@ import * as React from "react"
 import { formatDelta, formatNumber, t } from "@/i18n"
 
 import { bestLag, matchOf, type StringScene, type Strings } from "../data/strings"
-import { displayValue, measure, stepLabel } from "../format"
+import { displayValue, measure, stepAxis, stepLabel, unitText } from "../format"
 import { STRINGS_MOTION } from "../looks"
 import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
@@ -238,10 +238,10 @@ export function StringsChart({
   React.useEffect(() => {
     const k = t.showcaseKit
     const figure = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    const span = (lag: number) => Math.abs(lag) === 1 ? (data.unit === "month" ? k.stringsOneMonth : k.stringsOneDay) : (data.unit === "month" ? k.stringsMonths : k.stringsDays).replace("{n}", String(Math.abs(lag)))
-    const without = (data.unit === "day" ? k.stringsWithoutDays : k.stringsWithoutMonths) + (scene.shared ? k.stringsWithoutShared : "")
+    const span = (lag: number) => Math.abs(lag) === 1 ? unitText("stringsOne") : unitText("strings").replace("{n}", String(Math.abs(lag)))
+    const without = unitText("stringsWithout") + (scene.shared ? k.stringsWithoutShared : "")
     const { best } = scene
-    const lay = data.unit === "day" ? k.stringsLayDays : k.stringsLayMonths
+    const lay = unitText("stringsLay")
     const far = lines.some((l) => l.shape.some(farOut)) ? [k.stringsFar] : []
     if (!now) return onSay({ lead: k.stringsLead, value: best ? names[best.a] + k.stringsAnd + names[best.b] : k.stringsNoneAtAll, note: k.stringsKey, more: [without, ...far] })
     if (now.kind === "rang") {
@@ -266,7 +266,7 @@ export function StringsChart({
     if (match >= data.least)
       return onSay({
         lead: both(lag === 0 ? k.stringsPair : k.stringsThan),
-        value: lag === 0 ? (data.unit === "day" ? k.stringsSameDay : k.stringsSameMonth) : (lag > 0 ? k.stringsBefore : k.stringsAfter).replace("{count}", span(lag)),
+        value: lag === 0 ? unitText("stringsSame") : (lag > 0 ? k.stringsBefore : k.stringsAfter).replace("{count}", span(lag)),
         note: near,
         more: [k.stringsGlow, k.stringsCause, without, ...far],
       })
@@ -383,7 +383,7 @@ export function StringsChart({
     onTouch,
   })
 
-  const every = Math.max(1, data.unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 56)) : Math.ceil(count / (small ? 4 : 8)))
+  const every = Math.max(1, data.unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 56)) : Math.ceil(count / (small ? (data.unit === "quarter" ? 2 : 4) : 8)))
   const line = hot && lines[hot.wire]
   const spot = hot?.spot
   return (
@@ -394,7 +394,7 @@ export function StringsChart({
             {data.steps.map((s, i) =>
               i % every === 0 && i < count - every * 0.5 ? (
                 <text key={s} x={frame.x + (i / (count - 1)) * frame.width} y={plot.y + plot.height - 8} textAnchor="middle" className="fill-ink-muted text-caption select-none">
-                  {stepLabel(s)}
+                  {stepAxis(s)}
                 </text>
               ) : null
             )}

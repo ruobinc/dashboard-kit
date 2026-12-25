@@ -1,4 +1,4 @@
-import { LAYOUTS, type LayoutName, type Recipe } from "./recipe.types.ts"
+import { LAYOUTS, LIMITS, type LayoutName, type PeriodUnit, type Recipe } from "./recipe.types.ts"
 
 // What each layout can not do, fixed by the kit. The pick page and the skill read it from here and never write
 // it themselves; layoutFacts.test.ts holds it against the parts and skeletons each layout really has.
@@ -49,3 +49,11 @@ export const hasSeriesSwitch = (layout: LayoutName) => layout === "stage" || lay
 
 /** The layouts the finished screen can switch between, its own among them; none without `switcher` in the recipe. */
 export const switchLayouts = (recipe: Pick<Recipe, "switcher">): readonly LayoutName[] => (recipe.switcher ?? []).filter((l) => LAYOUTS.includes(l))
+
+/** The numbers in the pick page's "needs" of a layout (i18n/messages/pick.ts): its LIMITS, and how many steps of this unit. */
+export function needsNumbers(layout: LayoutName, unit: PeriodUnit): Record<string, number> {
+  const limits = Object.entries((LIMITS as Record<string, unknown>)[layout] ?? {}).filter((e): e is [string, number] => typeof e[1] === "number")
+  // These need another number of steps with days than with weeks, months or quarters.
+  const steps = layout === "strings" || layout === "coil" ? LIMITS[layout].steps[unit] : layout === "trail" ? LIMITS.trail.span[unit] + LIMITS.trail.moments - 1 : null
+  return { ...Object.fromEntries(limits), ...(steps === null ? {} : { steps }) }
+}

@@ -1,7 +1,7 @@
 import type { Aggregation, DataSource, FieldMap, Query, Row, Value } from "./types"
 
-/** Parses RFC 4180 CSV (quoted fields, "" escapes, CRLF or LF). First row is the header. */
-export function parseCsv(text: string): Record<string, string>[] {
+/** The cells of RFC 4180 CSV (quoted fields, "" escapes, CRLF or LF), row by row, as they are. */
+export function parseGrid(text: string, delimiter = ","): string[][] {
   const records: string[][] = []
   let record: string[] = []
   let field = ""
@@ -19,7 +19,7 @@ export function parseCsv(text: string): Record<string, string>[] {
       }
     } else if (c === '"') {
       quoted = true
-    } else if (c === ",") {
+    } else if (c === delimiter) {
       record.push(field)
       field = ""
     } else if (c === "\n" || c === "\r") {
@@ -36,6 +36,12 @@ export function parseCsv(text: string): Record<string, string>[] {
     record.push(field)
     records.push(record)
   }
+  return records
+}
+
+/** Parses CSV into records. First row is the header. */
+export function parseCsv(text: string): Record<string, string>[] {
+  const records = parseGrid(text)
   const [header = [], ...body] = records.filter((r) => r.some((v) => v.trim() !== ""))
   const names = header.map((h) => h.trim().replace(/^\uFEFF/, ""))
   return body.map((r) => Object.fromEntries(names.map((name, i) => [name, (r[i] ?? "").trim()])))

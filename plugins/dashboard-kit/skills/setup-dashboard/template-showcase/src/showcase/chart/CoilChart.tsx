@@ -3,7 +3,7 @@ import * as React from "react"
 import { formatPercent, t } from "@/i18n"
 
 import { LINED, placeOf, topPlaces, type Coil, type CoilTurn } from "../data/coil"
-import { dayLabel, measure, monthLabel, signed, stepLabel, weekdayLabel, weekdayLong } from "../format"
+import { measure, signed, stepAxis, stepLabel, stepShort, unitText, weekdayLabel, weekdayLong } from "../format"
 import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
@@ -57,7 +57,8 @@ export function CoilChart({
     (step: number, long: boolean) => {
       const { id } = steps[step]
       if (unit === "day" && length === 7) return long ? weekdayLong(weekday(id)) : weekdayLabel(String(weekday(id)))
-      return unit === "month" && length === 12 ? monthLabel(id) : null
+      // Twelve months or four quarters are a year.
+      return (unit === "month" && length === 12) || (unit === "quarter" && length === 4) ? stepShort(id) : null
     },
     [steps, unit, length]
   )
@@ -104,22 +105,22 @@ export function CoilChart({
         // Which end is the newest: its date in the middle, the oldest one's beside the start of the tape.
         g.font = `500 ${small ? 9 : 12}px ${css.fontFamily}`
         g.fillStyle = color("--ink-muted")
-        const newest = stepLabel(steps.at(-1)!.id)
+        const newest = stepAxis(steps.at(-1)!.id)
         if (g.measureText(newest).width < 1.7 * e.center.radius) g.fillText(newest, e.center.x, e.center.y)
         const start = e.at(0)
         g.textAlign = "right"
-        g.fillText(`${stepLabel(steps[0].id)} →`, start.x - e.bars(most)[0].width / 2 - (small ? 5 : 8), start.y - (small ? 5 : 8))
+        g.fillText(`${stepAxis(steps[0].id)} →`, start.x - e.bars(most)[0].width / 2 - (small ? 5 : 8), start.y - (small ? 5 : 8))
         g.textAlign = "center"
       }
       if (e.open > 0.98) {
         g.font = `500 ${small ? 10 : 13}px ${css.fontFamily}`
         g.fillStyle = color("--ink-muted")
-        const marks = small ? 3 : 5
+        const marks = small ? (unit === "quarter" ? 2 : 3) : 5
         for (let k = 0; k < marks; k++) {
           const i = Math.round((k * e.last) / (marks - 1))
           g.textAlign = k === 0 ? "left" : k === marks - 1 ? "right" : "center"
           const b = e.at(i)
-          g.fillText(unit === "month" ? monthLabel(steps[i].id, true) : dayLabel(steps[i].id), b.x, b.y + (small ? 11 : 17))
+          g.fillText(stepAxis(steps[i].id), b.x, b.y + (small ? 11 : 17))
         }
         g.textAlign = "center"
       }
@@ -171,7 +172,7 @@ export function CoilChart({
     if (chosen !== null) {
       const own = steps.map((_, i) => i).filter((i) => placeOf(i, steps.length, length) === chosen)
       const name = nameOf(own.at(-1)!, true)
-      const every = (unit === "month" ? k.coilEveryMonths : k.coilEveryDays).replace("{count}", count).replace("{to}", stepLabel(steps[own.at(-1)!].id))
+      const every = unitText("coilEvery").replace("{count}", count).replace("{to}", stepLabel(steps[own.at(-1)!].id))
       const mean = turn.means[chosen]
       return onSay({
         lead: k.coilMean.replace("{name}", name ?? every).replace("{count}", String(own.length)),
@@ -185,14 +186,14 @@ export function CoilChart({
     const names = tops.map((place) => nameOf(steps.length - 1 - place, tops.length === 1)).filter((name) => name !== null)
     const high = tops.reduce((s, place) => s + turn.means[place], 0) / tops.length
     const text = [
-      ...(lined ? [] : [unit === "month" ? k.coilLooseMonths : k.coilLooseDays]),
+      ...(lined ? [] : [unitText("coilLoose")]),
       ...(lined && names.length ? [k.coilTop.replace("{name}", names.join(k.coilAnd)).replace("{change}", off(high))] : []),
       k.coilAligned.replace("{share}", inLine(turn.aligned)),
       k.coilKey,
     ]
     onSay({
-      lead: `${(unit === "month" ? k.coilTurnMonths : k.coilTurnDays).replace("{count}", count)} · ${all}`,
-      value: (!lined ? k.coilNothing : unit === "month" ? k.coilBackMonths : k.coilBackDays).replace("{count}", count),
+      lead: `${unitText("coilTurn").replace("{count}", count)} · ${all}`,
+      value: (lined ? unitText("coilBack") : k.coilNothing).replace("{count}", count),
       note: text.join(" · ").replace("{count}", count),
     })
   }, [data, steps, values, unit, length, turn, chosen, out, nameOf, onSay])
@@ -242,7 +243,7 @@ export function CoilChart({
           <svg className="size-full">
             {hot && (
               <RowsTooltip
-                title={unit === "day" ? `${dayLabel(steps[hot.step].id)} · ${weekdayLabel(String(weekday(steps[hot.step].id)))}` : monthLabel(steps[hot.step].id, true)}
+                title={`${stepLabel(steps[hot.step].id)}${unit === "day" ? ` · ${weekdayLabel(String(weekday(steps[hot.step].id)))}` : ""}`}
                 rows={[{ label: t.showcase.measureTitle, value: measure.full(steps[hot.step].value) }]}
                 box={hot.spot}
                 plot={plot}

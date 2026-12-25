@@ -529,7 +529,7 @@ test("periods and date groupings must match", () => {
   assert.match(recipeProblems(day, f).join("\n"), /needs periodDays/)
   const month: Recipe = { ...recipe, views: [{ id: "month", form: "bars", by: { date: "month" } }, ...recipe.views.slice(1)] }
   assert.match(recipeProblems(month, fields).join("\n"), /needs periodMonths/)
-  const { periodMonths: _, ...rest } = monthly.data
+  const rest = { ...monthly.data, periodMonths: undefined }
   const quarters: Recipe = { ...monthly, data: { ...rest, periodQuarters: 4 }, views: [{ id: "q", form: "bars", by: { date: "quarter" } }, monthly.views[1]] }
   assert.deepEqual(recipeProblems(quarters, f), [])
   assert.match(recipeProblems({ ...quarters, data: { ...rest, periodWeeks: 13 } }, f).join("\n"), /\{ date: "quarter" \} needs periodQuarters \(use \{ date: "week" \}\)/)

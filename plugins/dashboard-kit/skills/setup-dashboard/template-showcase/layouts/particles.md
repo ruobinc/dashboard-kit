@@ -2,7 +2,7 @@
 
 ## What it shows
 
-No panels: the total as up to about 1,600 dots, each one the same round amount, that fly into new groups scene by scene. The scenes come from the recipe as it is: the whole, the `filter` values, the `series`, up to two of the `{ field }` views, then the days or months (five at most). A dot keeps its color in every scene. Holding or dragging pushes the dots aside; a tap or hover shows the value; play sends the scenes one after another. Also fits a phone, held either way.
+No panels: the total as up to about 1,600 dots, each one the same round amount, that fly into new groups scene by scene. The scenes come from the recipe as it is: the whole, the `filter` values, the `series`, up to two of the `{ field }` views, then the steps of the period (five at most). A dot keeps its color in every scene. Holding or dragging pushes the dots aside; a tap or hover shows the value; play sends the scenes one after another. Also fits a phone, held either way.
 
 ## Fits when
 

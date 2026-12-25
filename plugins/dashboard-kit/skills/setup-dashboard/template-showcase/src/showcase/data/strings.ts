@@ -1,7 +1,7 @@
 import type { Row } from "../../lib/data/types.ts"
-import { LIMITS, periodUnit, versusField } from "../recipe.types.ts"
+import { LIMITS, periodUnit, versusField, type PeriodUnit } from "../recipe.types.ts"
 import { OTHER, sum, type ShowcaseModel } from "./model.ts"
-import { monthStart, shiftDays } from "./queries.ts"
+import { stepOf, stepsIn } from "./steps.ts"
 
 // The strings layout's data: lines over time and how alike they move. Both periods are used, so that
 // chance has less of a say. The recipe adds nothing: the lines are the compared things (`versus`, or
@@ -27,7 +27,7 @@ export type StringScene = {
   of: number
 }
 export type Strings = {
-  unit: "day" | "month"
+  unit: PeriodUnit
   /** Both periods, in order. */
   steps: string[]
   /** From this match on two lines move alike; below it chance does as well. */
@@ -48,9 +48,9 @@ function steady(values: readonly number[]): number[] {
 }
 
 /** What a line usually has at each step: its steady growth and, with days, the level of the weekday. */
-export function usualOf(raw: readonly number[], unit: "day" | "month"): number[] {
+export function usualOf(raw: readonly number[], unit: PeriodUnit): number[] {
   const growth = steady(raw)
-  if (unit === "month") return growth
+  if (unit !== "day") return growth
   const against = raw.map((v, i) => (growth[i] > 0 ? v / growth[i] : 0))
   return growth.map((g, i) => Math.max(0, g) * mean(against.filter((_, k) => (k - i) % 7 === 0)))
 }
@@ -59,7 +59,7 @@ export function usualOf(raw: readonly number[], unit: "day" | "month"): number[]
  * What is left of a line without what would make nearly all lines look alike: its growth and its weekdays.
  * In units of its own spread.
  */
-export function shapeOf(raw: readonly number[], unit: "day" | "month", usual = usualOf(raw, unit)): number[] {
+export function shapeOf(raw: readonly number[], unit: PeriodUnit, usual = usualOf(raw, unit)): number[] {
   const off = raw.map((v, i) => (usual[i] > 0 ? v / usual[i] - 1 : 0))
   const spread = Math.sqrt(mean(off.map((v) => v * v)))
   return off.map((v) => (spread > 1e-9 ? v / spread : 0))
@@ -96,7 +96,7 @@ export function bestLag(a: readonly number[], b: readonly number[], reach: numbe
 const CROWD = 5
 
 /** The lines without the movement they all share, which counts as usual then. */
-export function withoutShared(lines: readonly StringLine[], unit: "day" | "month"): StringLine[] {
+export function withoutShared(lines: readonly StringLine[], unit: PeriodUnit): StringLine[] {
   const off = lines.map((l) => l.values.map((v, i) => (l.usual[i] > 0 ? v / l.usual[i] - 1 : 0)))
   return lines.map((l) => {
     const usual = l.usual.map((u, i) => Math.max(0, u * (1 + mean(off.map((o) => o[i])))))
@@ -110,13 +110,10 @@ export function stringsData(model: ShowcaseModel): Strings | null {
   const { strings: rows } = data.rows
   if (!rows) return null
   const unit = periodUnit(recipe)
-  const { from } = data.periods.previous
   const { to } = data.periods.current
-  const steps: string[] = []
-  if (unit === "month") for (let d = from; d <= to; d = monthStart(d, 1)) steps.push(d.slice(0, 7))
-  else for (let d = from; d <= to; d = shiftDays(d, 1)) steps.push(d)
-  const { least, lines: most, days, months } = LIMITS.strings
-  if (steps.length < (unit === "day" ? days : months)) return null
+  const steps = stepsIn({ from: data.periods.previous.from, to }, unit)
+  const { least, lines: most } = LIMITS.strings
+  if (steps.length < LIMITS.strings.steps[unit]) return null
   const at = new Map(steps.map((s, i) => [s, i]))
   const { date, measure, filter } = recipe.data
 
@@ -124,7 +121,7 @@ export function stringsData(model: ShowcaseModel): Strings | null {
     const lines = new Map<string, number[]>()
     for (const row of rows) {
       const id = key(row)
-      const step = at.get(String(row[date]).slice(0, unit === "month" ? 7 : 10))
+      const step = at.get(stepOf(String(row[date]), unit, to))
       if (id === null || step === undefined) continue
       let values = lines.get(id)
       if (!values) lines.set(id, (values = steps.map(() => 0)))

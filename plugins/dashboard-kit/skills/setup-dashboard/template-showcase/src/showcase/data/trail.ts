@@ -1,11 +1,11 @@
-import { LIMITS, periodUnit } from "../recipe.types.ts"
+import { LIMITS, periodUnit, type PeriodUnit } from "../recipe.types.ts"
 import { OTHER, sum, type ShowcaseModel } from "./model.ts"
-import { monthStart, shiftDays } from "./queries.ts"
 import { splitFields, type SplitLevel } from "./splitMap.ts"
+import { stepOf, stepsIn } from "./steps.ts"
 
 // The trails layout's data: every thing as a point that wanders through the period: how much it is, and how
-// that compares with the same time one period earlier. A moment is a week (or a quarter), not a day, so that
-// weekdays do not shake the points. The recipe adds nothing: the filter, the series and the view fields are the scenes.
+// that compares with the same time one period earlier. A moment is a week, not a day, so that
+// weekdays do not shake the points; four weeks or three months in coarser data. The recipe adds nothing: the filter, the series and the view fields are the scenes.
 
 export type TrailThing = {
   id: string
@@ -24,8 +24,8 @@ export type TrailScene = {
   of: number
 }
 export type Trail = {
-  unit: "day" | "month"
-  /** Days or months in a moment. */
+  unit: PeriodUnit
+  /** Steps in a moment. */
   span: number
   /** First and last step of each moment. */
   moments: { from: string; to: string }[]
@@ -62,23 +62,17 @@ export function trailData(model: ShowcaseModel): Trail | null {
   const rows = data.rows.trails
   if (!rows) return null
   const unit = periodUnit(recipe)
-  const stepsOf = ({ from, to }: { from: string; to: string }) => {
-    const out: string[] = []
-    if (unit === "month") for (let d = from; d <= to; d = monthStart(d, 1)) out.push(d.slice(0, 7))
-    else for (let d = from; d <= to; d = shiftDays(d, 1)) out.push(d)
-    return out
-  }
-  const steps = stepsOf(data.periods.current)
-  const before = stepsOf(data.periods.previous)
-  const { least, things: most, moments: enough, scenes: count, days, months } = LIMITS.trail
-  const span = unit === "day" ? days : months
+  const steps = stepsIn(data.periods.current, unit)
+  const before = stepsIn(data.periods.previous, unit)
+  const { least, things: most, moments: enough, scenes: count } = LIMITS.trail
+  const span = LIMITS.trail.span[unit]
   if (steps.length - span + 1 < enough || before.length !== steps.length) return null
   const { date, measure } = recipe.data
   const place = new Map<string, { now: boolean; i: number }>([...steps.map((s, i) => [s, { now: true, i }] as const), ...before.map((s, i) => [s, { now: false, i }] as const)])
   const lines = (field: string, key: (value: string) => string) => {
     const out = new Map<string, { now: number[]; was: number[] }>()
     for (const row of rows[field] ?? []) {
-      const at = place.get(String(row[date]).slice(0, unit === "month" ? 7 : 10))
+      const at = place.get(stepOf(String(row[date]), unit, data.periods.current.to))
       if (!at) continue
       const id = key(String(row[field] ?? ""))
       if (!out.has(id)) out.set(id, { now: steps.map(() => 0), was: steps.map(() => 0) })

@@ -11,6 +11,8 @@ import { readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { resolve } from "node:path"
 
+import { grainOf } from "./date-grain.mjs"
+
 const file = process.argv[2]
 if (!file) {
   console.error("Usage: npm run profile -- <file.csv>")
@@ -37,14 +39,10 @@ for (const col of Object.keys(rows[0])) {
   const distinct = counts.size
   if (values.every(isDate)) {
     const days = [...counts.keys()].map((v) => v.slice(0, 10)).sort()
-    const dates = new Set(days).size
-    const months = new Set(days.map((d) => d.slice(0, 7))).size
-    // The grain decides the period (SHOWCASE.md section 3): daily → periodDays; monthly → periodMonths.
-    const grain = dates <= months ? `monthly (one date per month, ${months} months): use periodMonths` : `${dates} dates over ${months} months: daily, use periodDays (or periodMonths for whole months)`
-    console.log(`${col}: date, ${days[0]} to ${days.at(-1)}, ${grain}${blanks}`)
+    console.log(`${col}: date, ${days[0]} to ${days.at(-1)}, ${grainOf(days)}${blanks}`)
   } else if (values.every((v) => /^\d{4}-\d{2}$/.test(v))) {
     const months = [...counts.keys()].sort()
-    console.log(`${col}: date, ${months[0]} to ${months.at(-1)}, monthly (${months.length} months): use periodMonths${blanks}`)
+    console.log(`${col}: date, ${months[0]} to ${months.at(-1)}, ${grainOf(months.map((m) => `${m}-01`))}${blanks}`)
   } else if (values.every(isNumber)) {
     const nums = values.map(Number)
     const whole = nums.every(Number.isInteger)

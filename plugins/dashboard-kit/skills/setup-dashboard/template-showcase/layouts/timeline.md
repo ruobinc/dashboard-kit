@@ -2,11 +2,11 @@
 
 ## What it shows
 
-The ranking field races through the period: ranked bars (the series stacked in each) reorder as a time scrubber plays the period day by day (or month by month); a faint band behind each bar is the same thing at the same point of the previous period; the right panel lists the things that climbed or fell most since the scrubber's "compare from" mark. The KPIs and the series panel show the period up to the scrubber, compared with the previous period up to the same point.
+The ranking field races through the period: ranked bars (the series stacked in each) reorder as a time scrubber plays the period day by day (or by weeks, months or quarters); a faint band behind each bar is the same thing at the same point of the previous period; the right panel lists the things that climbed or fell most since the scrubber's "compare from" mark. The KPIs and the series panel show the period up to the scrubber, compared with the previous period up to the same point.
 
 ## Fits when
 
-The purpose is change over time or which items lead, and the ranking field has **6 or more** values over a period of **6 or more** days or months.
+The purpose is change over time or which items lead, and the ranking field has **6 or more** values over a period of **6 or more** steps (days, weeks, months or quarters).
 
 ## In the recipe, and what to tell the user
 

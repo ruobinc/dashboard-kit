@@ -4,9 +4,8 @@ import { ArrowDown, ArrowUp, Layers2, Music2, Pause, Play, RotateCcw, Scale, Shu
 
 import { t } from "@/i18n"
 
-import { periodUnit } from "../recipe.types"
 import { recipe } from "../recipe"
-import { displayValue } from "../format"
+import { displayValue, unitText } from "../format"
 import type { DropScene } from "../data/drop"
 import type { MagnetScene } from "../data/magnets"
 import type { ParticleScene } from "../data/particles"
@@ -21,7 +20,7 @@ function sceneName(scene: { id: string; kind: ParticleScene["kind"] | DropScene[
   if (scene.kind === "growth") return t.showcaseKit.sceneGrowth
   if (scene.kind === "feature") return t.showcaseKit.sceneFeature
   if (scene.kind === "date" && scene.view && "date" in scene.view.by && scene.view.by.date === "weekday") return t.showcaseKit.weekday
-  if (scene.kind === "date") return periodUnit(recipe) === "month" ? t.showcaseKit.sceneMonths : t.showcaseKit.sceneDays
+  if (scene.kind === "date") return unitText("scene")
   return t.showcase.views[scene.id as ViewKey]
 }
 

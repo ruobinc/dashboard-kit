@@ -58,7 +58,7 @@ export function Scrubber() {
           </Slider.Track>
         </Slider.Control>
       </Slider.Root>
-      <span className="w-24 shrink-0 text-right text-body font-medium tabular-nums">{stepLabel(steps[span.to])}</span>
+      <span className="min-w-24 shrink-0 text-right text-body font-medium whitespace-nowrap tabular-nums">{stepLabel(steps[span.to])}</span>
     </div>
   )
 }

@@ -6,7 +6,7 @@ Every line over time is a string. Pluck one, and those that move alike ring with
 
 ## Fits when
 
-The question is which things move together, and which follow days later. Needs **3 or more** lines without gaps over **28** days or **12** months (both periods together). In about half of all data nothing moves alike: then `check:showcase` says so and the deal passes over it.
+The question is which things move together, and which follow days later. Needs **3 or more** lines without gaps over **28** days, **16** weeks, **12** months or **12** quarters (both periods together). In about half of all data nothing moves alike: then `check:showcase` says so and the deal passes over it.
 
 ## In the recipe, and what to tell the user
 

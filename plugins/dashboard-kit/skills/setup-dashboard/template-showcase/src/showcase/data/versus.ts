@@ -1,6 +1,6 @@
 import { LIMITS, periodUnit, versusField, type Recipe } from "../recipe.types.ts"
 import { OTHER, sum, WEEKDAY_ORDER, type ShowcaseModel } from "./model.ts"
-import { monthStart, shiftDays } from "./queries.ts"
+import { stepOf, stepsIn } from "./steps.ts"
 
 // The face-off layout's data: any two things of one field, side by side. Every breakdown has
 // the same rows whichever two are shown, so changing an opponent moves bars and never
@@ -55,11 +55,9 @@ export function versusData(model: ShowcaseModel): Versus | null {
   const field = versusField(recipe)
   const { date, measure } = recipe.data
   const value = (v: unknown) => Number(v ?? 0) || 0
-  const month = periodUnit(recipe) === "month"
+  const unit = periodUnit(recipe)
   const { from, to } = data.periods.current
-  const steps: string[] = []
-  if (month) for (let d = from; d <= to; d = monthStart(d, 1)) steps.push(d.slice(0, 7))
-  else for (let d = from; d <= to; d = shiftDays(d, 1)) steps.push(d)
+  const steps = stepsIn(data.periods.current, unit)
   const stepIndex = new Map(steps.map((s, i) => [s, i]))
 
   const totals = new Map<string, VersusThing>()
@@ -88,13 +86,13 @@ export function versusData(model: ShowcaseModel): Versus | null {
     item.total += v
     bySeries.add(thing, model.seriesIndex(row), v)
     byWeekday.add(thing, WEEKDAY_ORDER.indexOf(new Date(`${day}T00:00:00Z`).getUTCDay()), v)
-    bySteps.add(thing, stepIndex.get(month ? day.slice(0, 7) : day) ?? -1, v)
+    bySteps.add(thing, stepIndex.get(stepOf(day, unit, to)) ?? -1, v)
   }
   const things = [...totals.values()].filter((t) => t.total > 0).sort((a, b) => b.total - a.total || a.id.localeCompare(b.id))
   if (things.length < 2) return null
 
   const breakdowns: Breakdown[] = [{ id: "series", kind: "series", rows: series, values: bySeries.m }]
-  if (!month && recipe.data.periodDays! % 7 === 0) breakdowns.push({ id: "weekday", kind: "weekday", rows: WEEKDAY_ORDER.map(String), values: byWeekday.m })
+  if (unit === "day" && recipe.data.periodDays! % 7 === 0) breakdowns.push({ id: "weekday", kind: "weekday", rows: WEEKDAY_ORDER.map(String), values: byWeekday.m })
   for (const { id, field: by } of versusBreakdownFields(recipe)) {
     if (breakdowns.length >= LIMITS.faceoff.breakdowns) break
     const group = (versusGroups[by] ?? []).filter((r) => value(r[measure.field]) > 0)

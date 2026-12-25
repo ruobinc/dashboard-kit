@@ -4,10 +4,10 @@ import * as React from "react"
 import { formatDate, formatNumber, locale, t } from "@/i18n"
 import { pickText } from "@/i18n/messages/pick"
 import { measure } from "@/showcase/format"
-import { LACKS } from "@/showcase/layoutFacts"
+import { LACKS, needsNumbers } from "@/showcase/layoutFacts"
 import { LOOKS, type LookName } from "@/showcase/looks"
 import { recipe } from "@/showcase/recipe"
-import { LIMITS, type LayoutName } from "@/showcase/recipe.types"
+import { LIMITS, type LayoutName, type PeriodUnit } from "@/showcase/recipe.types"
 
 import { snapshot } from "./snapshot"
 
@@ -24,7 +24,7 @@ type Candidates = {
   looks: { name: LookName; title: string; tone: "light" | "dark" }[]
   read: {
     columns: { role: "measure" | "ranking" | "series" | "filter" | "date"; column: string }[]
-    period: { unit: "day" | "month"; steps: number; from: string; to: string }
+    period: { unit: PeriodUnit; steps: number; from: string; to: string }
     total: number
     rows: number
     goal: boolean
@@ -275,7 +275,7 @@ function Page({ found }: { found: Candidates }) {
 /** One line: which column was read as what, and the total, so a wrong one is seen at once. */
 function ReadLine({ read }: { read: Candidates["read"] }) {
   const label = { measure: t.showcase.measureTitle, ranking: t.showcase.rankingTitle, series: `${text.seriesColumn}（${t.showcase.seriesTitle}）`, filter: t.showcase.filterLabel, date: text.period }
-  const day = (d: string) => (read.period.unit === "month" ? formatDate(`${d}-01`, { year: "numeric", month: "short" }) : formatDate(d))
+  const day = (d: string) => (d.length === 7 ? formatDate(`${d}-01`, { year: "numeric", month: "short" }) : formatDate(d))
   return (
     <p className="text-ink-muted">
       {text.read}{" "}
@@ -387,12 +387,11 @@ function LayoutCard({ card, still, shown, added, full, narrow, onShow, onAdd }: 
 
 /** The layouts that are not offered, and why: closed, unless one of them is what the user asked for. */
 function NotSuited({ found }: { found: Candidates }) {
+  const { unit } = found.read.period
   const why = (layout: LayoutName, error: string) => {
     if (/below zero/.test(error)) return text.belowZero
     if (/the screen has/.test(error)) return text.numbersOff
-    const limits = (LIMITS as Record<string, unknown>)[layout]
-    const numbers = typeof limits === "object" && limits !== null ? (limits as Record<string, number>) : {}
-    return fill(text.layouts[layout].needs ?? "", numbers)
+    return fill(text.layouts[layout].needs ?? "", { ...needsNumbers(layout, unit), unit: text.units[unit] })
   }
   const rows = [
     ...found.weak.map((c) => ({ layout: c.layout, why: c.why?.[locale] ?? "", missed: c.missed })),

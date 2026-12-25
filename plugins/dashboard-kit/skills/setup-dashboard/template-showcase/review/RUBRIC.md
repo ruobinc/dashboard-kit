@@ -105,8 +105,8 @@ jump or swap places in one frame, or names left behind. Never leave this item ou
 ### 7. Honesty
 
 - 4–5: the same total in the KPI, the sum of the main chart, the series panel and the ranking shares (for the same
-  filters); changes compare equal-length periods and say which, in the data's own grain (days for daily data, months for
-  monthly data); only flows are summed (never an average or a count at a point in time, `SHOWCASE.md` section 2);
+  filters); changes compare equal-length periods and say which, in the data's own grain (days for daily data, weeks,
+  months or quarters for data with one date in each); only flows are summed (never an average or a count at a point in time, `SHOWCASE.md` section 2);
   values come from the data, never typed in.
 - Magnets: with one magnet, the circle closest to it has the most of its property (hover to compare); a thing without a value is only an outline.
 - Balloons: what stands at rest is what is; a tried value says "if". Strings: "alike" is never called a cause. Zipper: the headline names the day its total runs to.

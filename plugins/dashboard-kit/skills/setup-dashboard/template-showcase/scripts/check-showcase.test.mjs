@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { cssColorProblems, lastMonthNote, layoutPageProblems, lookFileProblems, paletteProblems, parseLooks, sourceProblems } from "./check-showcase.mjs"
+import { cssColorProblems, lastStepNote, layoutPageProblems, lookFileProblems, paletteProblems, parseLooks, sourceProblems } from "./check-showcase.mjs"
 
 const rules = (rel, text) => sourceProblems(rel, text).map((p) => Number(p.match(/rule (\d)/)[1]))
 const PART = "src/showcase/parts/Example.tsx"
@@ -214,20 +214,33 @@ test("rule 7: every layout has a page of its own, not too long", () => {
   assert.deepEqual(layoutPageProblems(), [])
 })
 
-// --- the last month of monthly data ---
+// --- the last step of data with one date a step ---
 const monthly = (totals, day = "") => totals.map((total, i) => ({ date: `2026-${String(i + 1).padStart(2, "0")}${day}`, amount: String(total) }))
 const june = new Date(2026, 5, 20)
 
 test("a last month that is still running or cut off gets a note; whole months and daily dates do not", () => {
   for (const day of ["", "-01"]) {
-    assert.match(lastMonthNote(monthly([10, 11, 9, 10, 10, 9], day), "date", "amount", june), /2026-06, is not over yet/)
-    assert.equal(lastMonthNote(monthly([10, 11, 9, 10, 9], day), "date", "amount", june), null)
-    assert.match(lastMonthNote(monthly([10, 11, 9, 10, 4], day), "date", "amount", june), /2026-05, is far below/)
+    assert.match(lastStepNote(monthly([10, 11, 9, 10, 10, 9], day), "date", "amount", "month", june), /2026-06, is not over yet/)
+    assert.equal(lastStepNote(monthly([10, 11, 9, 10, 9], day), "date", "amount", "month", june), null)
+    assert.match(lastStepNote(monthly([10, 11, 9, 10, 4], day), "date", "amount", "month", june), /2026-05, is far below/)
   }
   // A slow fall is a fall, and two months tell nothing.
-  assert.equal(lastMonthNote(monthly([10, 8, 6, 5, 4]), "date", "amount", june), null)
-  assert.equal(lastMonthNote(monthly([10, 4]), "date", "amount", june), null)
+  assert.equal(lastStepNote(monthly([10, 8, 6, 5, 4]), "date", "amount", "month", june), null)
+  assert.equal(lastStepNote(monthly([10, 4]), "date", "amount", "month", june), null)
   const daily = [...monthly([10, 11, 9, 10], "-01"), { date: "2026-05-01", amount: "1" }, { date: "2026-05-02", amount: "1" }]
-  assert.equal(lastMonthNote(daily, "date", "amount", june), null)
-  assert.equal(lastMonthNote([], "date", "amount", june), null)
+  assert.equal(lastStepNote(daily, "date", "amount", "month", june), null)
+  assert.equal(lastStepNote([], "date", "amount", "month", june), null)
+})
+
+test("the same for weeks and quarters", () => {
+  const weekly = (totals) => totals.map((total, i) => ({ date: new Date(Date.UTC(2026, 4, 25) - (totals.length - 1 - i) * 7 * 86400000).toISOString().slice(0, 10), amount: String(total) }))
+  const note = (records, unit, today) => lastStepNote(records, "date", "amount", unit, today)
+  assert.match(note(weekly([10, 9, 10, 9]), "week", new Date(2026, 4, 28)), /2026-05-25, may not be over yet/)
+  assert.equal(note(weekly([10, 9, 10, 9]), "week", new Date(2026, 5, 1)), null)
+  assert.match(note(weekly([10, 9, 10, 3]), "week", june), /2026-05-25, is far below every week/)
+  const quarterly = (...months) => months.map((m) => ({ date: `${m}-01`, amount: "10" }))
+  assert.match(note(quarterly("2025-10", "2026-01", "2026-04"), "quarter", june), /2026 Q2, is not over yet/)
+  assert.equal(note(quarterly("2025-10", "2026-01"), "quarter", june), null)
+  assert.match(note(quarterly("2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"), "quarter", june), /2026 Q2, is not over yet/)
+  assert.equal(note(weekly([1, 1]), "day", june), null)
 })
