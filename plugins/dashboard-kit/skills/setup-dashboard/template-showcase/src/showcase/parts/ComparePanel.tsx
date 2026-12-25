@@ -59,9 +59,9 @@ function GoalRow() {
   return (
     <div className="flex items-baseline gap-2">
       <span className="min-w-0 flex-1 truncate text-body text-ink-muted">{"field" in goal ? t.showcaseKit.goalToDate : t.showcaseKit.goalPace}</span>
-      {/* Three figures from a million ("¥180M", "￥1.80億"), so the label keeps its room. */}
+      {/* Three figures from a million ("¥180M", "¥1.80億"), so the label keeps its room. */}
       <span className="shrink-0 text-body font-medium tabular-nums">{measure.short(target)}</span>
-      <span className="w-16 text-right">
+      <span className="min-w-16 text-right">
         <Delta current={now} previous={target} good={recipe.data.measure.good} />
       </span>
     </div>

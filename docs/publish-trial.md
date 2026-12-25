@@ -114,6 +114,7 @@ console.log(result.data, typeof result.data[0].revenue)
 Before the trial, the Tableau build was run on a local copy of the package inside a sandboxed iframe (a `null` origin, like a Data App) with a fake Extensions API:
 
 - The scripts and stylesheet load as classic (non-CORS) requests, and the app renders.
+- **The showcase brings its fonts as a script** (`assets/fonts.js`, since 2026-12-25): the copy above blocks the font file, and data: URLs are blocked by the CSP. In the showcase check 1 must say `Geist: loaded`. The standard template (`starter/`) still ships the font as a file, as follows.
 - **The font is the one request made in CORS mode.** Without an `Access-Control-Allow-Origin` header on the `.woff2` response it is blocked, and the page falls back to the system fonts (still no serif). Whether Tableau sends that header is what check 1 finds out.
 
 ## Results

@@ -11,7 +11,7 @@ export function Delta({ current, previous, good = "up", points = false }: { curr
   if (current == null || previous == null || (previous === 0 && !points)) return <span className="text-caption text-ink-muted">–</span>
   const { text, direction } = points ? formatDelta(current - previous, { kind: "points" }) : formatDelta(current / previous - 1, { minimumFractionDigits: 1 })
   const tone = direction === "flat" ? "text-ink-muted" : direction === good ? "text-positive" : "text-negative"
-  return <span className={`text-caption font-medium tabular-nums ${tone}`}>{text}</span>
+  return <span className={`text-caption font-medium whitespace-nowrap tabular-nums ${tone}`}>{text}</span>
 }
 
 export function Swatch({ product }: { product: number }) {

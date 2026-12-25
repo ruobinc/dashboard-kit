@@ -123,12 +123,12 @@ test("a KPI name and value that do not fit their row are noted", async () => {
   // The EV trial's round 0: the yen total with two decimals cut "Revenue" to "Reve…".
   const before = numberFitNotes(text, { en: { headline: "212,052", kpis: { revenue: "¥12,684,064.00" } } }).join("\n")
   assert.match(before, /en: KPI "Revenue" \(revenue\) with its value "¥12,684,064.00"/)
-  const after = { en: { headline: "212,052", kpis: { revenue: "¥12.7M" } }, ja: { headline: "212,052", kpis: { revenue: "￥1,268万" } } }
+  const after = { en: { headline: "212,052", kpis: { revenue: "¥12.7M" } }, ja: { headline: "212,052", kpis: { revenue: "¥1,268万" } } }
   assert.deepEqual(numberFitNotes(text, after), [])
   assert.match(numberFitNotes(text, { en: { headline: "$1,234,567,890,123", kpis: {} } }).join("\n"), /headline total/)
-  const series = { ja: { headline: "1", kpis: {}, series: { 普通充電: "￥2,500.0万" } } }
+  const series = { ja: { headline: "1", kpis: {}, series: { 普通充電: "¥2,500.0万" } } }
   assert.deepEqual(numberFitNotes({ ja: { kpis: {}, values: {} } }, series), [])
-  const long = { ja: { headline: "1", kpis: {}, series: { 急速充電ステーション: "￥2,500万" } } }
+  const long = { ja: { headline: "1", kpis: {}, series: { 急速充電ステーション: "¥2,500万" } } }
   assert.match(numberFitNotes({ ja: { kpis: {}, values: {} } }, long).join("\n"), /ja: series "急速充電ステーション" with its figure/)
 })
 

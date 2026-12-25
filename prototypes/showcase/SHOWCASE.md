@@ -88,7 +88,8 @@ Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodM
 `periodDays` 7, 14, 21 or 28; `filter` and `series` differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
 a detail must have one value per bucket, the data must cover the whole previous period, and the dates must fit the
 period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`; with one date a month the file does not say so, and a note says when it is
-still running, so its rows must go, or looks cut off, so the user must be asked).
+still running, so its rows must go, or looks cut off, so the user must be asked). Up to three days without rows at the first or last edge
+are fine when the data has gaps as long inside it (a shop closed on New Year's Day); a note names them.
 Folds into Other are printed as notes.
 
 In the layouts with a ranking panel (`stage`, `timeline`) the ranking should stay full under every tab: if a tab leaves fewer than 8 values to rank (a region with only 3
@@ -155,7 +156,7 @@ Two or three rows under the headline (the headline is the measure's total and it
 - `good: "down"` when less is better (resolution time, reopen rate).
 
 Numbers are formatted for you: a `currency` total has no decimals and from a million is shortened to three
-figures ("¥12.7M", "$1.55M", "￥1,268万"; the headline from 100 million, "¥125M", "￥1.25億"); a `currency` average keeps the currency's own decimals ($8.42, ¥662). Set `currency` in
+figures ("¥12.7M", "$1.55M", "¥1,268万"; the headline from 100 million, "¥125M", "¥1.25億"); a `currency` average keeps the currency's own decimals ($8.42, ¥662). Set `currency` in
 `src/dashboard.config.ts`; never switch a money KPI to `count` to hide decimals. A KPI name and its value share one
 row: `check:showcase` notes when they do not fit together on this data, and then the name must be shorter.
 

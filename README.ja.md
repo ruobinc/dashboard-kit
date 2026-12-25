@@ -162,4 +162,5 @@ console.log(result.data, typeof result.data[0].revenue)
 試し公開の前に、Tableau 用ビルドを、Data App と同じ `null` オリジンになる sandbox の iframe の中で、偽の Extensions API を使って動かしました。
 
 - スクリプトとスタイルシートは CORS なしの通常の読み込みで読まれ、画面が出ます。
+- **ショーケースはフォントをスクリプトとして持ち込みます**（`assets/fonts.js`、2026-12-25 から）。フォントのファイルを読み込まないため、確認 1 は必ず `Geist: loaded` になるはずです。標準テンプレート（`starter/`）は次のとおりファイルのままです。
 - **CORS モードで読まれるのはフォントだけです。** `.woff2` の応答に `Access-Control-Allow-Origin` ヘッダーがないと読み込めず、その場合は端末のフォントで表示されます（serif にはなりません）。Tableau がこのヘッダーを付けるかどうかを、確認 1 で確かめます。

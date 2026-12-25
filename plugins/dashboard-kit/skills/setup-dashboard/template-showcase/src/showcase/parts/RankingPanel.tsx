@@ -101,7 +101,7 @@ export function RankingPanel() {
                 aria-pressed={!searching && selectedId === item.id}
                 onClick={() => (searching ? pick(item) : select({ kind: "thing", id: item.id }))}
                 data-dim={dim(item.id) ? "true" : undefined}
-                className={`flex h-13 w-full cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim(item.id) ? "opacity-40" : ""}`}
+                className={`flex h-13 w-full low:h-9.5 cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim(item.id) ? "opacity-40" : ""}`}
               >
                 <span className="w-6 text-caption text-ink-muted tabular-nums">{item.rank}</span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -109,7 +109,7 @@ export function RankingPanel() {
                     <span className="min-w-0 flex-1 truncate text-body font-medium">{displayValue(item.id)}</span>
                     <span className="text-body tabular-nums">{measure.figure(item.value, lead)}</span>
                   </div>
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex items-baseline gap-2 low:hidden">
                     <span className="min-w-0 flex-1 truncate text-caption text-ink-muted">{item.detail ? displayValue(item.detail) : ""}</span>
                     <span className="text-caption text-ink-muted tabular-nums">{formatPercent(item.share, { minimumFractionDigits: 1 })}</span>
                   </div>

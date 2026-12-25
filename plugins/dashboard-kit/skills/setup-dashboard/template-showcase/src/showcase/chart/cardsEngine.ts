@@ -40,7 +40,8 @@ export function fan(frame: CardsFrame, i: number, n: number): Place {
   const inRow = Math.min(perRow, n - row * perRow)
   const t = inRow > 1 ? (i % perRow) / (inRow - 1) - 0.5 : 0
   const spread = Math.min(plot.width - hand.width - 16, (inRow - 1) * hand.width * 1.02)
-  const out = plot.height < 330 ? 0.08 : 0.44
+  // Low enough to feel held, but clear of the bar below (the outer cards lie deeper and turned).
+  const out = plot.height < 330 ? 0.08 : 0.6
   const y = plot.y + plot.height - hand.height * out - (rows - 1 - row) * hand.height * 0.6
   return { x: plot.x + plot.width / 2 + t * spread, y: y + t * t * hand.height * 0.3, angle: t * 0.22 }
 }

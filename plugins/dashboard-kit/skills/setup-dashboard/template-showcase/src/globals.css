@@ -5,6 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 /* A phone held sideways: the showcase's wide layouts drop what does not fit. */
 @custom-variant short (@media (max-height: 480px));
+/* A frame smaller than the stage's own size (1280 x 720), like Tableau's under its toolbar: the panels draw in. */
+@custom-variant low (@media (max-height: 719px));
+@custom-variant slim (@media (max-width: 1279px));
 
 /* Geist (Latin, variable weight) is the bundled text font. Geist Serif (Latin only) is
    used for headings in the Editorial Paper look alone. Japanese text and anything they lack

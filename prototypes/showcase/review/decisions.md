@@ -1008,3 +1008,13 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
   unclear is fixed. Both tables are in `stop-aj-v0.2.0/report.md`.
 - Open, because `starter/` stays as it is in this stage: the demo mode's count-up can show a number below zero in its first frame (one line in `starter/src/hooks/use-count-up.ts`).
 - Later: `check:showcase` cannot tell when `kit-files.json` was deleted.
+
+### Showcases on four real data sets, under Tableau's limits (2026-12-25)
+
+- The owner asked for more showcases to be tested and published, then for all findings to be improved together. Report: `stop-ak-tableau-showcases/`.
+- The Tableau build brings its fonts as a script. This replaces "keep fonts as files": a file needs CORS headers that Tableau does not send.
+- The stage and the timeline draw in below 1280 × 720, down to 1024 × 560, instead of scrolling. At 1280 × 720 and above nothing moved.
+- Days without rows at the edge of the data count as quiet days when the data has gaps as long inside it, at most three.
+- Yen amounts are written with "¥" in Japanese too, in the font of the digits.
+- Later: names in the turning town with many things; counts from a flag as a measure; a command that imitates Tableau's frame.
+- Open, because `starter/` is kept as it is: its font has the same fault.

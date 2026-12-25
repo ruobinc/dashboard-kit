@@ -59,7 +59,7 @@ function MoverRow({
       aria-pressed={pressed}
       onClick={onSelect}
       data-dim={dim ? "true" : undefined}
-      className={`flex h-9 w-full cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim ? "opacity-40" : ""}`}
+      className={`flex h-9 w-full low:h-7 cursor-pointer items-center gap-3 rounded-control text-left outline-none transition-opacity duration-150 focus-visible:ring-2 focus-visible:ring-accent ${dim ? "opacity-40" : ""}`}
     >
       <span className="w-6 text-caption text-ink-muted tabular-nums">{mover.rank}</span>
       <span className="min-w-0 flex-1 truncate text-body font-medium">{displayValue(mover.id)}</span>

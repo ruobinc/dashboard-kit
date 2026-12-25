@@ -287,11 +287,15 @@ export function SplitMapChart({
                 {c.text}
               </text>
             ))}
-          {layout.yTicks.map((tick) => (
-            <text key={`${tick.kind}:${tick.value}`} x={area.x - 8} y={tick.y + 4} textAnchor="end" className="fill-ink-muted text-caption tabular-nums">
-              {tick.kind === "new" ? t.showcaseKit.splitNew : tick.kind === "gone" ? t.showcaseKit.splitGone : tick.kind === "below" ? t.showcaseKit.splitBelow.replace("{value}", percent(tick.value)) : tick.kind === "beyond" ? t.showcaseKit.splitBeyond.replace("{value}", percent(tick.value)) : percent(tick.value)}
-            </text>
-          ))}
+          {layout.yTicks.map((tick) => {
+            const text = tick.kind === "new" ? t.showcaseKit.splitNew : tick.kind === "gone" ? t.showcaseKit.splitGone : tick.kind === "below" ? t.showcaseKit.splitBelow.replace("{value}", percent(tick.value)) : tick.kind === "beyond" ? t.showcaseKit.splitBeyond.replace("{value}", percent(tick.value)) : percent(tick.value)
+            return (
+              // A long one ("≤ −53.3%") moves a little into the map instead of off the screen.
+              <text key={`${tick.kind}:${tick.value}`} x={Math.max(area.x - 8, textWidth(text, 12) * 1.12 + 4)} y={tick.y + 4} textAnchor="end" className="fill-ink-muted text-caption tabular-nums">
+                {text}
+              </text>
+            )
+          })}
           {layout.xTicks.map((tick) => (
             <text key={tick.value} x={tick.x} y={area.y + area.height + 17} textAnchor="middle" className="fill-ink-muted text-caption tabular-nums">
               {measure.axis(tick.value, top)}

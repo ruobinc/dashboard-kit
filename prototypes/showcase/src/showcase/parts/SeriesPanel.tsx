@@ -45,7 +45,7 @@ export function SeriesPanel() {
             data-dim={dim(item.series) ? "true" : undefined}
             className={`transition-opacity duration-150 ${dim(item.series) ? "opacity-40" : ""}`}
           >
-            <label className="flex h-8 cursor-pointer items-center gap-2">
+            <label className="flex h-8 cursor-pointer items-center gap-2 low:h-7">
               <Checkbox.Root
                 checked={item.selected}
                 onCheckedChange={() => toggleSeries(item.series)}

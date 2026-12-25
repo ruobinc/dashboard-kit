@@ -105,7 +105,19 @@ export function TrailChart({
       const k = t.showcaseKit
       const ago = earlier(data)
       const more = k.trailMore.replace("{measure}", t.showcase.measureTitle)
-      if (level) write(g, ink, k.trailZero.replace("{earlier}", ago), area.x + 4, zero + size, size, muted, { align: "left", weight: 500, halo: true })
+      if (level) {
+        // At the end and on the side of the line where the circles, and the names beside them, pass least. Their whole ways count, so the words stay put while time runs.
+        const text = k.trailZero.replace("{earlier}", ago)
+        const wide = textWidth(text, size)
+        const passes = (p: { left: number; y: number }) =>
+          e.ways.reduce((n, w, i) => {
+            const near = e.body(i).r + size * 2
+            return n + w.filter((o) => Math.hypot(o.x - Math.min(p.left + wide, Math.max(p.left, o.x)), o.y - p.y) < near).length
+          }, 0)
+        const [first, ...others] = [area.x + 4, area.x + area.width - 4 - wide].flatMap((left) => [zero + size, zero - size].map((y) => ({ left, y })))
+        const { left, y } = others.reduce((best, p) => (passes(p) < passes(best) ? p : best), first)
+        write(g, ink, text, left, y, size, muted, { align: "left", weight: 500, halo: true })
+      }
       if (zero - words[0] > size * 1.6) write(g, ink, k.trailUp.replace("{earlier}", ago), plot.x + 6, words[0], size, ink.up, { align: "left" })
       if (words[1] - zero > size * 1.6) write(g, ink, k.trailDown.replace("{earlier}", ago), plot.x + 6, words[1], size, ink.down, { align: "left" })
       if (e.zoom > 1.15) write(g, ink, COARSE ? k.trailNearTouch : k.trailNear, area.x + area.width, area.y + size, size, muted, { align: "right", weight: 500, halo: true })

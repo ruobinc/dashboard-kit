@@ -48,7 +48,7 @@ function dataAppHtml(mode: string): Plugin {
         const api =
           mode === "tableau"
             ? // Provided by the scaffolded package (content/src/). Must load before the app.
-              '<script defer src="./src/tableau.extensions.1.latest.min.js"></script>'
+              '<script defer src="./src/tableau.extensions.1.latest.min.js"></script>\n    <script defer src="./assets/fonts.js"></script>'
             : ""
         return html.replace("<!-- %TABLEAU_EXTENSIONS_API% -->", api)
       },
@@ -109,9 +109,52 @@ function pickPage(): Plugin {
   }
 }
 
+/**
+ * The Tableau build only: the bundled fonts as a classic script. A Data App page has a null
+ * origin, so the browser fetches the font files of an @font-face with CORS and Tableau's host
+ * refuses them; the CSP blocks fonts in data: URLs too. A FontFace made from bytes needs no
+ * request. Every @font-face of the built stylesheet moves into assets/fonts.js, and its file goes.
+ */
+function fontsAsScript(mode: string): Plugin {
+  return {
+    name: "fonts-as-script",
+    apply: (_config, { command }) => command === "build" && mode === "tableau",
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        const faces: { family: string; file: string; weight: string; style: string; unicodeRange: string }[] = []
+        for (const sheet of Object.values(bundle)) {
+          if (sheet.type !== "asset" || !sheet.fileName.endsWith(".css")) continue
+          sheet.source = String(sheet.source).replace(/@font-face\s*\{([^}]*)\}/g, (_, body: string) => {
+            const of = (name: string) => body.match(new RegExp(`(?:^|;)\\s*${name}\\s*:\\s*([^;]+)`))?.[1].trim()
+            const file = of("src")?.match(/url\(["']?(?:\.\/)?([^"')]+\.woff2)["']?\)/)?.[1]
+            const family = of("font-family")?.replace(/["']/g, "")
+            if (!file || !family) this.error(`cannot read this @font-face: ${body}`)
+            faces.push({ family, file, weight: of("font-weight") ?? "400", style: of("font-style") ?? "normal", unicodeRange: of("unicode-range") ?? "U+0-10FFFF" })
+            return ""
+          })
+        }
+        const calls = faces.map(({ family, file, ...rest }) => {
+          const name = Object.keys(bundle).find((f) => f.endsWith(`/${file.split("/").at(-1)}`))
+          const font = name && bundle[name]
+          if (!font || font.type !== "asset") return this.error(`no font file for ${family}: ${file}`)
+          const bytes = Buffer.from(font.source as Uint8Array).toString("base64")
+          delete bundle[name]
+          return `add(${JSON.stringify(family)},${JSON.stringify(rest)},"${bytes}")`
+        })
+        this.emitFile({
+          type: "asset",
+          fileName: "assets/fonts.js",
+          source: `(function(){function add(family,rest,text){var raw=atob(text),bytes=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);var face=new FontFace(family,bytes.buffer,rest);document.fonts.add(face);face.load().catch(function(){})}\n${calls.join("\n")}\n})()\n`,
+        })
+      },
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   base: "./",
-  plugins: [react(), tailwindcss(), dataAppHtml(mode), pickPage()],
+  plugins: [react(), tailwindcss(), dataAppHtml(mode), fontsAsScript(mode), pickPage()],
   resolve: {
     alias: {
       // One data source per build, so the Tableau build carries no synthetic data.
@@ -126,8 +169,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    // Keep fonts as files: the Data App CSP allows data: only for images, so an
-    // inlined font could be blocked.
+    // No data: URLs: the Data App CSP allows them only for images (see fontsAsScript).
     assetsInlineLimit: 0,
     modulePreload: false,
     // One stylesheet file, linked from index.html (not injected by script).

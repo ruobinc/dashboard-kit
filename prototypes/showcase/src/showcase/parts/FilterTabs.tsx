@@ -27,7 +27,7 @@ export function FilterTabs({ className = "max-w-full" }: { className?: string })
         <Toggle
           key={r}
           value={r}
-          className="h-8 flex-1 rounded-full px-2 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-pressed:bg-accent data-pressed:text-on-accent"
+          className="h-8 flex-auto rounded-full px-2 text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-pressed:bg-accent data-pressed:text-on-accent"
         >
           {r === ALL ? t.showcase.allFilter : displayValue(r)}
         </Toggle>
