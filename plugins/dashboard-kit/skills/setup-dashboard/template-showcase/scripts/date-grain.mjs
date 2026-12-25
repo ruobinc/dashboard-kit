@@ -14,3 +14,15 @@ export function grainOf(days) {
   if (gaps.every((g) => g >= 88) && mostly((g) => g <= 93)) return `quarterly (one date a quarter, ${dates.length} quarters): use periodQuarters`
   return `monthly (one date per month, ${months} months): use periodMonths, or periodQuarters for whole quarters`
 }
+
+/** The last month of the quarter that a month ("2026-01") lies in. */
+export const quarterEnd = (month) => `${month.slice(0, 5)}${String(Math.ceil(Number(month.slice(5, 7)) / 3) * 3).padStart(2, "0")}`
+
+/** The time that dates cover, in words: a quarter dated 2026-01-01 runs to March, so its data does not end in January. */
+export function spanOf(days) {
+  const dates = [...days].sort()
+  const grain = grainOf(dates)
+  if (grain.startsWith("quarterly")) return `${quarterEnd(dates[0]).slice(0, 5)}${String(Number(quarterEnd(dates[0]).slice(5)) - 2).padStart(2, "0")} to ${quarterEnd(dates.at(-1))} (by quarter)`
+  if (grain.startsWith("monthly")) return `${dates[0].slice(0, 7)} to ${dates.at(-1).slice(0, 7)} (by month)`
+  return `${dates[0]} to ${dates.at(-1)}`
+}

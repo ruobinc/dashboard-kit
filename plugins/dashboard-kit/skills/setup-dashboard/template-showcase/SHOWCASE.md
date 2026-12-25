@@ -82,7 +82,9 @@ must never be the measure or a `{ sum }` KPI:
 **A column of your own** may be added to `data/showcase.csv` when each row's value follows from that row alone: a
 part of the measure (`visits_65plus`: the visits on rows of that age, else 0) when there are too few numbers for two
 KPIs, or an average turned back into its sum (`wait_minutes` = average wait × visits) so that it can be divided
-again. Never estimate. Tell the user which columns you added: the Tableau source needs the same calculated fields.
+again. Never estimate. Tell the user which columns you added: the Tableau source needs the same calculated fields. `import` writes the
+file anew, so after running it again add them again. With a single number in the file, the KPIs are parts of it that the chosen field does not
+already show: for stores ranked by region, the largest kinds of members rather than the regions.
 
 ## 3. Choose the roles (`recipe.data`)
 

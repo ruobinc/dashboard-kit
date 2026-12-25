@@ -126,6 +126,7 @@ with an error when that one is taken; then start it with `npm run dev -- --port 
 2. One line on what was read, from the `Read:` line: "I read `<column>` as the amount, `<column>` as the things, …, `<from>` to `<to>`.
    Tell me if that is wrong." With a file of the user's, add what `npm run import` said, in plain words and only what applies: which sheet, which rows or
    columns were left out as sums, whether the rows add up to the file's own total, what was filled, multiplied or could not be read.
+   A column that `import` had to name itself (`value`, `date`) means nothing to the user: name the sheet and what its numbers are.
 3. Every "Note:" line, in plain words.
 4. When the wish has two halves and the first recommended layout answers only one of them: say which half is missing and which layout of
    the page answers it, and that both can be kept with buttons. When none answers it, say that.

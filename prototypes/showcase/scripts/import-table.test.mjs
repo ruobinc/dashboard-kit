@@ -130,6 +130,8 @@ test("names merged down beside a heading in two rows are kept, and so the subtot
     assert.match(t.report.read.join("\n"), /add up to the file's own total/)
     assert.match(t.report.left.join("\n"), /東京 計/)
   }
+  const late = toTable(sheet(rows.map((r, i) => (i === 3 ? [null, "池袋", null, "－", 1, 1, 1, 1, 4] : i > 3 ? [...r.slice(0, 1), null, 1, 2, ...r.slice(4)] : r)), { merges: [...across, ...down, region] }))
+  assert.match(notes(late), /1 of 2 rows have no number in some periods: 東京 池袋 \(2 of 6, 2024年 1Q to 2024年 2Q\)/)
   // Subtotals are found in a column without a name too.
   const bare = toTable(sheet([[null, "店舗", "2025年1月", "2025年2月", "2025年3月"], ["東京", "渋谷", 1, 2, 3], ["東京", "池袋", 1, 1, 1], ["東京 計", null, 2, 3, 4]]))
   assert.equal(bare.rows.length, 6)

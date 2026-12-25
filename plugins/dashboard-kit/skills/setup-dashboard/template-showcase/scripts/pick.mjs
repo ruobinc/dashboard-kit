@@ -17,6 +17,7 @@ import { parseArgs } from "node:util"
 import { dataFit, lastStepNote, projectRecords } from "./check-showcase.mjs"
 import { candidates, hasGoal, LAYOUTS, readLooks, timelineFits } from "./deal-looks.mjs"
 import { layoutFits } from "./layout-fit.mjs"
+import { quarterEnd } from "./date-grain.mjs"
 import { isMain } from "./is-main.mjs"
 import { csvSums } from "./reconcile.mjs"
 
@@ -34,6 +35,8 @@ async function columnsRead() {
   const records = await projectRecords()
   const csv = csvSums(records, recipe, fields)
   const { data } = recipe
+  const unit = periodUnit(recipe)
+  const last = csv.stepName(csv.length - 1)
   return {
     columns: [
       { role: "measure", column: fields[data.measure.field] },
@@ -42,12 +45,12 @@ async function columnsRead() {
       ...(data.filter ? [{ role: "filter", column: fields[data.filter] }] : []),
       { role: "date", column: fields[data.date] },
     ],
-    period: { unit: periodUnit(recipe), steps: csv.length, from: csv.stepName(0), to: csv.stepName(csv.length - 1) },
+    period: { unit, steps: csv.length, from: csv.stepName(0), to: unit === "quarter" ? quarterEnd(last) : last },
     total: csv.add(),
     rows: records.length,
     sample: !existsSync(join(root, "data/showcase.csv")),
     goal: data.goal != null,
-    running: lastStepNote(records, fields[data.date], fields[data.measure.field], periodUnit(recipe)),
+    running: lastStepNote(records, fields[data.date], fields[data.measure.field], unit),
   }
 }
 

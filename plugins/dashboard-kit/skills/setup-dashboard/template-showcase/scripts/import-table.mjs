@@ -13,6 +13,7 @@ import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 
+import { spanOf } from "./date-grain.mjs"
 import { dateOf, dayOrder, isDash, isGrandTotal, isTotal, monthOnly, numberOf, plain, quarterOf, scaleOf } from "./import-values.mjs"
 import { isMain } from "./is-main.mjs"
 import { letters, readFile } from "./read-workbook.mjs"
@@ -248,6 +249,10 @@ export function toTable(sheet, options = {}) {
       const place = items.map((c) => text(r, c, kinds.get(c)))
       return periods.map((c, i) => [...place, whole(dates[i]), text(r, c, "number", value)])
     }).filter((row) => row.at(-1) !== "")
+    // Something that starts late or stops early makes what it belongs to look as if it grew or shrank.
+    const gaps = kept.map((r) => ({ r, missing: periods.filter((c) => !filled(body[r][c]) || isDash(body[r][c])) })).filter(({ missing }) => missing.length > 0)
+    if (gaps.length)
+      report.notes.push(`${gaps.length} of ${kept.length} rows have no number in some periods: ${some(gaps.map(({ r, missing }) => `${items.map((c) => plain(body[r][c] ?? "")).filter(Boolean).join(" ")} (${missing.length} of ${periods.length}, ${names[missing[0]]} to ${names[missing.at(-1)]})`))}. What starts late or stops early changes the growth of what it belongs to: tell the user`)
     if (value !== 1) report.notes.push(`"value" was multiplied by ${value}${said ? `, because the sheet says "${said}"` : ""}`)
     report.read.push(`${periods.length} columns of periods (${names[periods[0]]} to ${names[periods.at(-1)]}) turned into rows: "date" and "value"${named ? ` ("value" is what the sheet "${named}" counts: name it so on the screen)` : ""}`)
     if (totalColumns.length) report.left.push(`the column${totalColumns.length > 1 ? "s" : ""} ${totalColumns.map((c) => `"${names[c]}"`).join(", ")}: sums of the others`)
@@ -302,7 +307,7 @@ export function toTable(sheet, options = {}) {
   }
   const day = across ? columns.length - 2 : columns.findIndex((_, i) => kinds.get(used[i]) === "date")
   const dates = rows.map((row) => row[day]).filter(Boolean).sort()
-  report.read.push(`${rows.length} rows, ${dates[0]?.slice(0, 10)} to ${dates.at(-1)?.slice(0, 10)}`)
+  report.read.push(`${rows.length} rows, ${dates.length ? spanOf(dates.map((d) => d.slice(0, 10))) : "no dates"}`)
   return { columns, rows, report, across, dates: new Set(dates).size }
 }
 

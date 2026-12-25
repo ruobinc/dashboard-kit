@@ -1030,3 +1030,15 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - Bars and beads keep an even scale even when a value is far out: their lengths and averages are compared.
 - New sample images in `looks/` (2026-12-25), and the plugin's copy of the kit in step again, which pull request 12 had left behind. Report: `stop-an-sample-images/`.
 - Four pictures from the real Tableau confirm the fonts and the frame. In the turning town a name now steps aside from a pillar that hangs below the floor.
+
+### Stage 2 of the roadmap: Excel, CSV, weeks and quarters, v0.3.0 (2026-12-25)
+
+- The one-file hand-over is dropped: the owner does not hand the demo screen to customers. Do not offer it again. Report of the rest: `stop-ao-excel-weeks-quarters/`.
+- The importer never guesses. What it left out or changed is told to the user; what only the user knows is asked, together with the one question of the skill, so there are still two stops.
+- `data/showcase.csv` stays the only thing the screen reads. Excel is read once by a script and is not part of the build.
+- Weeks are counted back from the last date in the file, whatever weekday that is. Quarters are the calendar's and are named by their months ("Apr to Jun"), never "Q1": a business year may start in any month.
+- Weeks: 4 to 26, quarters: 4 to 8, compared with the same length before. Strings, coil and trail need their own number of steps for each.
+- Data whose quarters do not start in January, April, July or October cannot be shown by quarter; the check says so.
+- `starter/` gets only the font fix of pull request 15.
+- Gemini reviews at the end of the stage, on the branch, before the one pull request.
+- Later: a note for lists of rows when an item starts late or stops early; names of the pick page's columns in the user's words; the growth axis of the split map above its last tick; pictures of filters in `shots`.
