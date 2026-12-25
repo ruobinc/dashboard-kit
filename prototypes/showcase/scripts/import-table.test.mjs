@@ -110,6 +110,31 @@ test("a heading over several months gives them their year", () => {
   assert.deepEqual(t.rows.slice(0, 4), [["机", "2024-11-01", "1"], ["机", "2024-12-01", "2"], ["机", "2025-01-01", "3"], ["机", "2025-02-01", "4"]])
 })
 
+test("names merged down beside a heading in two rows are kept, and so the subtotals under them are seen", () => {
+  const rows = [
+    ["地域", "店舗", "2024年", null, null, "2025年", null, null, "合計"],
+    [null, null, "1Q", "2Q", "3Q", "1Q", "2Q", "3Q", null],
+    ["東京", "渋谷", 1, 2, 3, 4, 5, 6, 21],
+    [null, "池袋", 1, 1, 1, 1, 1, 1, 6],
+    ["東京 計", null, 2, 3, 4, 5, 6, 7, 27],
+    ["総合計", null, 2, 3, 4, 5, 6, 7, 27],
+  ]
+  const across = [{ top: 0, bottom: 0, left: 2, right: 4 }, { top: 0, bottom: 0, left: 5, right: 7 }]
+  const down = [0, 1, 8].map((c) => ({ top: 0, bottom: 1, left: c, right: c }))
+  const region = { top: 2, bottom: 3, left: 0, right: 0 }
+  for (const merges of [[...across, ...down, region], [...across, region]]) {
+    const t = toTable(sheet(rows, { merges }))
+    assert.deepEqual(t.columns, ["地域", "店舗", "date", "value"])
+    assert.equal(t.rows.length, 12)
+    assert.equal(column(t, "value").reduce((n, v) => n + Number(v), 0), 27)
+    assert.match(t.report.read.join("\n"), /add up to the file's own total/)
+    assert.match(t.report.left.join("\n"), /東京 計/)
+  }
+  // Subtotals are found in a column without a name too.
+  const bare = toTable(sheet([[null, "店舗", "2025年1月", "2025年2月", "2025年3月"], ["東京", "渋谷", 1, 2, 3], ["東京", "池袋", 1, 1, 1], ["東京 計", null, 2, 3, 4]]))
+  assert.equal(bare.rows.length, 6)
+})
+
 test("quarters: calendar ones are read, business years are asked about", () => {
   const rows = (names) => [["Branch", ...names], ["A", 1, 2, 3, 4], ["B", 1, 2, 3, 4]]
   assert.deepEqual(toTable(sheet(rows(["2025Q1", "2025Q2", "2025Q3", "2025Q4"]))).rows[3], ["A", "2025-10-01", "4"])

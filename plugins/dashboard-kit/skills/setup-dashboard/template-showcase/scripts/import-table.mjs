@@ -69,7 +69,9 @@ function columnNames(sheet, header) {
   const seen = new Map()
   const names = Array.from({ length: width }, (_, c) => {
     const parent = above.find((m) => m.left <= c && m.right >= c)
-    const child = rows[last][c]
+    // Beside "2025年" over "1Q", "2Q", a name such as "店舗" stands in the upper row only, often merged downwards.
+    const tall = merges.find((m) => m.left <= c && m.right >= c && m.top < last && m.bottom >= last)
+    const child = filled(rows[last][c]) ? rows[last][c] : tall ? rows[tall.top]?.[tall.left] : !second && !parent && above.length > 0 ? rows[header - 1][c] : null
     const parts = [parent && rows[parent.top][parent.left], filled(child) ? child : second && !parent ? rows[header][c] : null].filter(filled).map(text)
     const name = parts.join(" ")
     if (name === "") return ""
@@ -139,6 +141,8 @@ export function toTable(sheet, options = {}) {
   // Rows that are no data: empty ones, notes, and sums of other rows.
   const hidden = new Set(sheet.hiddenRows)
   const width = names.filter(Boolean).length
+  // A column without a name counts too, but not a remark to the right of the table.
+  const lastNamed = names.findLastIndex((n) => n !== "")
   const kept = []
   const [sums, texts, unseen, repeated] = [[], [], [], []]
   for (let r = first; r < body.length; r++) {
@@ -147,7 +151,7 @@ export function toTable(sheet, options = {}) {
     if (count === 0) continue
     if (options.visibleOnly && hidden.has(r)) unseen.push(r)
     // A sum is named in a cell that is no number, and leaves other names of its row empty or repeats the word.
-    else if (row.some((v, c) => names[c] !== "" && isTotal(v))) sums.push(r)
+    else if (row.some((v, c) => c <= lastNamed && isTotal(v))) sums.push(r)
     else if (width > 2 && count === 1) texts.push(r)
     else if (row.filter(filled).length > 2 && names.every((n, c) => !n || !filled(row[c]) || (typeof row[c] === "string" && plain(row[c]) === n))) repeated.push(r)
     else kept.push(r)
