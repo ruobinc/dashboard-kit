@@ -128,6 +128,23 @@ export function TownChart({
         else if (wide > room) o.text = fitText(o.text, room / 1.08, o.size) || o.text
       }
       if (w.all <= 0.5) return out
+      // A pillar that hangs below the floor can reach the name beside it: the name steps aside, out from the floor,
+      // or back a little when it only touches it with its far end.
+      for (const o of out) {
+        const wide = textWidth(o.text, o.size) * 1.08
+        const way = o.align === "left" ? 1 : -1
+        let moved = 0
+        for (const [from, to] of e.hanging(c, o.y - o.size * 0.6, o.y + o.size * 0.6).sort((a, b) => way * (a[0] - b[0]))) {
+          const near = o.x + way * moved
+          const [start, end] = way > 0 ? [near, near + wide] : [near - wide, near]
+          if (from > end + 4 || to < start - 4) continue
+          const back = way > 0 ? end + 4 - from : to + 4 - start
+          if (moved === 0 && back < o.size * 1.6) moved = -back
+          else moved += way > 0 ? to + 6 - start : end - from + 6
+        }
+        o.x += way * moved * (2 * w.all - 1)
+        o.x = o.align === "left" ? Math.min(o.x, right - wide) : Math.max(o.x, left + wide)
+      }
       // In the town the names stand close: one that would cover another waits, the chosen ones come first.
       const focus = hot ?? chosen
       const taken: Rect[] = []
@@ -204,7 +221,7 @@ export function TownChart({
           stroke(g, [{ x: o.x - o.half, y }, { x: o.x + o.half, y }], color("--ink"), small ? 2.5 : 4)
         }
         g.globalAlpha = smooth((towers - 0.7) / 0.3)
-        write(g, ink, t.showcaseKit.townNet, plot.x + plot.width - 8, plot.y + (small ? 5 : 8), small ? 11 : 13, color("--ink-muted"), { align: "right", weight: 500 })
+        write(g, ink, t.showcaseKit.townNet, plot.x + plot.width - (small ? 12 : 24), plot.y + (small ? 6 : 10), small ? 11 : 13, color("--ink-muted"), { align: "right", weight: 500 })
       }
       if (w.all > 0.5) {
         g.globalAlpha = 2 * w.all - 1
