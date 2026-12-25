@@ -1,11 +1,9 @@
 import type { Row } from "../../lib/data/types.ts"
-import { LIMITS, NEEDS_POSITIVE, periodLength, periodUnit, summedFields, versusField, type KpiSpec, type Recipe, type ViewSpec } from "../recipe.types.ts"
-import { groupKey, monthEnd, monthStart, shiftDays, type ShowcaseData } from "./queries.ts"
+import { LIMITS, NEEDS_POSITIVE, periodLength, periodUnit, summedFields, versusField, type KpiSpec, type PeriodUnit, type Recipe, type ViewSpec } from "../recipe.types.ts"
+import { dateProblems } from "./dateFit.ts"
+import { groupKey, shiftDays, type ShowcaseData } from "./queries.ts"
+import { stepOf, stepsIn } from "./steps.ts"
 import { Timeline } from "./timeline.ts"
-
-/** The longest run of days without rows at the start or the end of the data that still counts as whole. */
-const QUIET_DAYS = 3
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000)
 
 // Turns the query rows into what the screen shows, for one filter state, following
 // the recipe. Filter tabs and series checkboxes are applied by summing rows, so
@@ -121,9 +119,11 @@ export class ShowcaseModel {
       errors.push(`detail "${field}" has more than one value for some buckets; pick a field with one value per bucket`)
     const unit = periodUnit(this.recipe)
     const n = periodLength(this.recipe)
-    const span = `${n} ${unit === "month" ? "months" : "days"}`
+    const span = `${n} ${unit}s`
     if (this.data.rows.previous.length === 0) errors.push(`no rows in the previous ${span}: the data needs twice the period`)
-    const dates = this.dateProblems(unit, n, span)
+    const { asOf, since, periods } = this.data
+    const days = this.data.rows.base.map((r) => str(r[data.date]).slice(0, 10))
+    const dates = dateProblems({ dates: days, periods, asOf, since, before: this.data.rows.previous.length > 0 }, unit, n)
     errors.push(...dates.errors)
     notes.push(...dates.notes)
     const { base, split, previousSplit, versus, groups } = this.data.rows
@@ -157,44 +157,6 @@ export class ShowcaseModel {
       if (v.form === "beeswarm" && n < LIMITS.beeswarmMin)
         notes.push(`view "${v.id}": only ${n} things in a beeswarm (${LIMITS.beeswarmMin} or more show a spread); bubbles or a waffle fit better`)
       if (this.buckets(v, all).some((b) => b.id === OTHER)) notes.push(`view "${v.id}": the smallest buckets are shown as Other`)
-    }
-    return { errors, notes }
-  }
-
-  /**
-   * Whether the dates fit the period: daily data for periodDays (else a 30-day window
-   * catches one monthly date or two, and totals jump), every month present for
-   * periodMonths, and a last month that is whole. (A weekday view needs periodDays in whole
-   * weeks; recipeProblems checks that.)
-   */
-  private dateProblems(unit: "day" | "month", n: number, span: string): { errors: string[]; notes: string[] } {
-    const errors: string[] = []
-    const notes: string[] = []
-    const dates = new Set(this.data.rows.base.map((r) => str(r[this.recipe.data.date]).slice(0, 10)))
-    const months = new Set([...dates].map((d) => d.slice(0, 7)))
-    if (unit === "day" && dates.size < Math.ceil(n / 2))
-      errors.push(
-        `only ${dates.size} date${dates.size === 1 ? "" : "s"} in the current ${span}: the data is not daily. For monthly dates use periodMonths and { date: "month" }; weekly or quarterly dates do not fit`
-      )
-    const { since } = this.data
-    const { previous } = this.data.periods
-    // Days without rows at an edge of the data are quiet days, not missing ones, when the data
-    // has gaps as long as that inside too (a shop closed on New Year's Day).
-    const sorted = [...dates].sort()
-    const gap = Math.min(QUIET_DAYS, Math.max(0, ...sorted.slice(1).map((d, i) => daysBetween(sorted[i], d) - 1)))
-    const quiet = (from: string, to: string) => daysBetween(from, to) <= gap
-    if (since && since > previous.from && this.data.rows.previous.length > 0)
-      if (quiet(previous.from, since)) notes.push(`the data starts on ${since}, not on ${previous.from}: read as days without rows, because the data has such gaps inside too`)
-      else errors.push(
-        `the data starts on ${since}, inside the previous ${span} (${previous.from} to ${previous.to}): the change would compare a whole period with a part. Shorten the period or add earlier data`
-      )
-    if (unit === "month") {
-      if (months.size < n) errors.push(`only ${months.size} of the current ${span} have rows: every month needs data`)
-      const asOf = this.data.asOf
-      const lastMonthDates = asOf ? [...dates].filter((d) => d.slice(0, 7) === asOf.slice(0, 7)).length : 0
-      if (asOf && lastMonthDates > 1 && asOf !== monthEnd(asOf))
-        if (quiet(asOf, monthEnd(asOf))) notes.push(`the data ends on ${asOf}, not on ${monthEnd(asOf)}: read as days without rows, because the data has such gaps inside too`)
-        else errors.push(`the data ends on ${asOf}, inside its month: the last month is partial and would be compared with whole months`)
     }
     return { errors, notes }
   }
@@ -271,7 +233,7 @@ export class ShowcaseModel {
 
   /**
    * The timeline layout's running sums for one filter state (data/timeline.ts), from the
-   * timeline query's rows. Steps are the days (periodDays) or months (periodMonths) of the
+   * timeline query's rows. Steps are the days, weeks, months or quarters (steps.ts) of the
    * current period; the previous period is aligned step by step. Null without those rows.
    */
   timeline(filter: Filter): Timeline | null {
@@ -282,11 +244,8 @@ export class ShowcaseModel {
     if (cached) return cached
     const unit = periodUnit(this.recipe)
     const { current, previous } = this.data.periods
-    const steps: string[] = []
-    if (unit === "day") for (let d = current.from; d <= current.to; d = shiftDays(d, 1)) steps.push(d)
-    else for (let d = current.from; d <= current.to; d = monthStart(d, 1)) steps.push(d.slice(0, 7))
-    const monthsBetween = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7))
-    const stepOf = (day: string, from: string) => (unit === "day" ? daysBetween(from, day) : monthsBetween(from, day))
+    const steps = stepsIn(current, unit)
+    const place = [stepsIn(previous, unit), steps].map((ids) => new Map(ids.map((id, i) => [id, i])))
     const field = this.recipe.data.ranking.field
     const fields = summedFields(this.recipe)
     const thingIndex = new Map<string, number>()
@@ -297,8 +256,8 @@ export class ShowcaseModel {
       if (!this.inFilter(row, filter)) continue
       const day = str(row[this.recipe.data.date]).slice(0, 10)
       const inCurrent = day >= current.from
-      const step = stepOf(day, inCurrent ? current.from : previous.from)
-      if (step < 0 || step >= steps.length) continue
+      const step = place[inCurrent ? 1 : 0].get(stepOf(day, unit, current.to))
+      if (step === undefined) continue
       const i = this.seriesIndex(row)
       if (i < 0) continue
       const id = str(row[field])
@@ -349,21 +308,16 @@ export class ShowcaseModel {
     return { id, values: this.series.map(() => 0) }
   }
 
-  private dateBuckets(grain: "day" | "month" | "weekday", filter: Filter): Bucket[] {
-    const map = new Map<string, Bucket>()
-    const { from, to } = this.data.periods.current
-    if (grain === "day") {
-      // Every day of the current period, also days without rows.
-      for (let d = from; d <= to; d = shiftDays(d, 1)) map.set(d, this.emptyBucket(d))
-    } else if (grain === "month") {
-      // Every month of the current period, as "YYYY-MM".
-      for (let d = from; d <= to; d = monthStart(d, 1)) map.set(d.slice(0, 7), this.emptyBucket(d.slice(0, 7)))
-    } else for (const w of WEEKDAY_ORDER) map.set(String(w), this.emptyBucket(String(w)))
+  private dateBuckets(grain: PeriodUnit | "weekday", filter: Filter): Bucket[] {
+    const { current } = this.data.periods
+    // Every step of the current period, also those without rows.
+    const ids = grain === "weekday" ? WEEKDAY_ORDER.map(String) : stepsIn(current, grain)
+    const map = new Map(ids.map((id) => [id, this.emptyBucket(id)]))
     const dateField = this.recipe.data.date
     for (const row of this.data.rows.base) {
       if (!this.passes(row, filter)) continue
       const day = str(row[dateField]).slice(0, 10)
-      const id = grain === "day" ? day : grain === "month" ? day.slice(0, 7) : String(new Date(`${day}T00:00:00Z`).getUTCDay())
+      const id = grain === "weekday" ? String(new Date(`${day}T00:00:00Z`).getUTCDay()) : stepOf(day, grain, current.to)
       const b = map.get(id)
       if (b) b.values[this.seriesIndex(row)] += num(row[this.measure])
     }

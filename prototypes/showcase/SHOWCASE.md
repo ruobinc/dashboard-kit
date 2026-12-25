@@ -25,26 +25,40 @@ fit a data set. Never add colors, sizes, inline styles or new components. If the
 choose different roles or views (this file shows how), or tell the user what does not fit.
 
 Worked examples are in `examples/<name>/` (`retail`, `web-traffic`, `support-desk` with daily data; `hr-monthly`
-with monthly data): `recipe.ts`, `fields.ts`, `showcase.ts` and `data.csv` (retail has no CSV: it uses the
+with monthly data; weeks and quarters are written the same way): `recipe.ts`, `fields.ts`, `showcase.ts` and `data.csv` (retail has no CSV: it uses the
 synthetic rows). `npm run example -- <name>` copies
 them into the four places above. Read at least one example before writing your own. For your own data, write the
 four files in place (keep each file's imports and export names as in the examples).
 
-## 2. Look at the data
+## 2. Read the user's file, and look at the data
 
 ```
+npm run import -- "<the user's file>"
 npm run profile -- data/showcase.csv
 ```
 
-It prints every column: date, number or text; how many distinct values; ranges, or every text value up to 30
-(the list you need for display names). For the date it says whether the data is **daily or monthly**. Decide from
+`import` reads an Excel workbook (`.xlsx`, `.xlsm`) or a CSV of any program (UTF-8, Shift_JIS, commas, tabs) and writes
+`data/showcase.csv`; the user's file is only read. It finds the table under a title, joins headings of two rows, fills merged cells, leaves out
+rows and columns that are sums of others (and compares them with the rows), turns months across the top into rows, and writes
+dates as `2026-12-31` and amounts as plain numbers (`1,200円`, `▲300`, `令和7年4月`, 千円). **Never do any of that by hand**, and never open
+the file in a script of your own: what `import` cannot tell, the user has to. Its lines:
+
+| Line | What to do |
+|---|---|
+| `Read:`, `Left out:`, `Note:` | Tell the user, in plain words: each of them can make a total differ from what they know |
+| `ASK:` | Ask the user, then run `import` again with the option that the line names. Never choose yourself. When it says "Wrote" as well, the file is there and only that point is open |
+| `Problem:` | The file cannot be read as it is; say what the line says |
+
+Options, when a line names them or the user's words do: `--sheet "<name>"`, `--header <row>`, `--year <year>` (of the first month across the top),
+`--fiscal-start <month>`, `--order mdy` or `dmy`, `--fill "<column>"` (an empty cell means the same as above), `--scale "<column>=1000"`, `--visible-only`.
+
+`profile` prints every column: date, number or text; how many distinct values; ranges, or every text value up to 30
+(the list you need for display names). For the date it says whether the data is **daily, weekly, monthly or quarterly**, and names the period key. Decide from
 that output, not from guesses. The data needs:
 
-- **one date column** (`YYYY-MM-DD`, or a date-time whose first 10 characters are that; months written `YYYY-MM`
-  get `-01` added in `data/showcase.csv`) covering at least twice the
+- **one date column** (`YYYY-MM-DD`, as `import` writes it) covering at least twice the
   period you show, so the screen can compare with the period before. Daily data (many dates a month) uses
-  `periodDays`; monthly data (one date a month, such as an HR or finance export) uses `periodMonths`. Weekly or
-  quarterly data does not fit: tell the user;
+  `periodDays`; one date a week uses `periodWeeks`, one a month (an HR or finance export) `periodMonths`, one a quarter `periodQuarters`;
 - **at least one number to sum** (the measure);
 - **text columns** to split by: one with 2–6 values for colors, one with many values to rank.
 
@@ -76,7 +90,9 @@ again. Never estimate. Tell the user which columns you added: the Tableau source
 |---|---|---|
 | `date` | The date column | — |
 | `periodDays` | Daily data: the days shown, compared with the same number before. **28 by default** (four whole weeks); 14 or 7 for short data. With a weekday view only 7, 14, 21 or 28, so every weekday is counted the same number of times (30 days hold five Fridays and four Mondays, and Friday would look larger). 30 or 31 only without a weekday view | 7–31 |
-| `periodMonths` | Monthly data (instead of `periodDays`): the calendar months shown, compared with the same number before. 12 by default; whole months only, so a month of 28 or 31 days never holds two dates | 3–12 |
+| `periodWeeks` | One date a week, on any weekday (the same for all rows): the weeks shown, compared with the same number before. 13 by default (a quarter of a year); fewer when the data is shorter than 26 weeks | 4–26 |
+| `periodMonths` | Monthly data: the calendar months shown, compared with the same number before. 12 by default; whole months only, so a month of 28 or 31 days never holds two dates | 3–12 |
+| `periodQuarters` | One date a quarter, or finer data that ends with a quarter: the calendar quarters shown, compared with the same number before. 4 by default (a year against the year before), 8 when the data has 16 or more (some layouts need 6 steps). The screen names a quarter by its months ("Apr – Jun 2026"), never "Q1": business years start in different months | 4–8 |
 | `measure` | The number the screen is about: sales, sessions, tickets. `format`: `currency` for money, `count` otherwise. `good`: `"down"` when less is better (tickets, cost, errors) | — |
 | `series` | The colors: a text column with **3–6 values** that answers "made of what?" (product, channel, category) | Past 6: the top 5 plus Other |
 | `filter` | The top-bar tabs: a text column with **2–4 values** that people compare as separate worlds (region, device, priority). Leave it out if none fits | Past 4: the top 3 plus an Other tab |
@@ -84,10 +100,10 @@ again. Never estimate. Tell the user which columns you added: the Tableau source
 | `ranking` | The right panel: a text column with **many values** worth naming (store, page, agent), and an optional `detail` column with **one value per ranked thing** (a store's country, a page's section, an agent's team). A column that varies within one thing (a page's visitors' countries) is not a detail | Top 8 shown; any thing can be found by name and pinned ("you are here") |
 | `goal` | Timeline only (`layouts/timeline.md`): a goal column, or a number the user gave. Leave it out otherwise | — |
 
-Rules (`check:showcase` enforces them): exactly one of `periodDays` and `periodMonths`; a weekday view only with
+Rules (`check:showcase` enforces them): exactly one of `periodDays`, `periodWeeks`, `periodMonths` and `periodQuarters`; a weekday view only with
 `periodDays` 7, 14, 21 or 28; `filter` and `series` differ; `ranking` is not the series; every name is a key of `showcaseCsvFields`; with `data/showcase.csv` present,
 a detail must have one value per bucket, the data must cover the whole previous period, and the dates must fit the
-period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`; with one date a month the file does not say so, and a note says when it is
+period (daily data for `periodDays`; every month present, and a last month that is whole, for `periodMonths`; the same for weeks and quarters, and quarters must be the calendar's; with one date a month (week, quarter) the file does not say whether the last one is whole, and a note says when it is
 still running, so its rows must go, or looks cut off, so the user must be asked). Up to three days without rows at the first or last edge
 are fine when the data has gaps as long inside it (a shop closed on New Year's Day); a note names them.
 Folds into Other are printed as notes.
@@ -112,7 +128,7 @@ matters.
 | Your data has | What the viewer should see | Form | `by` |
 |---|---|---|---|
 | The date (always), daily | the days in order | `bars` | `{ date: "day" }`: every day of the period (needs `periodDays`) |
-| The date (always), monthly | the months in order | `bars` | `{ date: "month" }`: every month (needs `periodMonths`) |
+| The date (always), weekly, monthly or quarterly | the weeks, months or quarters in order | `bars` | `{ date: "week" }` (needs `periodWeeks`), `{ date: "month" }` (`periodMonths`), `{ date: "quarter" }` (`periodQuarters`) |
 | Daily data, 14–31 days | the weekly rhythm as a month page: weekends, a busy Friday | `calendar` | `{ date: "day" }` (needs `periodDays`); each day filled to its size, the largest day full |
 | A weekly rhythm, daily data, when a calendar is not shown | Monday to Sunday summed | `bars` | `{ date: "weekday" }` (needs `periodDays` 7, 14, 21 or 28) |
 | Hours 0–23 | the hours in order | `bars` | `{ field: "hour", order: "number", label: "hour" }` |
@@ -181,24 +197,24 @@ choice** (`npm run pick -- --apply` names them), and no others. Before the choic
 | Layout | Answers | Wants from the recipe |
 |---|---|---|
 | `stage` | One large chart that morphs between the views, with the ranking beside it | Nothing more; always fits |
-| `timeline` | How the ranking moved through the period; the only one with a goal and a What-if | 6 or more ranked things, 6 or more days or months |
+| `timeline` | How the ranking moved through the period; the only one with a goal and a What-if | 6 or more ranked things, 6 or more steps (days, weeks, months or quarters) |
 | `particles` | What the total is made of | A `{ field }` view with 3–8 values |
 | `faceoff` | How two of them differ | `versus` when people compare another field than the ranked one |
 | `deck` | The views as full-screen scenes, told one by one | Views in the order a presenter tells them, three forms or more |
 | `splitmap` | Size against growth, level by level | A view for every step of a hierarchy (region, country, store); 4–80 things |
 | `drop` | Which kind of things there are; to sort by hand | 6–80 things, and a field above them (filter or view) |
 | `magnets` | Which things are alike, and in what | 8–150 things; each ratio KPI (`divide`) is a magnet |
-| `guess` | Guessing before one sees | 6 or more days or months |
-| `zipper` | When a gap opened, who caught up when | 6 or more days or months; `versus` as for the face-off |
+| `guess` | Guessing before one sees | 6 or more steps |
+| `zipper` | When a gap opened, who caught up when | 6 or more steps; `versus` as for the face-off |
 | `cards` | What makes the mix of one differ from another | 3 or more things whose mix by the series differs |
-| `strings` | Which lines move together, which follow later | 3 or more lines without gaps, over 28 days or 12 months |
+| `strings` | Which lines move together, which follow later | 3 or more lines without gaps, over 28 days, 16 weeks, 12 months or 12 quarters (both periods together) |
 | `balloons` | What it would take to pass the next one | 3 or more things in a view, the filter or the series |
 | `droplets` | What any of them come to together | 4–80 things, and fields that nest |
 | `knockout` | What is left without one part | A series with 3 or more values that every thing holds several of |
 | `balance` | Which of them weigh as much as another | 4 or more things |
-| `water` | How many days or things lie above a level | 6 or more days or months, or 8–60 things |
+| `water` | How many days or things lie above a level | 6 or more steps, or 8–60 things |
 | `flow` | What runs where, from one field to another | Three columns, `filter` → `series` → a `{ field }` view: so where it starts is the `filter` (else the field with the fewest values), and where it ends has a view and does not belong to the start |
-| `trail` | How each thing came to where it is, whose growth turned | 3 or more things present all the time; 10 days or 6 months |
+| `trail` | How each thing came to where it is, whose growth turned | 3 or more things present all the time; 10 days, 7 weeks, 6 months or 4 quarters |
 | `dice` | Which two numbers go together | 8 or more things; each ratio KPI is a side |
 | `town` | Whether a change is common or the work of one | 3 or more things, two or more series, the period before |
 | `curtain` | Who carries a change, what is left without them | The same, at most 24 things |
@@ -244,11 +260,11 @@ Fill every key in `en` and `ja` (typecheck fails when one is missing). Keep them
 | Key | Fits in | Example |
 |---|---|---|
 | `title` | About 24 characters (en), 12 (ja) | "Store performance" / "店舗パフォーマンス" |
-| `period`, `deltaNote` | The period pill (about 27 / 13 with the number) and the note under the headline. Use `{days}` with `periodDays` and `{months}` with `periodMonths`; the number is filled from the recipe | "Last {days} days vs previous {days}", "{months} months vs previous {months}" / "直近{months}か月（前{months}か月比）" |
+| `period`, `deltaNote` | The period pill (about 27 / 13 with the number) and the note under the headline. Use `{days}` with `periodDays`, `{weeks}` with `periodWeeks`, `{months}` with `periodMonths`, `{quarters}` with `periodQuarters`; the number is filled from the recipe | "Last {days} days vs previous {days}", "{months} months vs previous {months}" / "直近{months}か月（前{months}か月比）", "直近{weeks}週（前{weeks}週比）", "直近{quarters}四半期（前{quarters}比）" |
 | `views.<id>` | About 9 / 5 characters (up to 6 views share 560 px) | "Store" / "店舗" |
 | `kpis.<id>` | About 14 / 7 characters (longer names are cut with "…") | "Avg. ticket" / "平均客単価"; with a unit, "Resolve (min)" / "解決（分）" |
 | `measureTitle`, `seriesTitle`, `rankingTitle` | Panel titles, about 20 / 10 characters; `seriesTitle` shares its row with a switch: about 11 / 6. It is also put into sentences ("pile up by …", 「…で積む」), so a plain noun: "Genre", 「分野」, never "By genre", 「分野別」 | "Sales", "Product mix", "Top stores" |
-| `tooltipPrevious`, `waffleUnit`, `dumbbellKey` | Chart text of the dumbbell and waffle forms: the previous total in the hover details (`{days}` or `{months}`, and `{value}`), the waffle key (`{value}` is one square), the dumbbell key. Keep them in every data set, also without those forms | "Previous {days} days: {value}", "■ = {value}", "○ Previous   ● Current" / "前{days}日間：{value}", "○ 前の期間　● 今の期間" |
+| `tooltipPrevious`, `waffleUnit`, `dumbbellKey` | Chart text of the dumbbell and waffle forms: the previous total in the hover details (`{days}`, `{weeks}`, `{months}` or `{quarters}`, and `{value}`), the waffle key (`{value}` is one square), the dumbbell key. Keep them in every data set, also without those forms | "Previous {days} days: {value}", "■ = {value}", "○ Previous   ● Current" / "前{days}日間：{value}", "○ 前の期間　● 今の期間" |
 | `filterLabel`, `allFilter` | The tabs' label and the first tab. The label is also the name of a scene in most layouts: about 9 / 5 characters. Keep both even when the recipe has no filter (the type needs them; they are not shown) | "Region", "All" |
 | `values` | Display names of data values: every value of the filter, the series, bar and bubble buckets and details (from `npm run profile`). When the CSV values are English, translate them in `ja`, but leave proper names (stores, people, page titles) as they are. When they are Japanese, give **every** value the screen shows an `en` name in `en.values`, proper names too, romanized (渋谷店 → "Shibuya", 大阪市 → "Osaka"), and leave `ja.values` out for them, so the English screen has no Japanese in it. `check:showcase` notes Japanese values without an English name. Series names sit in a narrow column: about 11 / 6 characters ("Organic search" is cut), so give a long value a shorter name too. In the `deck` layout a name can be the headline: about 42 / 23 characters | `Urgent: "緊急"`, `"Feature request": "Requests"`, `営業: "Sales"` |
 

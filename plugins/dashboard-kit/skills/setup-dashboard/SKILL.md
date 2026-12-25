@@ -23,7 +23,7 @@ If the request does not already say, ask with AskUserQuestion:
 | Option | What it is |
 | --- | --- |
 | Standard (Recommended for everyday use) | A dashboard for daily work: KPI cards, charts and tables built from a spec, light and dark, phone to wide screens. |
-| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. You pick a layout and a look by touching them with your data, which goes into a short recipe. 1280 px and wider; daily or monthly data. |
+| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. You pick a layout and a look by touching them with your data, which goes into a short recipe. 1280 px and wider; daily, weekly, monthly or quarterly data. |
 
 When the user wants a finished demo screen, with data or without, stop here and use the `dashboard-kit:showcase` skill: it does this
 setup itself. The Showcase template here is for someone who asks only for the empty project. Pass

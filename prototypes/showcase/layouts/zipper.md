@@ -2,11 +2,11 @@
 
 ## What it shows
 
-Two things along the period, as the two rows of teeth of a zipper. Pull the slider (or press the button, or use the arrow keys): it runs along the days or months, and the teeth open as wide as the two **running totals** have drifted apart so far, on the side of the one that is ahead; the headline says by how much, and when the lead changed hands. The scenes are up to three pairs, chosen by the kit: the filter tabs, the compared things and the series whose lead changes and stays close come first. Hover or tap a step for its values. Also fits a phone, held either way.
+Two things along the period, as the two rows of teeth of a zipper. Pull the slider (or press the button, or use the arrow keys): it runs along the period, and the teeth open as wide as the two **running totals** have drifted apart so far, on the side of the one that is ahead; the headline says by how much, and when the lead changed hands. The scenes are up to three pairs, chosen by the kit: the filter tabs, the compared things and the series whose lead changes and stays close come first. Hover or tap a step for its values. Also fits a phone, held either way.
 
 ## Fits when
 
-The question is when a gap opened, or who caught up when. Needs **6 or more** days or months; dull when one leads from start to end in every pair (`check:showcase` says so). For everything else about two things use `faceoff`.
+The question is when a gap opened, or who caught up when. Needs **6 or more** steps (days, weeks, months or quarters); dull when one leads from start to end in every pair (`check:showcase` says so). For everything else about two things use `faceoff`.
 
 ## In the recipe, and what to tell the user
 

@@ -22,13 +22,13 @@
 //      layouts/<name>.md of at most 8 KB; at least one light and one dark look.
 //   8  recipe.ts names a known look and passes recipeProblems() (fields from
 //      fields.ts, period, view and KPI limits; see SHOWCASE.md); fields.ts lists the same
-//      keys for CSV and Tableau; the period texts use {days} or {months} to match the recipe.
+//      keys for CSV and Tableau; the period texts use {days}, {weeks}, {months} or {quarters} to match the recipe.
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
 //  11  In a user's project the kit's own files are as they came (scripts/kit-files.mjs).
 //  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
 //      values per bucket, a previous period the data misses or covers only in part, dates that do not fit the period
-//      (monthly dates with periodDays, a missing or partial month) fail; folds are printed
+//      (monthly dates with periodDays, a missing or partial month, quarters that are not the calendar's) fail; folds are printed
 //      as notes. (A weekday view needs periodDays 7, 14, 21 or 28: rule 8.)
 // Notes (never failures): display names longer than their slot fits (SHOWCASE.md section 7);
 // summed fields whose names look like averages or point-in-time counts (section 2); with
@@ -615,14 +615,14 @@ export function valueNameNotes(text, values, recipe) {
   return notes
 }
 
-/** The period texts name the recipe's unit: {days} for periodDays, {months} for periodMonths. */
+/** The period texts name the recipe's unit: {days} for periodDays, {weeks} for periodWeeks, {months}, {quarters}. */
 export function periodTextProblems(text, unit) {
   const problems = []
-  const [want, wrong] = unit === "month" ? ["{months}", "{days}"] : ["{days}", "{months}"]
+  const want = `{${unit}s}`
   for (const locale of ["en", "ja"])
     for (const key of ["period", "deltaNote"]) {
-      const value = text[locale]?.[key] ?? ""
-      if (!value.includes(want) || value.includes(wrong)) problems.push(`${locale}.${key} must use ${want} (the recipe's period is in ${unit}s)`)
+      const used = (text[locale]?.[key] ?? "").match(/\{(days|weeks|months|quarters)\}/g) ?? []
+      if (!used.includes(want) || used.some((u) => u !== want)) problems.push(`${locale}.${key} must use ${want} (the recipe's period is in ${unit}s)`)
     }
   return problems
 }
@@ -657,7 +657,7 @@ export function lengthNotes(text, shown) {
     }
     check("title", "title", t.title ?? "")
     // The period pill, with its placeholder filled by a two-digit number.
-    check("period", "period", (t.period ?? "").replace(/\{(days|months)\}/g, "30"))
+    check("period", "period", (t.period ?? "").replace(/\{(days|weeks|months|quarters)\}/g, "30"))
     for (const key of ["measureTitle", "seriesTitle", "rankingTitle"]) check("panel", key, t[key] ?? "")
     for (const id of shown.views) check("views", id, t.views[id] ?? id)
     for (const id of shown.kpis) check("kpis", id, t.kpis[id] ?? id)
@@ -705,35 +705,39 @@ function asked(query, run) {
   return answers.get(key)
 }
 
-/** Below this share of the lowest month before it, a last month looks cut off. */
+/** Below this share of the lowest step before it, a last month (week, quarter) looks cut off. */
 const CUT_OFF = 0.6
 
 /**
- * Data with one date a month does not say whether its last month is over; then the screen would compare a part with whole
- * months. A note when the calendar or the figures speak against it. (Daily dates tell it themselves: ShowcaseModel.dateProblems.)
+ * Data with one date a week, month or quarter does not say whether its last one is over; then the screen would compare a
+ * part with whole ones. A note when the calendar or the figures speak against it. (Daily dates tell it themselves: dateFit.ts.)
  */
-export function lastMonthNote(records, dateColumn, measureColumn, today = new Date()) {
-  const months = new Map()
+export function lastStepNote(records, dateColumn, measureColumn, unit, today = new Date()) {
+  if (unit === "day") return null
+  const stepOf = (date) => (unit === "week" ? date.slice(0, 10) : unit === "month" ? date.slice(0, 7) : `${date.slice(0, 4)} Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`)
+  const steps = new Map()
   for (const r of records) {
     const date = String(r[dateColumn] ?? "")
     if (!date) continue
-    const month = date.slice(0, 7)
-    const m = months.get(month) ?? { dates: new Set(), rows: 0, total: 0 }
-    m.dates.add(date.slice(0, 10))
-    m.rows++
-    m.total += Number(r[measureColumn] ?? 0) || 0
-    months.set(month, m)
+    const s = steps.get(stepOf(date)) ?? { dates: new Set(), rows: 0, total: 0 }
+    s.dates.add(date.slice(0, 10))
+    s.rows++
+    s.total += Number(r[measureColumn] ?? 0) || 0
+    steps.set(stepOf(date), s)
   }
-  const names = [...months.keys()].sort()
+  const names = [...steps.keys()].sort()
   const name = names.at(-1)
-  if (!name || months.get(name).dates.size > 1) return null
+  // A quarter may have a date for each of its months.
+  if (!name || steps.get(name).dates.size > (unit === "quarter" ? 3 : 1)) return null
   const ask = "Ask the user whether it is whole; if not, take its rows out of data/showcase.csv and say so"
-  const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`
-  if (name >= now) return `the last month, ${name}, is not over yet, and would be compared with whole months. Take its rows out of data/showcase.csv before the pick page, and say so`
-  const before = names.slice(-13, -1).map((m) => months.get(m))
-  const last = months.get(name)
-  const low = (key) => before.every((m) => m[key] > 0) && last[key] < CUT_OFF * Math.min(...before.map((m) => m[key]))
-  if (before.length >= 3 && (low("total") || low("rows"))) return `the last month, ${name}, is far below every month before it, as if it were cut off. ${ask}`
+  const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
+  if (unit === "week") {
+    if (Date.parse(now) - Date.parse(name) < 7 * 86400000) return `the last week, dated ${name}, may not be over yet: it is not when that date is the first day of the week. ${ask}`
+  } else if (name >= stepOf(now)) return `the last ${unit}, ${name}, is not over yet, and would be compared with whole ${unit}s. Take its rows out of data/showcase.csv before the pick page, and say so`
+  const before = names.slice(-13, -1).map((s) => steps.get(s))
+  const last = steps.get(name)
+  const low = (key) => before.every((s) => s[key] > 0) && last[key] < CUT_OFF * Math.min(...before.map((s) => s[key]))
+  if (before.length >= 3 && (low("total") || low("rows"))) return `the last ${unit}, ${name}, is far below every ${unit} before it, as if it were cut off. ${ask}`
   return null
 }
 
@@ -758,7 +762,9 @@ export async function dataFit(recipe, fields, shown = {}) {
   shown.series = model.series
   shown.tabs = model.filterValues
   const { errors, notes } = model.dataProblems()
-  const running = recipe.data.periodMonths ? lastMonthNote(records, fields[recipe.data.date], fields[recipe.data.measure.field]) : null
+  const { LIMITS, periodUnit } = await load("src/showcase/recipe.types.ts")
+  const unit = periodUnit(recipe)
+  const running = lastStepNote(records, fields[recipe.data.date], fields[recipe.data.measure.field], unit)
   if (running) notes.push(running)
   if (recipe.layout === "particles") {
     const { fieldScenes } = await load("src/showcase/data/particles.ts")
@@ -781,7 +787,6 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "splitmap") {
     const { splitMap } = await import(pathToFileURL(join(root, "src/showcase/data/splitMap.ts")).href)
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const { least, things } = LIMITS.splitmap
     const map = splitMap(data, recipe)
     if (!map) errors.push(`layout "splitmap" needs a field with ${least} or more things that sold in the period`)
@@ -796,7 +801,6 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "drop") {
     const { dropData } = await load("src/showcase/data/drop.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const { least, things } = LIMITS.drop
     const drop = dropData(model)
     if (!drop) errors.push(`layout "drop" needs a field with ${least} or more things that sold in the period`)
@@ -807,7 +811,6 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "magnets") {
     const { magnetsData } = await load("src/showcase/data/magnets.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const { least, things } = LIMITS.magnets
     const magnets = magnetsData(model)
     if (!magnets) errors.push(`layout "magnets" needs a field with ${least} or more things that sold in the period and differ in growth, size or mix`)
@@ -822,9 +825,8 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "guess") {
     const { guessData, samePace, scoreOf } = await load("src/showcase/data/guess.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const guess = guessData(model)
-    if (!guess) errors.push(`layout "guess" needs ${LIMITS.guess.steps} or more days or months, with sales in the first and in the second part of the period`)
+    if (!guess) errors.push(`layout "guess" needs ${LIMITS.guess.steps} or more ${unit}s, with sales in the first and in the second part of the period`)
     else {
       const off = guess.scenes.map((s) => scoreOf(samePace(s.values, guess.known, guess.unit), s.values.slice(guess.known)).error)
       if (Math.max(...off) < 0.05) notes.push("guess: in every scene the second part repeats the first (less than 5% off), so the answer is no surprise; another measure, a longer period or another layout tells more")
@@ -832,14 +834,12 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "zipper") {
     const { swing, zipperData } = await load("src/showcase/data/zipper.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const zipper = zipperData(model)
-    if (!zipper) errors.push(`layout "zipper" needs ${LIMITS.zipper.steps} or more days or months and two tabs, things or series that sold in them`)
+    if (!zipper) errors.push(`layout "zipper" needs ${LIMITS.zipper.steps} or more ${unit}s and two tabs, things or series that sold in them`)
     else if (zipper.pairs.every((p) => swing(p.gap) === 0)) notes.push("zipper: in every pair one is ahead from start to end, so the teeth only open to one side; a field whose values are closer to one another tells more")
   }
   if (recipe.layout === "cards") {
     const { apartness, cardsData, openingCards } = await load("src/showcase/data/cards.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const cards = cardsData(model)
     if (!cards) errors.push(`layout "cards" needs ${LIMITS.cards.least} or more things in the compared field and a way to split them: a series, weekdays or a view that crosses them`)
     else if (Math.max(...cards.scenes.map((s) => apartness(s, ...openingCards(s)))) < 0.08) notes.push("cards: even the two most different things have nearly the same mix, so little is left when they are laid on one another; another series or view tells more")
@@ -847,22 +847,19 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "strings") {
     const { stringsData } = await load("src/showcase/data/strings.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const strings = stringsData(model)
-    const { least, days, months } = LIMITS.strings
-    if (!strings) errors.push(`layout "strings" needs ${least} or more lines without gaps over ${days} days or ${months} months (both periods together)`)
+    const { least, steps } = LIMITS.strings
+    if (!strings) errors.push(`layout "strings" needs ${least} or more lines without gaps over ${steps[unit]} ${unit}s (both periods together)`)
     else if (strings.scenes.every((s) => s.best === null)) notes.push("strings: no two lines move alike beyond their weekdays and their growth, so every string rings alone; use another layout")
     const cut = strings?.scenes.find((s) => s.lines.length < s.of)
     if (cut) notes.push(`strings: ${cut.lines.length} of ${cut.of} lines are drawn, the largest ones, and the screen says so; tell the user`)
   }
   if (recipe.layout === "balloons") {
     const { balloonsData } = await load("src/showcase/data/balloons.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     if (!balloonsData(model)) errors.push(`layout "balloons" needs a field with ${LIMITS.balloons.least} or more things that sold in the period`)
   }
   if (recipe.layout === "droplets") {
     const { dropletsData } = await load("src/showcase/data/droplets.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const { least, things } = LIMITS.droplets
     const drops = dropletsData(data, recipe)
     if (!drops) errors.push(`layout "droplets" needs a field with ${least} or more things that sold in the period`)
@@ -871,7 +868,6 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "knockout") {
     const { knockoutData, nextPart, stirred } = await load("src/showcase/data/knockout.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const { parts, least, towers } = LIMITS.knockout
     const knockout = knockoutData(model)
     if (!knockout) errors.push(`layout "knockout" needs a series with ${parts} or more values and a field with ${least} or more things that each hold several of them`)
@@ -884,7 +880,6 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "balance") {
     const { balanceData } = await load("src/showcase/data/balance.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const balance = balanceData(model)
     if (!balance) errors.push(`layout "balance" needs a field with ${LIMITS.balance.least} or more things that sold in the period`)
     const cut = balance?.scenes.find((s) => s.things.length < s.of)
@@ -892,13 +887,11 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "water") {
     const { waterData } = await load("src/showcase/data/water.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const { least, steps, peaks } = LIMITS.water
-    if (!waterData(model)) errors.push(`layout "water" needs ${steps} or more days or months, or a field with ${least} to ${peaks} things`)
+    if (!waterData(model)) errors.push(`layout "water" needs ${steps} or more ${unit}s, or a field with ${least} to ${peaks} things`)
   }
   if (recipe.layout === "jackbox" || recipe.layout === "hops") {
     const { causesData, mainParts } = await load("src/showcase/data/causes.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const causes = causesData(model)
     if (!causes) errors.push(`layout "${recipe.layout}" needs rows in the period before, and a field with ${LIMITS.jackbox.least} or more things whose change has several parts (values of the series)`)
     else {
@@ -918,21 +911,18 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "trail") {
     const { trailData } = await load("src/showcase/data/trail.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const trail = trailData(model)
-    if (!trail) errors.push(`layout "trail" needs a period of ${LIMITS.trail.days + LIMITS.trail.moments - 1} days or ${LIMITS.trail.months + LIMITS.trail.moments - 1} months or more, the period before it, and ${LIMITS.trail.least} or more things with an amount in every ${LIMITS.trail.days} days (or ${LIMITS.trail.months} months)`)
+    if (!trail) errors.push(`layout "trail" needs a period of ${LIMITS.trail.span[unit] + LIMITS.trail.moments - 1} ${unit}s or more, the period before it, and ${LIMITS.trail.least} or more things with an amount in every ${LIMITS.trail.span[unit] === 1 ? unit : `${LIMITS.trail.span[unit]} ${unit}s`}`)
     else for (const s of trail.scenes) if (s.things.length < s.of) notes.push(`trail: "${s.id}" shows ${s.things.length} of ${s.of} things, the largest of those that are there all the time, and the screen says so; tell the user`)
   }
   if (recipe.layout === "coil") {
     const { coilData, LINED } = await load("src/showcase/data/coil.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const coil = coilData(model)
-    if (!coil) errors.push(`layout "coil" needs ${LIMITS.coil.days} days or ${LIMITS.coil.months} months in the period and the one before it together`)
+    if (!coil) errors.push(`layout "coil" needs ${LIMITS.coil.steps[unit]} ${unit}s in the period and the one before it together`)
     else if (coil.turns[0].aligned < LINED) notes.push("coil: nothing comes back clearly at any length of a turn; the screen says so, tell the user, or choose another layout")
   }
   if (recipe.layout === "dice") {
     const { diceData, sameWhole } = await load("src/showcase/data/dice.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const dice = diceData(model)
     if (!dice) errors.push(`layout "dice" needs a field with ${LIMITS.dice.least} or more things that were there in both periods, and three or more properties in which they differ`)
     else {
@@ -942,7 +932,6 @@ export async function dataFit(recipe, fields, shown = {}) {
   }
   if (recipe.layout === "town" || recipe.layout === "curtain" || recipe.layout === "cloth") {
     const { gridData } = await load("src/showcase/data/grid.ts")
-    const { LIMITS } = await load("src/showcase/recipe.types.ts")
     const grid = gridData(model, recipe.layout)
     if (!grid) errors.push(`layout "${recipe.layout}" needs rows in the period before, two or more series, and a field with ${LIMITS[recipe.layout].least} or more things`)
     else for (const s of grid.scenes) if (s.things.length < s.of) notes.push(`${recipe.layout}: "${s.id}" shows ${s.things.length} of ${s.of} things, the largest, and the screen says so; tell the user`)

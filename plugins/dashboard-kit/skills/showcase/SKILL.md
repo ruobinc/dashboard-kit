@@ -1,13 +1,13 @@
 ---
 name: showcase
 description: The one command for a demo dashboard. The user gives their data, says what the screen is for and what to show most, picks a layout and a look by touching them with that data on one page, and gets a finished full-screen showcase that is fun to touch. Use when the user asks for a demo, showcase or presentation dashboard, or runs /dashboard-kit:showcase, with or without a data file.
-argument-hint: "[path to a CSV file] [what the demo is for]"
+argument-hint: "[path to an Excel or CSV file] [what the demo is for]"
 ---
 
 # Showcase: data in, demo screen out
 
 One command, **two stops**: when the user picks on the pick page, and when the screen is finished. Before them there is at most one
-question: step 1, only when the purpose or what to show is missing. Ask nothing else. Talk in the user's language; write every file in English.
+question: step 1, only when the purpose or what to show is missing, or the file leaves something open that only the user knows. Ask nothing else. Talk in the user's language; write every file in English.
 
 Paths below: `PLUGIN` is `${CLAUDE_PLUGIN_ROOT}`; `PROJECT` is the showcase project folder.
 
@@ -15,9 +15,12 @@ Paths below: `PLUGIN` is `${CLAUDE_PLUGIN_ROOT}`; `PROJECT` is the showcase proj
 
 From the arguments and the message, take:
 
-- **Data**: a CSV path (an Excel file: ask the user to save it as CSV, UTF-8). No data given → use the sample data
-  and say so in one line; do not ask.
-- **Purpose** and **what to show most**. If either is missing, ask both in **one** AskUserQuestion call:
+- **Data**: an Excel workbook (`.xlsx`) or a CSV, as it is; never ask the user to convert or clean it. No data given → use the sample data
+  and say so in one line; do not ask. **With a file, do step 2 and read it now**, before any question:
+  `npm run import -- "<the file>"` in `PROJECT` (what its lines mean: `PROJECT/SHOWCASE.md` section 2). Every `ASK:` line becomes a question of the
+  one call below, in the user's words and with the choices the line names; then run it again with the option that the line gives.
+  Never answer an `ASK:` yourself, not even when one answer looks likely.
+- **Purpose** and **what to show most**. If either is missing, ask both, together with the open points of the file, in **one** AskUserQuestion call:
 
   | Header | Question | Options |
   |---|---|---|
@@ -45,10 +48,12 @@ Then `npm ci` in it. Node.js 22.18 or later is required: if `node --version` is 
 
 Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 
-1. Copy the CSV to `data/showcase.csv` and run `npm run profile -- data/showcase.csv`. Sample data:
+1. `data/showcase.csv` is there from step 1 (`npm run import`); keep its `Read:`, `Left out:` and `Note:` lines for stop 1. When it printed an `ASK:` only
+   after the user's answers and still wrote the file, go on and put that point into the question of stop 1; when it did not write the file, ask now.
+   Run `npm run profile -- data/showcase.csv`. Sample data:
    `npm run example -- <name>` with the example closest to the purpose (`retail`, `web-traffic`, `support-desk`,
-   `hr-monthly`). Note the date grain the profile reports (`daily` or `monthly`). Weekly or quarterly dates do not
-   fit: say so and stop.
+   `hr-monthly`). Note the date grain the profile reports (`daily`, `weekly`, `monthly` or `quarterly`) and the
+   period key it names.
 2. Write the four files (SHOWCASE.md section 1) and `locale` and `currency` in `src/dashboard.config.ts`. Let
    **what to show most** decide the first view: change over time → the date view; what the total is made of → a
    treemap; which items lead → the ranking field's view; what grew or shrank → a dumbbell; what drove the change →
@@ -64,8 +69,8 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    unless the user's data and words ask for them (SHOWCASE.md section 6).
    Keep the `look` that `recipe.ts` came with and name no `layout` and no `switcher` for now: one recipe serves every layout.
 3. Run `npm run check:showcase` and fix the four files until it passes. When it says that a file of the kit was changed (rule 11), copy that
-   file back from `PLUGIN/skills/setup-dashboard/template-showcase/` and solve it in the four files; when it says that the last month
-   is not over yet, take that month's rows out of `data/showcase.csv` now and say so at stop 1; when that month only looks cut off, ask
+   file back from `PLUGIN/skills/setup-dashboard/template-showcase/` and solve it in the four files; when it says that the last month (week, quarter)
+   is not over yet, take its rows out of `data/showcase.csv` now and say so at stop 1; when it only may not be over, or looks cut off, ask
    with the question of stop 1. Rows that change after `npm run pick` need `npm run pick` again: the order may change with them.
 
 ## 4. The pick page → stop 1
@@ -73,7 +78,7 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
 Prepare it only after the four files pass `check:showcase`:
 
 ```
-npm run pick -- --purpose "<purpose>" --ask <id> --show "<what to show most>" --grain <daily|monthly>
+npm run pick -- --purpose "<purpose>" --ask <id> --show "<what to show most>" --grain <daily|weekly|monthly|quarterly>
 ```
 
 `--ask` says what the user's sentence asks of the data, and decides the order. Read the sentence for its meaning, not its words, and
@@ -96,7 +101,7 @@ would take to bring it down"). Pass none when none fits:
 | `gap` | when one caught up with or overtook another, how the gap moved |
 | `differ` | how the mix inside each item differs |
 | `alike` | which items are alike, and in what |
-| `together` | which move together, which follow days later |
+| `together` | which move together, which follow later |
 | `add` | what any of them come to together |
 | `without` | what is left when one part is taken out, and who depends on it |
 | `weigh` | which of them together come to as much as another |
@@ -119,14 +124,15 @@ with an error when that one is taken; then start it with `npm run dev -- --port 
 1. The link to the pick page, and how it works in one sentence: touch the large one, press a card to swap it, change the look above it, and
    press the button that decides. More than one can be kept: the finished screen then has buttons to switch between them.
 2. One line on what was read, from the `Read:` line: "I read `<column>` as the amount, `<column>` as the things, …, `<from>` to `<to>`.
-   Tell me if that is wrong."
+   Tell me if that is wrong." With a file of the user's, add what `npm run import` said, in plain words and only what applies: which sheet, which rows or
+   columns were left out as sums, whether the rows add up to the file's own total, what was filled, multiplied or could not be read.
 3. Every "Note:" line, in plain words.
 4. When the wish has two halves and the first recommended layout answers only one of them: say which half is missing and which layout of
    the page answers it, and that both can be kept with buttons. When none answers it, say that.
 
 Then **stop** and ask with AskUserQuestion: "Which one?" with "I decided on the page (Recommended)" first and then the
-recommended layouts by name, for someone who would rather answer here. Two questions go into the same
-call when they are open: the **currency** (step 1), and whether to leave out a **last month that looks cut off** (step 3). Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
+recommended layouts by name, for someone who would rather answer here. These go into the same
+call when they are open: the **currency** (step 1), and whether to leave out a **last month (week, quarter) that may not be whole** (step 3). Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
 
 If the user cannot open the address (a cloud session, a phone), take a screenshot of the pick page (the cards get their pictures one after another: wait about 12 seconds) with `?locale=` set to their
 language, show it, and let them answer by name.

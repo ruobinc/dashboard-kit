@@ -13,12 +13,12 @@ import { knockoutData, type Knockout } from "./data/knockout"
 import type { ShowcaseModel } from "./data/model"
 import { stringsData, type Strings } from "./data/strings"
 import { trailData, type Trail } from "./data/trail"
-import { waterData, type Water } from "./data/water"
+import { isDated, waterData, type Water } from "./data/water"
 import { zipperData, type Zipper } from "./data/zipper"
 import { propertyName } from "./chart/properties"
-import { displayValue, withPeriod } from "./format"
+import { displayValue, unitText, withPeriod } from "./format"
 import { recipe } from "./recipe"
-import { LIMITS, periodUnit, versusField, type LayoutName, type ViewKey } from "./recipe.types"
+import { LIMITS, periodLength, versusField, type LayoutName, type ViewKey } from "./recipe.types"
 
 // The layouts that play with one thing on a table (zipper, hand of cards, strings, balloons, droplets, knock-out, balance, water, jack-in-the-box, stepping stones, flow, trails, coil, dice, town, bead curtain, tablecloth): what the shared parts of
 // the screen (headline, key, scene bar) need to know of each.
@@ -61,9 +61,9 @@ export function playScenes(play: Play): { id: string; name: string }[] {
   if (play.layout === "zipper") return play.data.pairs.map((p) => ({ id: p.id, name: p.names.map(displayValue).join(" × ") }))
   if (play.layout === "strings") return play.data.scenes.map((s) => ({ id: s.id, name: s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "filter" ? t.showcase.filterLabel : fieldName(versusField(recipe)) }))
   if (play.layout === "droplets") return play.data.scenes.map(({ level }) => play.data.map.levels[level]).map((l) => ({ id: l.id, name: l.kind === "whole" ? t.showcaseKit.sceneWhole : l.kind === "series" ? t.showcaseKit.sceneSeries : l.kind === "filter" ? t.showcase.filterLabel : t.showcase.views[l.id as ViewKey] }))
-  if (play.layout === "water") return play.data.scenes.map((s) => ({ id: s.id, name: s.kind === "day" ? t.showcaseKit.sceneDays : s.kind === "month" ? t.showcaseKit.sceneMonths : s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "filter" ? t.showcase.filterLabel : t.showcase.views[s.id as ViewKey] }))
+  if (play.layout === "water") return play.data.scenes.map((s) => ({ id: s.id, name: isDated(s) ? unitText("scene") : s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "filter" ? t.showcase.filterLabel : t.showcase.views[s.id as ViewKey] }))
   if (play.layout === "balloons" || play.layout === "balance" || play.layout === "knockout" || play.layout === "jackbox" || play.layout === "hops" || play.layout === "flow" || play.layout === "trail" || isGrid(play)) return play.data.scenes.map((s) => ({ id: s.id, name: s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "filter" ? t.showcase.filterLabel : t.showcase.views[s.id as ViewKey] }))
-  if (play.layout === "coil") return play.data.turns.map((o) => ({ id: o.id, name: (play.data.unit === "month" ? t.showcaseKit.coilMonths : t.showcaseKit.coilDays).replace("{count}", o.id) }))
+  if (play.layout === "coil") return play.data.turns.map((o) => ({ id: o.id, name: unitText("coil").replace("{count}", o.id) }))
   if (play.layout === "dice") return play.data.sides.map((s) => ({ id: s.id, name: propertyName(s) }))
   return play.data.scenes.map((s) => ({ id: s.id, name: s.kind === "series" ? t.showcaseKit.sceneSeries : s.kind === "weekday" ? t.showcaseKit.weekday : t.showcase.views[s.id as ViewKey] }))
 }
@@ -89,19 +89,19 @@ export function playPeriod(play: Play, scene: number): string {
 }
 function span(play: Play, scene: number): string {
   const k = t.showcaseKit
-  const last = (steps: number) => (periodUnit(recipe) === "month" ? k.lastMonths : k.lastDays).replace("{count}", String(steps))
+  const last = (steps: number) => unitText("last").replace("{count}", String(steps))
   const some = (shown: number, all: number) => (shown < all ? ` · ${k.largestOf.replace("{count}", String(shown)).replace("{all}", String(all))}` : "")
   if (play.layout === "zipper") return last(play.data.steps.length)
-  if (play.layout === "cards") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0) + some(play.data.cards.length, play.data.cards.length + play.data.more)
+  if (play.layout === "cards") return last(periodLength(recipe)) + some(play.data.cards.length, play.data.cards.length + play.data.more)
   if (play.layout === "strings") return last(play.data.steps.length) + some(play.data.scenes[scene].lines.length, play.data.scenes[scene].of)
   // These two compare nothing with the period before.
-  if (play.layout === "water" || play.layout === "flow") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0)
-  if (play.layout === "knockout") return last(recipe.data.periodDays ?? recipe.data.periodMonths ?? 0) + some(Math.min(LIMITS.knockout.towers, play.data.scenes[scene].towers.length), play.data.scenes[scene].towers.length)
+  if (play.layout === "water" || play.layout === "flow") return last(periodLength(recipe))
+  if (play.layout === "knockout") return last(periodLength(recipe)) + some(Math.min(LIMITS.knockout.towers, play.data.scenes[scene].towers.length), play.data.scenes[scene].towers.length)
   if (play.layout === "coil") return last(play.data.steps.length)
   if (play.layout === "dice") return withPeriod(t.showcase.period) + (play.data.things.length < play.data.of ? ` · ${k.diceOf.replace("{count}", String(play.data.things.length)).replace("{all}", String(play.data.of))}` : "")
   if (play.layout === "trail") {
-    const { span: count, unit, scenes } = play.data
-    const each = (unit === "month" ? k.trailMonths : k.trailDays).replace("{count}", String(count))
+    const { span: count, scenes } = play.data
+    const each = unitText("trail").replace("{count}", String(count))
     return `${each.replace("{earlier}", earlier(play.data))}${some(scenes[scene].things.length, scenes[scene].of)}`
   }
   if (play.layout === "jackbox" || play.layout === "hops") {
@@ -112,10 +112,9 @@ function span(play: Play, scene: number): string {
   return withPeriod(t.showcase.period)
 }
 
-/** How far back the trails look: as many days or months as the period has. */
-export function earlier({ unit, moments, span }: Trail): string {
-  const k = t.showcaseKit
-  return (unit === "month" ? k.trailBeforeMonths : k.trailBefore).replace("{count}", String(moments.length + span - 1))
+/** How far back the trails look: as many steps as the period has. */
+export function earlier({ moments, span }: Trail): string {
+  return unitText("trailBefore").replace("{count}", String(moments.length + span - 1))
 }
 
 /** What the scene bar's own button does. */

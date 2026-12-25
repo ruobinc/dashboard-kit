@@ -4,8 +4,9 @@ import { t } from "@/i18n"
 
 import { sum } from "../data/model"
 import { leadChanges, type ZipperPair } from "../data/zipper"
-import { displayValue, measure, stepLabel } from "../format"
+import { displayValue, measure, stepAxis, stepLabel, unitText } from "../format"
 import { ZIPPER_MOTION } from "../looks"
+import type { PeriodUnit } from "../recipe.types"
 import type { Saying } from "../state"
 import { Overlay } from "../stage/Overlay"
 import { fitText, textWidth, type Rect } from "./layout"
@@ -30,7 +31,7 @@ export function ZipperChart({
   onTouch,
 }: {
   pair: ZipperPair
-  unit: "day" | "month"
+  unit: PeriodUnit
   steps: string[]
   /** Counts the presses of the scene bar's own button: opens all, or closes. */
   acts: number
@@ -240,7 +241,7 @@ export function ZipperChart({
   const ruler = roundUnder(most)
   const rulerHalf = (ruler / Math.max(1e-9, most)) * frame.half
   const rulerX = frame.x1 + (small ? 46 : 78)
-  const every = Math.max(1, unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 42)) : Math.ceil(count / (small ? 4 : 6)))
+  const every = Math.max(1, unit === "day" ? 7 * Math.ceil(count / (small ? 28 : 42)) : Math.ceil(count / (small ? (unit === "quarter" ? 2 : 4) : 6)))
   const before = (k: number, upTo: number) => sum(pair.values[k].slice(0, upTo))
   const detail =
     hot !== null
@@ -249,7 +250,7 @@ export function ZipperChart({
           rows: [
             ...names.map((n, k) => ({ label: t.showcaseKit.zipperRunning.replace("{name}", n), value: measure.full(before(k, hot)) })),
             { label: t.showcaseKit.zipperGap, value: measure.full(Math.abs(pair.gap[hot])) },
-            ...names.map((n, k) => ({ label: (unit === "month" ? t.showcaseKit.zipperMonth : t.showcaseKit.zipperDay).replace("{name}", n), value: measure.full(pair.values[k][hot - 1]) })),
+            ...names.map((n, k) => ({ label: unitText("zipper").replace("{name}", n), value: measure.full(pair.values[k][hot - 1]) })),
           ],
           box: { x: x(hot, end) - 6, y: frame.center - (Math.abs(pair.gap[hot]) / Math.max(1e-9, most)) * frame.half - frame.tape, width: 12, height: 2 * ((Math.abs(pair.gap[hot]) / Math.max(1e-9, most)) * frame.half + frame.tape) },
         }
@@ -266,7 +267,7 @@ export function ZipperChart({
         i % every === 0 || i === count - 1 ? (
           (i === count - 1 || count - 1 - i >= every * 0.6) && (
             <text key={s} x={x(i + 1, end)} y={Math.min(plot.y + plot.height - 8, frame.center + frame.half + frame.tape + 30)} textAnchor="middle" className="fill-ink-muted text-caption select-none">
-              {stepLabel(s)}
+              {stepAxis(s)}
             </text>
           )
         ) : null

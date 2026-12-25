@@ -11,7 +11,8 @@ a new data set on the screen. Decisions and reviews are in `review/`
 npm install
 npm run dev                       # http://localhost:3000 — data/showcase.csv, or synthetic retail data
 npm run example -- web-traffic    # switch to a worked example: retail, web-traffic, support-desk, hr-monthly
-npm run profile -- data/showcase.csv   # look at a CSV before writing its recipe
+npm run import -- "sales.xlsx"    # an Excel workbook or any CSV → data/showcase.csv
+npm run profile -- data/showcase.csv   # look at the data before writing its recipe
 ```
 
 Dev-only URL overrides: `?look=editorial-paper|tactile-pop|obsidian-stage|precision-glass|swiss-poster|blueprint|risograph|aurora-night`, `?layout=stage|timeline|particles|faceoff|deck|mosaic|splitmap|drop|magnets|guess|zipper|cards|strings|balloons|droplets|knockout|balance|water|jackbox|hops|flow|trail|coil|dice|town|curtain|cloth`, `?view=<a view id in the recipe>`, `?locale=ja`.
@@ -21,7 +22,7 @@ Builds ignore them.
 
 | Path | Purpose |
 |---|---|
-| `src/showcase/recipe.ts` | The recipe: look and layout names (`stage`, `timeline`, `particles`, `faceoff`, `deck`, `mosaic`, `splitmap`, `drop`, `magnets`, `guess`, `zipper`, `cards`, `strings`, `balloons`, `droplets`, `knockout`, `balance`, `water`, `jackbox`, `hops`, `flow`, `trail`, `coil`, `dice`, `town`, `curtain` or `cloth`), which fields are the date (and its period, in days or months), measure, series (colors), filter tabs and ranking; the KPIs; two to six views (bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell or bridge) |
+| `src/showcase/recipe.ts` | The recipe: look and layout names (`stage`, `timeline`, `particles`, `faceoff`, `deck`, `mosaic`, `splitmap`, `drop`, `magnets`, `guess`, `zipper`, `cards`, `strings`, `balloons`, `droplets`, `knockout`, `balance`, `water`, `jackbox`, `hops`, `flow`, `trail`, `coil`, `dice`, `town`, `curtain` or `cloth`), which fields are the date (and its period, in days, weeks, months or quarters), measure, series (colors), filter tabs and ranking; the KPIs; two to six views (bars, calendar, treemap, beeswarm, bubbles, waffle, dumbbell or bridge) |
 | `src/lib/data/fields.ts`, `src/i18n/messages/showcase.ts`, `data/showcase.csv` | With the recipe, the four files of a data set: field names, the screen's text in en and ja, and the dev data |
 | `examples/` | Worked examples (retail, web traffic, support desk with daily data; HR with monthly data), each the four files; `npm run example -- <name>` copies one in |
 | `docs/gallery/` | Reference screenshots of the worked examples, for the self-review |

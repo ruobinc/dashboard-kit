@@ -64,6 +64,8 @@ export type ChartLayout = { marks: Mark[]; labels: Label[]; rules: Rule[]; rings
 export type Formatters = {
   /** Axis label of a bucket, or null to leave it out. */
   bucket: (bucket: Bucket, index: number) => string
+  /** The room a bar's name needs when it is a long one (quarters); fewer are written then. */
+  nameWidth?: number
   /** An axis value label (compact), in the unit of the top tick `max`, so ticks never mix units. */
   value: (value: number, max: number) => string
   /** A series' display name (beeswarm lanes). */
@@ -175,7 +177,7 @@ export function layoutBars(buckets: Bucket[], rect: Rect, fmt: Formatters): Char
   }
 
   // On the deck many days are named once a week, few bars each.
-  const gapEvery = Math.max(1, Math.ceil((fmt.bleed ? 48 : MIN_LABEL_GAP) / Math.max(band, 1)))
+  const gapEvery = Math.max(1, Math.ceil(Math.max(fmt.nameWidth ?? 0, fmt.bleed ? 48 : MIN_LABEL_GAP) / Math.max(band, 1)))
   const every = fmt.bleed && buckets.length > 14 ? Math.max(7, gapEvery) : gapEvery
   const large = fmt.bleed && every === 1 && band > 60
   const frames: Frame[] = []

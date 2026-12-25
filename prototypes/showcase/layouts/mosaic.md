@@ -2,7 +2,7 @@
 
 ## What it shows
 
-(Not dealt; only when the user asks for it by name.) The total as one surface without panels, cut into columns: a column's width is its share of the total, the height of a color its share of the column. Every scene cuts the same total along another field: the `filter`, up to four `{ field }` views, then the weekdays or months (five at most). Between scenes the columns level out to the overall mix and part again. A tap widens a column; a name in the color key puts that series on the baseline, where its columns can be compared. Also fits a phone, held either way.
+(Not dealt; only when the user asks for it by name.) The total as one surface without panels, cut into columns: a column's width is its share of the total, the height of a color its share of the column. Every scene cuts the same total along another field: the `filter`, up to four `{ field }` views, then the weekdays (or weeks, months, quarters) (five at most). Between scenes the columns level out to the overall mix and part again. A tap widens a column; a name in the color key puts that series on the baseline, where its columns can be compared. Also fits a phone, held either way.
 
 ## Fits when
 

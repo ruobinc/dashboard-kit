@@ -2,7 +2,7 @@
 
 ## What it shows
 
-The screen in two halves, one thing of a field in each: totals on top, mirrored bars from a center spine on one shared scale, and a dot per day (or month) on the winner's side. Tap a name to choose another opponent, swipe or play to meet one after another; the winner pushes the center line. The switch splits both by the `series`, by weekday, or by a `{ field }` view that crosses the compared field (three at most). Also fits a phone, held either way.
+The screen in two halves, one thing of a field in each: totals on top, mirrored bars from a center spine on one shared scale, and a dot per day (week, month or quarter) on the winner's side. Tap a name to choose another opponent, swipe or play to meet one after another; the winner pushes the center line. The switch splits both by the `series`, by weekday, or by a `{ field }` view that crosses the compared field (three at most). Also fits a phone, held either way.
 
 ## Fits when
 

@@ -1,7 +1,7 @@
 import { t } from "@/i18n"
 
 import { kpiValue, sum } from "../data/model"
-import { formatKpi, measure, withPeriod } from "../format"
+import { formatKpi, measure, unitText, withPeriod } from "../format"
 import { playPeriod } from "../plays"
 import { recipe } from "../recipe"
 import { useShowcase } from "../state"
@@ -55,7 +55,7 @@ export function Headline() {
             <span className="flex items-baseline gap-2">
               {early === null && <Delta current={current[field] ?? 0} previous={previous[field] ?? 0} good={recipe.data.measure.good} />}
               <span className="text-caption text-ink-muted">
-                {early === null ? withPeriod(t.showcase.deltaNote) : t.showcaseKit[guess?.data.unit === "month" ? "guessFirstMonths" : "guessFirstDays"].replace("{count}", String(guess?.data.known))}
+                {early === null ? withPeriod(t.showcase.deltaNote) : unitText("guessFirst").replace("{count}", String(guess?.data.known))}
               </span>
             </span>
           </p>

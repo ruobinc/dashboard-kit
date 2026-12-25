@@ -6,7 +6,7 @@ The period as one line, cut in two: the first half is drawn, the second half is 
 
 ## Fits when
 
-People should think before they see: a workshop, a training, an audience that believes it knows the numbers. Needs **6 or more** days or months; dull when the second half repeats the first (`check:showcase` says so).
+People should think before they see: a workshop, a training, an audience that believes it knows the numbers. Needs **6 or more** steps (days, weeks, months or quarters); dull when the second half repeats the first (`check:showcase` says so).
 
 ## In the recipe, and what to tell the user
 

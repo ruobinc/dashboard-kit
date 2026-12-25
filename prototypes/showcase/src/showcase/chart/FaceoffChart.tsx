@@ -5,17 +5,17 @@ import { useReducedMotion } from "@/lib/motion"
 
 import { sum } from "../data/model"
 import { winsBetween, type Breakdown, type Versus } from "../data/versus"
-import { displayValue, measure, stepLabel, weekdayLabel, weekdayLong } from "../format"
+import { displayValue, measure, stepLabel, unitText, weekdayLabel, weekdayLong } from "../format"
 import type { LookMotion } from "../looks"
 import { recipe } from "../recipe"
-import { LIMITS, periodUnit } from "../recipe.types"
+import { LIMITS } from "../recipe.types"
 import { faceoffFrame, layoutFaceoff, moveMs, nearestDot, type FaceoffFrame, type FaceoffMove } from "./faceoffLayout"
 import { fitText, textWidth, type Rect } from "./layout"
 import { placeTooltip } from "./tooltipPlace"
 import { useSwipe } from "./useSwipe"
 
 // The face-off layout's chart: the left half's color, mirrored bars around a center spine,
-// and a strip with one dot per day or month on its winner's side. React draws the texts and
+// and a strip with one dot per step of the period on its winner's side. React draws the texts and
 // the hover areas; the moving shapes are written on refs, frame by frame (faceoffLayout.ts).
 // Changing an opponent glides the same bars and lets the winner push the center line;
 // changing the breakdown closes the bars and opens new ones.
@@ -51,7 +51,7 @@ export function FaceoffChart({
   const won = [0, 1].map((side) => wins.filter((w) => w.winner === side).length)
   const ties = wins.length - won[0] - won[1]
   const small = plot.height < 300 || plot.width < 600
-  const wonLabel = (periodUnit(recipe) === "month" ? t.showcaseKit.monthsWon : t.showcaseKit.daysWon) + (ties ? ` · ${t.showcaseKit.ties.replace("{count}", String(ties))}` : "")
+  const wonLabel = unitText("won") + (ties ? ` · ${t.showcaseKit.ties.replace("{count}", String(ties))}` : "")
   const wonWidth = Math.max(textWidth(wonLabel, 12) + 20, small ? 0 : 88)
   const layout = React.useMemo(() => {
     const none = breakdown.rows.map(() => 0)

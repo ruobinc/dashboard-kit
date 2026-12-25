@@ -1,7 +1,7 @@
 {
   "name": "dashboard-kit",
-  "version": "0.2.0",
-  "description": "Build high-quality dashboards and publish them as Tableau Data Apps: a demo screen from a CSV file in one command, project setup, and an interview-to-checks workflow.",
+  "version": "0.3.0",
+  "description": "Build high-quality dashboards and publish them as Tableau Data Apps: a demo screen from an Excel or CSV file in one command, project setup, and an interview-to-checks workflow.",
   "author": {
     "name": "dashboard-kit maintainers"
   },

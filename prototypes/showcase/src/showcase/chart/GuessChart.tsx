@@ -5,7 +5,7 @@ import { useReducedMotion } from "@/lib/motion"
 
 import { samePace, scoreOf, type Guess, type GuessScene } from "../data/guess"
 import { sum } from "../data/model"
-import { dayLabel, measure, monthLabel, stepLabel } from "../format"
+import { measure, stepLabel, stepShort } from "../format"
 import { GUESS_MOTION, type LookMotion } from "../looks"
 import { recipe } from "../recipe"
 import type { GuessAnswer } from "../state"
@@ -173,7 +173,7 @@ export function GuessChart({
   const guessed = answer ? stepValues(answer.line) : null
 
   // The words ------------------------------------------------------------------------
-  const label = (i: number) => (unit === "month" ? monthLabel(steps[i], true) : dayLabel(steps[i]))
+  const label = (i: number) => stepLabel(steps[i])
   const percent = (v: number) => formatPercent(v, { maximumFractionDigits: 0 })
   const score = guessed && open ? scoreOf(guessed, actual) : null
   const verdict = !score
@@ -274,7 +274,7 @@ export function GuessChart({
   const value = details0 === null ? 0 : scene.values[details0]
   const figure = (v: number) => measure.figure(v, Math.max(value, theirs ?? 0))
   const good = recipe.data.measure.good ?? "up"
-  const every = unit === "day" ? 7 * Math.ceil(52 / (7 * gap)) : Math.ceil(48 / gap)
+  const every = unit === "day" ? 7 * Math.ceil(52 / (7 * gap)) : Math.ceil((unit === "quarter" ? 96 : 48) / gap)
   const weekend = (i: number) => unit === "day" && [0, 6].includes(new Date(`${steps[i]}T00:00:00Z`).getUTCDay())
 
   /** The first whole weekend of the shown part: its shade is named once. */
@@ -298,7 +298,7 @@ export function GuessChart({
           (s, i) =>
             i % every === 0 && (
               <text key={s} x={x(i)} y={bottom + 20} textAnchor="middle" className="fill-ink-muted text-caption">
-                {unit === "month" ? monthLabel(s) : dayLabel(s)}
+                {stepShort(s)}
               </text>
             )
         )}

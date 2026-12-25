@@ -16,6 +16,7 @@ import {
   layoutRace,
   layoutTreemap,
   layoutWaffle,
+  textWidth,
   type ChartLayout,
   type Formatters,
   type Rect,
@@ -69,6 +70,7 @@ export function layoutView(
   }
   const fmt: Formatters = {
     bucket: (b) => bucketName(view, b),
+    ...("date" in view.by && view.by.date === "quarter" ? { nameWidth: Math.max(0, ...buckets.map((b) => textWidth(bucketName(view, b)))) + 8 } : {}),
     value: shares ? shareAxis : index ? (v) => formatNumber(v, { maximumFractionDigits: 0 }) : measure.axis,
     series: (i) => seriesName(series[i] ?? ""),
     weekday: (day) => weekdayLabel(String(day)),

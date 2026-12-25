@@ -4,8 +4,8 @@ import { formatDelta, formatPercent, t } from "@/i18n"
 import { useReducedMotion } from "@/lib/motion"
 
 import { sum } from "../data/model"
-import { above, type Water, type WaterScene } from "../data/water"
-import { displayValue, measure, stepLabel } from "../format"
+import { above, isDated, type Water, type WaterScene } from "../data/water"
+import { displayValue, measure, stepAxis, unitText } from "../format"
 import { WATER_MOTION } from "../looks"
 import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
@@ -47,10 +47,10 @@ export function WaterChart({
   onTouch: () => void
 }) {
   const { peaks, mean } = scene
-  const dated = scene.kind === "day" || scene.kind === "month"
+  const dated = isDated(scene)
   const small = plot.width < 600 || plot.height < 330
   const frame = React.useMemo(() => waterFrame(plot), [plot])
-  const names = React.useMemo(() => peaks.map((p) => (dated ? stepLabel(p.id) : displayValue(p.id))), [peaks, dated])
+  const names = React.useMemo(() => peaks.map((p) => (dated ? stepAxis(p.id) : displayValue(p.id))), [peaks, dated])
   const still = useReducedMotion()
   const [level, setLevel] = React.useState(mean)
   /** The peak that was pressed: of several that are equally high, the level carries its name. */
@@ -120,7 +120,7 @@ export function WaterChart({
       const size = small ? 11 : 13
       const below = floor + (small ? 11 : 16)
       if (dated) {
-        const each = scene.kind === "day" ? 7 : Math.ceil(peaks.length / (small ? 6 : 12))
+        const each = scene.kind === "day" ? 7 : Math.ceil(peaks.length / (small ? (scene.kind === "quarter" ? 3 : 6) : 12))
         g.fillStyle = muted
         g.font = `500 ${size}px ${css.fontFamily}`
         for (let i = 0; i < peaks.length; i += each) g.fillText(names[i], Math.max(x + textWidth(names[i], size) / 2, e.x(i)), below)
@@ -249,10 +249,10 @@ export function WaterChart({
       }
     else if (colors.length === 1 && scene.colors.length > 1) notes.push(k.waterAll.replace("{name}", colorName(scene.colors[colors[0]])))
     notes.push(k.waterKey)
-    const lead = scene.kind === "day" ? k.waterDays : scene.kind === "month" ? k.waterMonths : k.waterThings
+    const lead = isDated(scene) ? unitText("water") : k.waterThings
     onSay({
       lead: lead.replace("{value}", `${own ? `${own} ` : ""}${measure.short(level)}`),
-      value: (scene.kind === "day" ? k.waterCountDays : scene.kind === "month" ? k.waterCountMonths : k.waterCount).replace("{count}", String(list.length)).replace("{all}", String(peaks.length)),
+      value: (isDated(scene) ? unitText("waterCount") : k.waterCount).replace("{count}", String(list.length)).replace("{all}", String(peaks.length)),
       note: notes[0],
       more: notes.slice(1),
     })

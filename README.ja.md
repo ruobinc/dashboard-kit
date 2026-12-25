@@ -6,7 +6,7 @@ English: [README.md](README.md)
 
 - `starter/` … Vite・React・Tailwind v4・shadcn/ui（Base UI）で作ったダッシュボードのスターター。Tableau の中で Data App として動き、`queryAsync()` で Tableau のデータを読みます。詳しくは [starter/README.md](starter/README.md)（英語）。第三者の素材は [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md)。
 - `prototypes/showcase/` … ショーケースのテンプレート。大きなチャートが形を変えて切り替わり、パネルが浮かび、数値はマウスを乗せたときに出る、デモ向けの1画面です。見た目は8種類（明るい5つと暗い3つ）から利用者が選び、どのデータをどこに出すかを短いレシピで決めます。詳しくは [prototypes/showcase/README.md](prototypes/showcase/README.md) と [SHOWCASE.md](prototypes/showcase/SHOWCASE.md)（英語）。
-- `plugins/dashboard-kit/` … Claude Code プラグイン。スキルは3つ。`showcase` は CSV からデモ用の画面を1回のコマンドで仕上げ、`build-dashboard` は日々の業務で使うダッシュボードを作り、`setup-dashboard` はスターターかショーケースのテンプレートを新しいプロジェクトにコピーします（第三者の素材は [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
+- `plugins/dashboard-kit/` … Claude Code プラグイン。スキルは3つ。`showcase` は Excel や CSV からデモ用の画面を1回のコマンドで仕上げ、`build-dashboard` は日々の業務で使うダッシュボードを作り、`setup-dashboard` はスターターかショーケースのテンプレートを新しいプロジェクトにコピーします（第三者の素材は [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)）。
 - `.claude-plugin/marketplace.json` … このリポジトリをプラグインのマーケットプレイスにする設定。ここからプラグインをインストールします。
 - `docs/publish-trial.md` … スターターを Tableau Cloud に一度だけ公開して確かめる手順（英語。日本語版は下の「試し公開」）。
 - `docs/reference-skills.md` … 以前同梱していた、ほかのプロジェクトの6つのスキルの一覧。出典、選んだ役割、今どこに残っているか（英語）。
@@ -71,7 +71,7 @@ Claude Code は、各自のこのリポジトリへの Git のアクセス権で
 2. **仕様書**：`docs/dashboard-spec.md`（画面、KPI、チャートの種類、注釈、連動、表示状態、見せ場、データの項目）を書きます。内容を承認します。
 3. **実装とチェック**：画面を作り、`CLAUDE.md` のチェックを通し、コードをレビューし、スクリーンショットを採点表で採点します（すべての項目が5点中4点以上で合格。直すのは最大2回）。スクリーンショット、チェック結果、採点、残った課題を報告します。
 
-ショーケースは `/dashboard-kit:showcase` に CSV を渡して実行します。聞くのは「何のための画面か」と「一番見せたいこと」だけです。必要ならプロジェクトを用意し、CSV を調べてレシピ（どの列を主な数値・色・タブ・ランキング・ビューにするか）を書き、データに合う見せ方を実際の数字で触れるページを開いて、配置と見た目を選んでもらうところで止まります。そのあと仕上げ、チェックと採点をして、スクリーンショットを添えてもう一度止まります。止まるのはこの2回だけです。作例は小売・Web アクセス・サポート窓口（日次）と人事（月次）です。
+ショーケースは `/dashboard-kit:showcase` に Excel か CSV のファイルをそのまま渡して実行します。聞くのは「何のための画面か」と「一番見せたいこと」、それに年度の始まる月など、ファイルだけでは決められないことだけです。必要ならプロジェクトを用意し、ファイルを読み取ってレシピ（どの列を主な数値・色・タブ・ランキング・ビューにするか）を書き、データに合う見せ方を実際の数字で触れるページを開いて、配置と見た目を選んでもらうところで止まります。そのあと仕上げ、チェックと採点をして、スクリーンショットを添えてもう一度止まります。止まるのはこの2回だけです。作例は小売・Web アクセス・サポート窓口（日次）と人事（月次）です。週ごと・四半期ごとのデータにも使えます。
 
 公開は、そのあと頼んだときに行います。
 

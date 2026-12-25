@@ -5,7 +5,7 @@ import { dateScene, fieldScenes, filterScene, type ParticleScene } from "./parti
 // The mosaic layout's data: the period's total cut into columns along one field after another.
 // A column's width is its share of the total, the height of a color its share of the column,
 // so a color's area is its amount, in every scene. The recipe adds nothing: the cuts are its
-// filter, its field views with a few values, and the weekdays (or months).
+// filter, its field views with a few values, and the weekdays (or the weeks, months or quarters).
 
 export type MosaicScene = ParticleScene
 
@@ -32,8 +32,8 @@ export function mosaicContrast(scene: MosaicScene): number {
 export function mosaicScenes(model: ShowcaseModel): MosaicScene[] {
   const { recipe } = model
   const first = filterScene(model)
-  const month = periodUnit(recipe) === "month"
+  const unit = periodUnit(recipe)
   // Weekdays only in whole weeks: elsewhere some come once more than others and look wider.
-  const last = month || recipe.data.periodDays! % 7 === 0 ? [dateScene(model, month ? "month" : "weekday")] : []
+  const last = unit !== "day" || recipe.data.periodDays! % 7 === 0 ? [dateScene(model, unit === "day" ? "weekday" : unit)] : []
   return [...first, ...fieldScenes(model, LIMITS.mosaic.scenes - first.length - last.length, LIMITS.mosaic.columns), ...last]
 }

@@ -10,4 +10,6 @@
 | Patterns in `scripts/check-package.mjs` | [tableau/tableau-plugin](https://github.com/tableau/tableau-plugin), `src/plugin/skills/tableau-data-app-authoring/scripts/package_twbx.py` | `1f81d89d7f613268a28b927967b601d52a2ac6e6` | Apache-2.0 — [licenses/tableau-plugin.LICENSE.txt](licenses/tableau-plugin.LICENSE.txt) | The regular expressions for external origins, package-relative `fetch()` and secret-looking keys, ported to JavaScript. tableau-plugin itself is not bundled; it is a prerequisite. |
 | Color-blindness simulation in `scripts/check-showcase.mjs` | Machado, Oliveira & Fernandes, "A Physiologically-based Model for Simulation of Color Vision Deficiency" (2009) | — | Published matrices (facts) | Deuteranopia and protanopia at severity 1.0. OKLab conversion from Björn Ottosson's public definition. |
 
+`read-excel-file` 9.3.32 (MIT, [catamphetamine/read-excel-file](https://gitlab.com/catamphetamine/read-excel-file)) and `fflate` 0.8.4 (MIT) are devDependencies: `npm run import` reads workbooks with them. Nothing of them gets into a build.
+
 npm dependencies (React, Recharts, Base UI, TanStack Table, d3-hierarchy and others) are installed from npm under their own licenses and are not copied into this project.

@@ -1,7 +1,7 @@
 import { formatPercent, t } from "@/i18n"
 
 import type { DeckRest, SceneFact } from "../data/deck"
-import { dayLabel, displayValue, measure, monthLabel, signed, weekdayLong, withPeriod } from "../format"
+import { displayValue, measure, signed, stepLabel, unitText, weekdayLong, withPeriod } from "../format"
 import { recipe } from "../recipe"
 import { useShowcase } from "../state"
 import { Delta } from "./internal"
@@ -21,7 +21,7 @@ function sceneTitle(fact: SceneFact) {
   if (fact.kind === "net") return kit.deckNet.replace("{measure}", t.showcase.measureTitle)
   if (fact.of === "weekday") return kit.deckWeekday.replace("{name}", weekdayLong(Number(fact.id)))
   if (fact.of === "thing") return kit.deckThing.replace("{name}", displayValue(fact.id))
-  return fact.of === "day" ? kit.deckDay.replace("{name}", dayLabel(fact.id)) : kit.deckMonth.replace("{name}", monthLabel(fact.id, true))
+  return unitText("deck").replace("{name}", stepLabel(fact.id))
 }
 
 /** The one number of the scene, as large as the screen allows. */

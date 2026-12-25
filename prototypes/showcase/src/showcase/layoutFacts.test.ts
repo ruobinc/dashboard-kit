@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
 import { pickText } from "../i18n/messages/pick.ts"
-import { hasFilter, hasSeriesSwitch, LACKS, switchLayouts } from "./layoutFacts.ts"
-import { LAYOUTS, LIMITS, recipeProblems, type LayoutName, type Recipe } from "./recipe.types.ts"
+import { hasFilter, hasSeriesSwitch, LACKS, needsNumbers, switchLayouts } from "./layoutFacts.ts"
+import { LAYOUTS, PERIOD_KEYS, recipeProblems, type LayoutName, type PeriodUnit, type Recipe } from "./recipe.types.ts"
 
 // The facts are written once by hand; the parts and skeletons the screen is built from say whether they are true.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8")
@@ -26,8 +26,11 @@ for (const layout of LAYOUTS)
 test("the pick page fills every number of the needs from LIMITS", () => {
   for (const text of Object.values(pickText))
     for (const layout of LAYOUTS)
-      for (const [, key] of (text.layouts[layout].needs ?? "").matchAll(/\{(\w+)\}/g))
-        assert.equal(typeof (LIMITS as unknown as Record<string, Record<string, unknown>>)[layout][key], "number", `${layout}: ${key}`)
+      for (const unit of Object.keys(PERIOD_KEYS) as PeriodUnit[]) {
+        assert.ok(text.units[unit])
+        for (const [, key] of (text.layouts[layout].needs ?? "").matchAll(/\{(\w+)\}/g))
+          if (key !== "unit") assert.equal(typeof needsNumbers(layout, unit)[key], "number", `${layout}, ${unit}: ${key}`)
+      }
 })
 
 test("the switch holds two or three layouts, the recipe's own among them", () => {
