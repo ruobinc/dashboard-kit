@@ -36,7 +36,7 @@ export function LayoutSwitch() {
           <Toggle
             key={name}
             value={name}
-            className={`h-10 cursor-pointer rounded-full px-3 text-body font-medium whitespace-nowrap text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent short:h-9 portrait:px-2.5 ${spare && LACKS[name].includes("phone") ? "max-lg:hidden" : ""}`}
+            className={`h-10 cursor-pointer rounded-full px-3 text-body font-medium whitespace-nowrap text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-pressed:bg-accent data-pressed:text-on-accent short:h-9 portrait:px-2.5 ${spare && LACKS[name].includes("phone") ? "max-lg:hidden" : ""}`}
           >
             {t.showcaseKit.layouts[name]}
           </Toggle>

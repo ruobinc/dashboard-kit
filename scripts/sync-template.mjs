@@ -1,6 +1,8 @@
 // Copies the two project templates into the setup-dashboard skill:
 //   starter/              → template/            (the standard dashboard)
 //   prototypes/showcase/  → template-showcase/   (the showcase; review/ is left out except RUBRIC.md)
+// The showcase also gets kit-files.json, a print of every file of the kit: in a user's project check:showcase compares
+// the files with it, and fails when anything but the data set was changed (scripts/kit-files.mjs there).
 // The sources are the truth; never edit a template by hand.
 //
 // Usage (from the repository root):
@@ -16,6 +18,8 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { LIST, listOf } from "../prototypes/showcase/scripts/kit-files.mjs"
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const SKILL = "plugins/dashboard-kit/skills/setup-dashboard"
 const PAIRS = [
@@ -24,6 +28,7 @@ const PAIRS = [
     source: "prototypes/showcase",
     target: `${SKILL}/template-showcase`,
     keep: (path) => !path.startsWith("review/") || path === "review/RUBRIC.md",
+    prints: true,
   },
 ]
 const check = process.argv.includes("--check")
@@ -59,11 +64,16 @@ function sync(pair) {
     })
     .sort()
 
-  const existing = listFiles(TARGET)
+  /** What goes into the template, besides the tracked files: written by this script. */
+  const made = pair.prints ? { [LIST]: Buffer.from(listOf(tracked, (path) => readFileSync(join(SOURCE, path)))) } : {}
+  tracked.push(...Object.keys(made))
+  const content = (path) => made[path] ?? readFileSync(join(SOURCE, path))
+
+  const existing = listFiles(TARGET).map((path) => path.split("\\").join("/"))
   const stale = existing.filter((path) => !tracked.includes(path))
   const changed = tracked.filter((path) => {
     try {
-      return !readFileSync(join(TARGET, path)).equals(readFileSync(join(SOURCE, path)))
+      return !readFileSync(join(TARGET, path)).equals(content(path))
     } catch {
       return true
     }
@@ -84,7 +94,7 @@ function sync(pair) {
   for (const path of stale) rmSync(join(TARGET, path))
   for (const path of changed) {
     mkdirSync(dirname(join(TARGET, path)), { recursive: true })
-    writeFileSync(join(TARGET, path), readFileSync(join(SOURCE, path)))
+    writeFileSync(join(TARGET, path), content(path))
   }
   console.log(
     `✓ ${pair.target} synced from ${pair.source}/: ${tracked.length} files (${changed.length} written, ${stale.length} removed)`

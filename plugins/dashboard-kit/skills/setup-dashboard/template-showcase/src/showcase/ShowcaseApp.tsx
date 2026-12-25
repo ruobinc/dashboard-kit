@@ -93,6 +93,12 @@ const RACE_VIEW: ViewSpec = { id: "race", form: "race", by: { field: recipe.data
 /** A goal column, when the recipe has one: each thing's goal to date is marked on its row. */
 const goalField = recipe.data.goal && "field" in recipe.data.goal ? recipe.data.goal.field : null
 
+/**
+ * The layouts that show in every scene, by themselves, what they do. Playing starts with the scene that stands there,
+ * from its beginning; the others move to the next one at once, because there the way from scene to scene is what plays.
+ */
+const PLAYS_ITS_SCENE: readonly LayoutName[] = ["guess", "zipper", "strings", "balloons", "knockout", "balance", "jackbox", "hops", "flow", "trail", "town", "curtain", "cloth"]
+
 /** Time between steps while playing: the whole period in about four seconds, each step long enough to glide. */
 const playStepMs = (steps: number) => Math.max(150, Math.min(450, 4200 / Math.max(1, steps)))
 
@@ -163,6 +169,8 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
   /** Whether the first scene has been left: a scene shows by itself what it does when the screen opens, not at every tab. */
   const [turned, setTurned] = React.useState(false)
   if (scene !== 0 && !turned) setTurned(true)
+  /** Presses of play on a layout that plays its scene: each one starts the chart anew. */
+  const [round, setRound] = React.useState(0)
   const small = useScreen(PHONE)
   const low = useScreen(LOW)
   const narrow = useScreen(NARROW)
@@ -340,7 +348,8 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
   }, [sceneCount, versus, nextOpponent, layout])
   React.useEffect(() => {
     if (!playing || (!sceneCount && !versus)) return
-    const id = window.setInterval(() => (versus ? nextOpponent(1) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : layout === "trail" ? TRAIL_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
+    // With one scene only, playing ends once it has played.
+    const id = window.setInterval(() => (versus ? nextOpponent(1) : sceneCount === 1 ? setPlaying(false) : setScene((s) => (s + 1) % sceneCount)), layout === "drop" ? DROP_SCENE_MS : layout === "guess" ? GUESS_SCENE_MS : layout === "trail" ? TRAIL_SCENE_MS : play ? PLAY_SCENE_MS : SCENE_MS)
     return () => window.clearInterval(id)
   }, [playing, sceneCount, versus, nextOpponent, play, layout])
   const ranked = React.useMemo(() => model?.ranking(filter, Infinity) ?? [], [model, filter])
@@ -433,9 +442,9 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
     setPlaying: (next) => {
       // Play from the end starts again at "compare from".
       if (next && timeline && shownSpan.to >= timeline.last) setSpan({ ...shownSpan, to: Math.min(shownSpan.from + 1, timeline.last) })
-      // A scene bar moves at once, so pressing play shows something.
       if (next && versus) nextOpponent(1)
-      if (next && sceneCount) setScene((s) => (s + 1) % sceneCount)
+      if (next && PLAYS_ITS_SCENE.includes(layout)) setRound((n) => n + 1)
+      else if (next && sceneCount) setScene((s) => (s + 1) % sceneCount)
       setPlaying(next)
     },
     toggleSeries: (series) => {
@@ -492,6 +501,7 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
           ) : layout === "guess" ? (
             state.guess && guessScene && (
               <GuessChart
+                key={round}
                 guess={state.guess.data}
                 scene={guessScene}
                 answer={state.guess.answer}
@@ -500,43 +510,44 @@ function ShowcaseScreen({ look, layout, carried, onCarry, onLayout }: Shown & { 
                 motion={LOOK_MOTION[look]}
                 onAnswer={(answer) => answerGuess(guessScene.id, answer)}
                 onOpen={(id) => setAnswers((all) => (all[id] && !all[id].open ? { ...all, [id]: { ...all[id], open: true } } : all))}
+                onRun={(id) => setAnswers((all) => (all[id]?.open ? { ...all, [id]: { ...all[id], open: false } } : all))}
                 {...sceneTouch}
               />
             )
           ) : layout === "zipper" ? (
             play?.layout === "zipper" && (
-              <ZipperChart pair={play.data.pairs[scene]} unit={play.data.unit} steps={play.data.steps} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
+              <ZipperChart key={round} pair={play.data.pairs[scene]} unit={play.data.unit} steps={play.data.steps} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
             )
           ) : layout === "cards" ? (
             play?.layout === "cards" && <CardsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "strings" ? (
-            play?.layout === "strings" && <StringsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "strings" && <StringsChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} acts={acts} playing={playing} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "balloons" ? (
-            play?.layout === "balloons" && <BalloonsChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "balloons" && <BalloonsChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "droplets" ? (
             play?.layout === "droplets" && <DropletsChart data={play.data} scene={scene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "knockout" ? (
-            play?.layout === "knockout" && <KnockoutChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} shows={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "knockout" && <KnockoutChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} shows={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "balance" ? (
-            play?.layout === "balance" && <BalanceChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "balance" && <BalanceChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "water" ? (
             play?.layout === "water" && <WaterChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "jackbox" || layout === "hops" ? (
             (play?.layout === "jackbox" || play?.layout === "hops") && (
-              <CausesChart key={`${layout} ${play.data.scenes[scene].id}`} kind={layout} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+              <CausesChart key={`${layout} ${play.data.scenes[scene].id} ${round}`} kind={layout} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
             )
           ) : layout === "flow" ? (
-            play?.layout === "flow" && <FlowChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "flow" && <FlowChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "trail" ? (
-            play?.layout === "trail" && <TrailChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "trail" && <TrailChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} opens={!turned || playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "coil" ? (
             play?.layout === "coil" && <CoilChart data={play.data} turn={play.data.turns[scene]} opens={!turned} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "town" ? (
-            play?.layout === "town" && <TownChart key={play.data.scenes[scene].id} scene={play.data.scenes[scene]} opens={!turned || playing} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "town" && <TownChart key={`${play.data.scenes[scene].id} ${round}`} scene={play.data.scenes[scene]} opens={!turned || playing} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "curtain" ? (
-            play?.layout === "curtain" && <CurtainChart key={play.data.scenes[scene].id} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "curtain" && <CurtainChart key={`${play.data.scenes[scene].id} ${round}`} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "cloth" ? (
-            play?.layout === "cloth" && <ClothChart key={play.data.scenes[scene].id} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
+            play?.layout === "cloth" && <ClothChart key={`${play.data.scenes[scene].id} ${round}`} data={play.data} scene={play.data.scenes[scene]} playing={playing} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "dice" ? (
             play?.layout === "dice" && <DiceChart data={play.data} scene={scene} opens={!turned} onScene={setScene} acts={acts} plot={plot} onSay={setSaying} {...sceneTouch} />
           ) : layout === "mosaic" ? (

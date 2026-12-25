@@ -45,6 +45,9 @@ test("a column uses one unit, from its largest value", () => {
   assert.equal(columnFormat(13450, jaYen, false)(40), "<0.1万")
   // From 100 units, a column drops its decimal, like a KPI total.
   assert.deepEqual([25_000_000, 4_300_000].map(columnFormat(25_000_000, jaYen, true)), ["￥2,500万", "￥430万"])
+  // An amount and the one before it, 5% apart, must not read the same.
+  assert.deepEqual([112_900_000, 107_300_000, 8_000_000].map(columnFormat(112_900_000, jaYen, true)), ["￥1.13億", "￥1.07億", "￥0.08億"])
+  assert.equal(columnFormat(1_268_000_000, jaYen, true)(1_268_000_000), "￥12.7億")
   assert.equal(columnFormat(13450, jaYen, false)(-40), ">-0.1万")
 })
 

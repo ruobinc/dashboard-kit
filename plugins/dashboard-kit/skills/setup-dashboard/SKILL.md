@@ -1,6 +1,6 @@
 ---
 name: setup-dashboard
-description: Sets up a new dashboard-kit project by copying a template (the standard starter, or the showcase screen) into a folder, installing it and running its checks. Use when the user asks to start, create or set up a new dashboard project, a showcase or demo screen, or a Tableau Data App dashboard with dashboard-kit.
+description: Sets up a new dashboard-kit project by copying a template (the standard starter, or the showcase screen) into a folder, installing it and running its checks. Use when the user asks to start, create or set up a new dashboard project or a Tableau Data App dashboard with dashboard-kit. For a finished demo screen, with the user's data or without, use the showcase skill, which sets up its own project.
 ---
 
 # Set up a dashboard project
@@ -23,9 +23,10 @@ If the request does not already say, ask with AskUserQuestion:
 | Option | What it is |
 | --- | --- |
 | Standard (Recommended for everyday use) | A dashboard for daily work: KPI cards, charts and tables built from a spec, light and dark, phone to wide screens. |
-| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. You pick one of seventeen layouts and eight looks by touching them with your data, which goes into a short recipe. 1280 px and wider; daily or monthly data. |
+| Showcase | One full-screen demo screen for presentations and workshops: a large chart with views that morph into each other, floating panels, values on hover. You pick a layout and a look by touching them with your data, which goes into a short recipe. 1280 px and wider; daily or monthly data. |
 
-Recommend Showcase when the request is about a demo, a presentation, or impressing customers. Pass
+When the user wants a finished demo screen, with data or without, stop here and use the `dashboard-kit:showcase` skill: it does this
+setup itself. The Showcase template here is for someone who asks only for the empty project. Pass
 `--template=showcase` for it in every command below (the default is standard).
 
 ## 3. Plan
@@ -74,7 +75,7 @@ Tell the user, in their language:
   `npm run example -- web-traffic`, `support-desk` or `hr-monthly` (monthly data) shows the other worked
   examples. To put their own data on it, the `dashboard-kit:showcase` skill (`/dashboard-kit:showcase`) does the
   whole flow in one command.
-- Open Claude Code again **in the project folder** so it reads the project's `CLAUDE.md`; then ask for the
-  dashboard they want. The `dashboard-kit:build-dashboard` skill runs that work.
+- Open Claude Code again **in the project folder** so it reads the project's `CLAUDE.md`. Standard: then ask for the
+  dashboard they want; the `dashboard-kit:build-dashboard` skill runs that work.
 - Publishing to Tableau needs tableau-plugin (the `tableau-data-app-authoring` skill) and a connected Tableau MCP.
 - If the folder is not a Git repository yet, suggest `git init` (do not run it). `.gitignore` is already there.

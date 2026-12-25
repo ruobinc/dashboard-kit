@@ -6,6 +6,7 @@ import { growth, turnOf, wanderer, type Trail, type TrailScene, type Turn } from
 import { dayLabel, displayValue, measure, monthLabel, signed } from "../format"
 import { earlier } from "../plays"
 import { recipe } from "../recipe"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { nameSize } from "./balanceEngine"
@@ -449,7 +450,7 @@ export function TrailChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-trail={scene.id} {...handlers} />
       </Overlay>
       {/* The things and the clock, for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {things.map((o, i) => (
           <li key={o.id}>
             <button type="button" aria-pressed={i === chosen} onClick={() => {
@@ -471,7 +472,7 @@ export function TrailChart({
             {t.showcaseKit.trailLater}
           </button>
         </li>
-      </ul>
+      </KeyList>
     </>
   )
 }

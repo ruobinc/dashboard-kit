@@ -6,9 +6,10 @@ A Claude Code plugin and a starter app that let anyone in the company build high
 
 - `starter/` — dashboard starter built with Vite, React, Tailwind v4 and shadcn/ui (Base UI). It runs inside Tableau as a Data App and queries Tableau data with `queryAsync()`. See [starter/README.md](starter/README.md); third-party notices in [starter/THIRD_PARTY.md](starter/THIRD_PARTY.md).
 - `prototypes/showcase/` — the showcase template: one full-screen demo screen (a large morphing chart, floating panels, values on hover) with eight looks (five light, three dark) the user picks from, and whose data is chosen by a short recipe. See [prototypes/showcase/README.md](prototypes/showcase/README.md) and [SHOWCASE.md](prototypes/showcase/SHOWCASE.md).
-- `plugins/dashboard-kit/` — the Claude Code plugin: the `setup-dashboard` skill (copies the starter or the showcase template into a new project), the `showcase` skill (one command from data to a finished demo screen), the `build-dashboard` workflow skill and the bundled skills it uses (licenses in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
+- `plugins/dashboard-kit/` — the Claude Code plugin: three skills. `showcase` goes from a CSV file to a finished demo screen in one command, `build-dashboard` builds a dashboard for daily work, and `setup-dashboard` copies the starter or the showcase template into a new project (third-party material in [plugins/dashboard-kit/THIRD_PARTY.md](plugins/dashboard-kit/THIRD_PARTY.md)).
 - `.claude-plugin/marketplace.json` — makes this repository a plugin marketplace, so the plugin installs from it.
 - `docs/publish-trial.md` — how to publish the starter to Tableau Cloud once and what to check.
+- `docs/reference-skills.md` — the six skills from other projects that the kit used to carry: where they are, what they were picked for, what is left of them.
 
 ## Showcase templates
 
@@ -178,7 +179,7 @@ Use **Sonnet 5.5 with effort high** in Claude Code. The workflow is written so t
 ## Prerequisites
 
 - Node.js 22.18 or later (tests run TypeScript with Node's built-in type stripping)
-- Network access to ui.shadcn.com (required by `shadcn init` / `shadcn add`)
+- Network access to ui.shadcn.com, only to add a component the starter does not have (`shadcn add`)
 - Claude Code v2.1.281 or later (`.claude/settings.json` uses `"attribution": false`)
 - To publish to Tableau:
   - Tableau Cloud 2026.3.1 or later, with Data Apps (extension packages) allowed on the site, and publishing rights

@@ -6,6 +6,7 @@ import { CLOSE, EVEN, heavier, match, openingPans, weigh, type Balance, type Bal
 import { sum } from "../data/model"
 import { displayValue, measure, withPeriod } from "../format"
 import { BALANCE_MOTION } from "../looks"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { BalanceEngine, balanceFrame, nameSize, type Side } from "./balanceEngine"
@@ -269,7 +270,7 @@ export function BalanceChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-balance={scene.id} {...handlers} />
       </Overlay>
       {/* The weights for the keyboard and a screen reader: a press goes to the lighter pan, or back. */}
-      <ul className="sr-only">
+      <KeyList>
         {things.map((o, i) => (
           <li key={o.id}>
             <button
@@ -286,7 +287,7 @@ export function BalanceChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

@@ -4,6 +4,7 @@ import { formatPercent, t } from "@/i18n"
 
 import { LINED, placeOf, topPlaces, type Coil, type CoilTurn } from "../data/coil"
 import { dayLabel, measure, monthLabel, signed, stepLabel, weekdayLabel, weekdayLong } from "../format"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { disc, stroke } from "./causesPaint"
@@ -253,7 +254,7 @@ export function CoilChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-coil={turn.id} {...handlers} />
       </Overlay>
       {/* The places in the turn, for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {turn.means.map((mean, place) => {
           const step = steps.length - 1 - place
           return (
@@ -271,7 +272,7 @@ export function CoilChart({
             </li>
           )
         })}
-      </ul>
+      </KeyList>
     </>
   )
 }

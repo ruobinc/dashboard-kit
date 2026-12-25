@@ -5,6 +5,7 @@ import { formatDelta, formatNumber, t } from "@/i18n"
 import { bestLag, matchOf, type StringScene, type Strings } from "../data/strings"
 import { displayValue, measure, stepLabel } from "../format"
 import { STRINGS_MOTION } from "../looks"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { fitText, textWidth, type Rect } from "./layout"
@@ -409,7 +410,7 @@ export function StringsChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-strings={scene.id} {...handlers} />
       </Overlay>
       {/* The strings for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {lines.map((l, i) => (
           <li key={l.id}>
             <button
@@ -428,7 +429,7 @@ export function StringsChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

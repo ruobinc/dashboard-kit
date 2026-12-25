@@ -4,6 +4,7 @@ import { formatNumber, formatPercent, t } from "@/i18n"
 
 import { differences, mostUnlike, openingCards, type Cards } from "../data/cards"
 import { displayValue, measure, weekdayLabel, weekdayLong } from "../format"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import { recipe } from "../recipe"
 import type { Saying } from "../state"
@@ -298,7 +299,7 @@ export function CardsChart({
         <canvas ref={canvasRef} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-hidden="true" data-cards={scene.id} {...handlers} />
       </Overlay>
       {/* The cards for the keyboard and a screen reader; a focused card rises from the hand. */}
-      <ul className="sr-only">
+      <KeyList>
         {data.cards.map((c, i) => (
           <li key={c.id}>
             <button
@@ -315,7 +316,7 @@ export function CardsChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

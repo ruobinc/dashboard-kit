@@ -56,6 +56,7 @@ export function GuessChart({
   motion,
   onAnswer,
   onOpen,
+  onRun,
   onTouch,
 }: {
   guess: Guess
@@ -68,6 +69,8 @@ export function GuessChart({
   onAnswer: (answer: GuessAnswer | null) => void
   /** The real line has run to the end, in the scene of this id. */
   onOpen: (id: string) => void
+  /** The real line starts to run, also over a guess that was answered before. */
+  onRun: (id: string) => void
   onTouch: () => void
 }) {
   const { unit, steps, known } = guess
@@ -85,14 +88,14 @@ export function GuessChart({
   /** How far the kit's own line is drawn while playing. */
   const [kit, setKit] = React.useState<{ id: string; share: number } | null>(null)
   /** How far the real line has run. An answered scene stands complete when it comes back; playing runs it again. */
-  const [run, setRun] = React.useState({ id: scene.id, answer, share: answer ? 1 : 0 })
+  const [run, setRun] = React.useState({ id: scene.id, answer, share: answer && !playing ? 1 : 0 })
   if (run.id !== scene.id || run.answer !== answer) setRun({ id: scene.id, answer, share: answer && run.id !== scene.id && !playing ? 1 : 0 })
   const share = answer && run.answer === answer ? run.share : 0
   const open = share === 1
 
-  const done = React.useRef({ onAnswer, onOpen })
+  const done = React.useRef({ onAnswer, onOpen, onRun })
   React.useLayoutEffect(() => {
-    done.current = { onAnswer, onOpen }
+    done.current = { onAnswer, onOpen, onRun }
   })
   const answered = answer !== null
   React.useEffect(() => {
@@ -109,8 +112,11 @@ export function GuessChart({
       setKit(null)
     }
   }, [playing, answered, scene.id, start, pace, reduced])
-  React.useEffect(() => {
-    if (!run.answer || run.share === 1) return
+  // Before the first frame, so the headline never shows the total ahead of the line.
+  React.useLayoutEffect(() => {
+    if (!run.answer) return
+    if (run.share === 1) return done.current.onOpen(run.id)
+    done.current.onRun(run.id)
     const from = performance.now()
     let id = requestAnimationFrame(function tick(at) {
       const k = reduced ? 1 : Math.max(0, Math.min(1, (at - from) / GUESS_MOTION.reveal))

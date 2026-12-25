@@ -542,6 +542,26 @@
   }
 }
 
+/* The keyboard's list of a canvas layout (stage/KeyList.tsx): read by a screen reader, out of sight; the item that has
+   the focus stands above the bottom bar. */
+@layer components {
+  .key-list {
+    @apply pointer-events-none absolute inset-0;
+  }
+  .key-list > li {
+    @apply sr-only top-0 left-0;
+  }
+  .key-list > li:has(:focus-visible) {
+    @apply not-sr-only absolute top-auto bottom-24 left-1/2 flex w-max max-w-[min(90%,40rem)] -translate-x-1/2 items-center gap-2 rounded-panel border border-panel-border bg-panel px-4 py-2 text-body font-medium text-ink ring-2 ring-accent short:bottom-18 portrait:bottom-36;
+  }
+  .key-list button {
+    @apply line-clamp-3 text-left outline-none;
+  }
+  .key-list input {
+    @apply accent-accent outline-none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

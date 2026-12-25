@@ -6,8 +6,8 @@ argument-hint: "[path to a CSV file] [what the demo is for]"
 
 # Showcase: data in, demo screen out
 
-One command, **two stops**: when the user picks on the pick page, and when the screen is finished. Ask nothing else unless
-this file says so. Talk in the user's language; write every file in English.
+One command, **two stops**: when the user picks on the pick page, and when the screen is finished. Before them there is at most one
+question: step 1, only when the purpose or what to show is missing. Ask nothing else. Talk in the user's language; write every file in English.
 
 Paths below: `PLUGIN` is `${CLAUDE_PLUGIN_ROOT}`; `PROJECT` is the showcase project folder.
 
@@ -60,8 +60,13 @@ Read `PROJECT/SHOWCASE.md` in full and follow it over this file. Then:
    Then order the other views as a presenter would tell them;
    the deck shows them in that order. When fields nest (region, country, store), give each step its own view: the split map
    is made of them.
+   `recipe.ts` comes filled in for sample data: write every role, KPI and view anew, and take out `data.goal`, `data.filterOrder`, `whatIf` and `versus`
+   unless the user's data and words ask for them (SHOWCASE.md section 6).
    Keep the `look` that `recipe.ts` came with and name no `layout` and no `switcher` for now: one recipe serves every layout.
-3. Run `npm run check:showcase` and fix the four files until it passes.
+3. Run `npm run check:showcase` and fix the four files until it passes. When it says that a file of the kit was changed (rule 11), copy that
+   file back from `PLUGIN/skills/setup-dashboard/template-showcase/` and solve it in the four files; when it says that the last month
+   is not over yet, take that month's rows out of `data/showcase.csv` now and say so at stop 1; when that month only looks cut off, ask
+   with the question of stop 1. Rows that change after `npm run pick` need `npm run pick` again: the order may change with them.
 
 ## 4. The pick page → stop 1
 
@@ -120,10 +125,10 @@ with an error when that one is taken; then start it with `npm run dev -- --port 
    the page answers it, and that both can be kept with buttons. When none answers it, say that.
 
 Then **stop** and ask with AskUserQuestion: "Which one?" with "I decided on the page (Recommended)" first and then the
-recommended layouts by name, for someone who would rather answer here. Add the currency question to the same call when step 1 left it
-open. Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
+recommended layouts by name, for someone who would rather answer here. Two questions go into the same
+call when they are open: the **currency** (step 1), and whether to leave out a **last month that looks cut off** (step 3). Never pick for the user. When a column is wrong, fix the four files, run `check:showcase` and `npm run pick` again, and ask again.
 
-If the user cannot open the address (a cloud session, a phone), take a screenshot of the pick page with `?locale=` set to their
+If the user cannot open the address (a cloud session, a phone), take a screenshot of the pick page (the cards get their pictures one after another: wait about 12 seconds) with `?locale=` set to their
 language, show it, and let them answer by name.
 
 Write the answer into the recipe:
@@ -131,8 +136,10 @@ Write the answer into the recipe:
 - Decided on the page: `npm run pick -- --apply`. If it says that nothing was picked, the button was not pressed: ask once.
 - Answered by name: `npm run pick -- --layout <layout> --look <look>`; without a look named, the first one of the "Looks" line.
 
-Read only the chosen look's `looks/<name>.md`. When it advises against the user's purpose, say so in one line and go on. Run `npm run check:showcase` again: it compares the numbers of the chosen layout,
-and of every one behind a button, with the CSV. When the Timeline is among them, also decide `whatIf` (SHOWCASE.md section 6): add it with the
+Read the pages that the command names: `layouts/<name>.md` of the chosen layout and of every one behind a button (what it takes from the
+recipe, how it is touched, what to tell the user), and the chosen look's `looks/<name>.md`. Where the four files do not yet do what a page asks (the length of a name, a title without the
+total, the order of a field), change them now. When it advises against the user's purpose, say so in one line and go on. Run `npm run check:showcase` again: it compares the numbers of the chosen layout,
+and of every one behind a button, with the CSV. When the Timeline is among them, also decide `whatIf` (`layouts/timeline.md`): add it with the
 fields that move with the measure when an assumption makes sense for the data, or leave it out.
 
 ## 5. Finish
@@ -140,7 +147,7 @@ fields that move with the measure when an assumption makes sense for the data, o
 1. Every command in the Checks table of `PROJECT/CLAUDE.md`. All must pass. Act on the notes `check:showcase`
    prints (shorten a name; choose a field with fewer values).
 2. With the dev server running (keep it running until the user is done: the report links to it):
-   `npm run shots -- --out qa-screenshots/showcase` (add `--url <address>` when the server is not on port 3000). If Playwright is missing,
+   `npm run shots -- --out qa-screenshots/showcase` (add `--url <address>` when the server is not on port 3000). With buttons, every other layout gets a folder of its own there. If Playwright is missing,
    take the screenshots another way (built-in browser, agent-browser), or ask the user to open the page. Open
    every image.
 3. Open the sample image of the chosen layout and look (`looks/<look>.png`, or `looks/<look>.<layout>.png`) next to yours and score with `PROJECT/review/RUBRIC.md`. Pass: every item 4
@@ -149,7 +156,7 @@ fields that move with the measure when an assumption makes sense for the data, o
 
 ## 6. Completion report → stop 2
 
-In the user's language: the live link (the address of the dev server), the screenshots (attach them), what each view
+In the user's language: the live link (the address of the dev server), the screenshots (attach them), what each scene of the chosen layouts
 shows in one line, the check results, the score table with evidence, the notes from `check:showcase`, and
 anything under 4 after two rounds as a remaining issue. Say which dates of the file the screen leaves out, when it does. When the screen has no buttons to switch layouts, suggest **one**
 second layout in one sentence: the first of the pick page's list that answers what the chosen one cannot (`LACKS` in
@@ -166,7 +173,8 @@ the change, run the checks again, and show the new screenshots. Layouts, looks a
 | "Take the buttons away" | `npm run pick -- --switch none` |
 | "Show me the others again" | `npm run pick` with the words of step 4 again, and the link to the pick page |
 
-Take the new screenshots into a folder of their own, so the earlier ones stay, and score again only what the change touches. When a change leaves a layout, say what leaves the screen with it: the goal and the What-if are only in the Timeline, and a filter tab
+A new layout has a page of its own to read first (`layouts/<name>.md`; the command names it).
+Take the new screenshots into a folder of their own, so the earlier ones stay, and score again only what the change touches. When a change leaves a layout, say what leaves the screen with it, above all when no layout that stays answers what the user first asked for (then offer to keep both with buttons): the goal and the What-if are only in the Timeline, and a filter tab
 comes off where a layout has none (the screen says so too). Keep them in the recipe, for a way back.
 
 Publishing as a Tableau Data App is optional: when the user asks, hand over to the `tableau-data-app-authoring`

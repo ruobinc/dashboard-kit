@@ -23,7 +23,7 @@ export function ViewSwitcher() {
         <Toggle
           key={id}
           value={id}
-          className="h-10 flex-1 rounded-full text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent data-pressed:bg-accent data-pressed:text-on-accent"
+          className="h-10 flex-1 rounded-full text-body font-medium text-ink-muted outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-pressed:bg-accent data-pressed:text-on-accent"
         >
           {t.showcase.views[id]}
         </Toggle>

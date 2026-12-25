@@ -6,6 +6,7 @@ import { ballOf, hardest, passing, sameGate, stopped, widest, type Flow, type Fl
 import { OTHER } from "../data/model"
 import { displayValue, measure } from "../format"
 import { levelName } from "../plays"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { chipAt, chipRow, drawChips, drawName } from "./canvasText"
@@ -358,7 +359,7 @@ export function FlowChart({
         <canvas ref={canvasRef} className="block size-full cursor-pointer touch-none" aria-hidden="true" data-flow={scene.id} {...handlers} />
       </Overlay>
       {/* The bars, for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {scene.columns.flatMap((c, column) =>
           c.nodes.map((n, node) => (
             <li key={`${column} ${n.id}`}>
@@ -375,7 +376,7 @@ export function FlowChart({
             </li>
           ))
         )}
-      </ul>
+      </KeyList>
     </>
   )
 }

@@ -6,6 +6,7 @@ import { mainParts, openingThing, without, type Causes, type CausesScene } from 
 import { displayValue, measure, signed } from "../format"
 import { CAUSES_MOTION } from "../looks"
 import { recipe } from "../recipe"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { chipAt, chipRow, drawChips } from "./canvasText"
@@ -265,7 +266,7 @@ export function CausesChart({
       </Overlay>
       {/* The things, and the open one's parts, for the keyboard and a screen reader. */}
       {open && (
-        <ul className="sr-only">
+        <KeyList>
           {things[open.thing].parts.map((o, i) => (
             <li key={o.id}>
               <button type="button" aria-pressed={!open.out.includes(i)} onClick={press(() => toggle(i))}>
@@ -278,9 +279,9 @@ export function CausesChart({
               {t.showcaseKit.causesBack}
             </button>
           </li>
-        </ul>
+        </KeyList>
       )}
-      <ul className="sr-only">
+      <KeyList>
         {things.map((o, i) => (
           <li key={o.id}>
             <button type="button" aria-pressed={open?.thing === i} onClick={press(() => show(i))}>
@@ -288,7 +289,7 @@ export function CausesChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
     </>
   )
 }

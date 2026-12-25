@@ -7,6 +7,7 @@ import { sum } from "../data/model"
 import { above, type Water, type WaterScene } from "../data/water"
 import { displayValue, measure, stepLabel } from "../format"
 import { WATER_MOTION } from "../looks"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { drawName } from "./canvasText"
@@ -318,19 +319,25 @@ export function WaterChart({
         <canvas ref={canvasRef} className="block size-full cursor-ns-resize touch-none" aria-hidden="true" data-water={scene.id} {...handlers} />
       </Overlay>
       {/* The level for the keyboard and a screen reader. */}
-      <input
-        type="range"
-        className="sr-only"
-        aria-label={t.showcaseKit.waterLevel}
-        aria-valuetext={measure.full(level)}
-        min={0}
-        max={100}
-        value={Math.round((level / most) * 100)}
-        onChange={(ev) => {
-          onTouch()
-          to((Number(ev.target.value) / 100) * most)
-        }}
-      />
+      <KeyList>
+        <li>
+          <input
+            type="range"
+            aria-label={t.showcaseKit.waterLevel}
+            aria-valuetext={measure.full(level)}
+            min={0}
+            max={100}
+            value={Math.round((level / most) * 100)}
+            onChange={(ev) => {
+              onTouch()
+              to((Number(ev.target.value) / 100) * most)
+            }}
+          />
+          <span aria-hidden="true">
+            {t.showcaseKit.waterLevel}: {measure.full(level)}
+          </span>
+        </li>
+      </KeyList>
     </>
   )
 }

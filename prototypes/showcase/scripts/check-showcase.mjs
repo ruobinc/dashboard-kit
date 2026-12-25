@@ -18,12 +18,14 @@
 //      blindness); no backdrop-blur outside FloatingPanel. Every look in looks.ts has a block
 //      in globals.css, a looks/<name>.md of at most 8 KB (front matter: name, title, tone,
 //      summary, keywords; tone matches the stage), and a sample image per layout
-//      in recipe.types.ts LAYOUTS (looks/<name>.png for the stage, looks/<name>.<layout>.png); at least one light and one dark look.
+//      in recipe.types.ts LAYOUTS (looks/<name>.png for the stage, looks/<name>.<layout>.png), and every layout a
+//      layouts/<name>.md of at most 8 KB; at least one light and one dark look.
 //   8  recipe.ts names a known look and passes recipeProblems() (fields from
 //      fields.ts, period, view and KPI limits; see SHOWCASE.md); fields.ts lists the same
 //      keys for CSV and Tableau; the period texts use {days} or {months} to match the recipe.
 //   9  SVG geometry attributes (x, y, width, height, rx, r, cx, cy, ...) and setAttribute
 //      of them only in src/showcase/chart/ and the ShareBar file (parts/internal.tsx).
+//  11  In a user's project the kit's own files are as they came (scripts/kit-files.mjs).
 //  10  When data/showcase.csv exists, the recipe runs on it: a detail with several
 //      values per bucket, a previous period the data misses or covers only in part, dates that do not fit the period
 //      (monthly dates with periodDays, a missing or partial month) fail; folds are printed
@@ -41,6 +43,7 @@ import { join, relative } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 import { isMain } from "./is-main.mjs"
+import { kitFileProblems, LIST } from "./kit-files.mjs"
 import { CLAIMS, reconcile } from "./reconcile.mjs"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
@@ -339,7 +342,7 @@ async function main() {
 
   const declared = read("src/showcase/looks.ts").match(/LOOKS = \[([^\]]*)\]/)?.[1].match(/"([\w-]+)"/g)?.map((s) => s.slice(1, -1)) ?? []
   if (declared.join() !== names.join()) problems.push(`looks.ts lists [${declared}] but globals.css defines [${names}]`)
-  problems.push(...lookFileProblems(names, palettes))
+  problems.push(...lookFileProblems(names, palettes), ...layoutPageProblems())
   const darkSides = [...(read("src/globals.css").match(/^((?:\[data-look="[\w-]+"\],? ?)+)\{\n  --side-a: color-mix/m)?.[1] ?? "").matchAll(/"([\w-]+)"/g)].map((m) => m[1])
   const darkLooks = names.filter((n) => /^#[0-9a-f]{6}$/.test(palettes[n].stage ?? "") && luminance(palettes[n].stage) < 0.2)
   if ([...darkSides].sort().join() !== [...darkLooks].sort().join())
@@ -363,13 +366,17 @@ async function main() {
   // Rule 8: recipe.ts
   problems.push(...(await recipeFileProblems(names)))
 
+  // Rule 11: the kit's own files
+  problems.push(...kitFileProblems(root))
+
   if (process.argv.includes("--report")) report(palettes)
   if (problems.length) {
     console.error(`check:showcase found ${problems.length} problem(s):\n- ${problems.join("\n- ")}`)
     process.exit(1)
   }
   const rule10 = existsSync(join(root, "data/showcase.csv")) ? "rules 1–3 and 5–10" : "rules 1–3 and 5–9 (rule 10 skipped: no data/showcase.csv)"
-  console.log(`check:showcase OK — ${rule10}; ${names.length} looks (${names.join(", ")}), recipe.ts valid.`)
+  const rule11 = existsSync(join(root, LIST)) ? ", and 11" : ""
+  console.log(`check:showcase OK — ${rule10}${rule11}; ${names.length} looks (${names.join(", ")}), recipe.ts valid.`)
 }
 
 /** Front matter of a look file: `key: value` lines; `keywords` is a comma-separated list. */
@@ -422,6 +429,17 @@ export function lookFileProblems(names, looks, readFile = (p) => (existsSync(joi
   return problems
 }
 
+/** Rule 7: one page per layout, for whoever builds with it (layouts/<name>.md). */
+export function layoutPageProblems(layouts = layoutNames(), readFile = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : null)) {
+  return layouts.flatMap((layout) => {
+    const file = `layouts/${layout}.md`
+    const text = readFile(file)
+    if (text === null) return [`${file} is missing`]
+    const size = Buffer.byteLength(text)
+    return size > LOOK_FILE_MAX_BYTES ? [`${file} is ${size} bytes; keep it at most ${LOOK_FILE_MAX_BYTES}`] : []
+  })
+}
+
 /** Rule 8: the recipe's look and data choices. */
 export async function recipeFileProblems(paletteNames) {
   const problems = []
@@ -437,6 +455,8 @@ export async function recipeFileProblems(paletteNames) {
   const fromRecipe = recipeProblems(recipe, csv)
   problems.push(...fromRecipe.map((p) => `recipe.ts: ${p}`))
   for (const note of summingNotes(recipe)) console.log(`note: src/showcase/recipe.ts: ${note}`)
+  // The retail example's goal, left behind on other data, would be a goal nobody set.
+  if (recipe.data.goal?.total === 1_550_000 && existsSync(join(root, "data/showcase.csv"))) problems.push("recipe.ts: goal is the one of the retail example; take it out, or write the user's own")
   const { showcaseText } = await import(pathToFileURL(join(root, "src/i18n/messages/showcase.ts")).href)
   problems.push(...periodTextProblems(showcaseText, periodUnit(recipe)).map((p) => `src/i18n/messages/showcase.ts: ${p}`))
   const shown = { views: recipe.views.map((v) => v.id), kpis: recipe.kpis.map((k) => k.id), series: [], tabs: [] }
@@ -685,6 +705,38 @@ function asked(query, run) {
   return answers.get(key)
 }
 
+/** Below this share of the lowest month before it, a last month looks cut off. */
+const CUT_OFF = 0.6
+
+/**
+ * Data with one date a month does not say whether its last month is over; then the screen would compare a part with whole
+ * months. A note when the calendar or the figures speak against it. (Daily dates tell it themselves: ShowcaseModel.dateProblems.)
+ */
+export function lastMonthNote(records, dateColumn, measureColumn, today = new Date()) {
+  const months = new Map()
+  for (const r of records) {
+    const date = String(r[dateColumn] ?? "")
+    if (!date) continue
+    const month = date.slice(0, 7)
+    const m = months.get(month) ?? { dates: new Set(), rows: 0, total: 0 }
+    m.dates.add(date.slice(0, 10))
+    m.rows++
+    m.total += Number(r[measureColumn] ?? 0) || 0
+    months.set(month, m)
+  }
+  const names = [...months.keys()].sort()
+  const name = names.at(-1)
+  if (!name || months.get(name).dates.size > 1) return null
+  const ask = "Ask the user whether it is whole; if not, take its rows out of data/showcase.csv and say so"
+  const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`
+  if (name >= now) return `the last month, ${name}, is not over yet, and would be compared with whole months. Take its rows out of data/showcase.csv before the pick page, and say so`
+  const before = names.slice(-13, -1).map((m) => months.get(m))
+  const last = months.get(name)
+  const low = (key) => before.every((m) => m[key] > 0) && last[key] < CUT_OFF * Math.min(...before.map((m) => m[key]))
+  if (before.length >= 3 && (low("total") || low("rows"))) return `the last month, ${name}, is far below every month before it, as if it were cut off. ${ask}`
+  return null
+}
+
 /** How the project's rows (projectRecords) fit the recipe and its layout. A note about the layout itself starts with the layout's name. */
 export async function dataFit(recipe, fields, shown = {}) {
   const load = (p) => import(pathToFileURL(join(root, p)).href)
@@ -706,6 +758,8 @@ export async function dataFit(recipe, fields, shown = {}) {
   shown.series = model.series
   shown.tabs = model.filterValues
   const { errors, notes } = model.dataProblems()
+  const running = recipe.data.periodMonths ? lastMonthNote(records, fields[recipe.data.date], fields[recipe.data.measure.field]) : null
+  if (running) notes.push(running)
   if (recipe.layout === "particles") {
     const { fieldScenes } = await load("src/showcase/data/particles.ts")
     const { OTHER, sum } = await load("src/showcase/data/model.ts")

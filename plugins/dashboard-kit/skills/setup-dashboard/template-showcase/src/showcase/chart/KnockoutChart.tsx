@@ -7,6 +7,7 @@ import { left, moves, nextPart, places, type Knockout, type KnockoutScene, type 
 import { displayValue, measure } from "../format"
 import { KNOCKOUT_MOTION } from "../looks"
 import { LIMITS } from "../recipe.types"
+import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { chipAt, chipRow, drawChips, drawName } from "./canvasText"
@@ -269,7 +270,7 @@ export function KnockoutChart({
         <canvas ref={canvasRef} className="block size-full cursor-ew-resize touch-none" aria-hidden="true" data-knockout={scene.id} {...handlers} />
       </Overlay>
       {/* The parts and the towers for the keyboard and a screen reader. */}
-      <ul className="sr-only">
+      <KeyList>
         {parts.map((name, p) => (
           <li key={name}>
             <button
@@ -286,7 +287,7 @@ export function KnockoutChart({
             </button>
           </li>
         ))}
-      </ul>
+      </KeyList>
       <ol className="sr-only">
         {places(towers, new Set(out))
           .map((place, i) => ({ place, i }))

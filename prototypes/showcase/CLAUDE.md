@@ -23,7 +23,7 @@ To build or change the dashboard, use the `dashboard-kit:showcase` skill; it hol
 
 ## Language
 
-- Write every file in English: code, comments, docs, `docs/dashboard-spec.md`, commit messages.
+- Write every file in English: code, comments, docs, commit messages.
 - Talk with the user in the user's language.
 
 ## Checks
