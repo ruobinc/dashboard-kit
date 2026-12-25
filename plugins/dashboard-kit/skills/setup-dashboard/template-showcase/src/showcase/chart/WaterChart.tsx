@@ -253,7 +253,8 @@ export function WaterChart({
     onSay({
       lead: lead.replace("{value}", `${own ? `${own} ` : ""}${measure.short(level)}`),
       value: (scene.kind === "day" ? k.waterCountDays : scene.kind === "month" ? k.waterCountMonths : k.waterCount).replace("{count}", String(list.length)).replace("{all}", String(peaks.length)),
-      note: notes.join(" · "),
+      note: notes[0],
+      more: notes.slice(1),
     })
   }, [dry, peaks, names, scene, level, own, data, onSay])
 

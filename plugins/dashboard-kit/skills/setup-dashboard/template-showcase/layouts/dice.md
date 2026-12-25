@@ -2,7 +2,7 @@
 
 ## What it shows
 
-Every thing is a dot in a box; one face shows two of its numbers (size, growth, the ratio KPIs, shares of the `series`). **Push the box** sideways or up and it rolls: another number comes to the front, and the headline says whether the two go together, and whether they still do within one color. It opens on the size and what goes with it best.
+Every thing is a dot in a box; one face shows two of its numbers (size, growth, the ratio KPIs, shares of the `series`). **Push the box** sideways or up and it rolls: another number comes to the front, and the headline says whether the two go together, and whether they still do within one color. It opens on the size and what goes with it best. When a few far-out values would push the rest into a corner, the crowded end of that axis is drawn out; the marks along it, one for each even step of the value, show it, and the order of the things stays.
 
 ## Fits when
 

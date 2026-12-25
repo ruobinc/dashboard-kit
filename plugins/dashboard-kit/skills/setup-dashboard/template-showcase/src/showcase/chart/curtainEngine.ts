@@ -52,7 +52,7 @@ export class CurtainEngine implements CanvasEngine {
     this.scale = (strip.width / 2 / Math.max(...things.flatMap((o) => o.cells.map((c) => Math.abs(c.change))))) * 0.96
     const most = Math.max(...things.map((o) => o.now))
     const many = things.length > 14
-    const large = Math.min(this.lane * (many ? 0.15 : 0.21), small ? (many ? 6 : 10) : many ? 12 : 19)
+    const large = Math.min(this.lane * (many ? 0.19 : 0.23), small ? (many ? 6 : 10) : many ? 15 : 24)
     this.strings.forEach((s) => (s.radius = Math.max(small ? 3.2 : 4, large * Math.sqrt(things[s.thing].now / most))))
     const room = this.lane * (upright ? 0.32 : FILL)
     parts.forEach((_, part) => {

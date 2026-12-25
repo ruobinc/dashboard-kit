@@ -64,7 +64,7 @@ export function ClothChart({
     const edge = small ? 14 : 28
     return {
       small,
-      head: small ? 34 : 56,
+      head: small ? 20 : 32,
       foot: (small ? 34 : 50) + (lines - 1) * 14,
       area: { x: plot.x + edge, y: plot.y, width: plot.width - 2 * edge, height: plot.height - strip - (small ? 4 : 10) },
       strip: { x: plot.x + 8, y: plot.y + plot.height - strip, width: plot.width - 16, height: strip },
@@ -147,7 +147,6 @@ export function ClothChart({
           write(g, ink, "→", x, y, small ? 12 : 17, color("--on-accent"), { weight: 700 })
         }
       }
-      write(g, ink, off ? t.showcaseKit.clothZero : t.showcaseKit.clothIs, plot.x + (small ? 12 : 24), plot.y + (small ? 6 : 10), small ? 11 : 14, muted, { align: "left", weight: 500 })
       if ((off ? e.out.at > 0.9 : e.out.at < 0.004) && !chosen) {
         // Those that stand out most are named, under the cloth too.
         const taken: Rect[] = []
@@ -213,14 +212,14 @@ export function ClothChart({
     const k = t.showcaseKit
     if (chosen) {
       const f = figures(chosen)
-      return onSay({ lead: off ? k.clothOut.replace("{name}", names[chosen.thing]).replaceAll("{part}", partNames[chosen.part]) : cellText(names[chosen.thing], partNames[chosen.part]), value: off ? f.own : f.all, note: (off ? k.clothBare : k.clothCell).replace("{all}", f.all).replace("{shared}", f.shared).replace("{own}", f.own).replace("{part}", partNames[chosen.part]) })
+      return onSay({ lead: off ? k.clothOut.replace("{name}", names[chosen.thing]).replaceAll("{part}", partNames[chosen.part]) : cellText(names[chosen.thing], partNames[chosen.part]), value: off ? f.own : f.all, note: (off ? k.clothBare : k.clothCell).replace("{all}", f.all).replace("{shared}", f.shared).replace("{own}", f.own).replace("{part}", partNames[chosen.part]), more: [off ? k.clothZero : k.clothIs] })
     }
     if (off) {
       const [o] = most
       const c = { change: things[o.thing].cells[o.part].change, shared: apart(data, scene, o.thing, o.part).shared }
-      return onSay({ lead: k.clothOut.replace("{name}", names[o.thing]).replaceAll("{part}", partNames[o.part]), value: figures(c).own, note: k.clothOwn.replace("{all}", figures(c).all) })
+      return onSay({ lead: k.clothOut.replace("{name}", names[o.thing]).replaceAll("{part}", partNames[o.part]), value: figures(c).own, note: k.clothOwn.replace("{all}", figures(c).all), more: [k.clothZero] })
     }
-    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.clothKey.replaceAll("{part}", partNames[leading(parts)]) })
+    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.clothIs, more: [k.clothKey.replaceAll("{part}", partNames[leading(parts)])] })
   }, [data, scene, things, parts, names, partNames, chosen, off, most, onSay])
 
   const handlers = usePress({

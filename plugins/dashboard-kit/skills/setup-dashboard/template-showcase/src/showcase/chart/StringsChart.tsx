@@ -11,7 +11,7 @@ import type { Saying } from "../state"
 import { fitText, textWidth, type Rect } from "./layout"
 import { RowsTooltip } from "./RowsTooltip"
 import { clamp } from "./spring"
-import { POINTS, StringsEngine, stringsFrame, type Wire } from "./stringsEngine"
+import { drawn, farOut, POINTS, StringsEngine, stringsFrame, type Wire } from "./stringsEngine"
 import { useCanvas, type Point } from "./useCanvas"
 import { usePress } from "./usePress"
 
@@ -72,7 +72,7 @@ export function StringsChart({
       const color = (name: string) => css.getPropertyValue(name)
       const [accent, first, second, ink] = ["--accent", "--series-1", "--series-2", "--ink"].map(color)
       const points = (w: Wire, i: number) =>
-        Array.from({ length: POINTS }, (_, j) => ({ x: e.frame.x + (j / (POINTS - 1)) * e.frame.width + w.shift.at, y: w.y.at - shapeAt(i, j) * w.size + w.u[j] * Math.min(1, w.size / 18 + 0.25) }))
+        Array.from({ length: POINTS }, (_, j) => ({ x: e.frame.x + (j / (POINTS - 1)) * e.frame.width + w.shift.at, y: w.y.at - drawn(shapeAt(i, j)) * w.size + w.u[j] * Math.min(1, w.size / 18 + 0.25) }))
       const draw = (list: Point[]) => {
         g.beginPath()
         list.forEach((p, j) => (j ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)))
@@ -138,7 +138,7 @@ export function StringsChart({
         g.globalAlpha = 1
         g.fillStyle = ink
         g.beginPath()
-        g.arc(e.frame.x + hot.step * e.stepWidth + w.shift.at, w.y.at - lines[hot.wire].shape[hot.step] * w.size, 4.5, 0, 2 * Math.PI)
+        g.arc(e.frame.x + hot.step * e.stepWidth + w.shift.at, w.y.at - drawn(lines[hot.wire].shape[hot.step]) * w.size, 4.5, 0, 2 * Math.PI)
         g.fill()
       }
     },
@@ -241,7 +241,9 @@ export function StringsChart({
     const span = (lag: number) => Math.abs(lag) === 1 ? (data.unit === "month" ? k.stringsOneMonth : k.stringsOneDay) : (data.unit === "month" ? k.stringsMonths : k.stringsDays).replace("{n}", String(Math.abs(lag)))
     const without = (data.unit === "day" ? k.stringsWithoutDays : k.stringsWithoutMonths) + (scene.shared ? k.stringsWithoutShared : "")
     const { best } = scene
-    if (!now) return onSay({ lead: k.stringsLead, value: best ? names[best.a] + k.stringsAnd + names[best.b] : k.stringsNoneAtAll, note: `${k.stringsKey} · ${without}` })
+    const lay = data.unit === "day" ? k.stringsLayDays : k.stringsLayMonths
+    const far = lines.some((l) => l.shape.some(farOut)) ? [k.stringsFar] : []
+    if (!now) return onSay({ lead: k.stringsLead, value: best ? names[best.a] + k.stringsAnd + names[best.b] : k.stringsNoneAtAll, note: k.stringsKey, more: [without, ...far] })
     if (now.kind === "rang") {
       const like = answers(now.wire)
         .map((s, i) => ({ ...s, i }))
@@ -252,7 +254,8 @@ export function StringsChart({
       return onSay({
         lead: k.stringsLike.replace("{name}", names[now.wire]),
         value: like.length ? name(like[0]) + more : k.stringsNone,
-        note: `${like.length ? `${k.stringsMatch.replace("{value}", figure(like[0].match))}${k.stringsScale} · ` : ""}${without} · ${data.unit === "day" ? k.stringsLayDays : k.stringsLayMonths}`,
+        note: like.length ? `${k.stringsMatch.replace("{value}", figure(like[0].match))}${k.stringsScale}` : lay,
+        more: [without, ...far, ...(like.length ? [lay] : [])],
       })
     }
     const { a, b, lag } = now
@@ -264,18 +267,20 @@ export function StringsChart({
       return onSay({
         lead: both(lag === 0 ? k.stringsPair : k.stringsThan),
         value: lag === 0 ? (data.unit === "day" ? k.stringsSameDay : k.stringsSameMonth) : (lag > 0 ? k.stringsBefore : k.stringsAfter).replace("{count}", span(lag)),
-        note: `${near} · ${k.stringsGlow} · ${k.stringsCause}`,
+        note: near,
+        more: [k.stringsGlow, k.stringsCause, without, ...far],
       })
     onSay({
       lead: both(lag === 0 ? k.stringsPair : k.stringsLaid).replace("{count}", span(lag)),
       value: k.stringsUnlike,
-      note: `${near} · ${top.match >= data.least && top.lag !== lag ? (top.lag === 0 ? k.stringsBetterSame : k.stringsBetter).replace("{count}", span(top.lag)).replace("{value}", figure(top.match)) : k.stringsChance}`,
+      note: near,
+      more: [top.match >= data.least && top.lag !== lag ? (top.lag === 0 ? k.stringsBetterSame : k.stringsBetter).replace("{count}", span(top.lag)).replace("{value}", figure(top.match)) : k.stringsChance, without, ...far],
     })
   }, [now, names, lines, data, scene, answers, onSay])
 
   const spotOf = (e: StringsEngine, i: number, step: number): Rect => ({
     x: e.frame.x + step * e.stepWidth + e.wires[i].shift.at - 6,
-    y: e.wires[i].y.at - lines[i].shape[step] * e.wires[i].size - 6,
+    y: e.wires[i].y.at - drawn(lines[i].shape[step]) * e.wires[i].size - 6,
     width: 12,
     height: 12,
   })
@@ -283,7 +288,7 @@ export function StringsChart({
     const e = engine.current
     if (!p || !e || p.y < e.frame.top - 10 || p.y > e.frame.top + e.frame.height + 10) return null
     const steps = (i: number) => clamp(Math.round((p.x - e.frame.x - e.wires[i].shift.at) / e.stepWidth), 0, count - 1)
-    const far = (w: Wire, i: number) => (p.x < e.frame.x - 6 ? Math.abs(w.y.at - p.y) : Math.min(Math.abs(w.y.at - lines[i].shape[steps(i)] * w.size - p.y), Math.abs(w.y.at - p.y) + 3))
+    const far = (w: Wire, i: number) => (p.x < e.frame.x - 6 ? Math.abs(w.y.at - p.y) : Math.min(Math.abs(w.y.at - drawn(lines[i].shape[steps(i)]) * w.size - p.y), Math.abs(w.y.at - p.y) + 3))
     const wire = e.wires.map((w, i) => ({ i, d: far(w, i) })).sort((x, y) => x.d - y.d)[0]
     return wire.d < Math.max(24, e.frame.height / e.wires.length / 2) ? { wire: wire.i, step: steps(wire.i), spot: spotOf(e, wire.i, steps(wire.i)) } : null
   }

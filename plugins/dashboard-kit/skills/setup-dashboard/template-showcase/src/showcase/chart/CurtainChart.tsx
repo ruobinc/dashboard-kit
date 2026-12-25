@@ -226,7 +226,7 @@ export function CurtainChart({
       // The part that they moved most.
       const part = leading(parts.map((p, i) => ({ id: p.id, change: over(out, i) })))
       const whom = out.length > 2 ? k.curtainMany.replace("{count}", String(out.length)) : out.map((i) => names[i]).join(k.knockoutAnd)
-      return onSay({ lead: k.curtainOut.replace("{names}", whom).replace("{part}", partNames[part]), value: change(left.reduce((s, o) => s + o.cells[part].change, 0)), note: `${k.curtainWas.replace("{value}", change(parts[part].change)).replace("{names}", whom).replace("{own}", change(Math.round(parts[part].change) - Math.round(left.reduce((s, o) => s + o.cells[part].change, 0))))} · ${verdictText(left, part)} · ${k.curtainBack}` })
+      return onSay({ lead: k.curtainOut.replace("{names}", whom).replace("{part}", partNames[part]), value: change(left.reduce((s, o) => s + o.cells[part].change, 0)), note: `${k.curtainWas.replace("{value}", change(parts[part].change)).replace("{names}", whom).replace("{own}", change(Math.round(parts[part].change) - Math.round(left.reduce((s, o) => s + o.cells[part].change, 0))))}`, more: [verdictText(left, part), k.curtainBack] })
     }
     if (picked.length === 2) {
       const [a, b] = picked
@@ -237,10 +237,10 @@ export function CurtainChart({
     if (picked.length === 1) {
       const o = things[picked[0]]
       const part = leading(o.cells.map((c, i) => ({ id: parts[i].id, change: c.change })))
-      return onSay({ lead: leadText(names[picked[0]]), value: change(o.change), note: `${k.gridMost.replace("{name}", partNames[part]).replace("{value}", change(o.cells[part].change))} · ${k.gridPart.replace("{part}", partNames[part]).replace("{text}", verdictText(things, part))}` })
+      return onSay({ lead: leadText(names[picked[0]]), value: change(o.change), note: k.gridMost.replace("{name}", partNames[part]).replace("{value}", change(o.cells[part].change)), more: [k.gridPart.replace("{part}", partNames[part]).replace("{text}", verdictText(things, part)), k.curtainKey] })
     }
     const most = leading(parts)
-    onSay({ lead: k.curtainMost.replace("{name}", partNames[most]), value: change(parts[most].change), note: `${verdictText(things, most)} · ${k.curtainKey}` })
+    onSay({ lead: k.curtainMost.replace("{name}", partNames[most]), value: change(parts[most].change), note: verdictText(things, most), more: [k.curtainKey] })
   }, [things, parts, left, names, partNames, out, picked, onSay])
 
   const handlers = usePress({

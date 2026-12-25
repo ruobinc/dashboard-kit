@@ -81,8 +81,10 @@ export class TownEngine implements CanvasEngine {
       return { x: (area.width * (upright ? 0.98 : 0.94)) / (2 * HALF), z: 20, up: scale, cx: middle, cy: area.y + top + up * scale }
     }
     const near = Math.min((area.width * (upright ? 0.8 : 0.72)) / 17, (area.height * (small ? 0.56 : 0.6)) / 9.3)
+    // A low, wide place: the floor goes to the sides, where there is room.
+    const wide = upright ? 1 : small ? 2 : clamp((area.width / area.height) * 0.52, 1.3, 2)
     this.views = {
-      all: { x: Math.min(near * (upright ? 1 : small ? 2 : 1.3), (area.width * 0.8) / 17), z: near, up: (area.height * (upright ? 0.22 : 0.34)) / this.most, cx: middle, cy: area.y + area.height * 0.56 },
+      all: { x: Math.min(near * wide, (area.width * 0.8) / 17), z: near, up: (area.height * (upright ? 0.22 : 0.37)) / this.most, cx: middle, cy: area.y + area.height * 0.56 },
       parts: front(0),
       things: front(1),
       top: { x: Math.min((area.width - names - 12) / 12, small ? 60 : 92), z: (area.height - foot) / 12.2, up: (area.height * 0.2) / this.most, cx: middle + names / 2 - 4, cy: area.y + (area.height - foot) / 2 },

@@ -27,7 +27,7 @@ function cardGrid(width: number, height: number, rows: number, names: number) {
   const pad = clamp(width * 0.05, 7, 22)
   const head = clamp(height * 0.2, 17, 62)
   const row = (height - head - pad) / rows
-  const size = clamp(row * 0.6, 9, 15)
+  const size = clamp(row * 0.6, 9, height > 300 ? 19 : 15)
   return { pad, head, row, size, label: Math.min(names * (size / 12), width * 0.32) }
 }
 
@@ -110,7 +110,7 @@ export function CardsChart({
         g.globalAlpha = 1
 
         // The name, with its color once it lies on the table.
-        const max = clamp(h * 0.1, 11, 20)
+        const max = clamp(h * 0.1, 11, 26)
         const room = lerp(w - 2 * pad, w / 2 - pad - 14, o)
         const nameSize = clamp((max * room) / Math.max(1, textWidth(names[i], max) * 1.1), 9, max)
         const nx = side < 0 ? 0 : (side === 0 ? -1 : 1) * w * 0.25 * o
@@ -118,11 +118,11 @@ export function CardsChart({
         font(nameSize)
         g.fillStyle = ink
         const name = fitText(names[i], room * 1.05, nameSize) || names[i]
-        g.fillText(name, nx + (b.big > 0.5 ? 7 : 0), ny)
+        g.fillText(name, nx + (b.big > 0.5 ? nameSize * 0.45 : 0), ny)
         if (b.big > 0.5) {
           g.fillStyle = fill
           g.beginPath()
-          g.arc(nx - g.measureText(name).width / 2 - 3, ny, nameSize * 0.32, 0, 2 * Math.PI)
+          g.arc(nx - g.measureText(name).width / 2 - nameSize * 0.25, ny, nameSize * 0.32, 0, 2 * Math.PI)
           g.fill()
           if (head > 34) {
             font(12, 400)
@@ -159,7 +159,7 @@ export function CardsChart({
           if (v > low) {
             const width = lerp((v - low) * scale, (v - low) * apart, o)
             const end = side === 0 ? -out - (v - low) * apart : out
-            g.globalAlpha = r === top ? 1 : 1 - 0.45 * o
+            g.globalAlpha = r === top ? 1 : 1 - 0.32 * o
             bar(lerp(from + low * scale, end, o), width)
           }
           g.globalAlpha = 1
@@ -233,7 +233,8 @@ export function CardsChart({
     onSay({
       lead: k.cardsDiffer.replace("{a}", names[a]).replace("{b}", names[b]),
       value: rowName(most.row, true),
-      note: `${k.cardsMore.replace("{name}", names[most.gap > 0 ? a : b]).replace("{points}", points)} · ${k.cardsOf.replace("{shares}", both)} · ${k.cardsGone}`,
+      note: k.cardsMore.replace("{name}", names[most.gap > 0 ? a : b]).replace("{points}", points),
+      more: [k.cardsOf.replace("{shares}", both), k.cardsGone],
     })
   }, [table, scene, names, rowName, onSay])
 

@@ -314,7 +314,8 @@ export function TrailChart({
       return onSay({
         lead: (chosen === wanderer(things) ? k.trailMost : k.trailOne).replace("{name}", names[chosen]),
         value: TURNS[turnOf(thing)](),
-        note: [k.trailFromTo.replace("{earlier}", ago).replace("{from}", delta(growth(thing, 0))).replace("{to}", delta(growth(thing, last))), `${t.showcase.measureTitle} ${measure.full(thing.now[last])}`, k.trailKey].join(" · "),
+        note: k.trailFromTo.replace("{earlier}", ago).replace("{from}", delta(growth(thing, 0))).replace("{to}", delta(growth(thing, last))),
+        more: [`${t.showcase.measureTitle} ${measure.full(thing.now[last])}`, k.trailKey],
       })
     onSay({
       lead: k.trailLead.replace("{name}", names[chosen]).replace("{from}", dated(from)).replace("{to}", dated(to)),

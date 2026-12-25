@@ -6,6 +6,7 @@ import { playPeriod } from "../plays"
 import { recipe } from "../recipe"
 import { useShowcase } from "../state"
 import { Delta } from "./internal"
+import { More } from "../stage/More"
 import { useRoll } from "./useRoll"
 
 /** The wide layouts' headline: title, the measure's total and change, and one row with the KPIs and the period. */
@@ -14,7 +15,12 @@ export function Headline() {
   const { current, previous } = model ? model.kpis(filter) : { current: {}, previous: {} }
   const bodies = drop ?? magnets
   // Things that sold only in the period before have no body, but the headline's change counts them.
-  const goneNote = bodies?.gone ? ` · ${t.showcaseKit.thingsGone.replace("{count}", String(bodies.gone))}` : ""
+  const gone = bodies?.gone ? [t.showcaseKit.thingsGone.replace("{count}", String(bodies.gone))] : []
+  // How to read the picture stays in the line; what the hand can do opens on touch.
+  const k = t.showcaseKit
+  const key = (guess ? k.guessKey : drop ? k.dropKey : magnets ? k.magnetKey : split ? k.splitKey : k.mosaicKey).split(/\s*[·・]\s*/)
+  const seen = bodies ? 1 : 2
+  const rest = [...key.slice(seen), ...gone]
   const field = recipe.data.measure.field
   // The guess layout: the total would give the answer away, so it stands at the shown part until the real line has run.
   const early = guess && !guess.open ? sum(guess.data.scenes[scene].values.slice(0, guess.data.known)) : null
@@ -29,7 +35,10 @@ export function Headline() {
         <div aria-live="polite" className="portrait:min-h-40">
           <p className="min-h-5 text-body font-medium">{saying?.lead}</p>
           <p className="look-figure text-hero text-balance tabular-nums">{saying?.value ?? "\u00a0"}</p>
-          <p className="min-h-5 max-w-3xl text-body text-pretty text-ink-muted portrait:min-h-10 short:text-caption">{saying?.note}</p>
+          <p className="relative min-h-5 max-w-3xl text-body text-pretty text-ink-muted portrait:min-h-10 short:text-caption">
+            {saying?.note}
+            {saying?.more && <More lines={saying.more} />}
+          </p>
         </div>
       </div>
     )
@@ -50,7 +59,7 @@ export function Headline() {
               </span>
             </span>
           </p>
-          <dl className="flex flex-wrap gap-x-5 text-body">
+          <dl className="relative flex flex-wrap gap-x-5 text-body">
             {(early === null ? recipe.kpis : []).map((k) => {
               const now = kpiValue(k, current)
               return (
@@ -66,7 +75,10 @@ export function Headline() {
             {(mosaic || split || drop || magnets || guess) && (
               <div className="text-ink-muted">
                 <dt className="sr-only">{t.showcaseKit.howToRead}</dt>
-                <dd>{guess ? t.showcaseKit.guessKey : bodies ? `${drop ? t.showcaseKit.dropKey : t.showcaseKit.magnetKey}${bodies.colors === "feature" ? ` · ${t.showcaseKit.dropColor}` : ""}${goneNote}` : split ? t.showcaseKit.splitKey : t.showcaseKit.mosaicKey}</dd>
+                <dd>
+                  {[...key.slice(0, seen), ...(bodies?.colors === "feature" ? [t.showcaseKit.dropColor] : [])].join(" · ")}
+                  {rest.length > 0 && <More lines={rest} />}
+                </dd>
               </div>
             )}
             {particles && (
