@@ -18,13 +18,14 @@ export type CardsFrame = {
 export function cardsFrame(plot: Rect, count: number): CardsFrame {
   const low = plot.height < 330
   const upright = plot.width < 600
-  const height = plot.height * (low ? 0.7 : upright ? 0.52 : 0.64)
-  const th = Math.min(height, 470)
-  const tw = Math.min(plot.width * (upright ? 0.92 : 0.6), th * (low ? 2.3 : 1.45))
-  const hh = low ? plot.height * 0.42 : Math.min(plot.height * (upright ? 0.24 : 0.3), 190)
+  const wide = !low && !upright
+  const hh = low ? plot.height * 0.42 : wide ? clamp(plot.height * 0.24, 100, 200) : Math.min(plot.height * 0.24, 190)
+  // On a wide screen the table takes all that the hand leaves: the two cards there are the picture.
+  const th = wide ? Math.min(plot.height - hh * 1.1 - 12, 640) : Math.min(plot.height * (low ? 0.7 : 0.52), 470)
+  const tw = Math.min(plot.width * (upright ? 0.92 : 0.6), th * (low ? 2.3 : wide ? 1.95 : 1.45))
   return {
     table: { x: plot.x + plot.width / 2, y: plot.y + th / 2 + 2, width: tw, height: th },
-    hand: { width: hh * (low ? 0.95 : 0.8), height: hh },
+    hand: { width: hh * (low ? 0.95 : wide ? 0.9 : 0.8), height: hh },
     plot,
     rows: upright && count > 6 ? 2 : 1,
   }

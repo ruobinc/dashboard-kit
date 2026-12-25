@@ -20,7 +20,7 @@ const DAMPING = 15
 const AWAY = 0.95
 const FAR = { one: { pull: 0.35, power: 1.6 }, many: { pull: 0.12, power: 2.6 } }
 /** The share of the field the things cover together. */
-const FILL = 0.26
+const FILL = 0.29
 /** While a magnet is dragged the places are sought anew every so many steps. */
 const SEEK = 4
 /** Around its place a weak thing leans a little to its own side, so a line of places becomes a crowd. */
@@ -43,11 +43,11 @@ function clearOf(m: Magnet, p: Point) {
   return Math.hypot(p.x - Math.max(m.x - half, Math.min(m.x + half, p.x)), p.y - m.y) - m.height / 2
 }
 
-/** One scale for all: a thing's area is its amount. No thing is wider than about a quarter of the field's shorter side. */
+/** One scale for all: a thing's area is its amount. No thing is wider than about two fifths of the field's shorter side. */
 export function magnetRadii(field: Rect, amounts: readonly number[]): number[] {
   const sum = Math.max(1e-9, amounts.reduce((a, b) => a + b, 0))
   const largest = Math.max(1e-9, ...amounts)
-  const k = Math.min(Math.sqrt((FILL * field.width * field.height) / Math.PI / sum), (Math.min(field.width, field.height) * 0.14) / Math.sqrt(largest))
+  const k = Math.min(Math.sqrt((FILL * field.width * field.height) / Math.PI / sum), (Math.min(field.width, field.height) * 0.2) / Math.sqrt(largest))
   return amounts.map((a) => Math.max(3, Math.sqrt(Math.max(0, a)) * k))
 }
 

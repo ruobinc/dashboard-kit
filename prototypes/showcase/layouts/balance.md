@@ -2,7 +2,7 @@
 
 ## What it shows
 
-Things as weights, their area their value, on the two pans of a balance or on the shelf below. Drag one onto a pan or press it; the beam tips to the side that comes to more, **any number against any number**. The angle follows one rule for every pair of sums and does not depend on where a weight lies; both sums stand under the pans, the difference in the headline. The button looks for the few that together weigh the same as the left pan, never gives a worse match than the one that lies there, and then goes on to the next thing. It opens on such a near tie. The scenes are up to four fields, the largest 14 things of each. Also fits a phone, held either way.
+Things as weights, their area their value, on the two pans of a balance or on the shelf below. Drag one onto a pan or press it; the beam tips to the side that comes to more, **any number against any number**. What lies on the pans is drawn as large as fits under the beam, at one scale for both; what waits on the shelf is a smaller outline at a scale of its own. The angle follows one rule for every pair of sums and does not depend on where a weight lies; both sums stand under the pans, the difference in the headline. The button looks for the few that together weigh the same as the left pan, never gives a worse match than the one that lies there, and then goes on to the next thing. It opens on such a near tie. The scenes are up to four fields, the largest 14 things of each. Also fits a phone, held either way.
 
 ## Fits when
 

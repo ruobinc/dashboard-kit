@@ -22,7 +22,7 @@ export type LoadState = "loading" | "empty" | "error" | "ready"
 export type GuessAnswer = { line: number[]; by: "viewer" | "kit" }
 
 /** What the picture says right now, in the headline's place: a line, one figure or name in large type, and a line under it. */
-export type Saying = { lead: string; value: string; note: string }
+export type Saying = { lead: string; value: string; note: string; /** What the note leaves out: it opens on touch. */ more?: string[] }
 
 export type ShowcaseState = {
   status: LoadState
