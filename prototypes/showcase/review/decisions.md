@@ -1026,3 +1026,6 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - The note under a headline is one line; the rest opens on touch. Warnings that the headline could mislead stay in sight.
 - An axis of the dice may be uneven when values are far out, and says so with its marks. The way the dice roll stays as it is.
 - Open: more individual looks (headline position, first motion, colors that sink) is not decided.
+- The owner saw the three and chose to go on with the other 20 (2026-12-25). Report: `stop-am-design-polish-all/`. 12 changed, 8 stay as they were.
+- Bars and beads keep an even scale even when a value is far out: their lengths and averages are compared.
+- Later: new sample images in `looks/`, once the polish is accepted.

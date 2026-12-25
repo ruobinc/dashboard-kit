@@ -189,7 +189,8 @@ export function KnockoutChart({
     onSay({
       lead: k.knockoutLead.replace("{measure}", t.showcase.measureTitle).replace("{parts}", out.map((p) => parts[p]).join(k.knockoutAnd)),
       value: measure.full(rest),
-      note: [k.knockoutLess.replace("{share}", formatPercent(1 - rest / data.total, { maximumFractionDigits: 1 })), ...(up || down ? [up && tell(up, k.knockoutUp), down && tell(down, k.knockoutDown)].filter((s) => s !== null) : [k.knockoutSame])].join(" · "),
+      note: k.knockoutLess.replace("{share}", formatPercent(1 - rest / data.total, { maximumFractionDigits: 1 })),
+      more: up || down ? [up && tell(up, k.knockoutUp), down && tell(down, k.knockoutDown)].filter((s) => s !== null) : [k.knockoutSame],
     })
   }, [out, data, towers, names, parts, onSay])
 
