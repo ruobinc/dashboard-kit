@@ -1,5 +1,5 @@
 import type { Rect } from "./layout"
-import { clamp, Clock, lerp } from "./spring"
+import { Clock, lerp } from "./spring"
 import type { CanvasEngine, Point } from "./useCanvas"
 
 // How the dice roll. Every thing has a place in a box, one side of the box for each property. At rest one looks
@@ -12,7 +12,7 @@ type Turn = { axis: Axis; to: number; way: 1 | -1; /** 0 to a quarter turn. */ a
 
 const QUARTER = Math.PI / 2
 /** How far from the edges of the face the outermost points stay. */
-const INSET = 0.9
+export const INSET = 0.9
 
 export class DiceEngine implements CanvasEngine {
   turn: Turn | null = null
@@ -150,5 +150,3 @@ export class DiceEngine implements CanvasEngine {
     return lines.map(([p, q]) => [this.project(p[0], p[1], p[2]), this.project(q[0], q[1], q[2])]).sort((a, b) => a[0].depth + a[1].depth - b[0].depth - b[1].depth)
   }
 }
-
-export const placeIn = (v: number, low: number, high: number) => clamp(((v - low) / (high - low)) * 2 - 1, -1, 1)

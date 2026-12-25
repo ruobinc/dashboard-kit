@@ -9,6 +9,14 @@ export const POINTS = 136
 /** The highest swing, in px. */
 const MOST = 46
 
+/** Up to here a line is drawn as it is, in units of its spread; what is further out comes closer, at most `FURTHEST` away. */
+const KNEE = 1.6
+const FURTHEST = 2.5
+/** Whether a value is drawn closer than it is. */
+export const farOut = (v: number) => Math.abs(v) > KNEE + 0.3
+/** Where a value is drawn: one far-out step neither flattens the others nor runs into the strings around. */
+export const drawn = (v: number) => (Math.abs(v) <= KNEE ? v : Math.sign(v) * (KNEE + (FURTHEST - KNEE) * Math.tanh((Math.abs(v) - KNEE) / (FURTHEST - KNEE))))
+
 export type StringsFrame = {
   x: number
   width: number
@@ -68,7 +76,9 @@ export class StringsEngine {
     const { top, height } = this.frame
     const n = this.wires.length
     if (!this.pair) {
-      this.wires.forEach((w, i) => (w.to = { y: top + ((i + 0.5) * height) / n, size: Math.min((height / n) * 0.27, this.frame.width * 0.07), light: this.wires[i].to.light }))
+      // A little more room over the first one, whose peaks would reach the words above.
+      const slot = height / (n + 0.35)
+      this.wires.forEach((w, i) => (w.to = { y: top + (i + 0.85) * slot, size: Math.min(slot * 0.33, this.frame.width * 0.07), light: this.wires[i].to.light }))
       return
     }
     const [a, b] = this.pair

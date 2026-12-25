@@ -284,7 +284,7 @@ export function TownChart({
       return onSay({ lead: (all[most].way < 0 ? k.townFell : k.townRose).replace("{thing}", levelName(scene)).replace("{name}", partNames[most]), value: `${all[most].count} / ${things.length}`, note: k.townMap })
     }
     const most = leading(parts)
-    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.townKey.replace("{text}", k.gridPart.replace("{part}", partNames[most]).replace("{text}", verdictText(things, most))).replace("{thing}", levelName(scene)).replace("{part}", t.showcase.seriesTitle) })
+    onSay({ lead: wholeText(scene), value: change(things.reduce((s, o) => s + o.change, 0)), note: k.gridPart.replace("{part}", partNames[most]).replace("{text}", verdictText(things, most)), more: [k.townKey.replace("{thing}", levelName(scene)).replace("{part}", t.showcase.seriesTitle)] })
   }, [scene, things, parts, names, partNames, chosen, stop, onSay])
 
   /** The name or the pillar under a point. */

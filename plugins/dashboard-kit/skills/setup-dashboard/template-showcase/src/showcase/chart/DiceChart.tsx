@@ -8,7 +8,8 @@ import { KeyList } from "../stage/KeyList"
 import { Overlay } from "../stage/Overlay"
 import type { Saying } from "../state"
 import { disc, stroke, write, type CausesInk } from "./causesPaint"
-import { DiceEngine, placeIn, type Face } from "./diceEngine"
+import { axisScale } from "./axisScale"
+import { DiceEngine, INSET, type Face } from "./diceEngine"
 import { fitText, textWidth, type Rect } from "./layout"
 import { propertyValue, sideName } from "./properties"
 import { RowsTooltip } from "./RowsTooltip"
@@ -66,14 +67,15 @@ export function DiceChart({
     const deep = small ? 6 : 12
     const [width, height] = [plot.width - left - edge - deep, plot.height - foot - 6 - deep]
     // Not wider than a box may look.
-    const wide = Math.min(width, height * 2.3)
+    const wide = Math.min(width, height * 2.8)
     return { small, face: { x: plot.x + left + (width - wide) / 2, y: plot.y + 4 + deep, width: wide, height }, deep }
   }, [plot, small])
-  const places = React.useMemo(() => sides.map((s) => s.values.map((v) => placeIn(v, s.low, s.high))), [sides])
+  const scales = React.useMemo(() => sides.map((s) => axisScale(s.values)), [sides])
+  const places = React.useMemo(() => sides.map((s, i) => s.values.map((v) => scales[i].place(v) * 2 - 1)), [sides, scales])
   const names = React.useMemo(() => things.map((o) => displayValue(o.id)), [things])
   const radii = React.useMemo(() => {
     const most = Math.max(...things.map((o) => o.now))
-    const [low, more] = small ? [2.5, 6.5] : [4, Math.min(16, 90 / Math.sqrt(things.length))]
+    const [low, more] = small ? [2.5, 6.5] : [5, Math.min(22, 105 / Math.sqrt(things.length))]
     return things.map((o) => low + Math.sqrt(o.now / most) * more)
   }, [things, small])
   const [face, setFace] = React.useState<Face>(() => ({ x: scene, y: partner(data, scene) }))
@@ -129,11 +131,11 @@ export function DiceChart({
         g.stroke()
       }
       // The names of the ends, and of the chosen one all the way.
-      const ends = turn ? [] : [e.face.x, e.face.y].flatMap((s) => [places[s].indexOf(1), places[s].indexOf(-1)])
+      const outer = turn ? [] : [e.face.x, e.face.y].flatMap((s) => [places[s].indexOf(1), places[s].indexOf(-1)])
       const letters = small ? 10 : 13
       const { face: box } = e.frame
       const taken: Rect[] = []
-      for (const i of [...new Set([...(chosen === null ? [] : [chosen]), ...ends])]) {
+      for (const i of [...new Set([...(chosen === null ? [] : [chosen]), ...outer])]) {
         const p = spots[i]
         const wide = textWidth(names[i], letters) * 1.08
         const off = radii[i] + 6
@@ -148,14 +150,40 @@ export function DiceChart({
         }
       }
       // What lies across and up; a new one fades in as it comes to the front.
+      /** Marks at even steps of the value, closer where the scale is drawn together, and round values between the ends. `at`: along the axis, in px. */
+      const marks = (side: number, long: number, taken: { from: number; to: number }[], letters: number, mark: (at: number) => void, word: (text: string, at: number) => void) => {
+        const scale = scales[side]
+        if (!scale.uneven) return
+        // The dots stand a little inside the ends of the face, and so do the marks.
+        const along = (place: number) => ((place * 2 - 1) * INSET + 1) * 0.5 * long
+        for (const place of scale.steps) mark(along(place))
+        // One for each half, where it finds room.
+        for (const half of scale.round)
+          for (const { value, place } of half) {
+            const text = propertyValue(sides[side], value)
+            const reach = (textWidth(text, letters) * 1.08) / 2 + 4
+            const at = along(place)
+            if (taken.some((o) => at + reach > o.from && at - reach < o.to)) continue
+            taken.push({ from: at - reach, to: at + reach })
+            word(text, at)
+            break
+          }
+      }
       const foot = box.y + box.height + size * (small ? 0.95 : 1.2)
+      /** What the name and the two ends of an axis take of it. */
+      const ends = (long: number, name: string, low: string, high: string, letters: number) => {
+        const [n, l, h] = [textWidth(name, size) * 0.56, textWidth(low, letters) * 1.08, textWidth(high, letters) * 1.08]
+        return [{ from: long / 2 - n, to: long / 2 + n }, { from: 0, to: l }, { from: long - h, to: long }]
+      }
       const across = (side: number, alpha: number) => {
         if (alpha <= 0) return
         const s = sides[side]
         g.globalAlpha = alpha
         const [low, high] = [s.low, s.high].map((v) => propertyValue(s, v))
         const letters = small ? 10 : 13
-        write(g, ink, axisName(s, box.width - 2 * Math.max(textWidth(low, letters), textWidth(high, letters)) - 24, size), box.x + box.width / 2, foot, size, color("--ink"))
+        const name = axisName(s, box.width - 2 * Math.max(textWidth(low, letters), textWidth(high, letters)) - 24, size)
+        write(g, ink, name, box.x + box.width / 2, foot, size, color("--ink"))
+        marks(side, box.width, ends(box.width, name, low, high, letters), small ? 9 : 12, (at) => stroke(g, [{ x: box.x + at, y: box.y + box.height }, { x: box.x + at, y: box.y + box.height - (small ? 4 : 6) }], muted, 1.2), (text, at) => write(g, ink, text, box.x + at, foot, small ? 9 : 12, muted, { weight: 500 }))
         write(g, ink, low, box.x, foot, small ? 10 : 13, muted, { align: "left", weight: 500 })
         write(g, ink, high, box.x + box.width, foot, small ? 10 : 13, muted, { align: "right", weight: 500 })
       }
@@ -169,7 +197,10 @@ export function DiceChart({
         const [low, high] = [s.low, s.high].map((v) => propertyValue(s, v))
         const letters = small ? 10 : 13
         const room = box.height - 2 * Math.max(textWidth(low, letters), textWidth(high, letters)) - 24
-        write(g, ink, axisName(s, room, size), 0, 0, size, color("--ink"))
+        const name = axisName(s, room, size)
+        write(g, ink, name, 0, 0, size, color("--ink"))
+        const edge = size * (small ? 0.95 : 1.2)
+        marks(side, box.height, ends(box.height, name, low, high, letters), small ? 9 : 12, (at) => stroke(g, [{ x: at - box.height / 2, y: edge }, { x: at - box.height / 2, y: edge + (small ? 4 : 6) }], muted, 1.2), (text, at) => write(g, ink, text, at - box.height / 2, 0, small ? 9 : 12, muted, { weight: 500 }))
         write(g, ink, low, -box.height / 2, 0, letters, muted, { align: "left", weight: 500 })
         write(g, ink, high, box.height / 2, 0, letters, muted, { align: "right", weight: 500 })
         g.restore()
@@ -180,7 +211,7 @@ export function DiceChart({
       if (turn) (turn.axis === "x" ? across : upward)(turn.to, fresh)
       g.globalAlpha = 1
     },
-    [things, sides, pairs, places, names, radii, data, chosen, hot, size, small]
+    [things, sides, pairs, places, scales, names, radii, data, chosen, hot, size, small]
   )
   const { canvasRef, engine, change: set, go } = useCanvas<DiceEngine>({ paint })
 
@@ -232,8 +263,15 @@ export function DiceChart({
     const [x, y] = [sideName(a), sideName(b)]
     const fill = (text: string) => text.replaceAll("{x}", x).replaceAll("{y}", y)
     const half = fill(k.diceHalf).replace("{count}", String(upper)).replace("{both}", String(both))
-    onSay({ lead: fill(k.diceLead), value: !clear ? k.diceNone : Math.abs(match) < STRONG ? (match > 0 ? k.diceWithLoose : k.diceAgainstLoose) : match > 0 ? k.diceWith : k.diceAgainst, note: [half, ...(clear ? [sameWhole(a, b) ? k.diceWhole : within ? k.diceCause : k.diceColors] : []), k.diceKey].join(" · ") })
-  }, [sides, pairs, face, onSay])
+    // What would make the headline misread comes first; the count then waits with the rest.
+    const care = !clear ? null : sameWhole(a, b) ? k.diceWhole : within ? null : k.diceColors
+    onSay({
+      lead: fill(k.diceLead),
+      value: !clear ? k.diceNone : Math.abs(match) < STRONG ? (match > 0 ? k.diceWithLoose : k.diceAgainstLoose) : match > 0 ? k.diceWith : k.diceAgainst,
+      note: care ?? half,
+      more: [...(care ? [half] : []), k.diceUpper, ...(clear ? [k.diceCause] : []), ...(scales[face.x].uneven || scales[face.y].uneven ? [k.diceUneven] : []), k.diceKey],
+    })
+  }, [sides, scales, pairs, face, onSay])
 
   const at = (p: { x: number; y: number }) => {
     const e = engine.current

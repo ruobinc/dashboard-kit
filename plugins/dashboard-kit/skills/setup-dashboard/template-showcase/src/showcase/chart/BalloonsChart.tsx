@@ -242,13 +242,15 @@ export function BalloonsChart({
     const notes = [`${measure.short(things[thing].now)} → ${measure.short(o.value)}`]
     if (LESS) {
       if (o.under) notes.push(k.balloonsNeedUnder.replace("{name}", names[o.under.thing]).replace("{growth}", needed(o.under.growth)))
-    } else if (growth > seen) notes.push(k.balloonsUnseen.replace("{growth}", percent(seen)))
+    } else if (growth > seen) notes.unshift(k.balloonsUnseen.replace("{growth}", percent(seen)))
     else if (o.next) notes.push(k.balloonsNeed.replace("{name}", names[o.next.thing]).replace("{growth}", needed(o.next.growth)))
     notes.push(k.balloonsAll.replace("{growth}", percent(o.all)))
     onSay({
       lead: k.balloonsIf.replace("{name}", names[thing]).replace("{growth}", percent(growth)),
       value: k.balloonsWould.replace("{place}", o.passed === null ? k.balloonsSame.replace("{place}", place) : (o.after < o.before ? k.balloonsPast : LESS ? k.balloonsUnder : k.balloonsBehind).replace("{name}", names[o.passed]).replace("{place}", place)),
-      note: notes.join(" · "),
+      // That the guess goes further than anything has grown comes first.
+      note: notes[0],
+      more: notes.slice(1),
     })
   }, [tried, things, names, data, seen, shown, onSay])
 

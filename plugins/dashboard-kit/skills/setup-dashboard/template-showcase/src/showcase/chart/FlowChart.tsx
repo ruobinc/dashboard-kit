@@ -269,7 +269,7 @@ export function FlowChart({
     if (gates.length === 0) {
       const most = widest(scene)
       const wide = k.flowWidest.replace("{from}", nameOf(most.from)).replace("{to}", nameOf(most.to)).replace("{value}", measure.full(most.value))
-      return onSay({ lead: k.flowLead.replace("{measure}", title).replace("{way}", titles.join(" → ")), value: measure.full(data.total), note: `${each} · ${wide} · ${k.flowKey}` })
+      return onSay({ lead: k.flowLead.replace("{measure}", title).replace("{way}", titles.join(" → ")), value: measure.full(data.total), note: `${each} · ${wide}`, more: [k.flowKey] })
     }
     const left = passing(scene, gates)
     const hit = hardest(scene, gates)
@@ -280,7 +280,7 @@ export function FlowChart({
       ...(hit ? [k.flowHardest.replace("{name}", nameOf(hit)).replace("{share}", percent(hit.share))] : []),
       k.flowBack,
     ]
-    onSay({ lead: k.flowWithout.replace("{names}", gates.map(nameOf).join(k.knockoutAnd)), value: measure.full(left), note: parts.join(" · ") })
+    onSay({ lead: k.flowWithout.replace("{names}", gates.map(nameOf).join(k.knockoutAnd)), value: measure.full(left), note: parts[0], more: parts.slice(1) })
   }, [gates, ball, scene, data, titles, nameOf, onSay])
 
   const spotOf = (e: FlowEngine, h: Hot, p: { x: number; y: number }): Rect => ("node" in h ? e.boxes[h.node.column][h.node.node] : { x: p.x - 4, y: p.y - 4, width: 8, height: 8 })
