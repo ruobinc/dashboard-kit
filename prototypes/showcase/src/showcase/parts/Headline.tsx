@@ -6,6 +6,7 @@ import { playPeriod } from "../plays"
 import { recipe } from "../recipe"
 import { useShowcase } from "../state"
 import { Delta } from "./internal"
+import { More } from "../stage/More"
 import { useRoll } from "./useRoll"
 
 /** The wide layouts' headline: title, the measure's total and change, and one row with the KPIs and the period. */
@@ -29,7 +30,10 @@ export function Headline() {
         <div aria-live="polite" className="portrait:min-h-40">
           <p className="min-h-5 text-body font-medium">{saying?.lead}</p>
           <p className="look-figure text-hero text-balance tabular-nums">{saying?.value ?? "\u00a0"}</p>
-          <p className="min-h-5 max-w-3xl text-body text-pretty text-ink-muted portrait:min-h-10 short:text-caption">{saying?.note}</p>
+          <p className="relative min-h-5 max-w-3xl text-body text-pretty text-ink-muted portrait:min-h-10 short:text-caption">
+            {saying?.note}
+            {saying?.more && <More lines={saying.more} />}
+          </p>
         </div>
       </div>
     )

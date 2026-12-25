@@ -76,7 +76,7 @@ export function BalanceChart({
         line([{ x: p.x - pan, y: p.y }, { x: p.x + pan, y: p.y }], e.over === side ? color("--accent") : ink, small ? 4 : 6)
         const [own, other] = side < 0 ? [l, r] : [r, l]
         g.fillStyle = own >= other ? ink : muted
-        if (own > 0) drawName(g, css, measure.full(own), { x: p.x, y: p.y + (small ? 15 : 24) }, pan * 2, small ? 14 : 22, 700)
+        if (own > 0) drawName(g, css, measure.full(own), { x: p.x, y: p.y + (small ? 15 : 28) }, pan * 2, small ? 14 : 30, 700)
       }
       line([e.end(-1), e.end(1)], ink, small ? 4 : 6)
       g.fillStyle = color("--accent")
@@ -90,14 +90,23 @@ export function BalanceChart({
       for (const i of order) {
         const w = e.weights[i]
         g.globalAlpha = hot && hot.thing !== i ? 0.55 : 1
-        g.fillStyle = color(`--series-${things[i].color + 1}`)
+        // What waits on the shelf is an outline: it weighs nothing yet.
+        const waits = w.side === 0 && !w.held
+        const alpha = g.globalAlpha
+        g.fillStyle = g.strokeStyle = color(`--series-${things[i].color + 1}`)
         g.beginPath()
         g.arc(w.x, w.y, w.radius, 0, 2 * Math.PI)
+        if (waits) g.globalAlpha = alpha * 0.16
         g.fill()
-        const size = Math.min(small ? 13 : 17, nameSize(w.radius, textWidth(names[i], 1)))
+        g.globalAlpha = alpha
+        if (waits) {
+          g.lineWidth = small ? 1.2 : 1.8
+          g.stroke()
+        }
+        const size = Math.min(small ? 13 : 26, nameSize(w.radius, textWidth(names[i], 1)))
         if (size >= 9) {
           g.font = `600 ${size}px ${css.fontFamily}`
-          g.fillStyle = color(`--on-series-${things[i].color + 1}`)
+          g.fillStyle = waits ? ink : color(`--on-series-${things[i].color + 1}`)
           g.fillText(names[i], w.x, w.y)
         } else if (w.side !== 0 || w.held) {
           g.fillStyle = ink
@@ -200,7 +209,8 @@ export function BalanceChart({
     onSay({
       lead: k.balanceLead.replace("{a}", title(pans.left)).replace("{b}", title(pans.right)),
       value: even ? k.balanceEven : k.balanceMore.replace("{side}", winner.length === 1 ? names[winner[0]] : left > right ? k.balanceLeft : k.balanceRight).replace("{value}", measure.short(gap)),
-      note: [even ? k.balanceGap.replace("{value}", measure.full(gap)) : k.balanceBy.replace("{share}", by), best ? k.balanceBest.replace("{name}", title(pans.left)) : k.balanceKey].join(" · "),
+      note: even ? k.balanceGap.replace("{value}", measure.full(gap)) : k.balanceBy.replace("{share}", by),
+      more: [...(best ? [k.balanceBest.replace("{name}", title(pans.left))] : []), k.balanceKey],
     })
   }, [pans, left, right, things, names, data, onSay])
 
