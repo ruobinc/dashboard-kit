@@ -138,7 +138,7 @@ node scripts/sync-template.mjs --check  # どちらかのテンプレートが�
 
 | # | 確認すること | 方法 | 期待する結果 |
 |---|---|---|---|
-| 1 | **Geist が読み込まれている**（代わりの字体になっていない） | Console: `[...document.fonts].map(f => f.family + ": " + f.status)` | `Geist: loaded`。`error` のときは、Console に `.woff2` についての CORS のメッセージがないか見る |
+| 1 | **Geist が読み込まれている**（代わりの字体になっていない） | Console: `[...document.fonts].map(f => f.family + ": " + f.status)` | `Geist: loaded`。何も出ないときは、Console に `assets/fonts.js` のエラーがないか見る |
 | 2 | **日本語がゴシック体で出る**（ja 版） | Elements で日本語の文字を選ぶ → Computed → Rendered Fonts | Mac はヒラギノ角ゴ、Windows はメイリオ。明朝や serif が出ないこと |
 | 3 | **ライト/ダークが Tableau の設定に従う** | Tableau のテーマ設定を切り替えてから、ビューを再読み込み（Tableau にはテーマ変更のイベントがないため、開いたときに読みます） | アプリのテーマが Tableau と同じ。Console: `tableau.extensions.environment.theme` |
 | 4 | **データソースが名前で見つかる** | 画面を見る | 上部に「データソースに接続できませんでした。」が出ない。Console に `[data]` のエラーがない |
@@ -162,5 +162,4 @@ console.log(result.data, typeof result.data[0].revenue)
 試し公開の前に、Tableau 用ビルドを、Data App と同じ `null` オリジンになる sandbox の iframe の中で、偽の Extensions API を使って動かしました。
 
 - スクリプトとスタイルシートは CORS なしの通常の読み込みで読まれ、画面が出ます。
-- **ショーケースはフォントをスクリプトとして持ち込みます**（`assets/fonts.js`、2026-12-25 から）。フォントのファイルを読み込まないため、確認 1 は必ず `Geist: loaded` になるはずです。標準テンプレート（`starter/`）は次のとおりファイルのままです。
-- **CORS モードで読まれるのはフォントだけです。** `.woff2` の応答に `Access-Control-Allow-Origin` ヘッダーがないと読み込めず、その場合は端末のフォントで表示されます（serif にはなりません）。Tableau がこのヘッダーを付けるかどうかを、確認 1 で確かめます。
+- **どちらのテンプレートも、フォントをスクリプトとして持ち込みます**（`assets/fonts.js`、2026-12-25 から）。フォントのファイルは CORS モードで読まれるため、応答に `Access-Control-Allow-Origin` ヘッダーがないと読み込めず、data: URL は CSP で止められます。スクリプトなら何も読みに行かないので、確認 1 は `Geist: loaded` になるはずです。ショーケースは 2026-12-25 に本物の Tableau でフォントが出ることを確かめました。標準テンプレートは、ローカルでだけ確かめています。

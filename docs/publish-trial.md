@@ -59,7 +59,7 @@ content/
   boot-error.js
   assets/app.js
   assets/app.css
-  assets/geist-latin-wght-normal.woff2
+  assets/fonts.js
   licenses/geist-font.OFL.txt
   src/tableau.extensions.1.latest.min.js
 ```
@@ -90,7 +90,7 @@ Open the published workbook in a browser. For the console checks, open the brows
 
 | # | Check | How | Expected |
 |---|---|---|---|
-| 1 | **Geist loaded** (not a fallback) | Console: `[...document.fonts].map(f => f.family + ": " + f.status)` | `Geist: loaded`. If it says `error`, look in the Console for a CORS message about the `.woff2` file. |
+| 1 | **Geist loaded** (not a fallback) | Console: `[...document.fonts].map(f => f.family + ": " + f.status)` | `Geist: loaded`. If the list is empty, look in the Console for an error from `assets/fonts.js`. |
 | 2 | **Japanese in gothic** (ja workbook) | Elements → select a Japanese label → Computed → Rendered Fonts | Hiragino Sans / Hiragino Kaku Gothic ProN (Mac), Meiryo (Windows). Never a serif or Mincho face. |
 | 3 | **Light/dark follows Tableau** | Switch the Tableau theme setting, then reload the view (Tableau has no theme-change event, so the app reads it when it opens) | The app's theme matches Tableau's. Console: `tableau.extensions.environment.theme` |
 | 4 | **Data source found by name** | Look at the page | No "Couldn't connect to the data source." message at the top. No `[data]` errors in the Console. |
@@ -114,8 +114,7 @@ console.log(result.data, typeof result.data[0].revenue)
 Before the trial, the Tableau build was run on a local copy of the package inside a sandboxed iframe (a `null` origin, like a Data App) with a fake Extensions API:
 
 - The scripts and stylesheet load as classic (non-CORS) requests, and the app renders.
-- **The showcase brings its fonts as a script** (`assets/fonts.js`, since 2026-12-25): the copy above blocks the font file, and data: URLs are blocked by the CSP. In the showcase check 1 must say `Geist: loaded`. The standard template (`starter/`) still ships the font as a file, as follows.
-- **The font is the one request made in CORS mode.** Without an `Access-Control-Allow-Origin` header on the `.woff2` response it is blocked, and the page falls back to the system fonts (still no serif). Whether Tableau sends that header is what check 1 finds out.
+- **Both templates bring their fonts as a script** (`assets/fonts.js`, since 2026-12-25). A font file is requested in CORS mode, and without an `Access-Control-Allow-Origin` header it is blocked; data: URLs are blocked by the CSP. So nothing is requested, and check 1 must say `Geist: loaded`. The showcase was seen with its fonts in the real Tableau on 2026-12-25; the standard template only in the local copy.
 
 ## Results
 

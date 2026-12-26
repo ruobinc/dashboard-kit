@@ -1017,7 +1017,7 @@ Built as `coil` and `dice` (`review/stop-af-coil-dice/`): the last two of the ag
 - Days without rows at the edge of the data count as quiet days when the data has gaps as long inside it, at most three.
 - Yen amounts are written with "¥" in Japanese too, in the font of the digits.
 - Later: names in the turning town with many things; counts from a flag as a measure; a command that imitates Tableau's frame.
-- Open, because `starter/` is kept as it is: its font has the same fault.
+- `starter/` had the same font fault. The owner agreed to fix it there too (2026-12-25), the same way.
 
 ### Design polish: three layouts before and after (2026-12-25)
 

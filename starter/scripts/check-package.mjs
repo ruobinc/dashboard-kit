@@ -10,7 +10,9 @@
 //  4. never fetch() its own files (fails without CORS),
 //  5. reach no external origin (blocked by the CSP),
 //  6. carry no sample data, no break-ui worst-case data and no secrets,
-//  7. bundle no font other than Geist (Latin), and ship its license (OFL-1.1).
+//  7. bundle no font other than Geist (Latin), and ship its license (OFL-1.1) next to it; the font
+//     travels inside assets/fonts.js, because a font file or a data: URL would be blocked
+//     (vite.config.ts, fontsAsScript).
 // It then prints the size of each file.
 //
 // The origin, fetch and secret patterns are adapted from package_twbx.py in
@@ -25,8 +27,8 @@ import { gzipSync } from "node:zlib"
 const DIST = process.argv[2]
   ? resolve(process.argv[2])
   : fileURLToPath(new URL("../dist/", import.meta.url))
-const ALLOWED_FONT = "geist-latin-wght-normal.woff2"
-const ALLOWED_EXTENSIONS = /\.(html|js|css|woff2)$|^licenses\/[\w.-]+\.txt$/
+const FONTS_SCRIPT = "assets/fonts.js"
+const ALLOWED_EXTENSIONS = /\.(html|js|css)$|^licenses\/[\w.-]+\.txt$/
 const API_SCRIPT = "./src/tableau.extensions.1.latest.min.js"
 /** public/boot-error.js: the localized message shown when the app fails to load. */
 const BOOT_SCRIPT = "./boot-error.js"
@@ -88,12 +90,23 @@ if (!indexHtml.includes(API_SCRIPT)) {
 for (const { rel } of files) {
   if (/(^|\/)qa[./-]/i.test(rel)) fail(`${rel}: QA page files must not be in the package`)
   if (/(^|\/)samples?[./-]/i.test(rel)) fail(`${rel}: samples page files must not be in the package`)
-  if (!ALLOWED_EXTENSIONS.test(rel)) fail(`${rel}: unexpected file type`)
-  if (/\.(woff2?|ttf|otf)$/.test(rel) && !rel.endsWith(ALLOWED_FONT)) {
-    fail(`${rel}: only Geist (${ALLOWED_FONT}) is bundled; Japanese uses the viewer's system fonts`)
-  }
+  if (/\.(woff2?|ttf|otf)$/.test(rel)) {
+    fail(`${rel}: a font file is blocked on a null origin; the font travels in ${FONTS_SCRIPT}`)
+  } else if (!ALLOWED_EXTENSIONS.test(rel)) fail(`${rel}: unexpected file type`)
 }
 
+const fontsScript = files.find((f) => f.rel === FONTS_SCRIPT)
+const families = fontsScript
+  ? [...readFileSync(fontsScript.path, "utf8").matchAll(/^add\("([^"]+)"/gm)].map((m) => m[1])
+  : []
+if (!families.includes("Geist")) {
+  fail(`${FONTS_SCRIPT}: Geist is missing, so the page would fall back to another font`)
+}
+for (const family of new Set(families)) {
+  if (family !== "Geist") {
+    fail(`${FONTS_SCRIPT}: "${family}" is bundled; only Geist is. Japanese uses the viewer's system fonts`)
+  }
+}
 if (!files.some((f) => f.rel === "licenses/geist-font.OFL.txt")) {
   fail("licenses/geist-font.OFL.txt is missing: the OFL requires the license next to the font")
 }
@@ -107,6 +120,7 @@ for (const [, attr, url] of indexHtml.matchAll(/\b(src|href)\s*=\s*["']([^"']+)[
 const scripts = [...indexHtml.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1])
 if (scripts[0] !== API_SCRIPT) fail(`index.html: ${API_SCRIPT} must be the first script`)
 if (!scripts.includes(BOOT_SCRIPT)) fail(`index.html: ${BOOT_SCRIPT} is missing`)
+if (!scripts.includes(`./${FONTS_SCRIPT}`)) fail(`index.html: ./${FONTS_SCRIPT} is missing`)
 // The CSP blocks inline scripts: every <script> must load a file.
 for (const [tag] of indexHtml.matchAll(/<script\b[^>]*>/gi)) {
   if (!/\ssrc\s*=/.test(tag)) fail(`index.html: inline ${tag} (the CSP blocks inline scripts)`)
@@ -130,6 +144,9 @@ for (const { path, rel } of files) {
   }
   if (rel.endsWith(".css") && /url\(\s*["']?\//.test(text)) {
     fail(`${rel}: url() with an absolute path`)
+  }
+  if (rel.endsWith(".css") && /@font-face/.test(text)) {
+    fail(`${rel}: has an @font-face, whose file is blocked on a null origin`)
   }
 
   // 4. fetch() of a package-relative path.
